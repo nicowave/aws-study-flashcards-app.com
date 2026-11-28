@@ -41,9 +41,32 @@ export const getEntitlements = async ({ forceRefresh = false } = {}) => {
     if (!tokens) return null;
     const claims = decodeJwt(tokens.idToken);
     const certs = typeof claims.certs === 'string' ? claims.certs.split(',').map((c) => c.trim()).filter(Boolean) : [];
-    return { plan: claims.plan || null, certs };
+    const passEnds = passEndsOf(claims);
+    // Only a pass holder gets the extra field, so everyone else's answer is what it always was
+    return { plan: claims.plan || null, certs, ...(passEnds ? { passEnds } : {}) };
   } catch (err) {
     console.warn('[billing] Failed to read entitlements:', err.message);
+    return null;
+  }
+};
+
+/**
+ * The end of a free pass (ISO string) when Pro on this token comes from one, else null. The
+ * pre-token Lambda adds pass / passEnds only when Pro was not paid for or given for good, so a
+ * page can say "free pass until ..." instead of showing a pass holder as a paying member.
+ */
+const passEndsOf = (claims) =>
+  claims?.plan === 'pro' && claims.pass && typeof claims.passEnds === 'string' && !Number.isNaN(Date.parse(claims.passEnds))
+    ? claims.passEnds
+    : null;
+
+/** The signed-in account's free pass end (ISO string), or null: no pass, signed out, or unreadable. */
+export const getPassEnds = async () => {
+  try {
+    const tokens = await getTokens();
+    return tokens ? passEndsOf(decodeJwt(tokens.idToken)) : null;
+  } catch (err) {
+    console.warn('[billing] Failed to read the pass claim:', err.message);
     return null;
   }
 };
@@ -56,7 +79,8 @@ const LIVE_STATUSES = new Set(['active', 'trialing', 'past_due']);
  * products owned one by one (ENTITLEMENTS.certs, without Pro's expansion) and the live
  * subscriptions ({ plan, interval, status, cancelAtPeriodEnd, currentPeriodEnd }).
  * owned / subscriptions are null when the API doesn't say, so the page never guesses which
- * unlock is a subscription and which is a lifetime purchase. null when signed out.
+ * unlock is a subscription and which is a lifetime purchase. A free pass holder also gets passEnds.
+ * null when signed out.
  */
 export const getBillingSummary = async ({ forceRefresh = false } = {}) => {
   const ent = await getEntitlements({ forceRefresh });
@@ -148,4 +172,55 @@ export const openBillingPortal = async () => {
   } else {
     throw new Error('No portal URL returned');
   }
+};
+
+// --- Free pass codes (the December 2026 test pass) ---------------------------------------------
+// The server's refusals, word for word (redeemAccessCode in aws-backend/lambda/callables). Only
+// these reach the page; anything else gets our own plain line, never a raw error.
+export const CODE_REFUSALS = [
+  'That code is not valid or is no longer available.',
+  'This account already has full access.',
+  'Too many tries. Try again tomorrow.',
+];
+
+/** The line to show when a code is refused or the call fails. */
+export const redeemErrorMessage = (err) => {
+  if (CODE_REFUSALS.includes(err?.message)) return err.message;
+  // The sign-in ran out while the page was open: say what to do, not "try again"
+  if (err?.code === 'UNAUTHENTICATED') return 'Your sign-in has expired. Sign in again, then enter your code.';
+  return 'Could not check the code. Please try again.';
+};
+
+/**
+ * A pass's end in plain words, in the reader's own time zone. An end that falls exactly on their
+ * midnight reads "the end of December 31, 2026" (not "January 1 at 12:00 AM", which people read as
+ * a whole extra day); any other time reads "January 1, 2027 at 5:00 AM your time". '' when the
+ * date can't be read. timeZone is for tests; the browser's zone otherwise.
+ */
+export const passEndWords = (iso, { timeZone } = {}) => {
+  const end = new Date(iso);
+  if (!iso || Number.isNaN(end.getTime())) return '';
+  const day = (d) => new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: 'long', day: 'numeric' }).format(d);
+  const clock = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(end);
+  const part = (type) => Number(clock.find((p) => p.type === type)?.value);
+  if (part('hour') === 0 && part('minute') === 0) return `the end of ${day(new Date(end.getTime() - 1))}`;
+  const time = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(end);
+  return `${day(end)} at ${time} your time`;
+};
+
+/**
+ * Redeems a free pass code for the signed-in account: { expiresAt, alreadyRedeemed, plan }.
+ * The server compares codes upper-cased and trimmed; we send it that way too. Afterwards the
+ * sign-in token is rebuilt (the same refresh the return from checkout uses), because the old token
+ * says "no Pro" for up to an hour; plan is what the new token says ('pro' once the pass is in it,
+ * null when the refresh failed). Throws on a refusal: show redeemErrorMessage(err).
+ */
+export const redeemAccessCode = async (code, contactOk = false) => {
+  const { data } = await callFunction('redeemAccessCode', {
+    code: String(code ?? '').trim().toUpperCase(),
+    contactOk: contactOk === true, // only a ticked box is a yes
+  });
+  if (!data?.ok) throw new Error('No answer from the server');
+  const plan = await getPlan({ forceRefresh: true });
+  return { expiresAt: data.expiresAt || null, alreadyRedeemed: data.alreadyRedeemed === true, plan };
 };

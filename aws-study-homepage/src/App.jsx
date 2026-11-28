@@ -4,7 +4,7 @@ import { certifications, categories } from './data/certifications';
 import SettingsPage from './components/SettingsPage';
 import ForgotPassword from './components/ForgotPassword';
 import { applyAnalyticsPreference } from './services/analytics';
-import { BILLING_ENABLED, PRO_TRIAL_DAYS, getPlan, getProTrialStatus, getBillingAccountStatus, startCheckout, openBillingPortal, portalErrorMessage } from './services/billing';
+import { BILLING_ENABLED, PRO_TRIAL_DAYS, getPlan, getPassEnds, getProTrialStatus, getBillingSummary, getBillingAccountStatus, startCheckout, openBillingPortal, portalErrorMessage, passEndWords } from './services/billing';
 import { PRODUCT_PRICES, PRO_YEARLY, YEARLY_SAVINGS_PERCENT } from './data/prices';
 import { ProductPrice, IntervalToggle } from './components/Pricing';
 import CodingCourses, { COURSES, OTHER_COURSES, PromoBanner } from './components/CodingCourses';
@@ -12,6 +12,7 @@ import Faq from './components/Faq';
 import { currentPromotion, salePrice } from './services/offers';
 import ReadinessCheck from './components/ReadinessCheck';
 import NewsletterSignup from './components/NewsletterSignup';
+import RedeemCode from './components/RedeemCode';
 import HeroRotator from './components/HeroRotator';
 import GisPage from './components/GisPage';
 import { captureSource } from './services/leads';
@@ -539,9 +540,29 @@ const ProPlanCard = ({ onShowLogin }) => {
   const [billingAccount, setBillingAccount] = useState(null);
   const [busy, setBusy] = useState(false);
   const [billingError, setBillingError] = useState('');
+  // A free pass code was redeemed on this page: keep its "pass is on" message up although the
+  // card now shows Pro (a Pro member otherwise has no code field)
+  const [redeemed, setRedeemed] = useState(false);
+  // Pro from a free pass, not bought: { ends } (ISO string, or null when unknown), else null.
+  // Without this a pass holder looks like a paying member after a reload or on another device.
+  const [pass, setPass] = useState(null);
+  // A pass holder's live subscriptions (single products bought before the pass): a count,
+  // null = the API did not say, undefined = not asked yet
+  const [liveSubs, setLiveSubs] = useState(undefined);
+  // Set by the effect below; false once the member signs out, so a late answer is dropped
+  const liveRef = useRef(false);
+
+  // A pass has no billing of its own, so "is there a Stripe customer" is not enough: someone who
+  // opened checkout and backed out has one too. Ask what is really being billed.
+  const loadPassBilling = () => {
+    getBillingSummary().then((s) => {
+      if (liveRef.current) setLiveSubs(Array.isArray(s?.subscriptions) ? s.subscriptions.length : null);
+    });
+  };
 
   useEffect(() => {
     let live = true;
+    liveRef.current = true;
     if (BILLING_ENABLED && isAuthenticated) {
       // Refresh claims when returning from checkout so the new plan shows up
       const fromCheckout = new URLSearchParams(window.location.search).get('checkout') === 'success';
@@ -551,15 +572,38 @@ const ProPlanCard = ({ onShowLogin }) => {
         // Only people without Pro are offered it; ask the server whether they'd get the trial
         if (p !== 'pro') getProTrialStatus().then((t) => live && setTrial(t));
         // Only Pro members get a Manage button; ask whether there is any billing behind it
-        else getBillingAccountStatus().then((b) => live && setBillingAccount(b));
+        else {
+          getBillingAccountStatus().then((b) => live && setBillingAccount(b));
+          // Read after getPlan, so a token just rebuilt on the way back from checkout is the one read
+          getPassEnds().then((ends) => {
+            if (!live || !ends) return;
+            setPass({ ends });
+            loadPassBilling();
+          });
+        }
       });
     } else {
       setPlan(null);
       setTrial(null);
       setBillingAccount(null);
+      setRedeemed(false);
+      setPass(null);
+      setLiveSubs(undefined);
     }
-    return () => { live = false; };
+    return () => { live = false; liveRef.current = false; };
   }, [isAuthenticated]);
+
+  // The code was accepted and the sign-in token rebuilt: show Pro at once, without a reload
+  const handleRedeemed = ({ plan: fresh, expiresAt }) => {
+    setRedeemed(true);
+    setBillingError('');
+    if (fresh !== 'pro') return; // the new token did not come back; the pass message says what to do
+    setPlan('pro');
+    setPass({ ends: expiresAt || null });
+    // A pass has no billing behind it, but the account may pay for single products, and those keep billing: ask
+    getBillingAccountStatus().then((b) => liveRef.current && setBillingAccount(b));
+    loadPassBilling();
+  };
 
   const handleUpgrade = async () => {
     setBillingError('');
@@ -598,9 +642,15 @@ const ProPlanCard = ({ onShowLogin }) => {
   // Back from buying Pro while paying for single products (checkout adds overlap=1): those keep
   // billing until cancelled, and nothing cancels them for the buyer
   const overlap = BILLING_ENABLED && plan === 'pro' && new URLSearchParams(window.location.search).get('overlap') === '1';
+  // Pro from a free pass: never shown as a paid plan
+  const onPass = BILLING_ENABLED && plan === 'pro' && pass !== null;
+  const passUntil = onPass ? passEndWords(pass.ends) : '';
+  // A pass holder gets Manage only when something is billed: a live subscription or, when the
+  // API could not say, a Stripe customer. Nothing while the answer is on its way.
+  const passManage = onPass && (liveSubs > 0 || (liveSubs === null && billingAccount === true));
   return (
     <div className={`plan-card ${BILLING_ENABLED ? 'plan-featured' : 'plan-dimmed'}`}>
-      {BILLING_ENABLED && plan === 'pro' && <div className="plan-badge">Your Plan</div>}
+      {BILLING_ENABLED && plan === 'pro' && <div className="plan-badge">{onPass ? 'Free Pass' : 'Your Plan'}</div>}
       <div className="plan-name">Pro</div>
       <div className="plan-price mono">
         {BILLING_ENABLED ? <>{PRO_YEARLY}<span className="plan-per">/year</span></> : 'Coming Soon'}
@@ -628,6 +678,20 @@ const ProPlanCard = ({ onShowLogin }) => {
         <button className="btn btn-card-disabled plan-cta" disabled>
           Coming Soon
         </button>
+      ) : onPass ? (
+        <>
+          {/* Right after redeeming, the code form's own message below says the same thing */}
+          {!redeemed && (
+            <p className="plan-trial-note plan-pass-note">
+              Free pass: Pro is unlocked{passUntil ? ` until ${passUntil}` : ''}. The pass needs no card and is never charged.
+            </p>
+          )}
+          {passManage && (
+            <button className="btn btn-card-primary plan-cta" onClick={handleManage} disabled={busy}>
+              {busy ? 'Opening…' : 'Manage Subscription'}
+            </button>
+          )}
+        </>
       ) : plan === 'pro' && billingAccount === false ? (
         // No Stripe customer: the portal could only fail, so say why there is nothing to manage
         <p className="plan-trial-note">Pro was given to this account, not bought, so there is no billing to manage.</p>
@@ -651,10 +715,26 @@ const ProPlanCard = ({ onShowLogin }) => {
           cancel them: use Manage Subscription above.
         </p>
       )}
+      {/* The pass covers what these pay for, but nothing cancels them for the holder */}
+      {onPass && liveSubs > 0 && (
+        <p className="plan-trial-note plan-overlap-note" role="status">
+          Your existing subscriptions keep billing until you cancel them: use Manage Subscription above.
+        </p>
+      )}
       {hadProBefore && (
         <p className="plan-trial-note">You've had Pro before, so there's no trial this time: Pro starts today.</p>
       )}
       {billingError && <p className="plan-error">{billingError}</p>}
+      {/* Free pass codes: for accounts without Pro, and signed-out visitors (who sign in first).
+          The key starts the form afresh when the person signs in or out. */}
+      {BILLING_ENABLED && (plan !== 'pro' || redeemed) && (
+        <RedeemCode
+          key={isAuthenticated ? 'signed-in' : 'signed-out'}
+          isAuthenticated={isAuthenticated}
+          onShowLogin={onShowLogin}
+          onRedeemed={handleRedeemed}
+        />
+      )}
     </div>
   );
 };
