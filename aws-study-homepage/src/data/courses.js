@@ -9,7 +9,7 @@ export const COURSES = [
   { id: 'javascript', title: 'JavaScript for AWS', url: 'https://js.levelupstudyhub.com', mark: 'JS', color: '#eed65a',
     blurb: 'Web pages, live dashboards, a serverless contact form, a study tracker with sign-in and photo uploads straight to Amazon S3.', tutorials: 5, hours: 24 },
   { id: 'typescript', title: 'TypeScript for AWS', url: 'https://typescript.levelupstudyhub.com', mark: 'TS', color: '#93a8f4',
-    blurb: 'Bug-proof code, your own AWS command-line tool, and infrastructure as code with the Cloud Development Kit.', tutorials: 3, hours: 14 },
+    blurb: 'Bug-proof code, your own AWS command-line tool, infrastructure as code with the Cloud Development Kit, and an API typed from the browser to the database.', tutorials: 4, hours: 21 },
 ];
 
 // More courses, bought by their own plan id (`plan`), which is also the

@@ -274,6 +274,7 @@ export class Runtime {
   constructor(name) { this.name = name; }
   toString() { return this.name; }
 }
+Runtime.NODEJS_24_X = new Runtime('nodejs24.x');
 Runtime.NODEJS_22_X = new Runtime('nodejs22.x');
 Runtime.NODEJS_20_X = new Runtime('nodejs20.x');
 Runtime.PYTHON_3_13 = new Runtime('python3.13');
