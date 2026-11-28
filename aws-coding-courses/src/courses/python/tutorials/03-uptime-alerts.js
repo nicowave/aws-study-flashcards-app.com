@@ -562,7 +562,7 @@ Lambda keeps your function's environment **warm** for a while between runs. Line
 
 ### Time limit
 
-A function is stopped when it hits its **timeout**. The default is **3 seconds**, and the maximum is 15 minutes. One stuck site takes 10 seconds before it gives up, so this function needs more: set it to **60 seconds**.
+A function is stopped when it hits its **timeout**. The default is **3 seconds**, and the maximum is 30 minutes. One stuck site takes 10 seconds before it gives up, so this function needs more: set it to **60 seconds**.
 
 ### Sending the email: Amazon SNS
 
@@ -688,7 +688,7 @@ If the code crashes, the schedule keeps running it every hour. Two safety nets:
       minutes: 8,
       body: `This tutorial covers several things the Developer Associate exam asks about again and again:
 
-- **Lambda timeout**: default **3 seconds**, maximum **15 minutes** (900 seconds). A function that calls slow services needs more than the default. "Task timed out" in the logs means this.
+- **Lambda timeout**: default **3 seconds**, maximum **30 minutes** (1,800 seconds). Older exam material says 15 minutes (900 seconds): the limit was raised, and a question written before that expects the old answer. A function that calls slow services needs more than the default. "Task timed out" in the logs means this.
 - **Initialize outside the handler**: SDK clients and connections created at the top of the file are reused across invocations while the environment is warm. It's a standard "how do you make this function faster?" answer.
 - **Environment variables** hold configuration, up to 4 KB in total. They're encrypted at rest with AWS KMS. Real secrets (passwords, API keys) belong in **AWS Secrets Manager** or **Systems Manager Parameter Store**, read at startup.
 - **Execution role vs. who may call the function**: the *execution role* is what the function can do (here: publish, write logs). Who can *invoke* it is separate: here the scheduler's own role; for S3 or SNS triggers, a resource-based policy added with \`aws lambda add-permission\`.
@@ -704,7 +704,7 @@ If the code crashes, the schedule keeps running it every hour. Two safety nets:
       questions: [
         { q: 'What does `urllib.request.urlopen` do when a site answers with status 503?', options: ['Returns a response with `status` 503', 'Raises an `HTTPError` whose `code` is 503', 'Returns `None`', 'Waits and tries again'], answer: 1, explain: 'Any 4xx or 5xx answer raises `HTTPError`. Catch it, and `e.code` is the status.' },
         { q: 'Why does `except urllib.error.HTTPError` have to come before `except urllib.error.URLError`?', options: ['Python requires alphabetical order', '`HTTPError` is a subclass of `URLError`, and the first matching `except` wins', 'URLError is slower', 'It doesn\'t matter'], answer: 1, explain: 'Every HTTPError is also a URLError. With URLError first, a 503 would be treated as "no answer".' },
-        { q: 'A Lambda function checks 6 sites with a 10-second timeout each, and the logs say "Task timed out after 3.00 seconds". What\'s wrong?', options: ['The sites are down', 'The function still has the default 3-second timeout', 'SNS is too slow', 'The handler name is wrong'], answer: 1, explain: 'The default Lambda timeout is 3 seconds. Raise it (up to 900) to cover the slowest realistic run.' },
+        { q: 'A Lambda function checks 6 sites with a 10-second timeout each, and the logs say "Task timed out after 3.00 seconds". What\'s wrong?', options: ['The sites are down', 'The function still has the default 3-second timeout', 'SNS is too slow', 'The handler name is wrong'], answer: 1, explain: 'The default Lambda timeout is 3 seconds. Raise it (up to 1,800 seconds) to cover the slowest realistic run.' },
         { q: 'Where does `print()` output from a Lambda function go?', options: ['Nowhere', 'Amazon CloudWatch Logs', 'The SNS topic', 'An S3 bucket'], answer: 1, explain: 'Everything a function writes to standard output or error goes to its CloudWatch Logs log group, /aws/lambda/<function name>.' },
         { q: 'Which permissions does this function\'s execution role need?', options: ['AdministratorAccess', '`sns:Publish` on the topic, plus CloudWatch Logs (AWSLambdaBasicExecutionRole)', '`lambda:InvokeFunction`', 'Read access to the websites'], answer: 1, explain: 'Least privilege: publish to one topic and write logs. Invoking the function is the scheduler\'s permission; websites need no AWS permission.' },
         { q: 'Why create `boto3.client("sns")` at the top of the file instead of inside the handler?', options: ['It\'s required by boto3', 'It runs once per warm environment and is reused, so each run is faster', 'Clients inside functions don\'t work', 'It hides the client from the logs'], answer: 1, explain: 'Code outside the handler runs when the environment starts, then stays in memory between invocations.' },
@@ -723,7 +723,7 @@ If the code crashes, the schedule keeps running it every hour. Two safety nets:
         { id: 'p3-handler', front: 'The Python handler Lambda calls, by default', back: '`def lambda_handler(event, context):` in `lambda_function.py` (handler setting `lambda_function.lambda_handler`)', tags: ['lambda'], difficulty: 'easy' },
         { id: 'p3-env', front: 'Read the environment variable `TOPIC_ARN` in Python', back: '`os.environ["TOPIC_ARN"]` (or `os.environ.get("TOPIC_ARN")` for None if missing)', tags: ['lambda'], difficulty: 'easy' },
         { id: 'p3-publish', front: 'Send one alert to an SNS topic with boto3', back: '`sns.publish(TopicArn=arn, Subject="…", Message="…")`: Subject under 100 characters, no line breaks', tags: ['sns'], difficulty: 'medium' },
-        { id: 'p3-timeout', front: 'Lambda\'s default and maximum timeout', back: 'Default 3 seconds, maximum 15 minutes (900 seconds).', tags: ['lambda', 'exam'], difficulty: 'medium' },
+        { id: 'p3-timeout', front: 'Lambda\'s default and maximum timeout', back: 'Default 3 seconds, maximum 30 minutes (1,800 seconds). Older material says 15 minutes (900 seconds): the limit was raised.', tags: ['lambda', 'exam'], difficulty: 'medium' },
       ],
     },
     {

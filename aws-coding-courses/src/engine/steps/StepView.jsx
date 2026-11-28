@@ -107,7 +107,9 @@ const PythonPracticeArea = forwardRef(({ step, storageId, done, onDone }, ref) =
 
   const runFile = (f) => {
     if (busy) return;
-    consoleRef.current?.echoCommand(f.invoke ? `test ${f.path} with the sample event` : `python ${f.path}`);
+    // A function fed by a queue has no sample event: each test takes the next batch off the practice queue
+    const tested = f.invoke?.sqs ? `the next batch from ${f.invoke.sqs.queue}` : 'the sample event';
+    consoleRef.current?.echoCommand(f.invoke ? `test ${f.path} with ${tested}` : `python ${f.path}`);
     execute({ path: f.path, files: { ...texts.current }, probe: step.probe, invoke: f.invoke }, 'run');
   };
 
