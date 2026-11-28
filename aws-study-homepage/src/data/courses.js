@@ -5,7 +5,7 @@ export const COURSES = [
   { id: 'bash', title: 'Bash for AWS', url: 'https://bash.levelupstudyhub.com', mark: '$_', color: '#89d185',
     blurb: 'Health checks, log digging, backups to Amazon S3, one-command deploys for one website or many, and a report that finds forgotten Amazon EC2 servers in every Region and switches the dev ones off at night.', tutorials: 6, hours: 18 },
   { id: 'python', title: 'Python for AWS', url: 'https://python.levelupstudyhub.com', mark: '>>>', color: '#7db6e4',
-    blurb: 'Spreadsheet reports, the AWS bill, certificate alerts, an upload pipeline with Lambda and DynamoDB, and ticket summaries with Amazon Bedrock.', tutorials: 5, hours: 21 },
+    blurb: 'Spreadsheet reports, the AWS bill, certificate alerts, an upload pipeline with Lambda and DynamoDB, ticket summaries with Amazon Bedrock, and tests that catch bugs before they ship.', tutorials: 6, hours: 25 },
   { id: 'javascript', title: 'JavaScript for AWS', url: 'https://js.levelupstudyhub.com', mark: 'JS', color: '#eed65a',
     blurb: 'Web pages, live dashboards, a serverless contact form, a study tracker with sign-in and photo uploads straight to Amazon S3.', tutorials: 5, hours: 24 },
   { id: 'typescript', title: 'TypeScript for AWS', url: 'https://typescript.levelupstudyhub.com', mark: 'TS', color: '#93a8f4',
