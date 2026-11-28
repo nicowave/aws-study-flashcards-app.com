@@ -100,3 +100,142 @@ declare module 'aws-lambda' {
     }[];
   }
 }
+
+// node:test and node:assert, the parts the practice runner has (see nodeTest.js)
+declare module 'node:test' {
+  type Done = (error?: unknown) => void;
+  type TestFn = (t: TestContext, done: Done) => void | Promise<void>;
+  type SuiteFn = () => void | Promise<void>;
+  type HookFn = (t: { name: string }, done: Done) => unknown;
+  interface TestOptions {
+    /** true, or the reason why */
+    skip?: boolean | string;
+    todo?: boolean | string;
+    /** Milliseconds after which the test fails */
+    timeout?: number;
+  }
+  interface TestContext {
+    readonly name: string;
+    readonly fullName: string;
+    /** Mocks made here are put back when the test ends */
+    readonly mock: MockTracker;
+    skip(message?: string): void;
+    todo(message?: string): void;
+    diagnostic(message: string): void;
+  }
+  interface Register<F> {
+    (name: string, fn?: F): Promise<void>;
+    (name: string, options: TestOptions, fn?: F): Promise<void>;
+    (fn: F): Promise<void>;
+    (options: TestOptions, fn?: F): Promise<void>;
+    skip: Register<F>;
+    todo: Register<F>;
+  }
+
+  interface MockCall<A extends unknown[] = any[], R = any> {
+    arguments: A;
+    result: R | undefined;
+    error: unknown;
+    stack: Error;
+    target: unknown;
+    this: unknown;
+  }
+  interface MockFunctionContext<F extends (...args: any[]) => any> {
+    readonly calls: MockCall<Parameters<F>, ReturnType<F>>[];
+    callCount(): number;
+    mockImplementation(implementation: F): void;
+    mockImplementationOnce(implementation: F, onCall?: number): void;
+    resetCalls(): void;
+    restore(): void;
+  }
+  type Mock<F extends (...args: any[]) => any> = F & { mock: MockFunctionContext<F> };
+  interface MockOptions { times?: number; }
+  interface MockTracker {
+    fn<F extends (...args: any[]) => any = (...args: any[]) => any>(original?: F, options?: MockOptions): Mock<F>;
+    fn<F extends (...args: any[]) => any>(original: F, implementation: F, options?: MockOptions): Mock<F>;
+    method<T extends object, K extends keyof T>(object: T, methodName: K, options?: MockOptions): T[K] extends (...args: any[]) => any ? Mock<T[K]> : never;
+    method<T extends object, K extends keyof T>(object: T, methodName: K, implementation: (...args: any[]) => any, options?: MockOptions): T[K] extends (...args: any[]) => any ? Mock<T[K]> : never;
+    /** Puts every mocked method back and forgets the mocks */
+    reset(): void;
+    restoreAll(): void;
+  }
+
+  export const test: Register<TestFn>;
+  export const it: Register<TestFn>;
+  export const describe: Register<SuiteFn>;
+  export const suite: Register<SuiteFn>;
+  export function before(fn: HookFn): void;
+  export function after(fn: HookFn): void;
+  export function beforeEach(fn: HookFn): void;
+  export function afterEach(fn: HookFn): void;
+  export const mock: MockTracker;
+  export type { TestContext, TestOptions, Mock, MockCall, MockFunctionContext, MockTracker };
+  export default test;
+}
+
+declare module 'node:assert/strict' {
+  type Expected = RegExp | (new (...args: any[]) => unknown) | ((error: any) => boolean) | Record<string, unknown> | Error;
+  class AssertionError extends Error {
+    code: 'ERR_ASSERTION';
+    actual: unknown;
+    expected: unknown;
+    operator: string;
+    generatedMessage: boolean;
+  }
+  interface Assert {
+    (value: unknown, message?: string | Error): asserts value;
+    ok(value: unknown, message?: string | Error): asserts value;
+    equal<T>(actual: unknown, expected: T, message?: string | Error): asserts actual is T;
+    strictEqual<T>(actual: unknown, expected: T, message?: string | Error): asserts actual is T;
+    notEqual(actual: unknown, expected: unknown, message?: string | Error): void;
+    notStrictEqual(actual: unknown, expected: unknown, message?: string | Error): void;
+    deepEqual<T>(actual: unknown, expected: T, message?: string | Error): asserts actual is T;
+    deepStrictEqual<T>(actual: unknown, expected: T, message?: string | Error): asserts actual is T;
+    notDeepEqual(actual: unknown, expected: unknown, message?: string | Error): void;
+    notDeepStrictEqual(actual: unknown, expected: unknown, message?: string | Error): void;
+    throws(fn: () => unknown, message?: string | Error): void;
+    throws(fn: () => unknown, expected: Expected, message?: string | Error): void;
+    doesNotThrow(fn: () => unknown, message?: string | Error): void;
+    rejects(promiseFn: Promise<unknown> | (() => Promise<unknown>), message?: string | Error): Promise<void>;
+    rejects(promiseFn: Promise<unknown> | (() => Promise<unknown>), expected: Expected, message?: string | Error): Promise<void>;
+    doesNotReject(promiseFn: Promise<unknown> | (() => Promise<unknown>), message?: string | Error): Promise<void>;
+    match(value: string, regexp: RegExp, message?: string | Error): void;
+    doesNotMatch(value: string, regexp: RegExp, message?: string | Error): void;
+    fail(message?: string | Error): never;
+    AssertionError: typeof AssertionError;
+    strict: Assert;
+  }
+  const assert: Assert;
+  export default assert;
+  export { AssertionError };
+  export const ok: Assert['ok'];
+  export const equal: Assert['equal'];
+  export const strictEqual: Assert['strictEqual'];
+  export const notEqual: Assert['notEqual'];
+  export const notStrictEqual: Assert['notStrictEqual'];
+  export const deepEqual: Assert['deepEqual'];
+  export const deepStrictEqual: Assert['deepStrictEqual'];
+  export const notDeepEqual: Assert['notDeepEqual'];
+  export const notDeepStrictEqual: Assert['notDeepStrictEqual'];
+  export const throws: Assert['throws'];
+  export const doesNotThrow: Assert['doesNotThrow'];
+  export const rejects: Assert['rejects'];
+  export const doesNotReject: Assert['doesNotReject'];
+  export const match: Assert['match'];
+  export const doesNotMatch: Assert['doesNotMatch'];
+  export const fail: Assert['fail'];
+  export const strict: Assert;
+}
+declare module 'assert/strict' {
+  export * from 'node:assert/strict';
+  export { default } from 'node:assert/strict';
+}
+// Plain node:assert compares with == in equal() and deepEqual(); the types are the same
+declare module 'node:assert' {
+  export * from 'node:assert/strict';
+  export { default } from 'node:assert/strict';
+}
+declare module 'assert' {
+  export * from 'node:assert/strict';
+  export { default } from 'node:assert/strict';
+}

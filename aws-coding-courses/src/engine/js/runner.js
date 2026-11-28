@@ -7,12 +7,15 @@
 //   reset({ scenario })               scenario: { aws, web, env }
 //   run({ path, files, lineMaps, probe, invoke })
 //   cell({ source, files })
+// A file that registers tests with node:test has them run after it loads, as
+// `node --test` would: the result gets tests: [{ name, suite, ok, ... }].
 // Files arrive as JavaScript (TypeScript is compiled first, see compiler.js).
 import { linkModules, cellImports, SDK_URL, CDK_URL, ModuleError } from './modules';
 import { inspect, formatArgs } from './inspect';
 import { makeFakeFetch } from './fakeFetch';
 import { makePresigner } from './presign';
 import { TIPS } from './tips';
+import { nodeTest } from './nodeTest';
 
 export { TIPS };
 
@@ -66,6 +69,7 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
   let lineMaps = {};
   let scope = null;
   let pendingTimers = 0;
+  let epoch = 0; // which run started a timer: one left over from an earlier run must not count in this one
   let activity = 0;
   // One presigner signs URLs (the SDK's getSignedUrl) and checks requests to them (the pretend fetch)
   const presigner = makePresigner();
@@ -113,8 +117,9 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
   // Timers the learner's code starts, so a run waits for them like Node does
   const timerApi = () => ({
     setTimeout: (fn, ms, ...args) => {
+      const mine = epoch;
       pendingTimers += 1;
-      const id = setTimeout(() => { pendingTimers -= 1; activity += 1; fn(...args); }, ms);
+      const id = setTimeout(() => { if (mine === epoch) pendingTimers -= 1; activity += 1; fn(...args); }, ms);
       return id;
     },
     clearTimeout: (id) => { if (id !== undefined) { clearTimeout(id); pendingTimers = Math.max(0, pendingTimers - 1); } },
@@ -124,9 +129,10 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
     const fetchFn = makeFakeFetch(scenario.web || {}, webLog, 0.1, { presigner, store: sdk?.presignedStore });
     const trackedFetch = (...args) => {
       activity += 1;
+      const mine = epoch;
       pendingTimers += 1;
       const p = fetchFn(...args);
-      p.finally(() => { pendingTimers -= 1; activity += 1; }).catch(() => {});
+      p.finally(() => { if (mine === epoch) pendingTimers -= 1; activity += 1; }).catch(() => {});
       return p;
     };
     globalThis.__practice = { console: makeConsole(), fetch: trackedFetch, process: proc, ...timerApi() };
@@ -154,6 +160,30 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
     return map && map[line - 1] !== undefined ? map[line - 1] + 1 : line;
   };
 
+  // The learner's own frames of an error's stack: [{ fn, file, line, column }], first one first
+  const ownFrames = (e) => {
+    const fileNames = Object.keys(lastFiles).map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const frameRe = fileNames ? new RegExp(`(${fileNames}|<console>):(\\d+):(\\d+)`) : null;
+    const frames = [];
+    for (const raw of String(e?.stack || '').split('\n').slice(1)) {
+      // A module's top-level frames show its data: URL; its sourceURL comment names the file
+      const inline = raw.match(/data:text\/javascript\S*?sourceURL%3D([^%\s]+)%0A\S*?:(\d+):(\d+)\)?$/); // (encoded code can contain ")")
+      const m = inline || (frameRe && raw.match(frameRe));
+      if (!m) continue;
+      const mapped = m[1] === '<console>' ? Number(m[2]) : mapLine(m[1], Number(m[2]));
+      const fn = raw.trim().replace(/^at\s+/, '').replace(/\s*\(?(data:|[\w./<>-]+:\d+:\d+).*$/, '');
+      frames.push({ fn, file: m[1], line: mapped, column: Number(m[3]) });
+    }
+    return { frames, line: frames[0]?.line ?? null, file: frames[0]?.file ?? null };
+  };
+  nodeTest.setLocator(ownFrames);
+
+  // The tests a file registered with node:test, run and printed like `node --test`
+  const runTests = async (quiet) => {
+    const out = await nodeTest.run({ write: quiet ? undefined : (text) => write('out', text) });
+    return out;
+  };
+
   // "TypeError: x (index.mjs:3:12)" with only the learner's own frames
   const report = (e, label = '') => {
     if (e instanceof ExitSignal) return null;
@@ -161,25 +191,11 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
       say('err', `${label}Uncaught ${inspect(e, 1)}`);
       return { type: typeof e, message: String(e), line: null };
     }
-    const fileNames = Object.keys(lastFiles).map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-    const frameRe = fileNames ? new RegExp(`(${fileNames}|<console>):(\\d+):(\\d+)`) : null;
-    let line = null;
-    let file = null;
-    const frames = [];
-    for (const raw of String(e.stack || '').split('\n').slice(1)) {
-      // A module's top-level frames show its data: URL; its sourceURL comment names the file
-      const inline = raw.match(/data:text\/javascript\S*?sourceURL%3D([^%\s]+)%0A\S*?:(\d+):(\d+)\)?$/); // (encoded code can contain ")")
-      const m = inline || (frameRe && raw.match(frameRe));
-      if (!m) continue;
-      const mapped = m[1] === '<console>' ? Number(m[2]) : mapLine(m[1], Number(m[2]));
-      if (line === null) { line = mapped; file = m[1]; }
-      const fn = raw.trim().replace(/^at\s+/, '').replace(/\s*\(?(data:|[\w./<>-]+:\d+:\d+).*$/, '');
-      frames.push(`    at ${fn ? `${fn} ` : ''}(${m[1]}:${mapped}:${m[3]})`);
-    }
+    const { frames, line, file } = ownFrames(e);
     const head = e.$metadata
       ? `${e.name}: ${e.message}\n  $metadata: { httpStatusCode: ${e.$metadata.httpStatusCode}, requestId: '${e.$metadata.requestId}' }`
-      : `${e.name}: ${e.message}`;
-    say('err', `${label}${head}${frames.length ? `\n${frames.slice(0, 6).join('\n')}` : ''}`);
+      : `${e.name}${e.code === 'ERR_ASSERTION' ? ' [ERR_ASSERTION]' : ''}: ${e.message}`; // as Node prints a failed assert
+    say('err', `${label}${head}${frames.length ? `\n${frames.slice(0, 6).map((f) => `    at ${f.fn ? `${f.fn} ` : ''}(${f.file}:${f.line}:${f.column})`).join('\n')}` : ''}`);
     const tip = e.$metadata
       ? 'AWS answered with an error. err.name says which (here ' + e.name + '): catch it with try/catch and decide what to do.'
       : e instanceof ModuleError ? null : tipFor(`${e.name}: ${e.message}`);
@@ -190,6 +206,7 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
   const load = async () => {
     if (!sdk) {
       sdk = await importModule(SDK_URL);
+      globalThis.__practiceSdk = sdk; // what '@aws-sdk/…' imports resolve to (modules.js)
       sdk.usePresigner(presigner);
     }
     cdk = cdk || await importModule(CDK_URL);
@@ -199,6 +216,7 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
     transcript = [];
     size = 0;
     pendingTimers = 0;
+    epoch += 1;
   };
 
   const snapshot = () => {
@@ -255,9 +273,34 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
     setSite: (url, entry) => { (scenario.web = scenario.web || {})[url] = entry; },
     context: lambdaContext,
     apiEvent,
+    runTests: testVariant,
     cdk: () => snapshot().cdk,
     output: () => transcript.map((c) => c.text).join(''),
   });
+
+  // For checks of steps where the learner writes tests: run the tests in `path`
+  // again, quietly, with some files swapped (say, the code under test with a
+  // bug planted in it). The pretend AWS goes back to the scenario's first.
+  // Returns { tests, pass, fail, error, aws }; real tests pass on the right
+  // code and fail on every copy with a bug.
+  const testVariant = async ({ path, files: swapped = {} } = {}) => {
+    const files = { ...lastFiles, ...swapped };
+    if (!(path in files)) throw new Error(`runTests: no file ${path}`);
+    sdk.reset(scenario.aws || {});
+    nodeTest.end();
+    let error = null;
+    let tests = [];
+    try {
+      await importModule(linkModules(files).url(path));
+      ({ tests } = await runTests(true));
+    } catch (e) {
+      error = { name: e?.name || 'Error', message: String(e?.message || e) };
+    } finally {
+      nodeTest.end();
+    }
+    const ran = tests.filter((t) => !t.skipped && !t.todo);
+    return { tests, pass: ran.filter((t) => t.ok).length, fail: ran.filter((t) => !t.ok).length, error, aws: sdk.snapshot() };
+  };
 
   // An API Gateway HTTP API event (payload format 2.0), optionally signed in through Cognito
   const apiEvent = ({ method = 'GET', path = '/', body, headers = {}, query, pathParameters, claims, routeKey } = {}) => {
@@ -368,9 +411,11 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
       lineMaps = maps;
       install();
       cdk.practice.reset();
+      nodeTest.end();
       let mod = null;
       let error = null;
       let exitCode = 0;
+      let tests = [];
       try {
         mod = await importModule(linkModules(files).url(path));
       } catch (e) {
@@ -380,9 +425,15 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
       if (!error) {
         const settled = await settle(invoke ? 1000 : 7000);
         if (!settled && !invoke) say('info', '(still waiting on timers or requests after 7 seconds: stopped waiting)');
+        if (nodeTest.pending()) {
+          const ran = await runTests(false);
+          tests = ran.tests;
+          if (!ran.ok) exitCode = 1; // as node --test does
+        }
       }
+      nodeTest.end();
       if (proc.exitCode !== undefined) { exitCode = proc.exitCode; proc.exitCode = undefined; }
-      const result = { error, exitCode };
+      const result = { error, exitCode, tests };
       if (mod && invoke) {
         result.invoke = await invokeHandler(mod, invoke);
         await settle(500);
@@ -403,6 +454,7 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
       await load();
       begin();
       if (!scope) scope = newScope();
+      if (Object.keys(files || {}).length) lastFiles = files; // so errors and a step's check can name them
       const p = globalThis.__practice;
       Object.assign(scope, { console: p.console, fetch: p.fetch });
       const proxy = new Proxy(scope, {
@@ -421,6 +473,8 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
         set: (t, k, v) => { t[k] = v; return true; },
       });
       let error = null;
+      let tests = [];
+      nodeTest.end();
       try {
         let code = cellImports(source, files);
         // Top-level declarations become console variables that last between lines
@@ -442,12 +496,14 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
         }
         const value = await fn(proxy, importModule);
         await settle(3000);
-        if (value !== undefined) say('out', inspect(value, typeof value === 'string' ? 1 : 0)); // strings in quotes, like Node's console
+        if (nodeTest.pending()) ({ tests } = await runTests(false)); // a test() typed in the console runs right away
+        else if (value !== undefined) say('out', inspect(value, typeof value === 'string' ? 1 : 0)); // strings in quotes, like Node's console
       } catch (e) {
         if (e instanceof ExitSignal) say('info', `(process.exit(${e.code}) ends a program; in the console it does nothing)`);
         else error = report(e, 'Uncaught ');
       }
-      return finish({ error, exitCode: error ? 1 : 0, probe: await runProbe(probe, scope.mod) });
+      nodeTest.end();
+      return finish({ error, exitCode: error ? 1 : 0, tests, probe: await runProbe(probe, scope.mod) });
     },
   };
 };
