@@ -988,13 +988,26 @@ C.date = wrap((ctx) => {
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a.startsWith('+')) fmt = a.slice(1);
-    else if (a === '-u' || a === '--utc') continue;
+    else if (a === '-u' || a === '--utc' || a === '-j') continue; // -j: the Mac's "don't set the clock", often written with -v
     else if (a === '-I' || a === '--iso-8601') fmt = '%F';
     else if (a === '-Iseconds') fmt = '%FT%T+00:00';
     else if (a === '-d' || a === '--date') {
       const parsed = parseDateString(args[++i] ?? '', d);
       if (!parsed) { ctx.err(`date: invalid date '${args[i]}'\n`); return 1; }
       d = parsed;
+    } else if (/^-v[+-]\d+[ymwdHMS]$/.test(a)) {
+      // date -v-30d: the Mac's (BSD) way to say "30 days ago". Linux says date -d "30 days ago".
+      const n = Number(a.slice(2, -1));
+      const unit = a.slice(-1);
+      d = new Date(d);
+      if (unit === 'y' || unit === 'm') {
+        // Like the Mac's date: January 31 plus a month is the last day of February, not March 3
+        const day = d.getUTCDate();
+        d.setUTCDate(1);
+        if (unit === 'y') d.setUTCFullYear(d.getUTCFullYear() + n);
+        else d.setUTCMonth(d.getUTCMonth() + n);
+        d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+      } else d = new Date(+d + n * { w: 7 * 864e5, d: 864e5, H: 36e5, M: 6e4, S: 1e3 }[unit]);
     } else if (a.startsWith('--date=') || a.startsWith('-d')) {
       const v = a.startsWith('--date=') ? a.slice(7) : a.slice(2);
       const parsed = parseDateString(v, d);
@@ -1108,6 +1121,57 @@ C.set = (ctx) => {
   return 0;
 };
 
+// getopts optstring name [args]: reads the options of a script one at a time.
+// Each call puts the next option letter in `name` (and its value in OPTARG),
+// and OPTIND keeps the place. A leading ":" in optstring means "no messages
+// from me": then name is "?" for an unknown letter and ":" for a missing value,
+// with the letter in OPTARG.
+C.getopts = (ctx) => {
+  const { shell } = ctx;
+  const [optstring, name, ...given] = ctx.args;
+  if (optstring === undefined || name === undefined) { ctx.err('bash: getopts: usage: getopts optstring name [arg ...]\n'); return 2; }
+  const args = given.length ? given : shell.positional;
+  const silent = optstring.startsWith(':');
+  const letters = silent ? optstring.slice(1) : optstring;
+  let index = Number(shell.getVar('OPTIND') ?? 1) || 1;
+  const arg = args[index - 1];
+  // The place inside a group such as -nr, kept between calls while OPTIND stays on that word
+  const kept = shell.optState;
+  let at = kept && kept.index === index && kept.arg === arg ? kept.at : 1;
+  shell.optState = null;
+  const finish = (letter, optarg, status = 0) => {
+    shell.setVar(name, letter);
+    const group = shell.optState; // setVar('OPTIND') forgets the place in a group, as an OPTIND=1 typed by hand must
+    shell.setVar('OPTIND', index);
+    shell.optState = group;
+    if (optarg === undefined) delete shell.vars.OPTARG;
+    else shell.setVar('OPTARG', optarg);
+    return status;
+  };
+  if (arg === undefined || arg === '-' || !arg.startsWith('-')) return finish('?', undefined, 1);
+  if (arg === '--') { index++; return finish('?', undefined, 1); }
+  const letter = arg[at];
+  const step = () => {
+    if (at + 1 < arg.length) shell.optState = { index, arg, at: at + 1 };
+    else index++;
+  };
+  const found = letter === ':' ? -1 : letters.indexOf(letter);
+  if (found === -1) {
+    step();
+    if (silent) return finish('?', letter);
+    ctx.err(`${shell.scriptName}: illegal option -- ${letter}\n`);
+    return finish('?', undefined);
+  }
+  if (letters[found + 1] !== ':') { step(); return finish(letter, undefined); }
+  // The option takes a value: the rest of this word (-rus-east-1) or the next word (-r us-east-1)
+  if (at + 1 < arg.length) { index++; return finish(letter, arg.slice(at + 1)); }
+  if (args[index] !== undefined) { index += 2; return finish(letter, args[index - 2]); }
+  index++;
+  if (silent) return finish(':', letter);
+  ctx.err(`${shell.scriptName}: option requires an argument -- ${letter}\n`);
+  return finish('?', undefined);
+};
+
 C.shift = (ctx) => {
   const n = Number(ctx.args[0] ?? 1);
   if (n > ctx.shell.positional.length) return 1;
@@ -1136,11 +1200,13 @@ C.read = (ctx) => {
   if (!opts.r) line = line.replace(/\\(.)/g, '$1');
   const names = rest.length ? rest : ['REPLY'];
   const ifs = ctx.shell.vars.IFS ?? ' \t\n';
-  if (names.length === 1 && names[0] === 'REPLY' && !rest.length) { ctx.shell.setVar('REPLY', line); return 0; }
+  if (names.length === 1 && names[0] === 'REPLY' && !rest.length && !opts.a) { ctx.shell.setVar('REPLY', line); return 0; }
   const isWs = (c) => ifs.includes(c) && ' \t\n'.includes(c);
   let fields;
   if ([...ifs].every((c) => ' \t\n'.includes(c))) fields = line.trim().split(/[ \t\n]+/).filter((x, i, a) => x !== '' || a.length === 1);
   else fields = line.split(new RegExp(`[${ifs.replace(/[\]\\^-]/g, '\\$&')}]`));
+  // read -a list: every word of the line becomes one item of the array
+  if (opts.a) { ctx.shell.setArray(opts.a, fields.filter((f, i, all) => f !== '' || all.length > 1)); return 0; }
   names.forEach((n, i) => {
     if (i === names.length - 1) {
       // The last variable gets the rest of the line
@@ -1530,14 +1596,14 @@ C.help = (ctx) => {
     '  text       echo printf grep sort uniq wc cut tr sed awk tee xargs jq\n' +
     '  system     date df free uptime whoami hostname env sleep crontab logger\n' +
     '  web        curl\n' +
-    '  aws        aws s3, aws cloudfront, aws secretsmanager, aws sts (a pretend account)\n' +
-    '  scripts    bash file.sh, ./file.sh, source, if, case, for, while, functions, arrays, $(( ))\n\n' +
+    '  aws        aws s3, aws ec2, aws cloudfront, aws secretsmanager, aws sts (a pretend account)\n' +
+    '  scripts    bash file.sh, ./file.sh, source, if, case, for, while, functions, arrays, getopts, $(( ))\n\n' +
     'Nothing here touches your real computer or a real AWS account.\n'
   );
   return 0;
 };
 
-export const BUILTINS = new Set(['echo', 'printf', 'cd', 'pwd', 'exit', 'return', 'break', 'continue', 'export', 'readonly', 'declare', 'typeset', 'let', 'local', 'unset', 'set', 'shift', 'read', 'test', '[', '[[', 'source', '.', 'type', 'command', 'true', 'false', ':', 'help', 'history']);
+export const BUILTINS = new Set(['echo', 'printf', 'cd', 'pwd', 'exit', 'return', 'break', 'continue', 'export', 'readonly', 'declare', 'typeset', 'let', 'local', 'unset', 'set', 'shift', 'getopts', 'read', 'test', '[', '[[', 'source', '.', 'type', 'command', 'true', 'false', ':', 'help', 'history']);
 
 export const COMMANDS = C;
 export const COMMAND_NAMES = Object.keys(C).sort();

@@ -330,6 +330,16 @@ export function parse(src) {
 
   function parseFor() {
     pos++; // for
+    // for ((i = 0; i < n; i++)): the three parts are arithmetic
+    if (peek()?.t === 'arith') {
+      const parts = next().v.split(';');
+      if (parts.length !== 3) throw new ParseError('syntax error: for (( )) needs three parts: for ((start; test; step))');
+      while (peek()?.t === 'nl' || isOp(';')) pos++;
+      expectWord('do');
+      const body = parseList(['done']);
+      expectWord('done');
+      return { type: 'for', arith: parts.map((x) => x.trim()), body };
+    }
     const name = next()?.v;
     if (!name || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new ParseError(`syntax error: '${name}' is not a valid loop variable name`);
     let words = null;

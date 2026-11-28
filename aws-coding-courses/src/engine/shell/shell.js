@@ -33,7 +33,10 @@ export class Shell {
   /**
    * scenario: {
    *   files: { path: content }, web: { url: { status, body, headers, delayMs } },
-   *   disk: [{ fs, size, used, mount }], aws: { buckets, distributions, secrets, account },
+   *   disk: [{ fs, size, used, mount }],
+   *   aws: { buckets, distributions, secrets, account, regions: ['us-east-1'],
+   *          ec2: { 'us-east-1': { instances: [{ id, type, state, launched, tags: { Name: 'web' } }] } },
+   *          guard: { 'ec2:StopInstances': { Env: 'dev' } } },
    *   now: '2026-10-29T06:00:00', hostname, env: {}
    * }
    */
@@ -186,7 +189,29 @@ export class Shell {
     return 0;
   }
 
+  // for ((i = 0; i < 3; i++)); do ... done
+  execArithFor(node, io) {
+    const [start, test, step] = node.arith;
+    const calc = (expr) => (expr ? evaluate(this.expandString(expr, { arith: true }), this.varAccess()) : 1);
+    let status = 0;
+    this.loopDepth++;
+    try {
+      for (calc(start); calc(test) !== 0; calc(step)) {
+        this.tick();
+        try {
+          status = this.execList(node.body, io);
+        } catch (e) {
+          if (!(e instanceof LoopSignal)) throw e;
+          if (e.depth > 1) { e.depth--; throw e; }
+          if (e.kind === 'break') break;
+        }
+      }
+    } finally { this.loopDepth--; }
+    return status;
+  }
+
   execFor(node, io) {
+    if (node.arith) return this.execArithFor(node, io);
     const items = node.words === null ? [...this.positional] : node.words.flatMap((w) => this.expandWord(w));
     let status = 0;
     this.loopDepth++;
@@ -265,6 +290,8 @@ export class Shell {
   // arrays and `set` options. Nothing it changes comes back.
   childProcess(fn) {
     const locals = this.localStack;
+    const optState = this.optState;
+    this.optState = null; // a new program reads its own options from the start
     try {
       return this.subshell(() => {
         this.vars = Object.fromEntries(Object.entries(this.vars).filter(([name]) => this.exported.has(name)));
@@ -276,6 +303,7 @@ export class Shell {
       });
     } finally {
       this.localStack = locals;
+      this.optState = optState;
     }
   }
 
@@ -341,6 +369,8 @@ export class Shell {
     const declaring = DECLARING.has(node.words[0]);
     const words = node.words.flatMap((w) => {
       const m = declaring && w.match(/^([A-Za-z_][A-Za-z0-9_]*)=(\(.*\))$/s);
+      // export ids=$(aws ...), local rows=$(...): like a plain assignment, the value is not split into words
+      if (!m && declaring && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) return [this.expandWord(w, { split: false, glob: false }).join('')];
       if (!m) return this.expandWord(w, literal);
       arrayLiterals[m[1]] = this.arrayItems(m[2]);
       return [`${m[1]}=()`];
@@ -499,6 +529,8 @@ export class Shell {
   }
 
   setVar(name, value) {
+    // OPTIND=1 makes getopts start again, also in the middle of a group such as -nr
+    if (name === 'OPTIND') this.optState = null;
     if (this.arrays[name]) this.arrays[name][0] = String(value);
     else this.vars[name] = String(value);
   }
@@ -594,6 +626,8 @@ export class Shell {
       case 'RANDOM': return String(Math.floor(Math.random() * 32768));
       case 'PWD': return this.fs.cwd;
       case 'SECONDS': return String(Math.floor((Date.now() - (this.startedAt ??= Date.now())) / 1000));
+      // Every shell starts with OPTIND at 1 (getopts counts from there)
+      case 'OPTIND': return this.vars.OPTIND ?? '1';
       default: return this.arrays[name] ? this.arrays[name][0] : this.vars[name];
     }
   }

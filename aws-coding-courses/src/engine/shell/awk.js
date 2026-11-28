@@ -61,7 +61,7 @@ function tokenize(src) {
       continue;
     }
     const op = ['+=', '-=', '*=', '/=', '%=', '^=', '==', '!=', '<=', '>=', '&&', '||', '++', '--', '!~', '>>'].find((o) => src.startsWith(o, i)) ?? c;
-    if (!'{}()[],;+-*/%^!<>=~?:$|'.includes(op[0])) throw new AwkError(`syntax error at source line 1: unexpected character '${c}'`);
+    if (!'{}()[],;+-*/%^!<>=~?:$|'.includes(op[0]) && op !== '&&') throw new AwkError(`syntax error at source line 1: unexpected character '${c}'`);
     toks.push({ t: 'op', v: op });
     i += op.length;
   }
