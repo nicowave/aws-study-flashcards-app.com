@@ -166,7 +166,7 @@ Each tutorial's pull request also carries, or says why not:
 
 Small things seen while writing or testing, each too small or too far from the tutorial at hand to fix there.
 
-- [~] Python 3, "The alerting Lambda function": could only pass on a first run (#103).
+- [x] Python 3, "The alerting Lambda function": could only pass on a first run. Fixed 2026-11-28 (#103).
 - [ ] The editor's line numbers drift on phones in every course (`.editor-gutter` is missing from the small-screen rule in `aws-coding-courses/src/styles`). From the other session.
 - [ ] "Build it" steps outside Bash 4 and 5 may still describe the old CloudFront console and Secrets Manager's former 30-day free trial. From the other session; not yet checked tutorial by tutorial.
 - [ ] Lambda's `nodejs22.x` runtime is due to be deprecated on 30 May 2027; JavaScript 3 to 5 use it. From the other session; date not re-read here.
