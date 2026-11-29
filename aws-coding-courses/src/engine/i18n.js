@@ -49,6 +49,8 @@ export const STRINGS = {
     // header and footer
     'nav.tutorials': 'Tutorials',
     'nav.hub': 'Study Hub',
+    'nav.hubHome': 'Level Up Study Hub home',
+    'nav.backToTop': 'Back to top',
     'nav.signIn': 'Sign in',
     'nav.signOut': 'Sign out',
     'nav.language': 'Language',
@@ -250,6 +252,8 @@ export const STRINGS = {
   es: {
     'nav.tutorials': 'Tutoriales',
     'nav.hub': 'Study Hub',
+    'nav.hubHome': 'Inicio de Level Up Study Hub',
+    'nav.backToTop': 'Volver arriba',
     'nav.signIn': 'Iniciar sesión',
     'nav.signOut': 'Cerrar sesión',
     'nav.language': 'Idioma',

@@ -23,6 +23,8 @@ import SettingsPage from './components/SettingsPage';
 import { PlayIcon, BookIcon, FlashcardIcon } from './components/Icons';
 import { applyAnalyticsPreference } from './services/analytics';
 import { onThisName } from './config/auth.config';
+import LevelUpLogo, { LevelUpMark } from './components/LevelUpLogo';
+import BackToTop from './components/BackToTop';
 import './styles/global.css';
 import './components/AuthScreen.css';
 
@@ -44,6 +46,7 @@ const QUESTIONS_PER_SESSION = 5;
 // Loading Screen
 const LoadingScreen = () => (
   <div className="loading-screen">
+    <LevelUpMark size={48} />
     <div className="loading-spinner"></div>
     <p>Loading...</p>
   </div>
@@ -247,7 +250,8 @@ function GameContent() {
       {/* User Header */}
       {(gameState === 'menu' || gameState === 'settings' || activeTab === 'study' || activeTab === 'flashcards') && (
         <div className="user-header">
-          <a href={HUB_URL} className="back-to-hub-link">← Study Hub</a>
+          {/* The logo is the way back to the Study Hub home page (on a phone, the mark alone) */}
+          <LevelUpLogo height={24} wordmark="wide" />
           <UserBadge
             onLogout={handleLogout}
             onOpenSettings={() => { setActiveTab('game'); setGameState('settings'); }}
@@ -290,13 +294,14 @@ function GameContent() {
             />
           )}
 
-          {gameState === 'paywall' && (
+          {gameState === 'paywall' && (<>
+            <div className="screen-brand"><LevelUpLogo height={22} /></div>
             <PaywallScreen
               certId={CERT_ID}
               certName="AWS Certified AI Practitioner"
               onBack={() => setGameState('menu')}
             />
-          )}
+          </>)}
 
           {gameState === 'exam' && (
             isGuest ? (
@@ -380,6 +385,13 @@ function GameContent() {
       {activeTab === 'study' && (
         <StudyGuide onBack={() => setActiveTab('game')} />
       )}
+
+      {/* Footer, on the same screens as the header (never during a quiz or an exam: a stray tap must not leave it) */}
+      {(gameState === 'menu' || gameState === 'settings' || activeTab === 'study' || activeTab === 'flashcards') && (
+        <footer className="game-footer">
+          <LevelUpLogo height={18} />
+        </footer>
+      )}
     </div>
   );
 }
@@ -413,6 +425,8 @@ function App() {
   return (
     <AuthProvider requireAuth={true}>
       <AppContent />
+      {/* On every screen of the app, sign-in included */}
+      <BackToTop />
     </AuthProvider>
   );
 }

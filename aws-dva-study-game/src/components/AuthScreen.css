@@ -388,3 +388,10 @@
 .auth-signed-out {
   margin-bottom: 16px;
 }
+
+/* Level Up Study Hub logo above the sign-in form: the way back to the hub */
+.auth-brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 24px;
+}

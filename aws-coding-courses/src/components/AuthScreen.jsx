@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { MailIcon, KeyIcon, UserIcon } from './Icons';
 import ForgotPassword from './ForgotPassword';
 import { useT } from '../engine/i18n';
+import LevelUpLogo from './LevelUpLogo';
 import './AuthScreen.css';
 
 // Eye icons for password visibility
@@ -138,9 +139,10 @@ const AuthScreen = ({ onGuestContinue, hubUrl }) => {
   return (
     <div className="auth-screen">
       <div className="auth-container">
-        {hubUrl && (
-          <a href={hubUrl} className="back-to-hub-link auth-hub-link">&larr; Study Hub</a>
-        )}
+        {/* The logo is the way back to the Study Hub home page */}
+        <div className="auth-brand">
+          <LevelUpLogo href={hubUrl} height={26} label={t('nav.hubHome')} />
+        </div>
         <div className="auth-header">
           <h1 className="auth-title">
             {isLogin ? t('auth.welcomeBack') : t('auth.createAccount')}

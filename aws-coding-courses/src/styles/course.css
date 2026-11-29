@@ -32,7 +32,8 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+/* In-page jumps glide, unless the visitor asked for less motion */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body {
   margin: 0;
   background: var(--bg);
@@ -73,7 +74,10 @@ code, pre, kbd, textarea, .terminal { font-family: var(--mono); font-variant-lig
   padding: 12px 20px; background: rgba(11, 18, 32, 0.92); backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+/* The Level Up logo (to the Study Hub), a hairline, then the course's own name (to this course's first page) */
+.brand-group { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-group .lu-logo { padding-right: 12px; border-right: 1px solid var(--line); border-radius: 0; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); min-width: 0; }
 .brand-mark {
   font-family: var(--mono); font-weight: 600; font-size: 0.9rem;
   background: var(--accent); color: var(--accent-ink); border-radius: 6px; padding: 3px 7px;
@@ -95,6 +99,7 @@ code, pre, kbd, textarea, .terminal { font-family: var(--mono); font-variant-lig
 .site-footer ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
 .site-footer a { color: var(--muted); }
 .site-footer a:hover { color: var(--text); }
+.site-footer .footer-brand { grid-column: 1 / -1; }
 .site-footer .fine { grid-column: 1 / -1; font-size: 0.8rem; color: var(--faint); margin: 0; }
 
 .eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
@@ -301,6 +306,7 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
 .auth-back { position: fixed; top: 16px; left: 16px; z-index: 20; background: rgba(11, 18, 32, 0.8); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; }
 .auth-note { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 20; background: rgba(11, 18, 32, 0.9); border: 1px solid var(--line); color: var(--text); padding: 8px 14px; border-radius: 8px; margin: 0; width: min(92vw, 460px); text-align: center; font-size: 0.9rem; }
 .not-found { padding: 80px 0; text-align: center; }
+.not-found .lu-mark { margin: 0 auto 20px; }
 
 /* ---------- small screens ---------- */
 @media (max-width: 900px) {

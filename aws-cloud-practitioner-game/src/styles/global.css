@@ -1897,3 +1897,35 @@ button {
 .newsletter-box-error { color: var(--md-error); font-size: 13px; margin: 8px 0 0; }
 .newsletter-box-fine { font-size: 11px; color: var(--md-on-surface-variant); margin: 10px 0 0; }
 .newsletter-box-fine a { color: var(--md-on-surface-variant); }
+
+/* ================================
+   LEVEL UP STUDY HUB LOGO: loading screen, paywall, footer
+   ================================ */
+
+.loading-screen .lu-mark {
+  margin-bottom: 4px;
+}
+
+/* Above a screen that has no header of its own (the paywall) */
+.screen-brand {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 20px;
+}
+
+.game-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 48px;
+  padding: 24px 0 8px;
+  border-top: 1px solid var(--md-border);
+}
+
+.game-footer .lu-logo {
+  opacity: 0.85;
+}
+
+.game-footer .lu-logo:hover,
+.game-footer .lu-logo:focus-visible {
+  opacity: 1;
+}
