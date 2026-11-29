@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import {
   setup, mergeEnv, writeEnvFile, keyProblem, scrub, envLines, envName, parseEnv,
   PRODUCTS, PRO, PRODUCT_TAX_CODE, PRODUCT_MONTHLY_CENTS, PRODUCT_YEARLY_CENTS, PRO_YEARLY_CENTS, WEBHOOK_EVENT, SWITCH_PORTAL_PURPOSE,
-  PORTAL_CUSTOMER_UPDATES,
+  PORTAL_CUSTOMER_UPDATES, SWITCH_PORTAL_EXPAND,
 } from './stripe-subscription-setup.mjs'
 import { COURSES, OTHER_COURSES } from '../aws-study-homepage/src/data/courses.js'
 import * as hubPrices from '../aws-study-homepage/src/data/prices.js'
@@ -29,6 +29,15 @@ function refuseSwitchWithoutCardUpdates(features = {}) {
   if (features.subscription_update?.enabled && !features.payment_method_update?.enabled) {
     throw new Error('Cannot enable subscription updates while payment method update is disabled.')
   }
+}
+
+// Like live Stripe, a portal configuration comes back without subscription_update.products unless
+// the call expands it ("features.subscription_update.products" on retrieve, "data." in front on list).
+const PORTAL_PRODUCTS = 'features.subscription_update.products'
+function portalView(config, expand = [], path = PORTAL_PRODUCTS) {
+  if (!config?.features?.subscription_update || expand.includes(path)) return config
+  const { products, ...su } = config.features.subscription_update
+  return { ...config, features: { ...config.features, subscription_update: su } }
 }
 
 function fakeStripe(state = {}) {
@@ -83,14 +92,20 @@ function fakeStripe(state = {}) {
     billingPortal: {
       configurations: {
         list: async (p) => {
-          if (p.is_default) return { data: s.portal ? [s.portal] : [], has_more: false }
-          return page([s.portal, s.switchPortal].filter(Boolean), p)
+          const view = (list) => list.map((c) => portalView(c, p.expand, `data.${PORTAL_PRODUCTS}`))
+          if (p.is_default) return { data: view(s.portal ? [s.portal] : []), has_more: false }
+          const result = page([s.portal, s.switchPortal].filter(Boolean), p)
+          return { ...result, data: view(result.data) }
+        },
+        retrieve: async (id, p = {}) => {
+          rec('portal.retrieve', id, p)
+          return portalView(find([s.portal, s.switchPortal].filter(Boolean), id), p.expand)
         },
         create: async (p) => {
           rec('portal.create', p)
           refuseSwitchWithoutCardUpdates(p.features)
-          if (p.metadata?.purpose === SWITCH_PORTAL_PURPOSE) return (s.switchPortal = { id: 'bpc_switch', is_default: false, ...p })
-          return (s.portal = { id: 'bpc_new', is_default: true, ...p })
+          if (p.metadata?.purpose === SWITCH_PORTAL_PURPOSE) return portalView(s.switchPortal = { id: 'bpc_switch', is_default: false, ...p }, p.expand)
+          return portalView(s.portal = { id: 'bpc_new', is_default: true, ...p }, p.expand)
         },
         update: async (id, p) => {
           rec('portal.update', id, p)
@@ -98,7 +113,7 @@ function fakeStripe(state = {}) {
           assert.ok(target, `no portal configuration ${id}`)
           refuseSwitchWithoutCardUpdates({ ...target.features, ...p.features })
           target.features = { ...target.features, ...p.features }
-          return target
+          return portalView(target, p.expand)
         },
       },
     },
@@ -319,6 +334,35 @@ test('a portal that already matches and an endpoint sending every event are left
   const again = fakeStripe(first.s)
   await setup({ stripe: again, apply: true, log: quiet })
   assert.deepEqual(again.writes(), [])
+})
+
+test('plan mode on a switch portal that already matches plans no portal update', async () => {
+  // Live on 28 Nov 2026 every plan run said "WOULD update portal (interval switch)" because the
+  // products came back unexpanded, so the comparison saw none.
+  const first = fakeStripe({ endpoints: [endpoint({ enabled_events: ['*'] })] })
+  await setup({ stripe: first, apply: true, log: quiet })
+  const again = fakeStripe(first.s)
+  const lines = []
+  const { changes, problems } = await setup({ stripe: again, log: (l) => lines.push(l) })
+  const out = lines.join('\n')
+  assert.doesNotMatch(out, /WOULD update portal/)
+  assert.match(out, /ok {4}bpc_switch \(interval switch\) switches monthly\/yearly/)
+  assert.equal(changes, 0)
+  assert.deepEqual(problems, [])
+  assert.deepEqual(again.calls.filter((c) => c.name === 'portal.retrieve').map((c) => [c.args[0], c.args[1].expand]),
+    [['bpc_switch', [SWITCH_PORTAL_EXPAND]]])
+})
+
+test('a switch portal missing a product still plans an update', async () => {
+  const first = fakeStripe({ endpoints: [endpoint({ enabled_events: ['*'] })] })
+  await setup({ stripe: first, apply: true, log: quiet })
+  first.s.switchPortal.features.subscription_update.products.pop()
+  const again = fakeStripe(first.s)
+  const lines = []
+  const { changes } = await setup({ stripe: again, log: (l) => lines.push(l) })
+  assert.match(lines.join('\n'), /WOULD update portal bpc_switch \(interval switch\)/)
+  assert.equal(changes, 1)
+  assert.deepEqual(again.writes(), [], 'plan mode changes nothing')
 })
 
 test('no webhook endpoint: reported as a problem, never created', async () => {

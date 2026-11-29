@@ -72,6 +72,8 @@ const WEBHOOK_PATH = /\/stripe\/webhook\/?$/
 const HUB_URL = 'https://aws-study-flashcards-app.com'
 // The backend finds the switch configuration by this tag (callables/index.js, SWITCH_PORTAL_PURPOSE)
 export const SWITCH_PORTAL_PURPOSE = 'interval-switch'
+// An "includable" field: Stripe returns the switch portal's products only when asked for them.
+export const SWITCH_PORTAL_EXPAND = 'features.subscription_update.products'
 // What members may change in Manage billing. The address matters for sales tax: renewals use it.
 // Stripe's tax category for every Study Hub product: "Training Services - Self-study Web-based"
 // (web training, no instructor, no downloads). Chosen 2026-11-28; a test calculation gave 6% in Maryland and DC.
@@ -420,7 +422,10 @@ export async function setup({ stripe, apply = false, archiveLegacy = false, know
   }
   const portalReady = portalProducts.length === PRODUCTS.length
   const configs = await listAll((p) => stripe.billingPortal.configurations.list({ ...p, active: true }))
-  const switcher = configs.find((c) => !c.is_default && c.metadata?.purpose === SWITCH_PORTAL_PURPOSE)
+  const listed = configs.find((c) => !c.is_default && c.metadata?.purpose === SWITCH_PORTAL_PURPOSE)
+  // Stripe leaves subscription_update.products out of list and retrieve responses unless it is
+  // expanded, so without this the comparison below always saw no products and planned an update.
+  const switcher = listed && await stripe.billingPortal.configurations.retrieve(listed.id, { expand: [SWITCH_PORTAL_EXPAND] })
   if (!switcher) {
     if (!portalReady && apply) problems.push('Interval-switch portal configuration not created: some product prices are missing')
     else await change(`create the interval-switch portal configuration (monthly/yearly for ${PRODUCTS.length} products)`, () =>
