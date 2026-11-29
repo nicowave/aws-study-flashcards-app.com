@@ -595,6 +595,423 @@ RESULT = [_said, _left, len(practice.aws.STATE["bedrock"]["log"]), code_of(lambd
   });
 });
 
+describe('pretend Amazon SQS', () => {
+  const QUEUES = { aws: { sqs: { jobs: { messages: ['one', 'two', 'three'] } } } };
+  const HEAD = 'import boto3, json, time\nfrom botocore.exceptions import ClientError, ParamValidationError\nsqs = boto3.client("sqs")\n';
+  const lines = (r) => r.stdout.trim().split('\n');
+
+  it('creates queues, finds them by name and lists them, with boto3\'s response shapes', async () => {
+    const r = await run(`${HEAD}
+made = sqs.create_queue(QueueName="orders", Attributes={"VisibilityTimeout": "45"})
+print(sorted(made), made["ResponseMetadata"]["HTTPStatusCode"], made["ResponseMetadata"]["HTTPHeaders"]["content-type"])
+url = sqs.get_queue_url(QueueName="orders")["QueueUrl"]
+print(url)
+print(sqs.create_queue(QueueName="orders", Attributes={"VisibilityTimeout": "45"})["QueueUrl"] == url)
+print(sqs.list_queues()["QueueUrls"], "QueueUrls" in sqs.list_queues(QueueNamePrefix="zzz"))
+print("Attributes" in sqs.get_queue_attributes(QueueUrl=url))
+attrs = sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["All"])["Attributes"]
+print(attrs["QueueArn"], attrs["VisibilityTimeout"], attrs["MessageRetentionPeriod"], attrs["MaximumMessageSize"], attrs["ReceiveMessageWaitTimeSeconds"])
+print(sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["ApproximateNumberOfMessages"])["Attributes"])
+print([p["QueueUrls"] for p in sqs.get_paginator("list_queues").paginate()])
+sqs.delete_queue(QueueUrl=url)
+print("QueueUrls" in sqs.list_queues())`);
+    expect(r.error).toBeNull();
+    const url = 'https://sqs.us-east-1.amazonaws.com/111122223333/orders';
+    expect(lines(r)).toEqual([
+      "['QueueUrl', 'ResponseMetadata'] 200 application/x-amz-json-1.0", url, 'True', `['${url}'] False`, 'False',
+      'arn:aws:sqs:us-east-1:111122223333:orders 45 345600 1048576 0', "{'ApproximateNumberOfMessages': '0'}", `[['${url}']]`, 'False',
+    ]);
+  });
+
+  it('sends and receives: IDs, MD5 of the body, receipt handles, and attributes only when asked for', async () => {
+    const r = await run(`${HEAD}
+url = sqs.get_queue_url(QueueName="jobs")["QueueUrl"]
+sent = sqs.send_message(QueueUrl=url, MessageBody="four")
+print(sorted(sent), sent["MD5OfMessageBody"])
+got = sqs.receive_message(QueueUrl=url)["Messages"]
+print(len(got), sorted(got[0]), got[0]["Body"], got[0]["MD5OfBody"])
+more = sqs.receive_message(QueueUrl=url, MaxNumberOfMessages=10, MessageSystemAttributeNames=["All"])["Messages"]
+print([m["Body"] for m in more], more[-1]["MessageId"] == sent["MessageId"])
+print(sorted(more[0]["Attributes"]), more[0]["Attributes"]["ApproximateReceiveCount"])
+print("Messages" in sqs.receive_message(QueueUrl=url, MaxNumberOfMessages=10))
+print(sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["ApproximateNumberOfMessages", "ApproximateNumberOfMessagesNotVisible"])["Attributes"])`, { scenario: QUEUES });
+    expect(r.error).toBeNull();
+    expect(lines(r)).toEqual([
+      "['MD5OfMessageBody', 'MessageId', 'ResponseMetadata'] 8cbad96aced40b3838dd9f07f6ef5772",
+      "1 ['Body', 'MD5OfBody', 'MessageId', 'ReceiptHandle'] one f97c5d29941bfb1b2fdab0874906ab82",
+      "['two', 'three', 'four'] True",
+      "['ApproximateFirstReceiveTimestamp', 'ApproximateReceiveCount', 'SenderId', 'SentTimestamp'] 1",
+      'False',
+      "{'ApproximateNumberOfMessages': '0', 'ApproximateNumberOfMessagesNotVisible': '4'}",
+    ]);
+    expect(r.aws.sqs.jobs).toMatchObject({ visible: 0, inflight: 4, sent: 1, received: 4, deleted: 0 });
+    expect(r.aws.sqs.jobs.messages.map((m) => [m.body, m.receives, m.visible])).toEqual([
+      ['one', 1, false], ['two', 1, false], ['three', 1, false], ['four', 1, false]]);
+    expect(r.aws.calls.filter((c) => c.service === 'sqs').map((c) => c.op)).toEqual(
+      ['get_queue_url', 'send_message', 'receive_message', 'receive_message', 'receive_message', 'get_queue_attributes']);
+  });
+
+  it('hides a received message for the visibility timeout, on the practice clock, then hands it out again with a new handle', async () => {
+    const r = await run(`${HEAD}
+url = sqs.get_queue_url(QueueName="jobs")["QueueUrl"]
+def take(**more):
+    return sqs.receive_message(QueueUrl=url, MaxNumberOfMessages=10, MessageSystemAttributeNames=["ApproximateReceiveCount"], **more).get("Messages", [])
+first = take()
+print(len(first), len(take()))
+time.sleep(29)
+print(len(take()))
+time.sleep(2)
+again = take()
+print([(m["Body"], m["Attributes"]["ApproximateReceiveCount"]) for m in again], again[0]["ReceiptHandle"] != first[0]["ReceiptHandle"])
+sqs.delete_message(QueueUrl=url, ReceiptHandle=first[0]["ReceiptHandle"])   # an old handle: no error, nothing deleted
+sqs.delete_message(QueueUrl=url, ReceiptHandle=again[0]["ReceiptHandle"])
+sqs.change_message_visibility(QueueUrl=url, ReceiptHandle=again[1]["ReceiptHandle"], VisibilityTimeout=0)
+print([m["Body"] for m in take(VisibilityTimeout=5)])
+started = time.time()
+print([m["Body"] for m in take(WaitTimeSeconds=20)], round(time.time() - started))   # long polling: back as soon as one is visible
+started = time.time()
+print(take(WaitTimeSeconds=10), round(time.time() - started))                       # nothing arrives: the whole wait
+try:
+    sqs.change_message_visibility(QueueUrl=url, ReceiptHandle=first[2]["ReceiptHandle"], VisibilityTimeout=60)
+except sqs.exceptions.MessageNotInflight as e:
+    print(e.response["Error"]["Code"])`, { scenario: QUEUES });
+    expect(r.error).toBeNull();
+    expect(lines(r)).toEqual(['3 0', '0', "[('one', '2'), ('two', '2'), ('three', '2')] True", "['two']", "['two'] 5", '[] 10',
+      'AWS.SimpleQueueService.MessageNotInflight']);
+    expect(r.aws.sqs.jobs).toMatchObject({ deleted: 1, emptyReceives: 3 });
+  });
+
+  it('moves a message to the dead-letter queue on the receive after maxReceiveCount, and redrives it as a new message', async () => {
+    const r = await run(`${HEAD}
+url = sqs.get_queue_url(QueueName="jobs")["QueueUrl"]
+dlq = sqs.create_queue(QueueName="jobs-dlq")["QueueUrl"]
+dlq_arn = sqs.get_queue_attributes(QueueUrl=dlq, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]
+sqs.set_queue_attributes(QueueUrl=url, Attributes={"RedrivePolicy": json.dumps({"deadLetterTargetArn": dlq_arn, "maxReceiveCount": "2"})})
+print(sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["RedrivePolicy"])["Attributes"]["RedrivePolicy"])
+for n in range(3):
+    got = sqs.receive_message(QueueUrl=url, MaxNumberOfMessages=1, VisibilityTimeout=0, MessageSystemAttributeNames=["All"]).get("Messages", [])
+    print([(m["Body"], m["Attributes"]["ApproximateReceiveCount"]) for m in got])
+dead = sqs.receive_message(QueueUrl=dlq, VisibilityTimeout=0, MessageSystemAttributeNames=["All"])["Messages"][0]
+print(dead["Body"], dead["Attributes"]["ApproximateReceiveCount"], dead["Attributes"]["DeadLetterQueueSourceArn"])
+print(sorted(sqs.start_message_move_task(SourceArn=dlq_arn)))
+print("Messages" in sqs.receive_message(QueueUrl=dlq))
+back = sqs.receive_message(QueueUrl=url, MaxNumberOfMessages=10, MessageSystemAttributeNames=["All"])["Messages"]
+print([(m["Body"], m["Attributes"]["ApproximateReceiveCount"]) for m in back], back[-1]["MessageId"] != dead["MessageId"])
+try:
+    sqs.start_message_move_task(SourceArn=dlq_arn.replace("-dlq", ""))
+except ClientError as e:
+    print(e.response["Error"]["Code"])
+try:
+    sqs.set_queue_attributes(QueueUrl=url, Attributes={"RedrivePolicy": json.dumps({"deadLetterTargetArn": dlq, "maxReceiveCount": 2})})
+except sqs.exceptions.InvalidAttributeValue as e:
+    print(e.response["Error"]["Code"])`, { scenario: QUEUES });
+    expect(r.error).toBeNull();
+    const arn = 'arn:aws:sqs:us-east-1:111122223333:jobs';
+    expect(lines(r)).toEqual([
+      `{"deadLetterTargetArn":"${arn}-dlq","maxReceiveCount":2}`,
+      "[('one', '1')]", "[('one', '2')]", "[('two', '1')]",
+      `one 3 ${arn}`, "['ResponseMetadata', 'TaskHandle']", 'False',
+      "[('two', '2'), ('three', '1'), ('one', '1')] True", 'InvalidParameterValue', 'InvalidAttributeValue',
+    ]);
+    expect(r.aws.sqs.jobs).toMatchObject({ dlq: 'jobs-dlq', maxReceiveCount: 2, deadLettered: 1 });
+  });
+
+  it('raises SQS\'s own exception classes, with the error codes botocore reports for them', async () => {
+    const r = await run(`${HEAD}
+url = sqs.get_queue_url(QueueName="jobs")["QueueUrl"]
+def show(call):
+    try:
+        call()
+        print("no error")
+    except ClientError as e:
+        err = e.response["Error"]
+        print(type(e).__name__, "|", err["Code"], "|", err.get("QueryErrorCode"), "|", e.response["ResponseMetadata"]["HTTPStatusCode"], "|", e)
+show(lambda: sqs.get_queue_url(QueueName="nope"))
+show(lambda: sqs.send_message(QueueUrl="jobs", MessageBody="x"))
+show(lambda: boto3.client("sqs", region_name="eu-west-1").send_message(QueueUrl=url, MessageBody="x"))
+message = sqs.receive_message(QueueUrl=url)["Messages"][0]
+show(lambda: sqs.delete_message(QueueUrl=url, ReceiptHandle=message["MessageId"]))
+show(lambda: sqs.receive_message(QueueUrl=url, MaxNumberOfMessages=11))
+show(lambda: sqs.receive_message(QueueUrl=url, WaitTimeSeconds=30))
+show(lambda: sqs.send_message(QueueUrl=url, MessageBody="x" * 1048577))
+show(lambda: sqs.send_message(QueueUrl=url, MessageBody="bell \\x07"))
+show(lambda: sqs.create_queue(QueueName="jobs", Attributes={"VisibilityTimeout": "60"}))
+show(lambda: sqs.create_queue(QueueName="more", Attributes={"VisibilityTimeout": "50000"}))
+show(lambda: sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["Arn"]))
+sqs.purge_queue(QueueUrl=url)
+show(lambda: sqs.purge_queue(QueueUrl=url))
+print(issubclass(sqs.exceptions.QueueDoesNotExist, ClientError), sqs.exceptions.QueueDoesNotExist.__module__)`, { scenario: QUEUES });
+    expect(r.error).toBeNull();
+    const out = lines(r);
+    expect(out[0]).toBe('QueueDoesNotExist | AWS.SimpleQueueService.NonExistentQueue | QueueDoesNotExist | 400 | An error occurred (AWS.SimpleQueueService.NonExistentQueue) when calling the GetQueueUrl operation: The specified queue does not exist or you do not have access to it.');
+    expect(out[1]).toContain('QueueDoesNotExist | AWS.SimpleQueueService.NonExistentQueue');
+    expect(out[2]).toContain('QueueDoesNotExist | AWS.SimpleQueueService.NonExistentQueue');
+    expect(out[3]).toMatch(/^ReceiptHandleIsInvalid \| ReceiptHandleIsInvalid \| ReceiptHandleIsInvalid \| 400 \| .*The input receipt handle "[0-9a-f-]{36}" is not a valid receipt handle\.$/);
+    expect(out[4]).toContain('ClientError | InvalidParameterValue | None | 400 | An error occurred (InvalidParameterValue) when calling the ReceiveMessage operation: Value 11 for parameter MaxNumberOfMessages is invalid. Reason: Must be between 1 and 10, if provided.');
+    expect(out[5]).toContain('Value 30 for parameter WaitTimeSeconds is invalid. Reason: Must be >= 0 and <= 20, if provided.');
+    expect(out[6]).toContain('One or more parameters are invalid. Reason: Message must be shorter than 1048576 bytes.');
+    expect(out[7]).toContain('InvalidMessageContents | InvalidMessageContents');
+    expect(out[8]).toContain('QueueNameExists | QueueAlreadyExists | QueueNameExists | 400 | An error occurred (QueueAlreadyExists) when calling the CreateQueue operation: A queue already exists with the same name and a different value for attribute VisibilityTimeout');
+    expect(out[9]).toContain('InvalidAttributeValue | InvalidAttributeValue');
+    expect(out[10]).toContain('InvalidAttributeName | InvalidAttributeName');
+    expect(out[11]).toContain('PurgeQueueInProgress | AWS.SimpleQueueService.PurgeQueueInProgress | PurgeQueueInProgress | 403');
+    expect(out[12]).toBe('True botocore.errorfactory');
+  });
+
+  it('checks parameters before sending, in botocore\'s words', async () => {
+    // Each expected text was produced by the real botocore (1.44.13) for the same call, without reaching AWS
+    const cases = [
+      ['sqs.send_message(QueueUrl="u")', 'Missing required parameter in input: "MessageBody"'],
+      ['sqs.send_message(QueueUrl="u", MessageBody={"a": 1})', "Invalid type for parameter MessageBody, value: {'a': 1}, type: <class 'dict'>, valid types: <class 'str'>"],
+      ['sqs.send_message(QueueUrl="u", Body="x")', 'Missing required parameter in input: "MessageBody"\nUnknown parameter in input: "Body", must be one of: QueueUrl, MessageBody, DelaySeconds, MessageAttributes, MessageSystemAttributes, MessageDeduplicationId, MessageGroupId'],
+      ['sqs.receive_message(QueueUrl="u", MaxNumberOfMessages="10")', "Invalid type for parameter MaxNumberOfMessages, value: 10, type: <class 'str'>, valid types: <class 'int'>"],
+      ['sqs.receive_message(QueueUrl="u", WaitTimeSeconds=1.5)', "Invalid type for parameter WaitTimeSeconds, value: 1.5, type: <class 'float'>, valid types: <class 'int'>"],
+      ['sqs.receive_message(QueueUrl="u", MessageSystemAttributeNames="All")', "Invalid type for parameter MessageSystemAttributeNames, value: All, type: <class 'str'>, valid types: <class 'list'>, <class 'tuple'>"],
+      ['sqs.receive_message(QueueUrl="u", AttributeNames=[1])', "Invalid type for parameter AttributeNames[0], value: 1, type: <class 'int'>, valid types: <class 'str'>"],
+      ['sqs.delete_message(QueueUrl="u", ReceiptHandle=None)', "Invalid type for parameter ReceiptHandle, value: None, type: <class 'NoneType'>, valid types: <class 'str'>"],
+      ['sqs.create_queue(QueueName="q", Attributes={"VisibilityTimeout": 30})', "Invalid type for parameter Attributes.VisibilityTimeout, value: 30, type: <class 'int'>, valid types: <class 'str'>"],
+      ['sqs.create_queue(QueueName="q", Attributes={"RedrivePolicy": {"maxReceiveCount": 3}})', "Invalid type for parameter Attributes.RedrivePolicy, value: {'maxReceiveCount': 3}, type: <class 'dict'>, valid types: <class 'str'>"],
+      ['sqs.set_queue_attributes(QueueUrl="u")', 'Missing required parameter in input: "Attributes"'],
+      ['sqs.send_message_batch(QueueUrl="u", Entries=[{"Id": "1"}, {"MessageBody": "x", "Body": "y"}, "z"])',
+        'Missing required parameter in Entries[0]: "MessageBody"\nMissing required parameter in Entries[1]: "Id"\nUnknown parameter in Entries[1]: "Body", must be one of: Id, MessageBody, DelaySeconds, MessageAttributes, MessageSystemAttributes, MessageDeduplicationId, MessageGroupId\nInvalid type for parameter Entries[2], value: z, type: <class \'str\'>, valid types: <class \'dict\'>'],
+      ['sqs.send_message_batch(QueueUrl="u", Entries={"Id": "1"})', "Invalid type for parameter Entries, value: {'Id': '1'}, type: <class 'dict'>, valid types: <class 'list'>, <class 'tuple'>"],
+      ['sqs.delete_message_batch(QueueUrl="u", Entries=[{"Id": 1, "ReceiptHandle": "h"}, {"Id": "a"}])', "Invalid type for parameter Entries[0].Id, value: 1, type: <class 'int'>, valid types: <class 'str'>\nMissing required parameter in Entries[1]: \"ReceiptHandle\""],
+      ['sqs.change_message_visibility(QueueUrl="u", ReceiptHandle="h", VisibilityTimeout="0")', "Invalid type for parameter VisibilityTimeout, value: 0, type: <class 'str'>, valid types: <class 'int'>"],
+      ['sqs.get_queue_attributes(QueueUrl="u", AttributeNames="QueueArn")', "Invalid type for parameter AttributeNames, value: QueueArn, type: <class 'str'>, valid types: <class 'list'>, <class 'tuple'>"],
+      ['sqs.get_queue_url(Name="q")', 'Missing required parameter in input: "QueueName"\nUnknown parameter in input: "Name", must be one of: QueueName, QueueOwnerAWSAccountId'],
+      ['sqs.start_message_move_task(SourceArn="a", MaxNumberOfMessagesPerSecond="5")', "Invalid type for parameter MaxNumberOfMessagesPerSecond, value: 5, type: <class 'str'>, valid types: <class 'int'>"],
+      ['sqs.purge_queue(QueueUrl=5)', "Invalid type for parameter QueueUrl, value: 5, type: <class 'int'>, valid types: <class 'str'>"],
+    ];
+    const r = await run(`${HEAD}
+import practice
+out = []
+for source in json.loads(${JSON.stringify(JSON.stringify(cases.map(([source]) => source)))}):
+    try:
+        eval(source)
+        out.append("no error")
+    except ParamValidationError as e:
+        out.append(str(e))
+try:
+    sqs.send_message("u", "x")
+except TypeError as e:
+    out.append(str(e))
+print(json.dumps(out))
+print(len(practice.aws.CALLS))`);
+    expect(r.error).toBeNull();
+    const [said, calls] = lines(r);
+    const got = JSON.parse(said);
+    cases.forEach(([source, expected], n) => expect([source, got[n]]).toEqual([source, `Parameter validation failed:\n${expected}`]));
+    expect(got[cases.length]).toBe('send_message() only accepts keyword arguments.');
+    expect(calls).toBe('0');
+  });
+
+  it('sends and deletes in batches of up to ten, reporting each entry by itself', async () => {
+    const r = await run(`${HEAD}
+url = sqs.get_queue_url(QueueName="jobs")["QueueUrl"]
+sent = sqs.send_message_batch(QueueUrl=url, Entries=[{"Id": str(n), "MessageBody": f"order {n}"} for n in range(4)])
+print([e["Id"] for e in sent["Successful"]], sorted(sent["Successful"][0]), sent["Failed"])
+again = sqs.send_message_batch(QueueUrl=url, Entries=[{"Id": "2", "MessageBody": "order 2"}])
+print(len(again["Successful"]), again["Failed"])
+def code(call):
+    try:
+        call()
+    except ClientError as e:
+        return type(e).__name__ + " " + e.response["Error"]["Code"] + ": " + e.response["Error"]["Message"]
+print(code(lambda: sqs.send_message_batch(QueueUrl=url, Entries=[{"Id": str(n), "MessageBody": "x"} for n in range(11)])))
+print(code(lambda: sqs.send_message_batch(QueueUrl=url, Entries=[])))
+print(code(lambda: sqs.send_message_batch(QueueUrl=url, Entries=[{"Id": "a", "MessageBody": "x"}, {"Id": "a", "MessageBody": "y"}])))
+print(code(lambda: sqs.send_message_batch(QueueUrl=url, Entries=[{"Id": "not ok!", "MessageBody": "x"}])))
+got = sqs.receive_message(QueueUrl=url, MaxNumberOfMessages=10)["Messages"]
+gone = sqs.delete_message_batch(QueueUrl=url, Entries=[{"Id": "a", "ReceiptHandle": got[0]["ReceiptHandle"]}, {"Id": "b", "ReceiptHandle": "made-up"}])
+print(gone["Successful"], [(f["Id"], f["Code"], f["SenderFault"]) for f in gone["Failed"]])`,
+    { scenario: { aws: { sqs: { jobs: { sendFaults: [{ match: 'order 2', times: 1, code: 'InternalError', message: 'Try again.' }] } } } } });
+    expect(r.error).toBeNull();
+    expect(lines(r)).toEqual([
+      "['0', '1', '3'] ['Id', 'MD5OfMessageBody', 'MessageId'] [{'Id': '2', 'SenderFault': False, 'Code': 'InternalError', 'Message': 'Try again.'}]",
+      '1 []',
+      'TooManyEntriesInBatchRequest AWS.SimpleQueueService.TooManyEntriesInBatchRequest: Maximum number of entries per request are 10. You have sent 11.',
+      "EmptyBatchRequest AWS.SimpleQueueService.EmptyBatchRequest: The batch request doesn't contain any entries.",
+      'BatchEntryIdsNotDistinct AWS.SimpleQueueService.BatchEntryIdsNotDistinct: Two or more batch entries in the request have the same Id.',
+      "InvalidBatchEntryId AWS.SimpleQueueService.InvalidBatchEntryId: The Id of a batch entry in a batch request doesn't abide by the specification.",
+      "[{'Id': 'a'}] [('b', 'ReceiptHandleIsInvalid', True)]",
+    ]);
+    expect(r.aws.sqs.jobs).toMatchObject({ sent: 4, deleted: 1 });
+  });
+
+  it('says plainly what the practice queues leave out', async () => {
+    const r = await run(`${HEAD}
+import practice
+url = sqs.get_queue_url(QueueName="jobs")["QueueUrl"]
+for call in [
+    lambda: sqs.create_queue(QueueName="orders.fifo", Attributes={"FifoQueue": "true"}),
+    lambda: sqs.send_message(QueueUrl=url, MessageBody="x", MessageDeduplicationId="1"),
+    lambda: sqs.send_message(QueueUrl=url, MessageBody="x", MessageAttributes={"kind": {"DataType": "String", "StringValue": "order"}}),
+    lambda: sqs.send_message(QueueUrl=url, MessageBody="x", DelaySeconds=30),
+    lambda: sqs.change_message_visibility_batch(QueueUrl=url, Entries=[]),
+    lambda: sqs.tag_queue(QueueUrl=url, Tags={"team": "orders"}),
+    lambda: sqs.set_queue_attributes(QueueUrl=url, Attributes={"Policy": "{}"}),
+    lambda: sqs.create_queue(QueueName="slow", Attributes={"DelaySeconds": "5"}),
+]:
+    try:
+        call()
+        print("no error")
+    except practice.PracticeAccountError as e:
+        print("refused")
+print(sqs.send_message(QueueUrl=url, MessageBody="x", MessageGroupId="northwind")["ResponseMetadata"]["HTTPStatusCode"])
+try:
+    sqs.delete_messages(QueueUrl=url)
+except AttributeError as e:
+    print(e)`, { scenario: QUEUES });
+    expect(r.error).toBeNull();
+    expect(lines(r)).toEqual([...Array(8).fill('refused'), '200', "'SQS' object has no attribute 'delete_messages'"]);
+  });
+
+  it('keeps a deleted queue\'s name for 60 seconds, and maxReceiveCount between 1 and 1,000', async () => {
+    const r = await run(`${HEAD}
+import json, time
+url = sqs.get_queue_url(QueueName="jobs")["QueueUrl"]
+dlq = sqs.get_queue_attributes(QueueUrl=sqs.create_queue(QueueName="jobs-dlq")["QueueUrl"], AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]
+for count in (0, 1, 1000, 1001):
+    try:
+        sqs.set_queue_attributes(QueueUrl=url, Attributes={"RedrivePolicy": json.dumps({"deadLetterTargetArn": dlq, "maxReceiveCount": count})})
+        print(count, "ok")
+    except sqs.exceptions.InvalidAttributeValue:
+        print(count, "refused")
+sqs.delete_queue(QueueUrl=url)
+try:
+    sqs.create_queue(QueueName="jobs")
+except sqs.exceptions.QueueDeletedRecently as e:
+    print(e.response["Error"]["Code"])
+time.sleep(61)
+print(sqs.create_queue(QueueName="jobs")["QueueUrl"] == url)`, { scenario: QUEUES });
+    expect(r.error).toBeNull();
+    expect(lines(r)).toEqual(['0 refused', '1 ok', '1000 ok', '1001 refused', 'AWS.SimpleQueueService.QueueDeletedRecently', 'True']);
+  });
+
+  it('gives errors a plain-English tip', async () => {
+    const r = await run(`${HEAD}sqs.send_message(QueueUrl="jobs", MessageBody="x")`, { scenario: QUEUES });
+    expect(r.error.type).toBe('QueueDoesNotExist');
+    expect(r.transcript.find((c) => c.stream === 'tip').text).toContain('get_queue_url()');
+  });
+
+  // What Lambda's event source mapping does between a queue and a function
+  const HANDLER = `import json
+seen = []
+def lambda_handler(event, context):
+    failures = []
+    for record in event["Records"]:
+        seen.append(record["body"])
+        if record["body"].startswith("bad"):
+            failures.append({"itemIdentifier": record["messageId"]})
+    return REPLY(failures)
+`;
+  const mixed = { aws: { sqs: { jobs: { messages: ['a', 'bad 1', 'b', 'c', 'bad 2'], redrive: { dlq: 'jobs-dlq', maxReceiveCount: 2 } }, 'jobs-dlq': {} } } };
+  const drain = (reply, more = '') => run(`${HANDLER}${reply}`, { scenario: mixed, probe: `import practice
+RESULT = practice.aws.sqs_drain("jobs", lambda_handler, practice.context(), batch_size=3${more})` });
+
+  it('feeds a handler batches shaped like Lambda\'s SQS event', async () => {
+    const r = await run(`${HANDLER}REPLY = lambda failures: {"batchItemFailures": failures}`, { scenario: mixed, probe: `import practice
+_batch = practice.aws.sqs_begin("jobs", 2)
+RESULT = {"event": _batch["event"], "done": practice.aws.sqs_finish(_batch, lambda_handler(_batch["event"], None))}` });
+    const { event, done } = r.probe.value;
+    expect(event.Records).toHaveLength(2);
+    expect(Object.keys(event.Records[0]).sort()).toEqual(['attributes', 'awsRegion', 'body', 'eventSource', 'eventSourceARN', 'md5OfBody', 'messageAttributes', 'messageId', 'receiptHandle']);
+    expect(event.Records[1]).toMatchObject({ body: 'bad 1', eventSource: 'aws:sqs', eventSourceARN: 'arn:aws:sqs:us-east-1:111122223333:jobs', awsRegion: 'us-east-1',
+      attributes: { ApproximateReceiveCount: '1' }, messageAttributes: {} });
+    expect(Object.keys(event.Records[0].attributes).sort()).toEqual(['ApproximateFirstReceiveTimestamp', 'ApproximateReceiveCount', 'SenderId', 'SentTimestamp']);
+    expect(done).toMatchObject({ outcome: 'partial', deleted: [event.Records[0].messageId], returned: [event.Records[1].messageId] });
+    expect(r.aws.sqs.jobs.messages.map((m) => m.body)).toEqual(['bad 1', 'b', 'c', 'bad 2']);
+  });
+
+  it('with batchItemFailures, deletes the rest, retries only the failures, and dead-letters them after maxReceiveCount', async () => {
+    const r = await drain('REPLY = lambda failures: {"batchItemFailures": failures}');
+    const rounds = r.probe.value;
+    expect(rounds.map((p) => [p.bodies, p.outcome, p.waited])).toEqual([
+      [['a', 'bad 1', 'b'], 'partial', 0], [['c', 'bad 2'], 'partial', 0], [['bad 1', 'bad 2'], 'partial', 30]]);
+    expect(r.aws.sqs.jobs).toMatchObject({ visible: 0, inflight: 0, deleted: 3, deadLettered: 2 });
+    expect(r.aws.sqs['jobs-dlq'].messages.map((m) => [m.body, m.receives])).toEqual([['bad 1', 2], ['bad 2', 2]]);
+  });
+
+  it('takes a handler that returns nothing as success for the whole batch, and one that raises as failure for all of it', async () => {
+    let r = await drain('REPLY = lambda failures: None');
+    expect(r.probe.value.map((p) => p.outcome)).toEqual(['success', 'success']);
+    expect(r.aws.sqs.jobs.messages).toEqual([]);
+    expect(r.aws.sqs['jobs-dlq'].messages).toEqual([]);   // the two bad messages are simply gone
+
+    r = await drain('def REPLY(failures):\n    if failures:\n        raise RuntimeError("boom")');
+    expect(r.probe.value.map((p) => [p.bodies, p.outcome])).toEqual([
+      [['a', 'bad 1', 'b'], 'failure'], [['c', 'bad 2'], 'failure'], [['a', 'bad 1', 'b'], 'failure'], [['c', 'bad 2'], 'failure']]);
+    expect(r.probe.value[0].error).toEqual({ type: 'RuntimeError', message: 'boom' });
+    expect(r.aws.sqs['jobs-dlq'].messages.map((m) => m.body)).toEqual(['a', 'bad 1', 'b', 'c', 'bad 2']);   // the good ones too
+  });
+
+  it('counts a return value that can\'t be turned into JSON as an error, like the Test button does', async () => {
+    const r = await drain('REPLY = lambda failures: {"batchItemFailures": failures, "seen": set(seen)}', ', max_polls=1');
+    expect(r.probe.value[0]).toMatchObject({ outcome: 'failure', response: null, error: { type: 'Runtime.MarshalError' } });
+    expect(r.aws.sqs.jobs.messages).toHaveLength(5);
+  });
+
+  it('takes a dictionary with no batchItemFailures in it as "nothing failed"', async () => {
+    const r = await drain('REPLY = lambda failures: {"batchItemFailure": failures}', ', max_polls=1');
+    expect(r.probe.value[0].outcome).toBe('success');
+    expect(r.aws.sqs.jobs.messages.map((m) => m.body)).toEqual(['c', 'bad 2']);
+  });
+
+  it('counts a response Lambda can\'t use as failure for the whole batch, and ignores it without ReportBatchItemFailures', async () => {
+    for (const reply of ['lambda failures: [f["itemIdentifier"] for f in failures]', 'lambda failures: {"batchItemFailures": [{"id": "x"}]}',
+      'lambda failures: {"batchItemFailures": [{"itemIdentifier": "not-in-this-batch"}]}', 'lambda failures: {"batchItemFailures": [{"itemIdentifier": ""}]}']) {
+      const r = await drain(`REPLY = ${reply}`, ', max_polls=1');
+      expect([reply, r.probe.value[0].outcome]).toEqual([reply, 'invalid']);
+      expect(r.aws.sqs.jobs.messages).toHaveLength(5);
+    }
+    const r = await drain('REPLY = lambda failures: {"batchItemFailures": failures}', ', report_batch_item_failures=False');
+    expect(r.probe.value.map((p) => p.outcome)).toEqual(['success', 'success']);
+    expect(r.aws.sqs.jobs.messages).toEqual([]);
+  });
+
+  it('runs a file\'s handler on the next batch of a queue (invoke.sqs), and says what Lambda did with it', async () => {
+    const invoke = { handler: 'lambda_handler', sqs: { queue: 'jobs', batchSize: 3 } };
+    const files = { 'lambda_function.py': `${HANDLER}REPLY = lambda failures: {"batchItemFailures": failures}` };
+    await py.reset(mixed);
+    let r = await py.run({ path: 'lambda_function.py', files, invoke });
+    const said = () => r.transcript.filter((c) => c.stream === 'info').map((c) => c.text).join('');
+    expect(said()).toContain('Lambda took 3 messages from jobs (batch size 3)');
+    expect(said()).toContain('Lambda deleted 2 messages. The 1 in batchItemFailures stays on the queue, visible again after the queue\'s visibility timeout (30 seconds).');
+    expect(r.invoke.sqs).toMatchObject({ batch: 3, outcome: 'partial', bodies: ['a', 'bad 1', 'b'] });
+    expect(r.invoke.response.batchItemFailures).toHaveLength(1);
+    r = await py.run({ path: 'lambda_function.py', files, invoke });
+    expect(r.invoke.sqs).toMatchObject({ batch: 2, bodies: ['c', 'bad 2'], waited: 0 });
+    r = await py.run({ path: 'lambda_function.py', files, invoke });
+    expect(said()).toContain('Practice clock: 30 seconds later');
+    expect(r.invoke.sqs).toMatchObject({ batch: 2, bodies: ['bad 1', 'bad 2'], waited: 30 });
+    r = await py.run({ path: 'lambda_function.py', files, invoke });
+    expect(said()).toContain('Amazon SQS moved 2 messages to the dead-letter queue');
+    expect(said()).toContain('The queue jobs is empty');
+    expect(r.invoke).toMatchObject({ skipped: true });
+    expect(said()).not.toContain('START RequestId');
+    expect(r.aws.sqs['jobs-dlq'].visible).toBe(2);
+  });
+
+  it('puts queues back with checkpoint() and restore(), like the rest of the account', async () => {
+    const r = await run(`${HEAD}
+import practice
+url = sqs.get_queue_url(QueueName="jobs")["QueueUrl"]
+sqs.receive_message(QueueUrl=url)
+saved = practice.aws.checkpoint()
+sqs.purge_queue(QueueUrl=url)
+practice.aws.restore()
+print(len(practice.aws.snapshot()["sqs"]["jobs"]["messages"]), practice.aws.snapshot()["sqs"]["jobs"]["inflight"])
+practice.aws.restore(saved)
+print(len(practice.aws.snapshot()["sqs"]["jobs"]["messages"]), practice.aws.snapshot()["sqs"]["jobs"]["inflight"])
+# A check that lets time pass (a visibility timeout, a long poll) puts the practice clock back too
+time.sleep(45)
+print(practice.aws.snapshot()["sqs"]["jobs"]["inflight"])
+practice.aws.restore(saved)
+print(practice.aws.snapshot()["sqs"]["jobs"]["inflight"])`, { scenario: QUEUES });
+    expect(lines(r)).toEqual(['3 0', '3 1', '0', '1']);
+  });
+});
+
 describe('pretend internet', () => {
   const WEB = {
     web: {

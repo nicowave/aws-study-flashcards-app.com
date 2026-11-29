@@ -114,6 +114,18 @@ TIPS = {
     'HTTPError': 'The site answered, with an error status. e.code is the number, like 404 or 503.',
     'TimeoutError': 'Nothing answered in time.',
     'SSLCertVerificationError': 'The site\'s certificate failed the check: expired, or for a different name.',
+    'QueueDoesNotExist': 'Amazon SQS found no such queue. QueueUrl must be the whole URL that get_queue_url() returns, '
+                         'not the queue\'s name, and the client must be in the queue\'s Region.',
+    'ReceiptHandleIsInvalid': 'To delete a message you need the ReceiptHandle from the receive that gave it to you, '
+                              'not its MessageId: message["ReceiptHandle"].',
+    'TooManyEntriesInBatchRequest': 'A batch call takes at most 10 entries. Send the list in slices of 10.',
+    'MessageNotInflight': 'The visibility timeout of that message is already over, so there is nothing to change. '
+                          'Receive it again to get a new receipt handle.',
+    'InvalidAttributeName': 'Amazon SQS has no attribute with that name. Names are case-sensitive, like '
+                            'VisibilityTimeout, QueueArn and ApproximateReceiveCount.',
+    'InvalidAttributeValue': 'A queue attribute has a value Amazon SQS can\'t use: a number outside its range, or a '
+                             'RedrivePolicy that isn\'t JSON text with the ARN (not the URL) of another queue in '
+                             'deadLetterTargetArn.',
     'PracticeAccountError': 'This is a limit of the practice account, not of real AWS.',
 }
 
@@ -331,7 +343,25 @@ def _invoke(ns, invoke):
         return {'error': {'type': 'Runtime.HandlerNotFound', 'message': f'Handler {handler_name} missing'}}
     ctx = LambdaContext(invoke.get('function', 'practice-function'), invoke.get('timeout', 30))
     _LambdaLogHandler.request_id = ctx.aws_request_id
-    event = json.loads(json.dumps(invoke.get('event', {})))
+    # invoke = {'sqs': {'queue', 'batchSize', 'reportBatchItemFailures'}}: the event is the next batch of the
+    # practice queue, and afterwards the queue is treated the way Lambda's event source mapping treats it
+    source, batch = invoke.get('sqs'), None
+    if source:
+        batch = practice_aws.sqs_begin(source['queue'], source.get('batchSize', 10))
+        if batch['waited']:
+            _say('info', f"Practice clock: {batch['waited']} seconds later, the messages left on the queue are visible again.")
+        if batch['deadLettered']:
+            n = len(batch['deadLettered'])
+            _say('info', f"Amazon SQS moved {n} message{'s' if n != 1 else ''} to the dead-letter queue: "
+                         'received too many times without being deleted.')
+        if batch['event'] is None:
+            _say('info', f"The queue {source['queue']} is empty, so Lambda has nothing to invoke the function with. "
+                         '"Reset the practice account" fills it again.')
+            return {'skipped': True, 'sqs': {'batch': 0, 'deadLettered': batch['deadLettered'], 'waited': batch['waited']}}
+        n = len(batch['messages'])
+        _say('info', f"Lambda took {n} message{'s' if n != 1 else ''} from {source['queue']} "
+                     f"(batch size {source.get('batchSize', 10)}) and invokes the function with them:")
+    event = json.loads(json.dumps(batch['event'] if batch else invoke.get('event', {})))
     _say('info', f'START RequestId: {ctx.aws_request_id} Version: $LATEST')
     started = time.perf_counter()
     out = {}
@@ -360,6 +390,22 @@ def _invoke(ns, invoke):
                         'Convert them first, e.g. float(amount) or str(when).')
     else:
         _say('info', 'Response:\n' + text)
+    if batch:
+        done = practice_aws.sqs_finish(batch, out.get('response'), out.get('error'), source.get('reportBatchItemFailures', True))
+        n, kept = len(batch['messages']), len(done['returned'])
+        again = f"visible again after the queue's visibility timeout ({practice_aws.STATE['sqs'][source['queue']]['attrs']['VisibilityTimeout']} seconds)"
+        if done['outcome'] == 'success':
+            _say('info', f"Lambda took that as success for the whole batch and deleted {'all ' if n > 1 else ''}{n} message{'s' if n != 1 else ''} from the queue.")
+        elif done['outcome'] == 'partial':
+            _say('info', f"Lambda deleted {n - kept} message{'s' if n - kept != 1 else ''}. The {kept} in batchItemFailures "
+                         f"stay{'s' if kept == 1 else ''} on the queue, {again}.")
+        elif done['outcome'] == 'failure':
+            _say('info', f"The function failed, so Lambda deleted nothing: all {n} messages stay on the queue, {again}.")
+        else:
+            _say('info', f"Lambda can't use that response ({done['why']}), so it counts the whole batch as failed: "
+                         f"all {n} messages stay on the queue, {again}.")
+        out['sqs'] = {'batch': n, 'messageIds': [m['id'] for m in batch['messages']], 'bodies': [m['body'] for m in batch['messages']],
+                      'waited': batch['waited'], 'deadLettered': batch['deadLettered'], **done}
     return out
 
 
@@ -446,8 +492,9 @@ def reset(scenario):
         os.environ[k] = str(v)
         _env_keys.add(k)
     os.environ['AWS_DEFAULT_REGION'] = (scenario.get('aws') or {}).get('region', 'us-east-1')
-    practice_aws.reset(scenario.get('aws'))
+    # The clock first: the queues of the pretend account are filled at the time it shows
     practice_net.reset(scenario.get('web'), scenario.get('certs'))
+    practice_aws.reset(scenario.get('aws'))
     _forget_user_modules()
     _reset_logging()
     _repl.clear()

@@ -1,7 +1,8 @@
 # A pretend AWS account for the practice Python, shaped like boto3: the same
 # client names, method names, parameters, responses and errors as the real
 # thing, for the services the tutorials use (with a stand-in for a foundation
-# model behind bedrock-runtime). Nothing leaves the browser.
+# model behind bedrock-runtime, and Lambda's way of feeding a function from an
+# SQS queue). Nothing leaves the browser.
 #
 # install() registers boto3, botocore and boto3.dynamodb.conditions in
 # sys.modules; reset(scenario) loads the account from a step's scenario;
@@ -15,6 +16,7 @@ import io
 import json
 import re
 import sys
+import time
 import types
 import urllib.parse
 import uuid
@@ -90,6 +92,11 @@ _MODELED = {
                  'TransactionCanceledException', 'ResourceInUseException'},
     'sns': {'NotFoundException', 'InvalidParameterException', 'AuthorizationErrorException'},
     'sts': {'ExpiredTokenException'},
+    'sqs': {'BatchEntryIdsNotDistinct', 'BatchRequestTooLong', 'EmptyBatchRequest', 'InvalidAddress', 'InvalidAttributeName',
+            'InvalidAttributeValue', 'InvalidBatchEntryId', 'InvalidIdFormat', 'InvalidMessageContents', 'InvalidSecurity',
+            'MessageNotInflight', 'OverLimit', 'PurgeQueueInProgress', 'QueueDeletedRecently', 'QueueDoesNotExist',
+            'QueueNameExists', 'ReceiptHandleIsInvalid', 'RequestThrottled', 'ResourceNotFoundException',
+            'TooManyEntriesInBatchRequest', 'UnsupportedOperation'},
     'bedrock-runtime': {'AccessDeniedException', 'InternalServerException', 'ModelErrorException', 'ModelNotReadyException',
                         'ModelTimeoutException', 'ResourceNotFoundException', 'ServiceUnavailableException',
                         'ThrottlingException', 'ValidationException'},
@@ -172,7 +179,8 @@ def _account():
 # Clients
 # ----------------------------------------------------------------------------
 
-CLASS_NAMES = {'s3': 'S3', 'ec2': 'EC2', 'sts': 'STS', 'sns': 'SNS', 'dynamodb': 'DynamoDB', 'bedrock-runtime': 'BedrockRuntime'}
+CLASS_NAMES = {'s3': 'S3', 'ec2': 'EC2', 'sts': 'STS', 'sns': 'SNS', 'sqs': 'SQS', 'dynamodb': 'DynamoDB', 'bedrock-runtime': 'BedrockRuntime'}
+_CONTENT_TYPES = {'sqs': 'application/x-amz-json-1.0'}
 KNOWN_SERVICES = sorted([
     'acm', 'apigateway', 'athena', 'autoscaling', 'bedrock', 'bedrock-agent', 'bedrock-runtime', 'ce', 'cloudformation', 'cloudfront', 'cloudtrail', 'cloudwatch',
     'codebuild', 'codecommit', 'codedeploy', 'codepipeline', 'cognito-idp', 'dynamodb', 'ec2', 'ecr', 'ecs', 'efs',
@@ -185,12 +193,12 @@ KNOWN_SERVICES = sorted([
 def _check_params(service, op, spec, kwargs):
     allowed = spec.get('required', []) + spec.get('optional', [])
     problems = []
+    for name in spec.get('required', []):  # botocore reports what's missing first, then what it doesn't know
+        if name not in kwargs:
+            problems.append(f'Missing required parameter in input: "{name}"')
     for name in kwargs:
         if name not in allowed:
             problems.append(f'Unknown parameter in input: "{name}", must be one of: {", ".join(allowed)}')
-    for name in spec.get('required', []):
-        if name not in kwargs:
-            problems.append(f'Missing required parameter in input: "{name}"')
     for name, kind in spec.get('types', {}).items():
         if name in kwargs:
             value = kwargs[name]
@@ -204,6 +212,38 @@ def _check_params(service, op, spec, kwargs):
                         problems.append(f'Missing required parameter in input: "Filters[{i}].Name"')
                     elif not isinstance(f.get('Values', []), (list, tuple)):
                         problems.append(f"Invalid type for parameter Filters[{i}].Values, value: {f['Values']!r}, type: {type(f['Values'])}, valid types: <class 'list'>, <class 'tuple'>")
+            # The kinds below word the value as botocore does: the value itself, not its repr
+            if kind == 'int' and not isinstance(value, int):
+                problems.append(f"Invalid type for parameter {name}, value: {value}, type: {type(value)}, valid types: <class 'int'>")
+            if kind == 'text' and not isinstance(value, str):
+                problems.append(f"Invalid type for parameter {name}, value: {value}, type: {type(value)}, valid types: <class 'str'>")
+            if kind in ('strings', 'entries') and not isinstance(value, (list, tuple)):
+                problems.append(f"Invalid type for parameter {name}, value: {value}, type: {type(value)}, valid types: <class 'list'>, <class 'tuple'>")
+            elif kind == 'strings':
+                problems += [f"Invalid type for parameter {name}[{i}], value: {v}, type: {type(v)}, valid types: <class 'str'>"
+                             for i, v in enumerate(value) if not isinstance(v, str)]
+            if kind == 'strmap' and not isinstance(value, dict):
+                problems.append(f"Invalid type for parameter {name}, value: {value}, type: {type(value)}, valid types: <class 'dict'>")
+            elif kind == 'strmap':
+                problems += [f"Invalid type for parameter {name}.{k}, value: {v}, type: {type(v)}, valid types: <class 'str'>"
+                             for k, v in value.items() if not isinstance(v, str)]
+    for name, members in spec.get('entries', {}).items():
+        # A list of structures: {'required': [...], 'optional': [...], 'types': {member: 'text' | 'int'}}
+        if not isinstance(kwargs.get(name), (list, tuple)):
+            continue
+        allowed_here = members['required'] + members.get('optional', [])
+        for i, entry in enumerate(kwargs[name]):
+            if not isinstance(entry, dict):
+                problems.append(f"Invalid type for parameter {name}[{i}], value: {entry}, type: {type(entry)}, valid types: <class 'dict'>")
+                continue
+            problems += [f'Missing required parameter in {name}[{i}]: "{m}"' for m in members['required'] if m not in entry]
+            for key, v in entry.items():
+                if key not in allowed_here:
+                    problems.append(f'Unknown parameter in {name}[{i}]: "{key}", must be one of: {", ".join(allowed_here)}')
+                elif members.get('types', {}).get(key) == 'text' and not isinstance(v, str):
+                    problems.append(f"Invalid type for parameter {name}[{i}].{key}, value: {v}, type: {type(v)}, valid types: <class 'str'>")
+                elif members.get('types', {}).get(key) == 'int' and not isinstance(v, int):
+                    problems.append(f"Invalid type for parameter {name}[{i}].{key}, value: {v}, type: {type(v)}, valid types: <class 'int'>")
     if problems:
         raise ParamValidationError(report='\n'.join(problems))
 
@@ -290,7 +330,8 @@ class _Client:
             result = spec['fn'](self, **kwargs)
             if isinstance(result, dict) and spec.get('meta', True):
                 retries = result.pop('_retries', 0)
-                result['ResponseMetadata'] = _meta(spec.get('status', 200), spec.get('content_type', 'text/xml;charset=UTF-8'))
+                result['ResponseMetadata'] = _meta(spec.get('status', 200), spec.get('content_type') or _CONTENT_TYPES.get(
+                    self._service, 'text/xml;charset=UTF-8'))
                 result['ResponseMetadata']['RetryAttempts'] = retries
             return result
 
@@ -818,6 +859,661 @@ def _sns_list_subscriptions_by_topic(client, TopicArn, NextToken=None):
 
 
 # ----------------------------------------------------------------------------
+# Amazon SQS: standard queues, with the visibility timeout, receive counts and
+# dead-letter queues running on the practice clock (time.time(), which
+# time.sleep() and slow pretend websites move on), so a message can be seen to
+# come back without anyone waiting 30 seconds for it.
+#
+# Scenario shape (aws.sqs, every key but the name optional):
+#   {'shipping-requests': {
+#       'visibilityTimeout': 30, 'waitTime': 0, 'maxMessageSize': 1048576,
+#       'redrive': {'dlq': 'shipping-requests-dlq', 'maxReceiveCount': 3},
+#       'messages': ['a body', {'body': '...', 'receives': 2, 'id': '...', 'from': 'source-queue'}],
+#       'sendFaults': [{'match': 'NW-2007', 'times': 1, 'code': '...', 'message': '...', 'senderFault': False}]}}
+#   sendFaults make entries of send_message_batch fail one by one (the first
+#   `times` entries whose body contains `match`), reported in "Failed".
+#
+# What differs from the real service, on purpose: a receive returns the oldest
+# visible messages first, every time (real standard queues only try to keep
+# the order, and a short poll can miss messages); nothing is ever delivered
+# twice by itself; FIFO queues, message attributes, delays, tags, policies and
+# encryption are refused with a PracticeAccountError.
+#
+# Error codes are the codes the service sends in its x-amzn-query-error header
+# (the old Query-protocol codes, e.g. AWS.SimpleQueueService.NonExistentQueue),
+# which botocore puts in Error.Code; the exception class (QueueDoesNotExist)
+# comes from QueryErrorCode. The codes are the awsQueryError traits of AWS's
+# published service
+# model. Message texts marked "doc" below are the API Reference's description
+# of the error, used because the service's own wording could not be checked.
+# ----------------------------------------------------------------------------
+
+_SQS_ERRORS = {
+    # exception class: (error code, HTTP status, message)
+    'QueueDoesNotExist': ('AWS.SimpleQueueService.NonExistentQueue', 400, 'The specified queue does not exist or you do not have access to it.'),
+    'QueueNameExists': ('QueueAlreadyExists', 400, 'A queue with this name already exists.'),  # doc; the usual text is built in create_queue
+    'ReceiptHandleIsInvalid': ('ReceiptHandleIsInvalid', 400, "The specified receipt handle isn't valid."),  # doc; the usual text is built where it is raised
+    'MessageNotInflight': ('AWS.SimpleQueueService.MessageNotInflight', 400, "The specified message isn't in flight."),  # doc
+    'PurgeQueueInProgress': ('AWS.SimpleQueueService.PurgeQueueInProgress', 403,
+                             'The specified queue previously received a PurgeQueue request within the last 60 seconds '
+                             '(the time it can take to delete the messages in the queue).'),  # doc
+    'TooManyEntriesInBatchRequest': ('AWS.SimpleQueueService.TooManyEntriesInBatchRequest', 400, 'The batch request contains more entries than permissible.'),  # doc
+    'EmptyBatchRequest': ('AWS.SimpleQueueService.EmptyBatchRequest', 400, "The batch request doesn't contain any entries."),  # doc
+    'BatchEntryIdsNotDistinct': ('AWS.SimpleQueueService.BatchEntryIdsNotDistinct', 400, 'Two or more batch entries in the request have the same Id.'),  # doc
+    'InvalidBatchEntryId': ('AWS.SimpleQueueService.InvalidBatchEntryId', 400, "The Id of a batch entry in a batch request doesn't abide by the specification."),  # doc
+    'BatchRequestTooLong': ('AWS.SimpleQueueService.BatchRequestTooLong', 400, 'The length of all the messages put together is more than the limit.'),  # doc
+    'QueueDeletedRecently': ('AWS.SimpleQueueService.QueueDeletedRecently', 400,
+                             'You must wait 60 seconds after deleting a queue before you can create another queue with the same name.'),  # doc
+    'InvalidAttributeName': ('InvalidAttributeName', 400, "The specified attribute doesn't exist."),  # doc
+    'InvalidAttributeValue': ('InvalidAttributeValue', 400, 'A queue attribute value is invalid.'),  # doc
+    'InvalidMessageContents': ('InvalidMessageContents', 400, 'The message contains characters outside the allowed set.'),  # doc
+    'ResourceNotFoundException': ('ResourceNotFoundException', 404, "One or more specified resources don't exist."),  # doc
+}
+# Queue attributes a learner can set, with the default and the allowed range (CreateQueue in the API Reference)
+_SQS_SETTABLE = {'VisibilityTimeout': ('30', 0, 43200), 'MaximumMessageSize': ('1048576', 1024, 1048576),
+                 'MessageRetentionPeriod': ('345600', 60, 1209600), 'DelaySeconds': ('0', 0, 900),
+                 'ReceiveMessageWaitTimeSeconds': ('0', 0, 20)}
+_SQS_QUEUE_ATTRIBUTES = ['All', 'Policy', 'VisibilityTimeout', 'MaximumMessageSize', 'MessageRetentionPeriod', 'ApproximateNumberOfMessages',
+                         'ApproximateNumberOfMessagesNotVisible', 'CreatedTimestamp', 'LastModifiedTimestamp', 'QueueArn',
+                         'ApproximateNumberOfMessagesDelayed', 'DelaySeconds', 'ReceiveMessageWaitTimeSeconds', 'RedrivePolicy', 'FifoQueue',
+                         'ContentBasedDeduplication', 'KmsMasterKeyId', 'KmsDataKeyReusePeriodSeconds', 'DeduplicationScope',
+                         'FifoThroughputLimit', 'RedriveAllowPolicy', 'SqsManagedSseEnabled']
+_SQS_MESSAGE_ATTRIBUTES = ['All', 'SenderId', 'SentTimestamp', 'ApproximateReceiveCount', 'ApproximateFirstReceiveTimestamp', 'SequenceNumber',
+                           'MessageDeduplicationId', 'MessageGroupId', 'AWSTraceHeader', 'DeadLetterQueueSourceArn']
+_SQS_FIFO = ('The practice account has standard queues only. A FIFO queue (a name ending in .fifo, '
+             'MessageDeduplicationId, content-based deduplication) is for the real Amazon SQS.')
+_SQS_BAD_CHARACTERS = re.compile('[^\\t\\n\\r\\x20-\\ud7ff\\ue000-\\ufffd\\U00010000-\\U0010ffff]')
+_SQS_ENTRY_ID = re.compile(r'^[A-Za-z0-9_-]{1,80}$')
+
+
+def _sqs_fail(op, name, message=None):
+    code, status, default = _SQS_ERRORS[name]
+    rid = _request_id().lower()
+    raise _exc('sqs', name)({
+        'Error': {'Code': code, 'Message': message or default, 'QueryErrorCode': name, 'Type': 'Sender'},
+        'ResponseMetadata': {'RequestId': rid, 'HTTPStatusCode': status,
+                             'HTTPHeaders': {'x-amzn-requestid': rid, 'content-type': 'application/x-amz-json-1.0'}, 'RetryAttempts': 0},
+    }, _pascal(op))
+
+
+def _sqs_invalid(op, message):
+    """InvalidParameterValue: a code SQS answers with that has no exception class of its own."""
+    _fail('sqs', op, 'InvalidParameterValue', message)
+
+
+def _sqs_wait(seconds):
+    """Waiting moves the practice clock on, so a long poll or a visibility timeout takes no real time."""
+    if seconds > 0:
+        _bedrock_wait(seconds)
+
+
+def _queues():
+    return STATE.setdefault('sqs', {})
+
+
+def _sqs_url(name, region):
+    return f'https://sqs.{region}.amazonaws.com/{_account()}/{name}'
+
+
+def _sqs_arn(name, region):
+    return f'arn:aws:sqs:{region}:{_account()}:{name}'
+
+
+def _sqs_new_queue(name, region, attrs=None):
+    now = time.time()
+    return {'name': name, 'region': region, 'created': now, 'modified': now, 'purged': None,
+            'attrs': {**{k: v[0] for k, v in _SQS_SETTABLE.items()}, **(attrs or {})},
+            'messages': [], 'handles': {}, 'sendFaults': [],
+            'stats': {'sent': 0, 'received': 0, 'deleted': 0, 'deadLettered': 0, 'emptyReceives': 0}}
+
+
+def _queue(client, op, url):
+    """The queue a QueueUrl names. It has to be the URL (not the name), and a queue of this client's Region."""
+    name = str(url).rstrip('/').rsplit('/', 1)[-1]
+    q = _queues().get(name)
+    if q is None or q['region'] != client._region or url != _sqs_url(name, q['region']):
+        _sqs_fail(op, 'QueueDoesNotExist')
+    return q
+
+
+def _sqs_by_arn(arn):
+    q = _queues().get(str(arn).rsplit(':', 1)[-1])
+    return q if q is not None and _sqs_arn(q['name'], q['region']) == arn else None
+
+
+def _sqs_redrive(q):
+    """(dead-letter queue, maxReceiveCount) of a source queue, or (None, None)."""
+    policy = q['attrs'].get('RedrivePolicy')
+    if not policy:
+        return None, None
+    policy = json.loads(policy)
+    return _sqs_by_arn(policy['deadLetterTargetArn']), int(policy.get('maxReceiveCount', 10))
+
+
+def _sqs_attributes(q, op, attrs):
+    """Check queue attributes as CreateQueue and SetQueueAttributes do. Returns them as stored."""
+    out = {}
+    for name, value in (attrs or {}).items():
+        if name in ('FifoQueue', 'ContentBasedDeduplication', 'DeduplicationScope', 'FifoThroughputLimit'):
+            raise PracticeAccountError(_SQS_FIFO)
+        if name in ('Policy', 'RedriveAllowPolicy', 'KmsMasterKeyId', 'KmsDataKeyReusePeriodSeconds', 'SqsManagedSseEnabled'):
+            raise PracticeAccountError(f"The practice account doesn't have the queue attribute {name}. It has "
+                                       f"{', '.join(_SQS_SETTABLE)} and RedrivePolicy.")
+        if name in _SQS_SETTABLE:
+            _, low, high = _SQS_SETTABLE[name]
+            if not re.fullmatch(r'\d+', value) or not low <= int(value) <= high:
+                _sqs_fail(op, 'InvalidAttributeValue')
+            if name == 'DelaySeconds' and int(value):
+                # Accepting it and then delivering at once would teach the wrong thing
+                raise PracticeAccountError("The practice queue doesn't delay messages: leave DelaySeconds at 0.")
+            out[name] = str(int(value))
+        elif name == 'RedrivePolicy':
+            if value == '':
+                out[name] = None  # an empty string takes the dead-letter queue away
+                continue
+            try:
+                policy = json.loads(value)
+                target = _sqs_by_arn(policy['deadLetterTargetArn'])
+                count = int(policy.get('maxReceiveCount', 10))
+            except (ValueError, KeyError, TypeError):
+                _sqs_fail(op, 'InvalidAttributeValue')
+            # The dead-letter queue must exist, in the same account and Region, and be another queue
+            # maxReceiveCount: 1 to 1,000 (Developer Guide, "Configure a dead-letter queue")
+            if target is None or target is q or target['region'] != q['region'] or not 1 <= count <= 1000:
+                _sqs_fail(op, 'InvalidAttributeValue')
+            out[name] = json.dumps({'deadLetterTargetArn': policy['deadLetterTargetArn'], 'maxReceiveCount': count}, separators=(',', ':'))
+        else:
+            _sqs_fail(op, 'InvalidAttributeName')
+    return out
+
+
+def _sqs_create_queue(client, QueueName, Attributes=None, tags=None):
+    if tags:
+        raise PracticeAccountError("The practice account doesn't tag queues. Leave tags out.")
+    if QueueName.endswith('.fifo'):
+        raise PracticeAccountError(_SQS_FIFO)
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', QueueName):
+        _sqs_invalid('create_queue', 'A queue name can have up to 80 characters. The following characters are accepted: '
+                                     'alphanumeric characters, hyphens (-), and underscores (_).')  # doc
+    existing = _queues().get(QueueName)
+    fresh = _sqs_new_queue(QueueName, client._region)
+    wanted = _sqs_attributes(fresh, 'create_queue', Attributes)
+    if existing is not None and existing['region'] == client._region:
+        # The same name with the same attributes is not an error: it returns the queue that's there
+        for name, value in wanted.items():
+            if existing['attrs'].get(name) != value:
+                _sqs_fail('create_queue', 'QueueNameExists',
+                          f'A queue already exists with the same name and a different value for attribute {name}')
+        return {'QueueUrl': _sqs_url(QueueName, client._region)}
+    gone = STATE.get('sqsDeleted', {}).get(f'{client._region}/{QueueName}')
+    if existing is None and gone is not None and time.time() - gone < 60:
+        _sqs_fail('create_queue', 'QueueDeletedRecently')
+    if existing is not None:
+        raise PracticeAccountError(f'The practice account keeps one queue per name, and {QueueName} is in {existing["region"]}.')
+    fresh['attrs'].update({k: v for k, v in wanted.items() if v is not None})
+    _queues()[QueueName] = fresh
+    return {'QueueUrl': _sqs_url(QueueName, client._region)}
+
+
+def _sqs_get_queue_url(client, QueueName, QueueOwnerAWSAccountId=None):
+    q = _queues().get(QueueName)
+    if q is None or q['region'] != client._region:
+        _sqs_fail('get_queue_url', 'QueueDoesNotExist')
+    return {'QueueUrl': _sqs_url(QueueName, q['region'])}
+
+
+def _sqs_list_queues(client, QueueNamePrefix=None, NextToken=None, MaxResults=None):
+    names = sorted(n for n, q in _queues().items() if q['region'] == client._region and n.startswith(QueueNamePrefix or ''))
+    chunk, token = _page(names, NextToken, MaxResults, 1000)
+    out = {}
+    if chunk:  # no queues: no 'QueueUrls' key at all
+        out['QueueUrls'] = [_sqs_url(n, client._region) for n in chunk]
+    if token:
+        out['NextToken'] = token
+    return out
+
+
+def _sqs_counts(q):
+    now = time.time()
+    visible = sum(1 for m in q['messages'] if m['visibleAt'] <= now)
+    return visible, len(q['messages']) - visible
+
+
+def _sqs_get_queue_attributes(client, QueueUrl, AttributeNames=None):
+    q = _queue(client, 'get_queue_attributes', QueueUrl)
+    for name in AttributeNames or []:
+        if name not in _SQS_QUEUE_ATTRIBUTES:
+            _sqs_fail('get_queue_attributes', 'InvalidAttributeName')
+    if not AttributeNames:
+        return {}  # "if you don't specify values for this parameter, the request returns empty results"
+    visible, hidden = _sqs_counts(q)
+    everything = {'QueueArn': _sqs_arn(q['name'], q['region']), 'ApproximateNumberOfMessages': str(visible),
+                  'ApproximateNumberOfMessagesNotVisible': str(hidden), 'ApproximateNumberOfMessagesDelayed': '0',
+                  'CreatedTimestamp': str(int(q['created'])), 'LastModifiedTimestamp': str(int(q['modified'])),
+                  **{k: v for k, v in q['attrs'].items() if v is not None}, 'SqsManagedSseEnabled': 'true'}
+    return {'Attributes': everything if 'All' in AttributeNames else {k: everything[k] for k in AttributeNames if k in everything}}
+
+
+def _sqs_set_queue_attributes(client, QueueUrl, Attributes):
+    q = _queue(client, 'set_queue_attributes', QueueUrl)
+    for name, value in _sqs_attributes(q, 'set_queue_attributes', Attributes).items():
+        if value is None:
+            q['attrs'].pop(name, None)
+        else:
+            q['attrs'][name] = value
+    q['modified'] = time.time()
+    return {}
+
+
+def _sqs_body(q, op, body):
+    """What the service checks about a message body. Returns its size in bytes."""
+    if _SQS_BAD_CHARACTERS.search(body):
+        _sqs_fail(op, 'InvalidMessageContents')
+    size = len(body.encode('utf-8'))
+    if size < 1:
+        _sqs_invalid(op, 'The minimum message size is 1 byte (1 character).')  # doc
+    if size > int(q['attrs']['MaximumMessageSize']):
+        _sqs_invalid(op, f"One or more parameters are invalid. Reason: Message must be shorter than {q['attrs']['MaximumMessageSize']} bytes.")
+    return size
+
+
+def _sqs_refuse_extras(what, **extras):
+    if extras.get('MessageDeduplicationId') is not None:
+        raise PracticeAccountError(_SQS_FIFO)
+    if extras.get('MessageAttributes') or extras.get('MessageSystemAttributes'):
+        raise PracticeAccountError(f'The practice queue carries message bodies only: {what} without MessageAttributes. '
+                                   'Put what the consumer needs in the body, as JSON.')
+    if extras.get('DelaySeconds'):
+        raise PracticeAccountError(f"The practice queue doesn't delay messages: {what} without DelaySeconds.")
+
+
+def _sqs_put(q, body, message_id=None, receives=0, source=None):
+    now = time.time()
+    m = {'id': message_id or str(uuid.uuid4()), 'body': body, 'sent': now, 'visibleAt': now, 'receives': receives,
+         'firstReceived': now if receives else None, 'handle': None, 'source': source}
+    q['messages'].append(m)
+    q['stats']['sent'] += 1
+    return m
+
+
+def _md5(text):
+    return hashlib.md5(text.encode('utf-8')).hexdigest()
+
+
+def _sqs_send_message(client, QueueUrl, MessageBody, DelaySeconds=None, MessageAttributes=None, MessageSystemAttributes=None,
+                      MessageDeduplicationId=None, MessageGroupId=None):
+    q = _queue(client, 'send_message', QueueUrl)
+    _sqs_refuse_extras('send the message', DelaySeconds=DelaySeconds, MessageAttributes=MessageAttributes,
+                       MessageSystemAttributes=MessageSystemAttributes, MessageDeduplicationId=MessageDeduplicationId)
+    _sqs_body(q, 'send_message', MessageBody)
+    m = _sqs_put(q, MessageBody)
+    return {'MD5OfMessageBody': _md5(MessageBody), 'MessageId': m['id']}
+
+
+def _sqs_batch(op, entries):
+    """What every batch action checks about its entries as a whole."""
+    if not entries:
+        _sqs_fail(op, 'EmptyBatchRequest')
+    if len(entries) > 10:
+        _sqs_fail(op, 'TooManyEntriesInBatchRequest', f'Maximum number of entries per request are 10. You have sent {len(entries)}.')
+    ids = [e['Id'] for e in entries]
+    if any(not _SQS_ENTRY_ID.match(i) for i in ids):
+        _sqs_fail(op, 'InvalidBatchEntryId')
+    if len(set(ids)) != len(ids):
+        _sqs_fail(op, 'BatchEntryIdsNotDistinct')
+
+
+def _sqs_send_fault(q, body):
+    for fault in q['sendFaults']:
+        if fault.get('match', '') not in body or fault.get('_seen', 0) >= fault.get('times', 1) >= 0:
+            continue
+        fault['_seen'] = fault.get('_seen', 0) + 1
+        return fault
+    return None
+
+
+def _sqs_send_message_batch(client, QueueUrl, Entries):
+    q = _queue(client, 'send_message_batch', QueueUrl)
+    _sqs_batch('send_message_batch', Entries)
+    for e in Entries:
+        _sqs_refuse_extras('send each entry', **{k: v for k, v in e.items() if k not in ('Id', 'MessageBody', 'MessageGroupId')})
+    if sum(_sqs_body(q, 'send_message_batch', e['MessageBody']) for e in Entries) > 1048576:
+        _sqs_fail('send_message_batch', 'BatchRequestTooLong')
+    done, failed = [], []
+    for e in Entries:
+        fault = _sqs_send_fault(q, e['MessageBody'])
+        if fault:  # this entry only: the call itself still succeeds, which is why callers must read "Failed"
+            failed.append({'Id': e['Id'], 'SenderFault': bool(fault.get('senderFault', False)),
+                           'Code': fault.get('code', 'InternalError'), 'Message': fault.get('message', 'The entry could not be sent.')})
+            continue
+        m = _sqs_put(q, e['MessageBody'])
+        done.append({'Id': e['Id'], 'MessageId': m['id'], 'MD5OfMessageBody': _md5(e['MessageBody'])})
+    return {'Successful': done, 'Failed': failed}
+
+
+def _sqs_take(q, limit, visibility, wait=0):
+    """Receive up to `limit` visible messages, oldest first. A message that has already been received
+    maxReceiveCount times is not handed out again: this receive moves it to the dead-letter queue.
+    With a wait (long polling), the practice clock runs on until a message is visible or the wait is over.
+    Returns (messages received, messages moved to the dead-letter queue)."""
+    deadline = time.time() + wait
+    moved = []
+    while True:
+        now = time.time()
+        dlq, max_receives = _sqs_redrive(q)
+        out = []
+        for m in list(q['messages']):
+            if m['visibleAt'] > now:
+                continue
+            if dlq is not None and m['receives'] >= max_receives:
+                q['messages'].remove(m)
+                m.update(visibleAt=now, handle=None, source=m.get('source') or _sqs_arn(q['name'], q['region']))
+                dlq['messages'].append(m)
+                q['stats']['deadLettered'] += 1
+                moved.append(m)
+            elif len(out) < limit:
+                m.update(receives=m['receives'] + 1, firstReceived=m['firstReceived'] or now, visibleAt=now + visibility,
+                         handle='AQEB' + uuid.uuid4().hex + uuid.uuid4().hex)
+                q['handles'][m['handle']] = m['id']
+                out.append(m)
+        if out or now >= deadline:
+            break
+        coming = [m['visibleAt'] for m in q['messages'] if m['visibleAt'] <= deadline]
+        _sqs_wait((min(coming) if coming else deadline) - now + 0.001)
+    q['stats']['received'] += len(out)
+    if not out:
+        q['stats']['emptyReceives'] += 1
+    return out, moved
+
+
+def _sqs_message_view(m, wanted):
+    view = {'MessageId': m['id'], 'ReceiptHandle': m['handle'], 'MD5OfBody': _md5(m['body']), 'Body': m['body']}
+    if wanted:
+        known = {'SenderId': 'AIDAEXAMPLEUSERID1234', 'SentTimestamp': str(int(m['sent'] * 1000)),
+                 'ApproximateReceiveCount': str(m['receives']),
+                 'ApproximateFirstReceiveTimestamp': str(int((m['firstReceived'] or m['sent']) * 1000))}
+        if m.get('source'):
+            known['DeadLetterQueueSourceArn'] = m['source']
+        view['Attributes'] = known if 'All' in wanted else {k: known[k] for k in known if k in wanted}
+    return view
+
+
+def _sqs_receive_message(client, QueueUrl, AttributeNames=None, MessageSystemAttributeNames=None, MessageAttributeNames=None,
+                         MaxNumberOfMessages=None, VisibilityTimeout=None, WaitTimeSeconds=None, ReceiveRequestAttemptId=None):
+    op = 'receive_message'
+    q = _queue(client, op, QueueUrl)
+    if ReceiveRequestAttemptId is not None:
+        raise PracticeAccountError(_SQS_FIFO)
+    wanted = list(AttributeNames or []) + list(MessageSystemAttributeNames or [])
+    for name in wanted:
+        if name not in _SQS_MESSAGE_ATTRIBUTES and name not in _SQS_QUEUE_ATTRIBUTES:
+            _sqs_fail(op, 'InvalidAttributeName')
+    limit = 1 if MaxNumberOfMessages is None else MaxNumberOfMessages
+    if not 1 <= limit <= 10:
+        _sqs_invalid(op, f'Value {limit} for parameter MaxNumberOfMessages is invalid. Reason: Must be between 1 and 10, if provided.')
+    wait = int(q['attrs']['ReceiveMessageWaitTimeSeconds']) if WaitTimeSeconds is None else WaitTimeSeconds
+    if not 0 <= wait <= 20:
+        _sqs_invalid(op, f'Value {wait} for parameter WaitTimeSeconds is invalid. Reason: Must be >= 0 and <= 20, if provided.')
+    visibility = int(q['attrs']['VisibilityTimeout']) if VisibilityTimeout is None else VisibilityTimeout
+    if not 0 <= visibility <= 43200:
+        _sqs_invalid(op, f'Value {visibility} for parameter VisibilityTimeout is invalid. Reason: Must be >= 0 and <= 43200, if provided.')
+    messages, _ = _sqs_take(q, limit, visibility, wait)
+    if not messages:
+        return {}  # nothing to receive: no 'Messages' key at all
+    return {'Messages': [_sqs_message_view(m, wanted) for m in messages]}
+
+
+def _sqs_find(q, op, handle):
+    """The message a receipt handle is for, or None for a handle from an earlier receive of a message that
+    has been received again since (or is gone): the request succeeds and changes nothing."""
+    if handle not in q['handles']:
+        elsewhere = any(handle in other['handles'] for other in _queues().values())
+        _sqs_fail(op, 'ReceiptHandleIsInvalid', f'The receipt handle "{handle}" is not valid for this queue.' if elsewhere
+                  else f'The input receipt handle "{handle}" is not a valid receipt handle.')
+    return next((m for m in q['messages'] if m['handle'] == handle), None)
+
+
+def _sqs_delete(q, op, handle):
+    m = _sqs_find(q, op, handle)
+    if m is not None:
+        q['messages'].remove(m)
+        q['stats']['deleted'] += 1
+
+
+def _sqs_delete_message(client, QueueUrl, ReceiptHandle):
+    _sqs_delete(_queue(client, 'delete_message', QueueUrl), 'delete_message', ReceiptHandle)
+    return {}
+
+
+def _sqs_delete_message_batch(client, QueueUrl, Entries):
+    q = _queue(client, 'delete_message_batch', QueueUrl)
+    _sqs_batch('delete_message_batch', Entries)
+    done, failed = [], []
+    for e in Entries:
+        try:
+            _sqs_delete(q, 'delete_message_batch', e['ReceiptHandle'])
+            done.append({'Id': e['Id']})
+        except ClientError as err:  # one bad handle fails its own entry, not the call
+            failed.append({'Id': e['Id'], 'SenderFault': True, 'Code': err.response['Error']['Code'],
+                           'Message': err.response['Error']['Message']})
+    return {'Successful': done, 'Failed': failed}
+
+
+def _sqs_change_message_visibility(client, QueueUrl, ReceiptHandle, VisibilityTimeout):
+    op = 'change_message_visibility'
+    q = _queue(client, op, QueueUrl)
+    if not 0 <= VisibilityTimeout <= 43200:
+        _sqs_invalid(op, f'Value {VisibilityTimeout} for parameter VisibilityTimeout is invalid. Reason: Must be >= 0 and <= 43200, if provided.')
+    m = _sqs_find(q, op, ReceiptHandle)
+    now = time.time()
+    if m is None or m['visibleAt'] <= now:
+        _sqs_fail(op, 'MessageNotInflight')
+    m['visibleAt'] = now + VisibilityTimeout  # counted from now, not from when the message was received
+    return {}
+
+
+def _sqs_purge_queue(client, QueueUrl):
+    q = _queue(client, 'purge_queue', QueueUrl)
+    now = time.time()
+    if q['purged'] is not None and now - q['purged'] < 60:
+        _sqs_fail('purge_queue', 'PurgeQueueInProgress')
+    q['purged'] = now
+    q['messages'].clear()
+    return {}
+
+
+def _sqs_delete_queue(client, QueueUrl):
+    q = _queue(client, 'delete_queue', QueueUrl)
+    del _queues()[q['name']]
+    STATE.setdefault('sqsDeleted', {})[f"{q['region']}/{q['name']}"] = time.time()  # the name is taken for 60 more seconds
+    return {}
+
+
+def _sqs_start_message_move_task(client, SourceArn, DestinationArn=None, MaxNumberOfMessagesPerSecond=None):
+    """Dead-letter queue redrive. The real task runs in the background; here it has finished when the call returns."""
+    op = 'start_message_move_task'
+    source = _sqs_by_arn(SourceArn)
+    if source is None or source['region'] != client._region:
+        _sqs_fail(op, 'ResourceNotFoundException')
+    feeders = [q for q in _queues().values() if _sqs_redrive(q)[0] is source]
+    if not feeders:
+        _sqs_invalid(op, 'Currently, only ARNs of dead-letter queues (DLQs) whose sources are other Amazon SQS queues are accepted.')  # doc
+    target = None
+    if DestinationArn is not None:
+        target = _sqs_by_arn(DestinationArn)
+        if target is None or target['region'] != client._region:
+            _sqs_fail(op, 'ResourceNotFoundException')
+    if MaxNumberOfMessagesPerSecond is not None and not 1 <= MaxNumberOfMessagesPerSecond <= 500:
+        _sqs_invalid(op, 'The maximum value for messages per second is 500.')  # doc
+    moved = 0
+    for m in list(source['messages']):
+        home = target or _sqs_by_arn(m.get('source') or '') or feeders[0]
+        source['messages'].remove(m)
+        _sqs_put(home, m['body'])  # a redriven message is a new message: new ID, receive count back at 0
+        moved += 1
+    source['stats']['redriven'] = source['stats'].get('redriven', 0) + moved
+    return {'TaskHandle': 'AQEB' + uuid.uuid4().hex + uuid.uuid4().hex}
+
+
+# --- Lambda's event source mapping for a queue ------------------------------
+# For the task checks and the "Test" button of a Lambda step: what Lambda does
+# between the queue and the function. sqs_poll() is one round: receive a batch,
+# invoke the handler with it, then delete what succeeded. With
+# report_batch_item_failures (the ReportBatchItemFailures response type), only
+# the messages the handler lists in batchItemFailures stay on the queue.
+
+
+def sqs_event(queue, messages):
+    """The event Lambda builds from received messages: {"Records": [...]}."""
+    q = _queues()[queue]
+    return {'Records': [{
+        'messageId': m['id'], 'receiptHandle': m['handle'], 'body': m['body'],
+        'attributes': {'ApproximateReceiveCount': str(m['receives']), 'SentTimestamp': str(int(m['sent'] * 1000)),
+                       'SenderId': 'AIDAEXAMPLEUSERID1234',
+                       'ApproximateFirstReceiveTimestamp': str(int((m['firstReceived'] or m['sent']) * 1000))},
+        'messageAttributes': {}, 'md5OfBody': _md5(m['body']), 'eventSource': 'aws:sqs',
+        'eventSourceARN': _sqs_arn(q['name'], q['region']), 'awsRegion': q['region'],
+    } for m in messages]}
+
+
+def sqs_begin(queue, batch_size=10):
+    """Receive the next batch the way the event source mapping does. When every message left is in flight,
+    the practice clock runs on to the moment the first one is visible again.
+    Returns {'event', 'messages', 'waited', 'deadLettered'}; 'event' is None when there was nothing to receive."""
+    q = _queues()[queue]
+    waited, moved_ids = 0.0, []
+    for _ in range(50):
+        messages, moved = _sqs_take(q, batch_size, int(q['attrs']['VisibilityTimeout']))
+        moved_ids += [m['id'] for m in moved]
+        if messages or not q['messages']:
+            break
+        # Half a second more than needed, so messages that came back together are received together
+        pause = min(m['visibleAt'] for m in q['messages']) - time.time() + 0.5
+        waited += max(0.0, pause)
+        _sqs_wait(pause)
+    return {'queue': queue, 'event': sqs_event(queue, messages) if messages else None, 'messages': messages,
+            'waited': round(waited), 'deadLettered': moved_ids}
+
+
+def sqs_finish(batch, response=None, error=None, report_batch_item_failures=True):
+    """What Lambda does with a batch after the handler returned `response` or raised `error`.
+    Returns {'outcome': 'success' | 'partial' | 'failure' | 'invalid', 'deleted': [message IDs], 'returned': [message IDs], 'why'}."""
+    q = _queues()[batch['queue']]
+    ids = [m['id'] for m in batch['messages']]
+    failed, outcome, why = [], 'success', None
+    if error is not None:
+        failed, outcome, why = ids, 'failure', 'the function raised an error'
+    elif report_batch_item_failures and response is not None:
+        items = response.get('batchItemFailures') if isinstance(response, dict) else False
+        if items is False or not (items is None or isinstance(items, list)):
+            failed, outcome, why = ids, 'invalid', 'the response is not a dictionary with a "batchItemFailures" list'
+        else:
+            for item in items or []:
+                ident = item.get('itemIdentifier') if isinstance(item, dict) else None
+                if not isinstance(ident, str) or not ident or ident not in ids:
+                    failed, outcome = ids, 'invalid'
+                    why = ('an entry of batchItemFailures has no "itemIdentifier" key' if not isinstance(item, dict) or 'itemIdentifier' not in item
+                           else 'an itemIdentifier is empty or is not the messageId of a record in this batch')
+                    break
+                failed.append(ident)
+            else:
+                outcome = 'partial' if failed else 'success'
+    deleted = [i for i in ids if i not in failed]
+    for m in [m for m in q['messages'] if m['id'] in deleted and m in batch['messages']]:
+        q['messages'].remove(m)
+        q['stats']['deleted'] += 1
+    return {'outcome': outcome, 'deleted': deleted, 'returned': [i for i in ids if i in failed], 'why': why}
+
+
+def sqs_poll(queue, handler, context=None, batch_size=10, report_batch_item_failures=True):
+    """One round of the event source mapping. Returns None when the queue has nothing to give."""
+    batch = sqs_begin(queue, batch_size)
+    if batch['event'] is None:
+        return None
+    response, error = None, None
+    try:
+        response = handler(json.loads(json.dumps(batch['event'])), context)
+    except Exception as e:  # noqa: BLE001 - a failing handler is a result here, not a crash
+        error = {'type': type(e).__name__, 'message': str(e)}
+    else:
+        try:  # Lambda turns the return value into JSON: what it can't turn is an error, not a response
+            response = json.loads(json.dumps(response))
+        except (TypeError, ValueError) as e:
+            response, error = None, {'type': 'Runtime.MarshalError', 'message': f'Unable to marshal response: {e}'}
+    result = sqs_finish(batch, response, error, report_batch_item_failures)
+    result.update(bodies=[m['body'] for m in batch['messages']], messageIds=[m['id'] for m in batch['messages']],
+                  response=response, error=error, waited=batch['waited'], deadLettered=batch['deadLettered'])
+    return result
+
+
+def sqs_drain(queue, handler, context=None, batch_size=10, report_batch_item_failures=True, max_polls=20):
+    """Keep polling until the queue is empty (or max_polls rounds). Returns the list of rounds."""
+    rounds = []
+    for _ in range(max_polls):
+        result = sqs_poll(queue, handler, context, batch_size, report_batch_item_failures)
+        if result is None:
+            break
+        rounds.append(result)
+    return rounds
+
+
+def _sqs_snapshot():
+    now = time.time()
+    out = {}
+    for name, q in STATE.get('sqs', {}).items():
+        dlq, max_receives = _sqs_redrive(q)
+        visible, hidden = _sqs_counts(q)
+        out[name] = {
+            'url': _sqs_url(name, q['region']), 'arn': _sqs_arn(name, q['region']),
+            'attributes': {k: v for k, v in q['attrs'].items() if v is not None},
+            'messages': [{'id': m['id'], 'body': m['body'][:4000], 'receives': m['receives'], 'visible': m['visibleAt'] <= now}
+                         for m in q['messages'][-300:]],
+            'visible': visible, 'inflight': hidden, 'dlq': dlq['name'] if dlq else None, 'maxReceiveCount': max_receives,
+            **q['stats'],
+        }
+    return out
+
+
+def _sqs_seed(queues, region):
+    out = {}
+    for name, spec in (queues or {}).items():
+        spec = spec or {}
+        q = _sqs_new_queue(name, spec.get('region', region), {
+            'VisibilityTimeout': str(spec.get('visibilityTimeout', 30)),
+            'ReceiveMessageWaitTimeSeconds': str(spec.get('waitTime', 0)),
+            'MaximumMessageSize': str(spec.get('maxMessageSize', 1048576)),
+        })
+        if spec.get('redrive'):
+            q['attrs']['RedrivePolicy'] = json.dumps({
+                'deadLetterTargetArn': _sqs_arn(spec['redrive']['dlq'], q['region']),
+                'maxReceiveCount': int(spec['redrive'].get('maxReceiveCount', 10))}, separators=(',', ':'))
+        q['sendFaults'] = spec.get('sendFaults', [])
+        for message in spec.get('messages', []):
+            message = {'body': message} if isinstance(message, str) else message
+            source = _sqs_arn(message['from'], q['region']) if message.get('from') else None
+            _sqs_put(q, message['body'], message.get('id'), int(message.get('receives', 0)), source)
+        q['stats']['sent'] = 0
+        out[name] = q
+    return out
+
+
+_SQS_UNSUPPORTED = {
+    'change_message_visibility_batch': 'Use change_message_visibility for one message at a time.',
+    'cancel_message_move_task': 'A redrive in the practice account has finished by the time start_message_move_task returns.',
+    'list_message_move_tasks': 'A redrive in the practice account has finished by the time start_message_move_task returns.',
+    'list_dead_letter_source_queues': 'Read the RedrivePolicy attribute of the source queue instead.',
+    'add_permission': 'The practice account has no queue policies.',
+    'remove_permission': 'The practice account has no queue policies.',
+    'tag_queue': "The practice account doesn't tag queues.",
+    'untag_queue': "The practice account doesn't tag queues.",
+    'list_queue_tags': "The practice account doesn't tag queues.",
+}
+_SQS_ENTRY = {'required': ['Id', 'MessageBody'],
+              'optional': ['DelaySeconds', 'MessageAttributes', 'MessageSystemAttributes', 'MessageDeduplicationId', 'MessageGroupId'],
+              'types': {'Id': 'text', 'MessageBody': 'text', 'DelaySeconds': 'int', 'MessageDeduplicationId': 'text', 'MessageGroupId': 'text'}}
+
+
+# ----------------------------------------------------------------------------
 # Amazon Bedrock (bedrock-runtime): the Converse API, answered by a small
 # stand-in for a foundation model. It can do one job: summarize the text it is
 # given, as plain text or (when the prompt says JSON) as
@@ -1293,6 +1989,44 @@ SERVICES = {
         'subscribe': {'fn': _sns_subscribe, 'required': ['TopicArn', 'Protocol'], 'optional': ['Endpoint', 'Attributes', 'ReturnSubscriptionArn']},
         'list_topics': {'fn': _sns_list_topics, 'optional': ['NextToken']},
         'list_subscriptions_by_topic': {'fn': _sns_list_subscriptions_by_topic, 'required': ['TopicArn'], 'optional': ['NextToken']},
+    },
+    'sqs': {
+        'create_queue': {'fn': _sqs_create_queue, 'required': ['QueueName'], 'optional': ['Attributes', 'tags'],
+                         'types': {'QueueName': 'text', 'Attributes': 'strmap', 'tags': 'strmap'}},
+        'get_queue_url': {'fn': _sqs_get_queue_url, 'required': ['QueueName'], 'optional': ['QueueOwnerAWSAccountId'],
+                          'types': {'QueueName': 'text', 'QueueOwnerAWSAccountId': 'text'}},
+        'list_queues': {'fn': _sqs_list_queues, 'optional': ['QueueNamePrefix', 'NextToken', 'MaxResults'],
+                        'types': {'QueueNamePrefix': 'text', 'NextToken': 'text', 'MaxResults': 'int'},
+                        'paginate': ('NextToken', 'NextToken', 'MaxResults'), 'result': 'QueueUrls'},
+        'get_queue_attributes': {'fn': _sqs_get_queue_attributes, 'required': ['QueueUrl'], 'optional': ['AttributeNames'],
+                                 'types': {'QueueUrl': 'text', 'AttributeNames': 'strings'}},
+        'set_queue_attributes': {'fn': _sqs_set_queue_attributes, 'required': ['QueueUrl', 'Attributes'],
+                                 'types': {'QueueUrl': 'text', 'Attributes': 'strmap'}},
+        'send_message': {'fn': _sqs_send_message, 'required': ['QueueUrl', 'MessageBody'],
+                         'optional': ['DelaySeconds', 'MessageAttributes', 'MessageSystemAttributes', 'MessageDeduplicationId', 'MessageGroupId'],
+                         'types': {'QueueUrl': 'text', 'MessageBody': 'text', 'DelaySeconds': 'int', 'MessageDeduplicationId': 'text',
+                                   'MessageGroupId': 'text'}},
+        'send_message_batch': {'fn': _sqs_send_message_batch, 'required': ['QueueUrl', 'Entries'],
+                               'types': {'QueueUrl': 'text', 'Entries': 'entries'}, 'entries': {'Entries': _SQS_ENTRY}},
+        'receive_message': {'fn': _sqs_receive_message, 'required': ['QueueUrl'],
+                            'optional': ['AttributeNames', 'MessageSystemAttributeNames', 'MessageAttributeNames', 'MaxNumberOfMessages',
+                                         'VisibilityTimeout', 'WaitTimeSeconds', 'ReceiveRequestAttemptId'],
+                            'types': {'QueueUrl': 'text', 'AttributeNames': 'strings', 'MessageSystemAttributeNames': 'strings',
+                                      'MessageAttributeNames': 'strings', 'MaxNumberOfMessages': 'int', 'VisibilityTimeout': 'int',
+                                      'WaitTimeSeconds': 'int', 'ReceiveRequestAttemptId': 'text'}},
+        'delete_message': {'fn': _sqs_delete_message, 'required': ['QueueUrl', 'ReceiptHandle'],
+                           'types': {'QueueUrl': 'text', 'ReceiptHandle': 'text'}},
+        'delete_message_batch': {'fn': _sqs_delete_message_batch, 'required': ['QueueUrl', 'Entries'],
+                                 'types': {'QueueUrl': 'text', 'Entries': 'entries'},
+                                 'entries': {'Entries': {'required': ['Id', 'ReceiptHandle'], 'types': {'Id': 'text', 'ReceiptHandle': 'text'}}}},
+        'change_message_visibility': {'fn': _sqs_change_message_visibility, 'required': ['QueueUrl', 'ReceiptHandle', 'VisibilityTimeout'],
+                                      'types': {'QueueUrl': 'text', 'ReceiptHandle': 'text', 'VisibilityTimeout': 'int'}},
+        'purge_queue': {'fn': _sqs_purge_queue, 'required': ['QueueUrl'], 'types': {'QueueUrl': 'text'}},
+        'delete_queue': {'fn': _sqs_delete_queue, 'required': ['QueueUrl'], 'types': {'QueueUrl': 'text'}},
+        'start_message_move_task': {'fn': _sqs_start_message_move_task, 'required': ['SourceArn'],
+                                    'optional': ['DestinationArn', 'MaxNumberOfMessagesPerSecond'],
+                                    'types': {'SourceArn': 'text', 'DestinationArn': 'text', 'MaxNumberOfMessagesPerSecond': 'int'}},
+        **{name: {'unsupported': why} for name, why in _SQS_UNSUPPORTED.items()},
     },
     'bedrock-runtime': {
         'converse': {'fn': _bedrock_converse, 'required': ['modelId'],
@@ -1798,6 +2532,8 @@ def reset(scenario):
     STATE['sns'] = {}
     for name in scenario.get('sns', []):
         STATE['sns'][f"arn:aws:sns:{STATE['region']}:{STATE['account']}:{name}"] = {'subscriptions': [], 'messages': []}
+    STATE['sqs'] = _sqs_seed(scenario.get('sqs'), STATE['region'])
+    STATE['sqsDeleted'] = {}
     model = scenario.get('bedrock', {})
     default = {'contextWindow': 128000, 'maxOutput': 10000, 'inRegion': ['us-east-1'], 'profiles': {}}
     STATE['bedrock'] = {
@@ -1817,14 +2553,26 @@ def reset(scenario):
 _START = {}
 
 
+def _clock():
+    try:
+        import practice_net
+        return practice_net._clock
+    except ImportError:  # the account is being used without the practice internet
+        return {'offset': 0.0}
+
+
 def checkpoint():
     """For task checks: a copy of the account as it is now, to put back with restore()."""
-    return {'state': copy.deepcopy(STATE), 'calls': list(CALLS)}
+    return {'state': copy.deepcopy(STATE), 'calls': list(CALLS), 'clock': _clock()['offset']}
 
 
 def restore(saved=None):
     """For task checks: put a checkpoint() back, or with no argument, the account as the scenario started it.
     A check can then try the learner's functions on a fresh account, whatever earlier runs did, and leave no trace."""
+    if saved and saved is not _START and 'clock' in saved:
+        # The practice clock too: a check that let 30 seconds pass must not age the learner's
+        # own queue, where a message would otherwise be visible again before its time
+        _clock()['offset'] = saved['clock']
     saved = saved or _START
     state = copy.deepcopy(saved.get('state', {}))
     STATE.clear()
@@ -1864,6 +2612,7 @@ def snapshot():
         's3': s3,
         'sns': {arn: {'messages': list(t['messages']), 'subscriptions': list(t['subscriptions'])} for arn, t in STATE.get('sns', {}).items()},
         'dynamodb': {name: plain(t['items']) for name, t in STATE.get('dynamodb', {}).items()},
+        'sqs': _sqs_snapshot(),
         'bedrock': {'calls': plain(STATE.get('bedrock', {}).get('log', [])[-200:]),
                     'attempts': STATE.get('bedrock', {}).get('attempts', 0)},
         'calls': plain(CALLS[-400:]),
