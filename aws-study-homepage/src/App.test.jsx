@@ -3,7 +3,7 @@ import { render, screen, within, act, fireEvent, waitFor } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { useAuth } from './context/AuthContext';
-import { getPlan, getProTrialStatus, getBillingSummary, getBillingAccountStatus, getEntitlements, startCheckout, openBillingPortal, PRO_TRIAL_DAYS } from './services/billing';
+import { getPlan, getPassEnds, getProTrialStatus, getBillingSummary, getBillingAccountStatus, getEntitlements, startCheckout, openBillingPortal, redeemAccessCode, PRO_TRIAL_DAYS } from './services/billing';
 import { PRODUCT_MONTHLY, PRODUCT_YEARLY, PRO_YEARLY, YEARLY_SAVINGS_PERCENT } from './data/prices';
 import { certifications, categories } from './data/certifications';
 import { COURSES, OTHER_COURSES } from './data/courses';
@@ -23,18 +23,21 @@ vi.mock('./context/AuthContext', () => ({
 // variable, so it is a getter a test can flip.
 const billing = vi.hoisted(() => ({ enabled: true }));
 vi.mock('./services/billing', async (importOriginal) => {
-  const { PRO_TRIAL_DAYS: days, portalErrorMessage } = await importOriginal();
+  const { PRO_TRIAL_DAYS: days, portalErrorMessage, redeemErrorMessage, passEndWords } = await importOriginal();
   return {
     get BILLING_ENABLED() { return billing.enabled; },
     PRO_TRIAL_DAYS: days,
     portalErrorMessage, // the real one: which words reach the member is what the tests check
     getPlan: vi.fn(),
+    getPassEnds: vi.fn(),
     getProTrialStatus: vi.fn(),
     getBillingSummary: vi.fn(),
     getBillingAccountStatus: vi.fn(),
     getEntitlements: vi.fn(),
     startCheckout: vi.fn(),
     openBillingPortal: vi.fn(),
+    redeemErrorMessage, passEndWords, // the real ones too: the words on the Pro card's code field
+    redeemAccessCode: vi.fn(),
   };
 });
 
@@ -124,12 +127,14 @@ beforeEach(() => {
   billing.enabled = true;
   setAuth();
   vi.mocked(getPlan).mockReset().mockResolvedValue(null);
+  vi.mocked(getPassEnds).mockReset().mockResolvedValue(null); // Pro is paid for unless a test says it is a free pass
   vi.mocked(getProTrialStatus).mockReset().mockResolvedValue(true); // a first-time buyer unless a test says otherwise
   vi.mocked(getBillingSummary).mockReset().mockResolvedValue({ plan: null, certs: [], owned: [], subscriptions: [] }); // Settings → Plan & Billing
   vi.mocked(getBillingAccountStatus).mockReset().mockResolvedValue(true); // a Pro member bought it unless a test says otherwise
   vi.mocked(getEntitlements).mockReset().mockResolvedValue({ plan: null, certs: [] });
   vi.mocked(startCheckout).mockReset();
   vi.mocked(openBillingPortal).mockReset();
+  vi.mocked(redeemAccessCode).mockReset();
   at(promo.end + MINUTE); // outside any sale unless a test says otherwise
   go('/');
 });
@@ -565,6 +570,177 @@ describe('App', () => {
         expect(within(proCard()).queryByText('Your Plan')).not.toBeInTheDocument();
         expect(within(proCard()).getByRole('button', { name: 'Sign In to Start Free Trial' })).toBeInTheDocument();
       });
+    });
+  });
+
+  describe('free pass code on the Pro card', () => {
+    const END = '2027-01-01T08:00:00.000Z';
+    const openCodeField = async () => {
+      await userEvent.click(within(proCard()).getByRole('button', { name: 'Have a code?' }));
+      return within(proCard()).getByLabelText('Code');
+    };
+
+    it('asks a signed-out visitor to sign in first (opens the sign-in box) and shows no field', async () => {
+      render(<App />);
+      expect(within(proCard()).queryByRole('button', { name: 'Have a code?' })).not.toBeInTheDocument();
+      expect(within(proCard()).queryByLabelText('Code')).not.toBeInTheDocument();
+      await userEvent.click(within(proCard()).getByRole('button', { name: 'Sign in to use a code' }));
+      expect(screen.getByRole('heading', { name: 'Welcome Back' })).toBeInTheDocument();
+      expect(redeemAccessCode).not.toHaveBeenCalled();
+    });
+
+    it('offers a signed-in member without Pro the field, closed until asked for', async () => {
+      signIn();
+      render(<App />);
+      await act(async () => {});
+      const toggle = within(proCard()).getByRole('button', { name: 'Have a code?' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(within(proCard()).queryByLabelText('Code')).not.toBeInTheDocument();
+      await userEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(within(proCard()).getByLabelText('Code')).toBeInTheDocument();
+      expect(within(proCard()).getByRole('button', { name: /start free trial/i })).toBeEnabled(); // buying is still there
+    });
+
+    it('has no code field for a Pro member, or while billing is off', async () => {
+      signIn();
+      vi.mocked(getPlan).mockResolvedValue('pro');
+      const { unmount } = render(<App />);
+      await within(proCard()).findByText('Your Plan');
+      expect(proCard()).not.toHaveTextContent(/have a code|use a code/i);
+      unmount();
+      billing.enabled = false;
+      render(<App />);
+      expect(proCard()).not.toHaveTextContent(/have a code|use a code/i);
+    });
+
+    it('shows Pro at once after a code is accepted, with the end date and no billing to manage', async () => {
+      signIn();
+      vi.mocked(redeemAccessCode).mockResolvedValue({ expiresAt: END, alreadyRedeemed: false, plan: 'pro' });
+      vi.mocked(getBillingAccountStatus).mockResolvedValue(false); // a pass has no Stripe customer behind it
+      render(<App />);
+      await act(async () => {});
+      await userEvent.type(await openCodeField(), 'holiday-fam-7kq2');
+      await userEvent.click(within(proCard()).getByRole('button', { name: 'Redeem' }));
+      expect(redeemAccessCode).toHaveBeenCalledWith('holiday-fam-7kq2', false);
+      // Never "Your Plan": that is how a paying member's card reads
+      expect(await within(proCard()).findByText('Free Pass')).toBeInTheDocument();
+      expect(within(proCard()).queryByText('Your Plan')).not.toBeInTheDocument();
+      const done = within(proCard()).getByRole('status');
+      expect(done).toHaveTextContent(/your free pass is on\. pro is unlocked until .*20(26|27)/i);
+      expect(done).toHaveTextContent(/the pass needs no card and is never charged/i);
+      expect(done).not.toHaveTextContent(/sign out/i);
+      // No way to pay from here: no checkout button, and no Manage button that could only fail
+      expect(within(proCard()).queryByRole('button')).not.toBeInTheDocument();
+      expect(proCard()).not.toHaveTextContent(/nothing to cancel|keep billing/i);
+      expect(startCheckout).not.toHaveBeenCalled();
+    });
+
+    // The account pays monthly for one product, then redeems: the pass must not say "nothing to cancel"
+    it('after a code is accepted on an account that pays for a single product, says that subscription keeps billing', async () => {
+      signIn();
+      vi.mocked(redeemAccessCode).mockResolvedValue({ expiresAt: END, alreadyRedeemed: false, plan: 'pro' });
+      vi.mocked(getBillingSummary).mockResolvedValue({ plan: 'pro', certs: [], owned: ['developer-associate'], subscriptions: [{ plan: 'developer-associate', status: 'active' }], passEnds: END });
+      render(<App />);
+      await act(async () => {});
+      await userEvent.type(await openCodeField(), 'CODE-1');
+      await userEvent.click(within(proCard()).getByRole('button', { name: 'Redeem' }));
+      expect(await within(proCard()).findByText(/your existing subscriptions keep billing until you cancel them/i)).toBeInTheDocument();
+      expect(within(proCard()).getByRole('button', { name: 'Manage Subscription' })).toBeEnabled();
+      expect(proCard()).not.toHaveTextContent(/nothing to cancel/i);
+    });
+
+    describe('a pass holder coming back later (a reload, another device)', () => {
+      const comeBack = async (summary = {}) => {
+        signIn();
+        vi.mocked(getPlan).mockResolvedValue('pro');
+        vi.mocked(getPassEnds).mockResolvedValue(END); // the token's pass / passEnds claims
+        vi.mocked(getBillingSummary).mockResolvedValue({ plan: 'pro', certs: [], owned: [], subscriptions: [], passEnds: END, ...summary });
+        render(<App />);
+        await within(proCard()).findByText('Free Pass');
+        await act(async () => {});
+      };
+
+      it('reads as a free pass with its end date, not as a paid plan', async () => {
+        vi.mocked(getBillingAccountStatus).mockResolvedValue(false);
+        await comeBack();
+        expect(within(proCard()).queryByText('Your Plan')).not.toBeInTheDocument();
+        expect(proCard()).toHaveTextContent(/free pass: pro is unlocked until .*20(26|27).*\. the pass needs no card and is never charged\./i);
+        expect(proCard()).not.toHaveTextContent(/given to this account|have a code/i);
+        expect(within(proCard()).queryByRole('button')).not.toBeInTheDocument();
+      });
+
+      // Pressed "Start Free Trial" and backed out before redeeming: Stripe has a customer, nothing is billed
+      it('has no Manage Subscription for a Stripe customer with nothing billed', async () => {
+        vi.mocked(getBillingAccountStatus).mockResolvedValue(true);
+        await comeBack();
+        expect(within(proCard()).queryByRole('button')).not.toBeInTheDocument();
+        expect(proCard()).not.toHaveTextContent(/keep billing/i);
+        expect(proCard()).toHaveTextContent(/free pass: pro is unlocked until/i);
+      });
+
+      it('keeps Manage Subscription, and says why, when a single-product subscription is live', async () => {
+        await comeBack({ owned: ['developer-associate'], subscriptions: [{ plan: 'developer-associate', status: 'active' }] });
+        await userEvent.click(within(proCard()).getByRole('button', { name: 'Manage Subscription' }));
+        expect(openBillingPortal).toHaveBeenCalledTimes(1);
+        expect(within(proCard()).getByRole('status')).toHaveTextContent('Your existing subscriptions keep billing until you cancel them: use Manage Subscription above.');
+      });
+
+      it('when the API cannot say what is billed, goes by the Stripe customer', async () => {
+        await comeBack({ subscriptions: null });
+        expect(within(proCard()).getByRole('button', { name: 'Manage Subscription' })).toBeInTheDocument();
+        expect(proCard()).not.toHaveTextContent(/keep billing/i);
+      });
+
+      it('a paying Pro member is not asked about subscriptions and still reads "Your Plan"', async () => {
+        signIn();
+        vi.mocked(getPlan).mockResolvedValue('pro');
+        vi.mocked(getBillingSummary).mockClear();
+        render(<App />);
+        expect(await within(proCard()).findByText('Your Plan')).toBeInTheDocument();
+        await act(async () => {});
+        expect(getBillingSummary).not.toHaveBeenCalled();
+        expect(proCard()).not.toHaveTextContent(/free pass/i);
+      });
+    });
+
+    it('keeps the buy button and says what to do when the fresh sign-in token did not come back', async () => {
+      signIn();
+      vi.mocked(redeemAccessCode).mockResolvedValue({ expiresAt: END, alreadyRedeemed: false, plan: null });
+      render(<App />);
+      await act(async () => {});
+      await userEvent.type(await openCodeField(), 'CODE-1');
+      await userEvent.click(within(proCard()).getByRole('button', { name: 'Redeem' }));
+      expect(await within(proCard()).findByRole('status')).toHaveTextContent(/sign out and sign in again/i);
+      expect(within(proCard()).queryByText('Your Plan')).not.toBeInTheDocument();
+    });
+
+    it('shows a refusal beside the field and leaves the plan alone', async () => {
+      signIn();
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.mocked(redeemAccessCode).mockRejectedValue(new Error('That code is not valid or is no longer available.'));
+      render(<App />);
+      await act(async () => {});
+      await userEvent.type(await openCodeField(), 'NOPE');
+      await userEvent.click(within(proCard()).getByRole('button', { name: 'Redeem' }));
+      expect(await within(proCard()).findByRole('alert')).toHaveTextContent('That code is not valid or is no longer available.');
+      expect(within(proCard()).queryByText('Your Plan')).not.toBeInTheDocument();
+      expect(within(proCard()).getByRole('button', { name: /start free trial/i })).toBeEnabled();
+    });
+
+    it('forgets the pass message when the member signs out', async () => {
+      signIn();
+      vi.mocked(redeemAccessCode).mockResolvedValue({ expiresAt: END, alreadyRedeemed: false, plan: 'pro' });
+      const { rerender } = render(<App />);
+      await act(async () => {});
+      await userEvent.type(await openCodeField(), 'CODE-1');
+      await userEvent.click(within(proCard()).getByRole('button', { name: 'Redeem' }));
+      await within(proCard()).findByRole('status');
+      setAuth();
+      rerender(<App />);
+      await act(async () => {});
+      expect(within(proCard()).queryByRole('status')).not.toBeInTheDocument();
+      expect(within(proCard()).getByRole('button', { name: 'Sign in to use a code' })).toBeInTheDocument();
     });
   });
 

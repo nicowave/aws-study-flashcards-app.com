@@ -165,7 +165,7 @@ const checkForm = ({ result, probe }) => {
 // Checking what arrives
 // ---------------------------------------------------------------------------
 
-const VALIDATE_HEAD = `// validate.mjs: check what a visitor sent before we email it.
+export const VALIDATE_HEAD = `// validate.mjs: check what a visitor sent before we email it.
 // The browser's checks are only a convenience: anyone can call the API directly.
 export const LIMITS = { name: 100, email: 254, message: 5000 };
 const EMAIL_SHAPE = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
@@ -195,7 +195,7 @@ export function validate(input) {
 }
 ${VALIDATE_TRY}`;
 
-const VALIDATE_FUNCTION = `/** { ok: true, value: { name, email, message } } or { ok: false, error: 'for the visitor' } */
+export const VALIDATE_FUNCTION = `/** { ok: true, value: { name, email, message } } or { ok: false, error: 'for the visitor' } */
 export function validate(input) {
   const name = text(input?.name);
   const email = text(input?.email);

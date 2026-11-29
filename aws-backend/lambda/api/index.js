@@ -10,7 +10,8 @@
 //   POST   /v1/leads, /v1/newsletter, /v1/leads/unsubscribe   public, see leads.js
 //
 // Items (PK = USER#<uid>): PROFILE, PROGRESS#<certId>, ENTITLEMENTS, BILLING,
-// PURCHASE#<plan>. EMAIL#<email>/UID links sign-ins to a uid.
+// PURCHASE#<plan>, GRANT#<campaign> (a free access-code pass), CODETRIES#<day>.
+// EMAIL#<email>/UID links sign-ins to a uid.
 const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
 const {
   DynamoDBDocumentClient,
@@ -204,6 +205,28 @@ async function deleteMe(uid, claims) {
   if (billing) {
     console.log('[api] Delete refused: subscription still billing', billing.plan, billing.status);
     return json(409, { error: 'Cancel your subscription in Manage billing first', code: 'SUBSCRIPTION_ACTIVE' });
+  }
+  // A redeemed access code left a copy of the email outside USER#<uid>, on the code's own row
+  // (CODE#<code> / REDEEM#<uid>, the owner's report). Strip the personal fields; the row stays so
+  // the code's seat count still adds up. Done before the rows below go, so a failure here can be
+  // retried while the GRANT# row still says which code it was. The one-per-person lock
+  // (CAMPAIGN#<campaign> / LOCK#<hash of the email>) is kept on purpose: it holds no email, and
+  // without it delete, sign up again, redeem again would take a second seat.
+  for (const grant of items.filter((i) => i.SK.startsWith('GRANT#') && i.code)) {
+    await ddb
+      .send(
+        new UpdateCommand({
+          TableName: TABLE_NAME,
+          Key: { PK: `CODE#${grant.code}`, SK: `REDEEM#${uid}` },
+          UpdateExpression: 'REMOVE #email, #contactOk SET #deletedAt = :now',
+          ConditionExpression: 'attribute_exists(PK)', // never create a row that wasn't there
+          ExpressionAttributeNames: { '#email': 'email', '#contactOk': 'contactOk', '#deletedAt': 'accountDeletedAt' },
+          ExpressionAttributeValues: { ':now': new Date().toISOString() },
+        })
+      )
+      .catch((err) => {
+        if (err.name !== 'ConditionalCheckFailedException') throw err;
+      });
   }
   for (let i = 0; i < items.length; i += 25) {
     await ddb.send(

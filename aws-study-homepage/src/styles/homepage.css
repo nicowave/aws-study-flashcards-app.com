@@ -2199,6 +2199,140 @@
   text-align: center;
 }
 
+/* "Have a code?" on the Pro card (components/RedeemCode.jsx): free pass codes.
+   Sizes wrap instead of clipping, so it still reads at 200% text size. */
+.redeem {
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.redeem-toggle {
+  padding: 6px 0;
+  background: none;
+  border: none;
+  color: var(--text-link);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline; /* reads as a control without relying on its colour */
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.redeem-toggle[aria-expanded]::after {
+  content: ' +';
+  text-decoration: none;
+  display: inline-block;
+  margin-left: 4px;
+}
+
+.redeem-toggle[aria-expanded='true']::after {
+  content: ' \2212';
+}
+
+.redeem-form {
+  margin-top: 8px;
+}
+
+.redeem-label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.redeem-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.redeem-input {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--surface-base);
+  border: 1px solid var(--text-muted); /* 3:1 against the card, so the field's edge is visible */
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: 16px; /* under 16px, iPhone Safari zooms the page when the field is tapped */
+  letter-spacing: 0.5px;
+  text-transform: uppercase; /* codes are compared upper-cased; show what will be checked */
+}
+
+.redeem-input[aria-invalid='true'] {
+  border-color: var(--status-error);
+  border-width: 2px; /* thicker too: the error is not marked by colour alone */
+}
+
+.redeem-submit {
+  flex: 0 0 auto;
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+  cursor: pointer;
+}
+
+.redeem-submit:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.redeem-toggle:focus-visible,
+.redeem-input:focus-visible,
+.redeem-submit:focus-visible,
+.redeem-check input:focus-visible,
+.redeem-about a:focus-visible,
+.redeem-done:focus-visible {
+  outline: 2px solid var(--brand-spark);
+  outline-offset: 2px;
+}
+
+.redeem-error {
+  margin: 8px 0 0;
+  color: var(--status-error);
+  font-weight: 600;
+}
+
+.redeem-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.redeem-check input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--accent-primary);
+}
+
+.redeem-about {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.redeem-about a {
+  color: var(--text-link);
+  text-decoration: underline;
+}
+
+.redeem-done {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.redeem-done strong {
+  display: block;
+  color: var(--status-success);
+}
+
 .footer-legal-links {
   margin-top: 8px;
   font-size: 12px;

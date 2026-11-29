@@ -10,8 +10,10 @@
 //    custom claims: plan ('pro' = all-access) and certs ('cert-a,cert-b').
 //    Pro unlocks every product, so for Pro members certs lists all of them;
 //    ENTITLEMENTS.certs in DynamoDB keeps meaning "owned one by one".
+//    A free access-code pass (a GRANT#<campaign> row, see docs/holiday-pass.md) gives the same
+//    Pro claims until its end date, plus pass / passEnds so a page can tell a pass from paid Pro.
 const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
-const { DynamoDBDocumentClient, GetCommand, PutCommand } = require('@aws-sdk/lib-dynamodb');
+const { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } = require('@aws-sdk/lib-dynamodb');
 
 const TABLE_NAME = process.env.TABLE_NAME;
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
@@ -29,6 +31,33 @@ const ALL_PRODUCTS = [
   'typescript-for-aws',
   'tech-spanish',
 ];
+
+// Access-code passes: campaign -> the instant after which none of its passes count, whatever a
+// row says. A mistyped year on a code row (2028 for 2027) or a hand-edited row must not hand out
+// Pro, and a GRANT# row of a campaign not listed here counts for nothing. Same instant as
+// PASS_CEILING in ../callables/index.js; test/pre-token.test.js keeps the two in step.
+const PASS_CEILINGS = { DEC2026: Date.parse('2027-01-08T08:00:00Z') };
+// Tests pin the time here, so date logic can't turn CI red when December starts or ends.
+const clock = { now: () => Date.now() };
+
+/**
+ * The pass that still runs among an account's GRANT# rows, as { campaign, endsAt (ms) }, or null.
+ * A missing or unreadable end date counts as ended. HOLIDAY_PASS=off on this Lambda switches every
+ * pass off at once (when setting it by hand, keep TABLE_NAME: the CLI replaces the whole set).
+ */
+function livePass(grants, now) {
+  if (process.env.HOLIDAY_PASS === 'off') return null;
+  let best = null;
+  for (const grant of grants) {
+    const campaign = String(grant.SK).slice('GRANT#'.length);
+    const ceiling = Object.hasOwn(PASS_CEILINGS, campaign) ? PASS_CEILINGS[campaign] : 0;
+    const end = Date.parse(grant.expiresAt);
+    if (!ceiling || !Number.isFinite(end)) continue;
+    const endsAt = Math.min(end, ceiling);
+    if (endsAt > now && (!best || endsAt > best.endsAt)) best = { campaign, endsAt };
+  }
+  return best;
+}
 
 // Google's permanent account ID, from the federated identity (or the
 // "google_<id>" username Cognito gives federated users).
@@ -85,11 +114,39 @@ exports.handler = async (event) => {
 
   try {
     uid = await resolveUid(event);
-    const ent = await ddb.send(
-      new GetCommand({ TableName: TABLE_NAME, Key: { PK: `USER#${uid}`, SK: 'ENTITLEMENTS' } })
+    // One read for both kinds of access. Sort keys between 'ENTITLEMENTS' and 'GRANT#\uffff' are
+    // the ENTITLEMENTS row and the GRANT#<campaign> rows only: BILLING and CODETRIES# sort before,
+    // PROFILE, PROGRESS# and PURCHASE# after. A new row kind starting with F, or with "ENTITLEMENTS"
+    // or "GRANT#", would join this read; the two filters below ignore anything else.
+    // Strongly consistent, because the hub asks for a new token right after a code is redeemed and
+    // must find the row written a moment before.
+    const rows = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE_NAME,
+        KeyConditionExpression: 'PK = :pk AND SK BETWEEN :from AND :to',
+        ExpressionAttributeValues: { ':pk': `USER#${uid}`, ':from': 'ENTITLEMENTS', ':to': 'GRANT#\uffff' },
+        ConsistentRead: true,
+      })
     );
-    let certs = Array.isArray(ent.Item?.certs) ? ent.Item.certs : [];
-    if (ent.Item?.allAccess) {
+    const items = rows.Items || [];
+    const ent = items.find((i) => i.SK === 'ENTITLEMENTS');
+    let certs = Array.isArray(ent?.certs) ? ent.certs : [];
+    let pro = Boolean(ent?.allAccess);
+    if (!pro) {
+      // A pass only ever adds access. Its own try: a bad pass row must not cost anyone the
+      // claims for what they paid for (certs above).
+      try {
+        const pass = livePass(items.filter((i) => String(i.SK).startsWith('GRANT#')), clock.now());
+        if (pass) {
+          pro = true;
+          claims.pass = pass.campaign;
+          claims.passEnds = new Date(pass.endsAt).toISOString();
+        }
+      } catch (err) {
+        console.error('[pre-token] Pass check failed:', err);
+      }
+    }
+    if (pro) {
       claims.plan = 'pro';
       certs = [...new Set([...certs, ...ALL_PRODUCTS])];
     }
@@ -105,4 +162,4 @@ exports.handler = async (event) => {
 };
 
 // For aws-backend/test only
-exports._test = { ALL_PRODUCTS };
+exports._test = { ALL_PRODUCTS, PASS_CEILINGS, clock };
