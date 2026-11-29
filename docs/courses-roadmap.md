@@ -16,15 +16,15 @@ Checked against `main` on 2026-11-28 (commit `69c1172`).
 | Bash for AWS | 5 (+ Start here) | 14 | yes | none |
 | Python for AWS | 5 (+ Start here) | 21 | yes | none |
 | JavaScript for AWS | 5 (+ Start here) | 24 | yes | none |
-| TypeScript for AWS | 3 (+ Start here) | 14 | yes | TypeScript 4 |
+| TypeScript for AWS | 4 (+ Start here) | 21 | yes | none |
 | Tech Spanish ↔ Tech English | 8 modules + Start here | 8 | **no** (written; launch waits on the owner) | none |
 
-**In flight, not to be written twice.** Bash 5, Python 5 and JavaScript 5 are written, tested and reviewed, and arrive with the pull request that made this edit (branch `claude/confident-franklin-osujab`, 2026-11-28); the three rows above show the course as it is once that merges. TypeScript 4 is still being written in that other session: its first author run was cut off before the tutorial file existed, so it is not in that pull request. Do not write it twice.
+**In flight, not to be written twice.** Bash 5, Python 5 and JavaScript 5 are written, tested and reviewed, and arrive with the pull request that made this edit (branch `claude/confident-franklin-osujab`, 2026-11-28); the three rows above show the course as it is once that merges. TypeScript 4 followed in its own pull request from the same branch on 2026-11-28, so nothing is in flight in that session any more; the TypeScript row above shows the course once that merges.
 
 - [x] Bash 5: "Deploy many sites, and tell the truth" (multi-site deploy, honest summary, testing with a pretend `aws`)
 - [x] Python 5: "Summarize support tickets with Amazon Bedrock" (adds a pretend `bedrock-runtime` client to the practice engine)
 - [x] JavaScript 5: "Photo uploads without a server" (presigned URLs; adds a pretend `@aws-sdk/s3-request-presigner`, S3 over the pretend `fetch`, and file inputs in page probes)
-- [ ] TypeScript 4: a typed API, end to end
+- [x] TypeScript 4: "A typed API, end to end" (no engine change beyond `NODEJS_24_X` in the pretend CDK and two typings)
 
 Tutorials below are numbered after these. If one of them changes scope, the tutorial after it is re-checked for overlap before it is written.
 
@@ -83,7 +83,7 @@ Comparable courses also cover, and this one does not yet: `unknown` and validati
 
 | # | Tutorial | Why | Practice-engine needs |
 |---|---|---|---|
-| 4 | A typed API, end to end | In flight, not in a pull request yet | (other session) |
+| 4 | A typed API, end to end | Done 2026-11-28 | Added: `NODEJS_24_X` in the pretend CDK, `requestContext.domainPrefix` in the practice `aws-lambda` typings |
 | 5 | **Never trust input**: `unknown`, a small validator whose types come from the schema, utility types, `satisfies` | Types vanish at run time: the lesson every TypeScript learner meets in production. **Overlap risk with TypeScript 4**; scope is fixed only after that one is readable | None expected |
 | 6 | **Test the stack**: assertions on the CDK template (no public bucket, the right table keys) and handler tests | The CDK tutorial deploys untested infrastructure; this is what a team reviews before `cdk deploy` | Pretend `aws-cdk-lib/assertions` (`Template.fromStack`, `hasResourceProperties`, `resourceCountIs`); `node:test` from JavaScript 6, so it comes after it |
 | 7 | **Events and queues, typed**: one event shape shared by sender and receiver, SQS between two Lambdas, defined in the CDK | Discriminated unions earn their keep across a service boundary; adds the queue pattern to this course | Pretend `@aws-sdk/client-sqs`, CDK `sqs.Queue` and `SqsEventSource`, SQS events for `invoke` |
@@ -126,7 +126,7 @@ Rules behind the order: the biggest gap against comparable courses first (testin
 
 | # | Item | Course | Engine work | State |
 |---|---|---|---|---|
-| 0 | Tutorials in flight (Bash 5, Python 5, JavaScript 5, TypeScript 4) | all | other session | [x] Bash 5, Python 5, JavaScript 5 (pull request from `claude/confident-franklin-osujab`) · [ ] TypeScript 4 still being written |
+| 0 | Tutorials in flight (Bash 5, Python 5, JavaScript 5, TypeScript 4) | all | other session | [x] Bash 5, Python 5, JavaScript 5 (pull request from `claude/confident-franklin-osujab`) · [x] TypeScript 4 (its own pull request from the same branch) |
 | 1 | Python 6: Test it before it ships | Python | `unittest.main()`, clean logging per run, Lambda-style log lines | [~] #102 |
 | 2 | TypeScript 5: Never trust input | TypeScript | none | [ ] waits for TypeScript 4 to be readable |
 | 3 | JavaScript 6: Test the API before your users do | JavaScript | `node:test`, `node:assert` | [ ] |
@@ -188,3 +188,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-11-28: tracker written. Surveyed `main` and the last 15 pull requests: no in-flight tutorial has landed.
 - 2026-11-28: roadmap merged (#98). Owner decided React becomes its own course, 2027 or earlier; added as item 14. Python 6 and the Tech Spanish pre-launch read started.
 - 2026-11-28: #99 (React), #100 (Tech Spanish fixes) and #101 (Bash 5, Python 5, JavaScript 5) merged. Python 6 is in #102, a fix for Python 3 in #103. TypeScript 4 is still with the other session, so TypeScript 5 waits. For agents: read the AWS CLI reference; never run a real `aws` program in a session.
+- 2026-11-28: TypeScript 4 ("A typed API, end to end") written, tested and reviewed in the other session and sent as its own pull request; TypeScript 5 no longer waits for it once that merges. Read its scope first: it already teaches `unknown`, type guards, `Pick`, `Omit`, `Partial` and `Record`, so TypeScript 5 needs a different centre.

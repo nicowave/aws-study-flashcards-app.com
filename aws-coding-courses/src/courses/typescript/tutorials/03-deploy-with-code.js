@@ -378,6 +378,7 @@ Writing it in TypeScript means everything from the last two tutorials works on y
       id: 'cdk-concepts',
       kind: 'read',
       runtime: 'node',
+      lang: 'ts',
       title: 'Apps, stacks and constructs',
       minutes: 15,
       body: `A CDK program is a tree of **constructs**: objects that stand for pieces of cloud infrastructure.
@@ -474,6 +475,7 @@ Press **Synthesize** to run \`cdk synth\`: the console shows the template.`,
       id: 'functions-and-grants',
       kind: 'read',
       runtime: 'node',
+      lang: 'ts',
       title: 'A function, an API, and permissions you don\'t write',
       minutes: 15,
       body: `The rest of the app is three more constructs, each with typed props.
@@ -965,7 +967,7 @@ aws iam delete-role --role-name github-deploy-study-tracker
 aws iam delete-open-id-connect-provider --open-id-connect-provider-arn arn:aws:iam::$ACCOUNT:oidc-provider/token.actions.githubusercontent.com
 \`\`\`
 
-The function's log group isn't part of the stack, so \`cdk destroy\` leaves it behind. Find it and delete it:
+\`cdk destroy\` leaves the function's log group behind: logs are kept unless you delete them. Find it and delete it:
 
 \`\`\`sh
 aws logs describe-log-groups --log-group-name-prefix /aws/lambda/StudyTracker --query "logGroups[].logGroupName" --output text
