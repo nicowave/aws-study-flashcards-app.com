@@ -843,7 +843,7 @@ Retries and replays are only safe because the function is idempotent. A retry af
 
 ### Settings worth knowing
 
-- **Timeout**: the default is 3 seconds, far too short for reading a file and writing a dozen items. Use 30 to 60 seconds here. The maximum is 15 minutes.
+- **Timeout**: the default is 3 seconds, far too short for reading a file and writing a dozen items. Use 30 to 60 seconds here. The maximum is 30 minutes (older material says 15: the limit was raised).
 - **Memory**: 128 MB to 10,240 MB. More memory also brings more CPU, so a bigger setting can finish sooner and cost about the same.
 - **Big files**: Lambda isn't for gigabyte uploads. For those, look at AWS Glue or a container on AWS Fargate.`,
     },
