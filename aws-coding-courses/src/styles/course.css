@@ -207,6 +207,8 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
 
 /* ---------- practice ---------- */
 .practice { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 22px 0; }
+/* A grid item is never narrower than its widest line unless told so: a long answer must scroll in its box, not widen the page */
+.practice > * { min-width: 0; }
 .task { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--info); border-radius: var(--radius); padding: 14px 18px; }
 .task.passed { border-left-color: var(--ok); }
 .task-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
@@ -258,11 +260,13 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
 
 /* ---------- quiz & cards & checklist ---------- */
 .quiz { display: grid; gap: 18px; margin-top: 18px; }
-.quiz-q { border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 16px 18px; margin: 0; }
+.quiz-q { border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 16px 18px; margin: 0; min-width: 0; }
 .quiz-q legend { display: flex; gap: 10px; align-items: baseline; font-weight: 600; padding: 0; float: left; width: 100%; margin-bottom: 12px; }
 .quiz-num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-3); display: grid; place-items: center; font-size: 0.8rem; font-family: var(--mono); }
+/* A long piece of code in a question (--query "Reservations[]...") breaks where it must on a phone */
+.quiz-q legend .md { min-width: 0; overflow-wrap: anywhere; }
 .quiz-options { clear: both; display: grid; gap: 8px; }
-.quiz-option { text-align: left; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
+.quiz-option { overflow-wrap: anywhere; text-align: left; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
 .quiz-option:not(:disabled):hover { border-color: var(--accent); }
 .quiz-option:disabled { cursor: default; }
 .quiz-option.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--surface-2)); }
@@ -316,6 +320,8 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
   .tut-num { width: 36px; height: 36px; font-size: 0.95rem; }
   .tut-go { display: none; }
   .terminal-screen { height: 300px; }
+  /* On a phone, a command's output keeps its lines whole and scrolls sideways (a table, a log line), instead of wrapping into something unreadable */
+  .t-line.t-out { white-space: pre; overflow-x: auto; }
   .terminal-hint { display: none; }
   .step-head h2 { font-size: 1.45rem; }
   .pricing { padding: 18px; }

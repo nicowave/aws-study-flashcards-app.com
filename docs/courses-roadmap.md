@@ -13,9 +13,9 @@ Checked against `main` on 2026-11-28 (commit `69c1172`).
 
 | Course | Tutorials on `main` | Hours shown | Live | In flight (other session) |
 |---|---|---|---|---|
-| Bash for AWS | 5 (+ Start here) | 14 | yes | none |
-| Python for AWS | 5 (+ Start here) | 21 | yes | none |
-| JavaScript for AWS | 5 (+ Start here) | 24 | yes | none |
+| Bash for AWS | 6 (+ Start here) | 18 | yes | none |
+| Python for AWS | 7 (+ Start here) | 30 | yes | none |
+| JavaScript for AWS | 6 (+ Start here) | 29 | yes | none |
 | TypeScript for AWS | 4 (+ Start here) | 21 | yes | none |
 | Tech Spanish ↔ Tech English | 8 modules + Start here | 8 | **no** (written; launch waits on the owner) | none |
 
@@ -75,7 +75,7 @@ Comparable courses also cover, and this one does not yet: automated tests; array
 
 React is not a tutorial here: it is a course of its own, decided 2026-11-28 (see "React for AWS" below).
 
-### TypeScript for AWS — finished at 7 tutorials
+### TypeScript for AWS — finished at 6 tutorials (proposed 2026-11-29; was 7)
 
 Has: annotations, interfaces, unions, optional properties, strict null checks, type guards, generics, async iteration, exhaustive `switch`, the AWS SDK v3, classes, the CDK, CI/CD.
 
@@ -84,9 +84,9 @@ Comparable courses also cover, and this one does not yet: `unknown` and validati
 | # | Tutorial | Why | Practice-engine needs |
 |---|---|---|---|
 | 4 | A typed API, end to end | Done 2026-11-28 | Added: `NODEJS_24_X` in the pretend CDK, `requestContext.domainPrefix` in the practice `aws-lambda` typings |
-| 5 | **Never trust input**: `unknown`, a small validator whose types come from the schema, utility types, `satisfies` | Types vanish at run time: the lesson every TypeScript learner meets in production. **Overlap risk with TypeScript 4**; scope is fixed only after that one is readable | None expected |
-| 6 | **Test the stack**: assertions on the CDK template (no public bucket, the right table keys) and handler tests | The CDK tutorial deploys untested infrastructure; this is what a team reviews before `cdk deploy` | Pretend `aws-cdk-lib/assertions` (`Template.fromStack`, `hasResourceProperties`, `resourceCountIs`); `node:test` from JavaScript 6, so it comes after it |
-| 7 | **Events and queues, typed**: one event shape shared by sender and receiver, SQS between two Lambdas, defined in the CDK | Discriminated unions earn their keep across a service boundary; adds the queue pattern to this course | Pretend `@aws-sdk/client-sqs`, CDK `sqs.Queue` and `SqsEventSource`, SQS events for `invoke` |
+| — | ~~Never trust input~~ | **Dropped (proposed 2026-11-29, owner to confirm).** TypeScript 4 already teaches `unknown`, type guards, Result types and `Pick`/`Omit`/`Partial`/`Record`; a tutorial on what is left (`satisfies`, `as const`) would mostly repeat it. Those two move into "Events and queues, typed" | — |
+| 5 | **Test the stack**: assertions on the CDK template (no public bucket, the right table keys) and handler tests | The CDK tutorial deploys untested infrastructure; this is what a team reviews before `cdk deploy` | Pretend `aws-cdk-lib/assertions` (`Template.fromStack`, `hasResourceProperties`, `resourceCountIs`); `node:test` from JavaScript 6, so it comes after it |
+| 6 | **Events and queues, typed**: one event catalogue shared by sender and receiver (`as const`, `satisfies`), SQS between two Lambdas, defined in the CDK | Discriminated unions earn their keep across a service boundary; adds the queue pattern to this course | Pretend `@aws-sdk/client-sqs`, CDK `sqs.Queue` and `SqsEventSource`, SQS events for `invoke` |
 
 ### Tech Spanish ↔ Tech English — finished when it is live
 
@@ -128,15 +128,15 @@ Rules behind the order: the biggest gap against comparable courses first (testin
 |---|---|---|---|---|
 | 0 | Tutorials in flight (Bash 5, Python 5, JavaScript 5, TypeScript 4) | all | other session | [x] Bash 5, Python 5, JavaScript 5 (pull request from `claude/confident-franklin-osujab`) · [x] TypeScript 4 (its own pull request from the same branch) |
 | 1 | Python 6: Test it before it ships | Python | `unittest.main()`, clean logging per run, Lambda-style log lines | [x] 2026-11-28 (#102) |
-| 2 | TypeScript 5: Never trust input | TypeScript | none | [ ] waits for TypeScript 4 to be readable |
-| 3 | JavaScript 6: Automated tests for your API | JavaScript | `node:test`, `node:assert`, `result.tests`, `practice.runTests` | [~] #106 |
-| 4 | Bash 6: The server fleet report | Bash | pretend `aws ec2` | [ ] |
+| 2 | ~~TypeScript 5: Never trust input~~ | TypeScript | none | dropped (proposed): TypeScript 4 covers it; see the TypeScript section |
+| 3 | JavaScript 6: Automated tests for your API | JavaScript | `node:test`, `node:assert`, `result.tests`, `practice.runTests` | [x] 2026-11-29 (#106) |
+| 4 | Bash 6: Server fleet report, and lights out | Bash | pretend `aws ec2`, full JMESPath for `--query`, `getopts`, `date -v` | [~] #107. **Owner:** run the finished `fleet.sh -n stop` on the Mac (Bash 3.2 was audited by reading only) |
 | 5 | Tech Spanish pre-launch read | Tech Spanish | none | [x] 2026-11-28 (#100) |
 | 6 | Python 7: A queue between two jobs | Python | pretend `sqs` on the practice clock, queue-fed `invoke` | [x] 2026-11-29 (#108) |
-| 7 | TypeScript 6: Test the stack | TypeScript | CDK assertions | [ ] after item 3 |
+| 7 | TypeScript 5: Test the stack | TypeScript | CDK assertions (`node:test` is in since #106) | [ ] next |
 | 8 | JavaScript 7: Design the data | JavaScript | DynamoDB `Query` + index | [ ] |
 | 9 | Bash 7: First day on a new server | Bash | permissions, `sed`, `find`, `xargs` | [ ] |
-| 10 | TypeScript 7: Events and queues, typed | TypeScript | pretend `sqs` (JS), CDK queue | [ ] |
+| 10 | TypeScript 6: Events and queues, typed | TypeScript | pretend `sqs` (JS), CDK queue | [ ] |
 | 11 | Python 8: Your own tool, packaged | Python | arguments for a run | [ ] |
 | 12 | Bash 8: Watch the logs from your desk | Bash | pretend `aws logs`, `trap` | [ ] |
 | 13 | JavaScript 8: The weekly digest | JavaScript | scheduled event | [ ] |
@@ -160,6 +160,7 @@ Each tutorial's pull request also carries, or says why not:
 - [ ] **Tech Spanish launch:** steps 1–4 of `docs/launch-tech-spanish.md` (listed above).
 - [ ] **Priorities:** change the order above if it is wrong.
 - [x] **React:** yes, as its own course, 2027 or earlier (2026-11-28).
+- [ ] **TypeScript at six tutorials:** say no if "Never trust input" should be written after all.
 - [ ] **React, where in the order:** it sits at 14, after the tutorials. Move it up in the table if it should displace some of them in December.
 
 ## Found along the way, not fixed
@@ -190,3 +191,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-11-28: #99 (React), #100 (Tech Spanish fixes) and #101 (Bash 5, Python 5, JavaScript 5) merged. Python 6 is in #102, a fix for Python 3 in #103. TypeScript 4 is still with the other session, so TypeScript 5 waits. For agents: read the AWS CLI reference; never run a real `aws` program in a session.
 - 2026-11-28: TypeScript 4 ("A typed API, end to end") written, tested and reviewed in the other session and sent as its own pull request; TypeScript 5 no longer waits for it once that merges. Read its scope first: it already teaches `unknown`, type guards, `Pick`, `Omit`, `Partial` and `Record`, so TypeScript 5 needs a different centre.
 - 2026-11-28: Python 6 (#102) and the Python 3 fix (#103) merged. JavaScript 6 opened. TypeScript 4 is in #105 (other session); it already teaches much of what TypeScript 5 was going to, so TypeScript 5 is re-scoped once #105 can be read on `main`.
+- 2026-11-29: Python 7 (#108), TypeScript 4 (#105) and JavaScript 6 (#106) merged. Bash 6 is in #107. TypeScript re-scoped to six tutorials (proposed). Rule for agents after one request reached a real AWS endpoint with a made-up key: never create a real AWS client in a session, even with fake keys.
