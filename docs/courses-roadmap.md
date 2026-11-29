@@ -127,12 +127,12 @@ Rules behind the order: the biggest gap against comparable courses first (testin
 | # | Item | Course | Engine work | State |
 |---|---|---|---|---|
 | 0 | Tutorials in flight (Bash 5, Python 5, JavaScript 5, TypeScript 4) | all | other session | [x] Bash 5, Python 5, JavaScript 5 (pull request from `claude/confident-franklin-osujab`) · [x] TypeScript 4 (its own pull request from the same branch) |
-| 1 | Python 6: Test it before it ships | Python | `unittest.main()`, clean logging per run, Lambda-style log lines | [~] #102 |
+| 1 | Python 6: Test it before it ships | Python | `unittest.main()`, clean logging per run, Lambda-style log lines | [x] 2026-11-28 (#102) |
 | 2 | TypeScript 5: Never trust input | TypeScript | none | [ ] waits for TypeScript 4 to be readable |
-| 3 | JavaScript 6: Test the API before your users do | JavaScript | `node:test`, `node:assert` | [ ] |
+| 3 | JavaScript 6: Automated tests for your API | JavaScript | `node:test`, `node:assert`, `result.tests`, `practice.runTests` | [~] #106 |
 | 4 | Bash 6: The server fleet report | Bash | pretend `aws ec2` | [ ] |
 | 5 | Tech Spanish pre-launch read | Tech Spanish | none | [x] 2026-11-28 (#100) |
-| 6 | Python 7: A queue between two jobs | Python | pretend `sqs` on the practice clock, queue-fed `invoke` | [~] this pull request |
+| 6 | Python 7: A queue between two jobs | Python | pretend `sqs` on the practice clock, queue-fed `invoke` | [x] 2026-11-29 (#108) |
 | 7 | TypeScript 6: Test the stack | TypeScript | CDK assertions | [ ] after item 3 |
 | 8 | JavaScript 7: Design the data | JavaScript | DynamoDB `Query` + index | [ ] |
 | 9 | Bash 7: First day on a new server | Bash | permissions, `sed`, `find`, `xargs` | [ ] |
@@ -166,7 +166,7 @@ Each tutorial's pull request also carries, or says why not:
 
 Small things seen while writing or testing, each too small or too far from the tutorial at hand to fix there.
 
-- [~] Python 3, "The alerting Lambda function": could only pass on a first run (#103).
+- [x] Python 3, "The alerting Lambda function": could only pass on a first run. Fixed 2026-11-28 (#103).
 - [ ] The editor's line numbers drift on phones in every course (`.editor-gutter` is missing from the small-screen rule in `aws-coding-courses/src/styles`). From the other session.
 - [ ] "Build it" steps outside Bash 4 and 5 may still describe the old CloudFront console and Secrets Manager's former 30-day free trial. From the other session; not yet checked tutorial by tutorial.
 - [ ] Lambda's `nodejs22.x` runtime is due to be deprecated on 30 May 2027; JavaScript 3 to 5 use it. From the other session; date not re-read here.
@@ -189,3 +189,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-11-28: roadmap merged (#98). Owner decided React becomes its own course, 2027 or earlier; added as item 14. Python 6 and the Tech Spanish pre-launch read started.
 - 2026-11-28: #99 (React), #100 (Tech Spanish fixes) and #101 (Bash 5, Python 5, JavaScript 5) merged. Python 6 is in #102, a fix for Python 3 in #103. TypeScript 4 is still with the other session, so TypeScript 5 waits. For agents: read the AWS CLI reference; never run a real `aws` program in a session.
 - 2026-11-28: TypeScript 4 ("A typed API, end to end") written, tested and reviewed in the other session and sent as its own pull request; TypeScript 5 no longer waits for it once that merges. Read its scope first: it already teaches `unknown`, type guards, `Pick`, `Omit`, `Partial` and `Record`, so TypeScript 5 needs a different centre.
+- 2026-11-28: Python 6 (#102) and the Python 3 fix (#103) merged. JavaScript 6 opened. TypeScript 4 is in #105 (other session); it already teaches much of what TypeScript 5 was going to, so TypeScript 5 is re-scoped once #105 can be read on `main`.

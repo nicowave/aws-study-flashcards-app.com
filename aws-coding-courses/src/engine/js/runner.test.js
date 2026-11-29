@@ -477,3 +477,488 @@ new Table(stack, 'T', { partitionKey: { name: 'id', type: AttributeType.STRING }
     expect(res.diagnostics.map((d) => d.code)).toContain(2353);
   });
 });
+
+// node:test and node:assert (nodeTest.js): the same answers and the same
+// printed shape as `node --test --test-reporter=spec` on Node.js 22.
+describe('node:test and node:assert', () => {
+  const TESTS = `import { test, describe, it, before, beforeEach, afterEach, after, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { double } from './math.mjs';
+
+const order = [];
+before(() => order.push('before'));
+beforeEach(() => order.push('each'));
+afterEach(() => order.push('after-each'));
+after(() => console.log(order.join(' ')));
+
+test('doubles a number', () => {
+  order.push('t1');
+  assert.equal(double(21), 42);
+});
+test('fails with both values', () => {
+  assert.equal(double(200), 200);
+});
+describe('group', () => {
+  beforeEach(() => order.push('inner-each'));
+  it('waits for async work', async () => {
+    order.push('t3');
+    await new Promise((r) => setTimeout(r, 5));
+    assert.deepEqual({ a: [1, double(1)] }, { a: [1, 2] });
+  });
+  it('shows a diff', () => {
+    assert.deepEqual({ ok: true, value: { name: 'Ada', email: 'a@b.c' } }, { ok: true, value: { name: 'Ada ', email: 'a@b.c' } });
+  });
+  it.skip('is skipped', () => { throw new Error('never runs'); });
+  it('is still to do', { todo: true }, () => { assert.ok(false); });
+});
+test('an error that is not an assertion', () => {
+  null.x;
+});
+`;
+  const MATH = 'export const double = (n) => n * 2;';
+
+  it('runs the tests a file registers, in order, hooks included, and reports each one', async () => {
+    const res = await run(TESTS, { path: 'math.test.mjs', extra: { 'math.mjs': MATH } });
+    expect(res.error).toBeNull();
+    expect(res.exitCode).toBe(1);
+    expect(res.tests.map((t) => [t.suite, t.name, t.ok, t.skipped, t.todo])).toEqual([
+      ['', 'doubles a number', true, false, false],
+      ['', 'fails with both values', false, false, false],
+      ['group', 'waits for async work', true, false, false],
+      ['group', 'shows a diff', false, false, false],
+      ['group', 'is skipped', true, true, false],
+      ['group', 'is still to do', false, false, true],
+      ['', 'an error that is not an assertion', false, false, false],
+    ]);
+    expect(res.tests[1].error).toMatchObject({ name: 'AssertionError', message: 'Expected values to be strictly equal:\n\n400 !== 200\n', file: 'math.test.mjs', line: 16 });
+    expect(res.tests[6].error).toMatchObject({ name: 'TypeError', line: 32 });
+    // before once, beforeEach outer then inner, afterEach after every test that ran, after last
+    expect(res.stdout).toContain('before each t1 after-each each after-each each inner-each t3 after-each each inner-each after-each each inner-each after-each each after-each\n');
+  });
+
+  it('prints what node --test prints in a terminal', async () => {
+    const res = await run(TESTS, { path: 'math.test.mjs', extra: { 'math.mjs': MATH } });
+    const shape = res.stdout.replace(/\(\d+(\.\d+)?ms\)/g, '(1ms)').replace(/duration_ms .*/, 'duration_ms 1').split('\n').filter((l) => !l.startsWith('before each'));
+    expect(shape.slice(0, 19)).toEqual([
+      '✔ doubles a number (1ms)',
+      '✖ fails with both values (1ms)',
+      '▶ group',
+      '  ✔ waits for async work (1ms)',
+      '  ✖ shows a diff (1ms)',
+      '  ﹣ is skipped (1ms) # SKIP',
+      '  ✖ is still to do (1ms) # TODO',
+      '✖ group (1ms)',
+      '✖ an error that is not an assertion (1ms)',
+      'ℹ tests 7',
+      'ℹ suites 1',
+      'ℹ pass 2',
+      'ℹ fail 3',
+      'ℹ cancelled 0',
+      'ℹ skipped 1',
+      'ℹ todo 1',
+      'ℹ duration_ms 1',
+      '',
+      '✖ failing tests:',
+    ]);
+    const text = shape.join('\n');
+    expect(text).toContain(`test at math.test.mjs:15:1
+✖ fails with both values (1ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 200
+  `);
+    expect(text).toContain(`  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      ok: true,
+      value: {
+        email: 'a@b.c',
+  +     name: 'Ada'
+  -     name: 'Ada '
+      }
+    }`);
+    expect(text).toContain("  TypeError: Cannot read properties of null (reading 'x')\n      at ");
+    expect(text).toMatch(/\n {6}at (\S+ \()?math\.test\.mjs:32:\d+\)?\n/);
+  });
+
+  it('a file without tests has none, and a passing file exits 0', async () => {
+    expect((await run('console.log(1);')).tests).toEqual([]);
+    const res = await run("import test from 'node:test';\nimport { strictEqual } from 'node:assert';\ntest('ok', () => strictEqual(1, 1));");
+    expect(res.exitCode).toBe(0);
+    expect(res.tests).toEqual([{ name: 'ok', suite: '', ok: true, skipped: false, todo: false, error: null, ms: expect.any(Number) }]);
+    expect(res.stdout).toMatch(/^✔ ok \([\d.]+ms\)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\n/);
+  });
+
+  it('has the assertions of node:assert/strict, with Node\'s messages', async () => {
+    const res = await run(`import assert, { AssertionError } from 'node:assert/strict';
+import loose from 'node:assert';
+const cases = {
+  eqObj: () => assert.equal({ a: 1 }, { a: 1 }),
+  eqStr: () => assert.equal('Please enter your name.', 'Please enter a valid email address.'),
+  eqTypes: () => assert.equal('200', 200),
+  eqOwn: () => assert.equal(1, 2, 'my own message'),
+  notEq: () => assert.notEqual(1, 1),
+  deepArr: () => assert.deepEqual([1, 2, 3], [1, 2, 4]),
+  deepMissing: () => assert.deepEqual({ a: 1 }, { a: 1, b: 2 }),
+  deepEmpty: () => assert.deepEqual([], [{ userId: 'x', deckId: 'y' }]),
+  deepProto: () => assert.deepEqual(new (class Foo { constructor() { this.a = 1; } })(), { a: 1 }),
+  deepUndefined: () => assert.deepEqual({ a: undefined }, {}),
+  deepZero: () => assert.deepEqual(-0, 0),
+  notDeep: () => assert.notDeepEqual({ a: 1 }, { a: 1 }),
+  ok: () => assert.ok(''),
+  okFn: () => assert(false),
+  okNone: () => assert.ok(),
+  throwsNone: () => assert.throws(() => {}),
+  throwsClass: () => assert.throws(() => { throw new Error('x'); }, TypeError),
+  throwsObj: () => assert.throws(() => { throw new Error('x'); }, { name: 'TypeError', message: 'x' }),
+  throwsRe: () => assert.throws(() => { throw new Error('x'); }, /y/),
+  throwsFn: () => assert.throws(() => { throw new Error('x'); }, (e) => false),
+  throwsNotFn: () => assert.throws('nope'),
+  rejNone: () => assert.rejects(Promise.resolve(1)),
+  rejFn: () => assert.rejects(async () => 1),
+  rejObj: () => assert.rejects(Promise.reject(new Error('x')), { name: 'TypeError' }),
+  rejNotPromise: () => assert.rejects(5),
+  dnt: () => assert.doesNotThrow(() => { throw new Error('x'); }),
+  dnr: () => assert.doesNotReject(Promise.reject(new Error('x'))),
+  match: () => assert.match('abc', /x/),
+  dnm: () => assert.doesNotMatch('abc', /b/),
+  fail: () => assert.fail(),
+  failMsg: () => assert.fail('boom'),
+  looseEq: () => loose.equal(1, 2),
+  // these pass
+  passes: async () => {
+    assert.equal(NaN, NaN); assert.deepEqual(NaN, NaN); assert.deepEqual({ a: [1, { b: new Date(5) }], s: new Set([1]), m: new Map([[1, { x: 1 }]]) }, { a: [1, { b: new Date(5) }], s: new Set([1]), m: new Map([[1, { x: 1 }]]) });
+    assert.notDeepEqual([1, 2], [2, 1]); assert.notEqual('1', 1); assert.match('abc', /b/); assert.doesNotMatch('abc', /x/);
+    assert.throws(() => { throw new TypeError('bad id'); }, TypeError); assert.throws(() => { throw new TypeError('bad id'); }, { name: 'TypeError', message: /bad/ });
+    assert.throws(() => { throw new TypeError('bad id'); }, /bad id/); assert.throws(() => { throw new TypeError('bad id'); }, (e) => e instanceof TypeError);
+    await assert.rejects(Promise.reject(new RangeError('r')), RangeError); await assert.rejects(async () => { throw new Error('later'); }, { message: 'later' });
+    await assert.doesNotReject(Promise.resolve(1)); assert.doesNotThrow(() => 1);
+    loose.equal('1', 1); loose.deepEqual({ a: '1' }, { a: 1 }); loose.strictEqual(1, 1);
+    assert.equal(assert.strict, assert); assert.equal(assert.strictEqual, assert.equal); assert.equal(loose.strict, assert);
+    assert.ok(new AssertionError({ message: 'm' }) instanceof Error);
+  },
+  unknown: () => assert.partialDeepStrictEqual({ a: 1 }, { a: 1 }),
+};
+export const out = {};
+for (const [k, f] of Object.entries(cases)) {
+  try { await f(); out[k] = 'passed'; } catch (e) { out[k] = { name: e.name, code: e.code, operator: e.operator, generated: e.generatedMessage, message: e.message }; }
+}`, { probe: 'return mod.out;' });
+    expect(res.error).toBeNull();
+    const out = res.probe.value;
+    const failed = (k, operator, message, generated = true) => expect([k, out[k]]).toEqual([k, { name: 'AssertionError', code: 'ERR_ASSERTION', operator, generated, message }]);
+    // Each message below was copied from Node.js 22.23 (minus the "^" that points into a string)
+    failed('eqObj', 'strictEqual', 'Values have same structure but are not reference-equal:\n\n{\n  a: 1\n}\n');
+    failed('eqStr', 'strictEqual', "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Please enter your name.'\n- 'Please enter a valid email address.'\n");
+    failed('eqTypes', 'strictEqual', "Expected values to be strictly equal:\n\n'200' !== 200\n");
+    failed('eqOwn', 'strictEqual', 'my own message', false);
+    failed('notEq', 'notStrictEqual', 'Expected "actual" to be strictly unequal to: 1');
+    failed('deepArr', 'deepStrictEqual', 'Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    1,\n    2,\n+   3\n-   4\n  ]\n');
+    failed('deepMissing', 'deepStrictEqual', 'Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    a: 1,\n-   b: 2\n  }\n');
+    failed('deepEmpty', 'deepStrictEqual', "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ []\n- [\n-   {\n-     deckId: 'y',\n-     userId: 'x'\n-   }\n- ]\n");
+    failed('deepProto', 'deepStrictEqual', 'Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ Foo {\n- {\n    a: 1\n  }\n');
+    failed('deepUndefined', 'deepStrictEqual', 'Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ {\n+   a: undefined\n+ }\n- {}\n');
+    failed('deepZero', 'deepStrictEqual', 'Expected values to be strictly deep-equal:\n\n-0 !== 0\n');
+    failed('notDeep', 'notDeepStrictEqual', 'Expected "actual" not to be strictly deep-equal to:\n\n{\n  a: 1\n}\n');
+    failed('ok', '==', "The expression evaluated to a falsy value:\n\n  assert.ok('')\n");
+    failed('okFn', '==', 'The expression evaluated to a falsy value:\n\n  assert(false)\n');
+    failed('okNone', '==', 'No value argument passed to `assert.ok()`');
+    failed('throwsNone', 'throws', 'Missing expected exception.', false);
+    failed('throwsClass', 'throws', 'The error is expected to be an instance of "TypeError". Received "Error"\n\nError message:\n\nx');
+    failed('throwsObj', 'throws', "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  Comparison {\n    message: 'x',\n+   name: 'Error'\n-   name: 'TypeError'\n  }\n");
+    failed('throwsRe', 'throws', "The input did not match the regular expression /y/. Input:\n\n'Error: x'\n");
+    failed('throwsFn', 'throws', 'The validation function is expected to return "true". Received false\n\nCaught error:\n\nError: x');
+    expect(out.throwsNotFn).toMatchObject({ name: 'TypeError', code: 'ERR_INVALID_ARG_TYPE', message: 'The "fn" argument must be of type function. Received type string (\'nope\')' });
+    failed('rejNone', 'rejects', 'Missing expected rejection.', false);
+    failed('rejFn', 'rejects', 'Missing expected rejection.', false);
+    failed('rejObj', 'rejects', "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  Comparison {\n+   name: 'Error'\n-   name: 'TypeError'\n  }\n");
+    expect(out.rejNotPromise).toMatchObject({ name: 'TypeError', code: 'ERR_INVALID_ARG_TYPE' });
+    failed('dnt', 'doesNotThrow', 'Got unwanted exception.\nActual message: "x"', false);
+    failed('dnr', 'doesNotReject', 'Got unwanted rejection.\nActual message: "x"', false);
+    failed('match', 'match', "The input did not match the regular expression /x/. Input:\n\n'abc'\n");
+    failed('dnm', 'doesNotMatch', "The input was expected to not match the regular expression /b/. Input:\n\n'abc'\n");
+    failed('fail', 'fail', 'Failed');
+    failed('failMsg', 'fail', 'boom', false);
+    failed('looseEq', '==', '1 == 2');
+    expect(out.passes).toBe('passed');
+    expect(out.unknown.message).toMatch(/assert\.partialDeepStrictEqual\(\) isn't included\. It has: ok, equal/);
+  });
+
+  it('mock.fn records calls, and mock.method replaces a method until the run ends', async () => {
+    const code = `import { test, mock, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
+
+const ses = new SESv2Client({});
+const send = mock.method(SESv2Client.prototype, 'send', async () => ({ MessageId: 'test' }));
+beforeEach(() => send.mock.resetCalls());
+
+test('mock.fn', () => {
+  const sum = mock.fn((a, b) => a + b);
+  assert.equal(sum.mock.callCount(), 0);
+  assert.equal(sum(3, 4), 7);
+  const [call] = sum.mock.calls;
+  assert.deepEqual(call.arguments, [3, 4]);
+  assert.equal(call.result, 7);
+  assert.equal(call.error, undefined);
+  sum.mock.mockImplementationOnce(() => { throw new Error('once'); });
+  assert.throws(() => sum(1, 1), /once/);
+  assert.equal(sum.mock.calls[1].error.message, 'once');
+  assert.equal(sum(1, 1), 2);
+  sum.mock.mockImplementation(() => 0);
+  assert.equal(sum(5, 5), 0);
+  sum.mock.resetCalls();
+  assert.equal(sum.mock.callCount(), 0);
+  sum.mock.restore();
+  assert.equal(sum(5, 5), 10);
+  const twice = mock.fn(() => 'real', () => 'fake', { times: 2 });
+  assert.deepEqual([twice(), twice(), twice()], ['fake', 'fake', 'real']);
+  assert.equal(mock.fn()(), undefined);
+});
+test('mock.method on the SDK: nothing reaches AWS', async () => {
+  const out = await ses.send(new SendEmailCommand({ FromEmailAddress: 'a@example.com' }));
+  assert.equal(out.MessageId, 'test');
+  assert.equal(send.mock.callCount(), 1);
+  assert.ok(send.mock.calls[0].arguments[0] instanceof SendEmailCommand);
+  assert.deepEqual(send.mock.calls[0].arguments[0].input, { FromEmailAddress: 'a@example.com' });
+  assert.equal(send.mock.calls[0].this, ses);
+});
+test('one failing call, then back to normal', async () => {
+  assert.equal(send.mock.callCount(), 0);
+  send.mock.mockImplementationOnce(async () => { throw Object.assign(new Error('Email address is not verified.'), { name: 'MessageRejected' }); });
+  await assert.rejects(ses.send(new SendEmailCommand({})), { name: 'MessageRejected' });
+  assert.equal((await ses.send(new SendEmailCommand({}))).MessageId, 'test');
+});
+test('t.mock is put back when the test ends', (t) => {
+  const box = { size: () => 1 };
+  t.mock.method(box, 'size', () => 2);
+  assert.equal(box.size(), 2);
+  globalThis.__box = box;
+});
+test('after the test', () => {
+  assert.equal(globalThis.__box.size(), 1);
+  delete globalThis.__box;
+  assert.throws(() => mock.timers.enable(), /mock\\.timers\\(\\) isn't included/);
+  assert.throws(() => send.mock.accessCount(), /isn't included/);
+  assert.throws(() => mock.method({ a: 1 }, 'a'), { code: 'ERR_INVALID_ARG_VALUE' });
+});`;
+    const scenario = { aws: { ses: { verified: ['example.com'] } } };
+    const res = await run(code, { path: 'mock.test.mjs', scenario });
+    expect(res.tests.filter((t) => !t.ok).map((t) => [t.name, t.error])).toEqual([]);
+    expect(res.tests).toHaveLength(5);
+    expect(res.aws.callCount).toBe(0);
+    // The next run gets the real (pretend) send() back
+    const after = await r.run({ path: 'send.mjs', files: { 'send.mjs': `import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
+await new SESv2Client({}).send(new SendEmailCommand({ FromEmailAddress: 'a@example.com', Destination: { ToAddresses: ['b@example.com'] }, Content: { Simple: { Subject: { Data: 's' }, Body: { Text: { Data: 't' } } } } }));` } });
+    expect(after.error).toBeNull();
+    expect(after.aws.ses.sent).toHaveLength(1);
+  });
+
+  it('says so when a file uses a part of node:test it lacks', async () => {
+    const res = await run(`import { test } from 'node:test';
+test('outer', async (t) => { await t.test('inner', () => {}); });
+test('nested', () => { test('inside', () => {}); });`, { path: 'a.test.mjs' });
+    expect(res.tests.map((t) => t.error?.message)).toEqual([
+      expect.stringMatching(/t\.test\(\) isn't included\. It has: name, fullName, mock/),
+      expect.stringMatching(/doesn't run a test created inside another test/),
+    ]);
+    expect((await run("import test from 'test';")).error.message).toContain("only available as 'node:test'");
+    expect((await run("import { run } from 'node:test';")).error.type).toBe('SyntaxError');
+  });
+
+  it('supports callbacks, timeouts, skip reasons and a failing hook', async () => {
+    const res = await run(`import { test, describe, it, beforeEach } from 'node:test';
+test('callback', (t, done) => { setTimeout(done, 5); });
+test('too slow', { timeout: 20 }, async () => { await new Promise((r) => setTimeout(r, 300)); });
+test('not now', { skip: 'waiting for the API' }, () => {});
+test('decides inside', (t) => { t.skip('later'); });
+test('throws text', () => { throw 'just text'; });
+describe('hook fails', () => {
+  beforeEach(() => { throw new Error('hook broke'); });
+  it('c', () => {});
+});`, { path: 'a.test.mjs' });
+    expect(res.tests.map((t) => [t.name, t.ok, t.skipped, t.error?.message ?? null])).toEqual([
+      ['callback', true, false, null],
+      ['too slow', false, false, 'test timed out after 20ms'],
+      ['not now', true, true, null],
+      ['decides inside', true, true, null],
+      ['throws text', false, false, 'just text'],
+      ['c', false, false, 'hook broke'],
+    ]);
+    expect(res.stdout).toContain('﹣ not now (');
+    expect(res.stdout).toContain(' # waiting for the API\n');
+    expect(res.stdout).toContain('ℹ cancelled 1\n');
+    expect(res.stdout).toContain("\n  'just text'\n");
+  });
+
+  it('runs a test typed in the console', async () => {
+    await r.reset({ scenario: {} });
+    const res = await r.cell({ source: "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('in the console', () => assert.equal(1 + 1, 2));" });
+    expect(res.stdout).toMatch(/^✔ in the console \(/);
+    expect(res.tests).toHaveLength(1);
+    const failed = await r.cell({ source: "import assert from 'node:assert/strict';\nassert.equal(1 + 1, 3)" });
+    expect(failed.stderr).toContain('Uncaught AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n2 !== 3\n');
+  });
+
+  it('lets a check run the same tests against other versions of the code', async () => {
+    const tests = `import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { double } from './math.mjs';
+test('doubles', () => assert.equal(double(4), 8));
+test('nothing to check', () => { double(4); });
+test('reaches AWS', async () => { await DynamoDBDocumentClient.from(new DynamoDBClient({})).send(new PutCommand({ TableName: 'T', Item: { id: 'x' } })); });`;
+    const res = await run(tests, {
+      path: 'math.test.mjs',
+      extra: { 'math.mjs': MATH },
+      scenario: { aws: { dynamodb: { T: { key: ['id'], items: [] } } } },
+      probe: `const summary = ({ pass, fail, error, tests, aws }) => ({ pass, fail, error, names: tests.filter((t) => !t.ok).map((t) => t.name), items: aws.dynamodb.T.length, calls: aws.callCount });
+return {
+  right: summary(await practice.runTests({ path: 'math.test.mjs' })),
+  bug: summary(await practice.runTests({ path: 'math.test.mjs', files: { 'math.mjs': 'export const double = (n) => n + 2;' } })),
+  broken: summary(await practice.runTests({ path: 'math.test.mjs', files: { 'math.mjs': 'export const triple = 3;' } })),
+  output: practice.output(),
+};`,
+    });
+    expect(res.probe.error).toBeUndefined();
+    expect(res.probe.value).toEqual({
+      right: { pass: 3, fail: 0, error: null, names: [], items: 1, calls: 1 }, // each run starts from the scenario's AWS
+      bug: { pass: 2, fail: 1, error: null, names: ['doubles'], items: 1, calls: 1 },
+      broken: { pass: 0, fail: 0, error: { name: 'SyntaxError', message: expect.any(String) }, names: [], items: 0, calls: 0 },
+      output: '',
+    });
+    // What the learner sees is their own run, not the check's
+    expect(res.stdout.match(/ℹ tests 3/g)).toHaveLength(1);
+  });
+
+  it('agrees with Node on the edges: falsy throws, done() misuse, deep equality, ambiguous throws()', async () => {
+    const res = await run(`import test, { mock } from 'node:test';
+import assert from 'node:assert/strict';
+import loose from 'node:assert';
+test('throws null', () => { throw null; });
+test('rejects with nothing', () => Promise.reject());
+test('callback and promise', async (t, done) => { done(); });
+test('done twice', (t, done) => { done(); done(); });
+test('message taken for the expected error', () => { assert.throws(() => { throw new Error('abc'); }, 'abc'); });
+test('rejects: the same', async () => { await assert.rejects(Promise.reject(new Error('abc')), 'abc'); });
+test('loose notEqual(NaN, NaN)', () => { loose.notEqual(NaN, NaN); });
+test('two objects that differ', () => { assert.equal({ ok: true }, { ok: false }); });
+test('symbol keys count', () => { const k = Symbol('k'); assert.deepEqual({ [k]: 1 }, { [k]: 2 }); });
+test('URLs differ', () => { assert.deepEqual(new URL('https://a.example/x'), new URL('https://a.example/y')); });
+test('boxed numbers differ', () => { assert.deepEqual(new Number(1), new Number(2)); });
+test('these pass', () => {
+  assert.deepEqual(new Map([[{ k: 1 }, 'v']]), new Map([[{ k: 1 }, 'v']]));
+  loose.deepEqual(new Map([[1, 'a']]), new Map([['1', 'a']]));
+  const f = mock.fn(function original(a, b) {});
+  assert.equal(f.length, 2);
+  assert.throws(() => f.mock.mockImplementationOnce(() => 1, -1), { code: 'ERR_OUT_OF_RANGE' });
+  assert.throws(() => mock.fn(() => {}, { times: 0 }), { code: 'ERR_OUT_OF_RANGE' });
+  assert.equal(typeof test.describe, 'function');
+  assert.equal(test.mock, mock);
+});`);
+    const verdicts = Object.fromEntries(res.tests.map((t) => [t.name, t.ok]));
+    expect(verdicts).toEqual({
+      'throws null': false, 'rejects with nothing': false, 'callback and promise': false, 'done twice': false, 'message taken for the expected error': false,
+      'rejects: the same': false, 'loose notEqual(NaN, NaN)': false, 'two objects that differ': false, 'symbol keys count': false, 'URLs differ': false,
+      'boxed numbers differ': false, 'these pass': true,
+    });
+    expect(res.stdout).toContain("  'passed a callback but also returned a Promise'");
+    expect(res.stdout).toContain("  'callback invoked multiple times'");
+    expect(res.stdout).toContain('TypeError [ERR_AMBIGUOUS_ARGUMENT]: The "error/message" argument is ambiguous. The error message "abc" is identical to the message.');
+    expect(res.stdout).toContain('Expected "actual" to be reference-equal to "expected":');
+    expect(res.exitCode).toBe(1);
+  });
+
+  it('imports a file with import() too, and a timer left over from one run does not hold up the next', async () => {
+    const dynamic = await r.run({ path: 'a.test.mjs', files: { 'math.mjs': MATH, 'a.test.mjs': "import test from 'node:test';\nimport assert from 'node:assert/strict';\nconst { double } = await import('./math.mjs');\ntest('doubles', () => assert.equal(double(2), 4));" } });
+    expect(dynamic.error).toBeNull();
+    expect(dynamic.tests.map((t) => t.ok)).toEqual([true]);
+    // a test starts a timer and doesn't wait; the check's runs (runTests) leave it behind
+    const leaky = "import test from 'node:test';\ntest('leaves a timer', () => { setTimeout(() => {}, 30); });";
+    await r.run({ path: 'b.test.mjs', files: { 'b.test.mjs': leaky }, probe: "await practice.runTests({ path: 'b.test.mjs' }); return 1;" });
+    const started = Date.now();
+    const next = await r.run({ path: 'c.test.mjs', files: { 'c.test.mjs': "import test from 'node:test';\ntest('quick', () => {});" } });
+    expect(next.stdout).not.toContain('still waiting');
+    expect(Date.now() - started).toBeLessThan(3000);
+  });
+
+  it('type-checks a TypeScript test file', async () => {
+    const res = await run(`import { test, describe, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
+import { double } from './math.js';
+
+const send = mock.method(SESv2Client.prototype, 'send', async () => ({ MessageId: 'test' }));
+beforeEach(() => send.mock.resetCalls());
+
+describe('double', () => {
+  test('doubles', async (t) => {
+    const n: number = double(4);
+    assert.equal(n, 8);
+    assert.deepEqual([n], [8]);
+    const spy = t.mock.fn((a: number) => a + 1);
+    assert.equal(spy(1), 2);
+    const args: [number] = spy.mock.calls[0].arguments;
+    assert.equal(args[0], 1);
+    await new SESv2Client({}).send(new SendEmailCommand({ FromEmailAddress: 'a@example.com', Destination: { ToAddresses: ['b@example.com'] }, Content: { Simple: { Subject: { Data: 's' }, Body: { Text: { Data: 't' } } } } }));
+    assert.equal(send.mock.callCount(), 1);
+    await assert.rejects(Promise.reject(new TypeError('no')), { name: 'TypeError' });
+    assert.throws(() => { throw new TypeError('no'); }, TypeError);
+    assert.match('abc', /b/);
+  });
+  test.skip('later', () => {});
+  test('to do', { todo: true });
+});`, { path: 'math.test.ts', extra: { 'math.ts': 'export const double = (n: number): number => n * 2;' } });
+    expect(res.diagnostics).toEqual([]);
+    expect(res.tests.map((t) => [t.name, t.ok])).toEqual([['doubles', true], ['later', true], ['to do', true]]);
+
+    const wrong = await run(`import { test } from 'node:test';
+import assert from 'node:assert/strict';
+test('wrong', () => { assert.equal(1); assert.matches('a', /a/); });
+test(42);`, { path: 'bad.test.ts' });
+    expect(wrong.diagnostics.map((d) => d.code).sort()).toEqual([2551, 2554, 2769]);
+  }, 30000);
+
+  it('warns, as Node does, when an assert.rejects nobody awaited fails after its test got its mark', async () => {
+    const res = await run(`import { test } from 'node:test';
+import assert from 'node:assert/strict';
+test('forgot await', () => { assert.rejects(Promise.resolve('fine')); });
+test('awaited', async () => { await assert.rejects(Promise.reject(new Error('no'))); });
+test('awaited and failing', async () => { await assert.rejects(Promise.resolve('fine')); });`, { path: 'late.test.mjs' });
+    expect(res.tests.map((t) => [t.name, t.ok])).toEqual([['forgot await', true], ['awaited', true], ['awaited and failing', false]]);
+    // copied from Node.js 22.23 (the warning sits above the summary, and the run exits with 1)
+    expect(res.stdout).toContain('✔ forgot await (');
+    expect(res.stdout).toContain('ℹ Error: Test "forgot await" at late.test.mjs:3:1 generated asynchronous activity after the test ended. This activity created the error "AssertionError [ERR_ASSERTION]: Missing expected rejection." and would have caused the test to fail, but instead triggered an unhandledRejection event.\nℹ tests 3\n');
+    expect(res.stdout.match(/generated asynchronous activity/g)).toHaveLength(1);
+
+    const only = await run(`import { test } from 'node:test';
+import assert from 'node:assert/strict';
+test('forgot await', () => { assert.rejects(Promise.resolve('fine')); });`, { path: 'late.test.mjs' });
+    expect(only.tests).toMatchObject([{ name: 'forgot await', ok: true }]);
+    expect(only.stdout).toContain('ℹ pass 1\nℹ fail 0\n');
+    expect(only.exitCode).toBe(1);
+    // and nothing is left over for the next run
+    const next = await run("import test from 'node:test';\ntest('fine', () => {});", { path: 'late.test.mjs' });
+    expect(next.exitCode).toBe(0);
+    expect(next.stdout).not.toContain('asynchronous activity');
+  });
+
+  it('a describe() whose callback throws fails that suite, and the rest of the file still runs', async () => {
+    const res = await run(`import { test, describe } from 'node:test';
+test('before it', () => {});
+describe('g', () => { throw new Error('describe broke'); });
+describe('h', () => { test('still runs', () => {}); });`, { path: 'd.test.mjs' });
+    expect(res.error).toBeNull();
+    expect(res.tests.map((t) => [t.suite, t.name, t.ok])).toEqual([['', 'before it', true], ['h', 'still runs', true]]);
+    expect(res.exitCode).toBe(1);
+    const shape = res.stdout.replace(/\(\d+(\.\d+)?ms\)/g, '(1ms)');
+    expect(shape).toContain('✔ before it (1ms)\n✖ g (1ms)\n▶ h\n  ✔ still runs (1ms)\n✔ h (1ms)\nℹ tests 2\nℹ suites 2\nℹ pass 2\nℹ fail 0\n');
+    expect(shape).toContain('✖ failing tests:\n\ntest at d.test.mjs:3:1\n✖ g (1ms)\n  Error: describe broke\n');
+  });
+
+  it('explains assert.CallTracker instead of "is not a constructor"', async () => {
+    const res = await run("import assert from 'node:assert';\ntry { new assert.CallTracker(); } catch (e) { console.log(e.message); }");
+    expect(res.stdout).toMatch(/assert\.CallTracker\(\) isn't included\. It has: ok, equal/);
+  });
+});

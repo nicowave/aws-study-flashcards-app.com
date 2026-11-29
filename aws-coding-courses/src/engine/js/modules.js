@@ -12,6 +12,15 @@ const CDK = dataUrl(cdkSource);
 
 const reexport = (from, names) => dataUrl(`export { ${names.join(', ')} } from ${JSON.stringify(from)};`);
 
+// The SDK packages take their names from the one SDK module the runner has
+// loaded (globalThis.__practiceSdk) instead of importing its URL: a learner's
+// module carries the URL of everything it imports, and with the whole SDK
+// inside, each run left some 300,000 characters per file behind. A step that
+// runs the learner's tests a dozen times per check (JavaScript 6) filled the
+// tab's memory within a hundred runs.
+const SDK_GLOBAL = 'globalThis.__practiceSdk';
+const fromSdk = (names) => dataUrl(`const m = ${SDK_GLOBAL}; ${names.map((n) => { const [name, alias] = n.split(' as '); return `export const ${alias || name} = m.${name};`; }).join(' ')}`);
+
 const ERRORS = ['ServiceException'];
 const CDK_NAMESPACES = {
   aws_s3: ['Bucket', 'BlockPublicAccess', 'BucketEncryption'],
@@ -39,20 +48,27 @@ const cdkRoot = dataUrl([
 const processShim = dataUrl('const p = globalThis.__practiceProcess; export default p; export const env = p.env; export const argv = p.argv; export const exit = (...a) => p.exit(...a); export const cwd = () => p.cwd();');
 const cryptoShim = dataUrl('export const randomUUID = () => globalThis.crypto.randomUUID(); export const getRandomValues = (a) => globalThis.crypto.getRandomValues(a); export default { randomUUID, getRandomValues };');
 
+// node:test and node:assert are re-exports of the runner's one nodeTest object (nodeTest.js)
+const NODE_TEST = 'globalThis.__practiceNodeTest';
+const testShim = dataUrl(`const t = ${NODE_TEST}.test; export default t.test; export const { test, it, describe, suite, before, after, beforeEach, afterEach, mock } = t;`);
+const ASSERT_NAMES = ['AssertionError', 'ok', 'equal', 'notEqual', 'strictEqual', 'notStrictEqual', 'deepEqual', 'notDeepEqual', 'deepStrictEqual', 'notDeepStrictEqual',
+  'throws', 'doesNotThrow', 'rejects', 'doesNotReject', 'match', 'doesNotMatch', 'fail', 'strict'];
+const assertShim = (which) => dataUrl(`const a = ${NODE_TEST}.${which}; export default a; export const { ${ASSERT_NAMES.join(', ')} } = a;`);
+
 export const PACKAGES = {
-  '@aws-sdk/client-dynamodb': reexport(SDK, ['DynamoDBClient', 'PutItemCommand', 'GetItemCommand', 'DeleteItemCommand', 'LowQueryCommand as QueryCommand',
+  '@aws-sdk/client-dynamodb': fromSdk(['DynamoDBClient', 'PutItemCommand', 'GetItemCommand', 'DeleteItemCommand', 'LowQueryCommand as QueryCommand',
     'LowScanCommand as ScanCommand', 'DescribeTableCommand', 'ListTablesCommand', 'ConditionalCheckFailedException', 'ResourceNotFoundException',
     'ServiceException as DynamoDBServiceException', ...ERRORS]),
-  '@aws-sdk/lib-dynamodb': reexport(SDK, ['DynamoDBDocumentClient', 'PutCommand', 'GetCommand', 'QueryCommand', 'ScanCommand', 'UpdateCommand', 'DeleteCommand']),
-  '@aws-sdk/util-dynamodb': reexport(SDK, ['marshall', 'unmarshall']),
-  '@aws-sdk/client-sesv2': reexport(SDK, ['SESv2Client', 'SendEmailCommand', 'MessageRejected', 'ServiceException as SESv2ServiceException', ...ERRORS]),
-  '@aws-sdk/client-s3': reexport(SDK, ['S3Client', 'ListBucketsCommand', 'ListObjectsV2Command', 'GetObjectCommand', 'HeadObjectCommand', 'PutObjectCommand',
+  '@aws-sdk/lib-dynamodb': fromSdk(['DynamoDBDocumentClient', 'PutCommand', 'GetCommand', 'QueryCommand', 'ScanCommand', 'UpdateCommand', 'DeleteCommand']),
+  '@aws-sdk/util-dynamodb': fromSdk(['marshall', 'unmarshall']),
+  '@aws-sdk/client-sesv2': fromSdk(['SESv2Client', 'SendEmailCommand', 'MessageRejected', 'ServiceException as SESv2ServiceException', ...ERRORS]),
+  '@aws-sdk/client-s3': fromSdk(['S3Client', 'ListBucketsCommand', 'ListObjectsV2Command', 'GetObjectCommand', 'HeadObjectCommand', 'PutObjectCommand',
     'DeleteObjectCommand', 'CopyObjectCommand', 'paginateListObjectsV2', 'NoSuchKey', 'NoSuchBucket', 'NotFound', 'ServiceException as S3ServiceException', ...ERRORS]),
-  '@aws-sdk/s3-request-presigner': reexport(SDK, ['getSignedUrl']),
-  '@aws-sdk/client-sts': reexport(SDK, ['STSClient', 'GetCallerIdentityCommand', 'ServiceException as STSServiceException', ...ERRORS]),
-  '@aws-sdk/client-cloudfront': reexport(SDK, ['CloudFrontClient', 'CreateInvalidationCommand', 'GetInvalidationCommand', 'ListDistributionsCommand',
+  '@aws-sdk/s3-request-presigner': fromSdk(['getSignedUrl']),
+  '@aws-sdk/client-sts': fromSdk(['STSClient', 'GetCallerIdentityCommand', 'ServiceException as STSServiceException', ...ERRORS]),
+  '@aws-sdk/client-cloudfront': fromSdk(['CloudFrontClient', 'CreateInvalidationCommand', 'GetInvalidationCommand', 'ListDistributionsCommand',
     'NoSuchDistribution', 'ServiceException as CloudFrontServiceException', ...ERRORS]),
-  '@aws-sdk/client-ec2': reexport(SDK, ['EC2Client', 'DescribeInstancesCommand', 'paginateDescribeInstances', 'ServiceException as EC2ServiceException', ...ERRORS]),
+  '@aws-sdk/client-ec2': fromSdk(['EC2Client', 'DescribeInstancesCommand', 'paginateDescribeInstances', 'ServiceException as EC2ServiceException', ...ERRORS]),
   'aws-cdk-lib': cdkRoot,
   ...cdkSubpaths,
   constructs: reexport(CDK, ['Construct']),
@@ -60,6 +76,11 @@ export const PACKAGES = {
   process: processShim,
   'node:crypto': cryptoShim,
   crypto: cryptoShim,
+  'node:test': testShim, // only under the node: scheme, as in Node.js
+  'node:assert': assertShim('assert'),
+  assert: assertShim('assert'),
+  'node:assert/strict': assertShim('assertStrict'),
+  'assert/strict': assertShim('assertStrict'),
 };
 
 export const SDK_URL = SDK;
@@ -96,7 +117,8 @@ export const resolveFile = (files, from, spec) => {
   return null;
 };
 
-const IMPORT_RE = /(\bimport\s*(?:[\w*{}\s,$]+?\s*from\s*)?|\bexport\s*(?:\*(?:\s*as\s+[\w$]+)?|\{[^}]*\})\s*from\s*)(['"])([^'"\n]+)\2/g;
+// (also import('./file.mjs') with the name written out, as tests use after setting process.env)
+const IMPORT_RE = /(\bimport\s*(?:[\w*{}\s,$]+?\s*from\s*)?|\bimport\s*\(\s*|\bexport\s*(?:\*(?:\s*as\s+[\w$]+)?|\{[^}]*\})\s*from\s*)(['"])([^'"\n]+)\2/g;
 
 // The values a module gets from the practice runner. Kept on the first line
 // so line numbers in errors still match the editor.
@@ -123,6 +145,14 @@ export const linkModules = (files) => {
     const source = files[path];
     const rewritten = source.replace(IMPORT_RE, (whole, head, q, spec) => {
       let target;
+      if (head.endsWith('(') || /\(\s*$/.test(head)) {
+        // import('./file.mjs'): linked when we know the file or package; otherwise left as written
+        // (it may sit in a string or a comment, and it only matters if that line runs)
+        const found = spec.startsWith('.') ? resolveFile(files, path, spec) : null;
+        if (found && visiting.has(found)) return whole;
+        target = found ? link(found) : PACKAGES[spec];
+        return target ? `${head}${q}${target}${q}` : whole;
+      }
       if (spec.startsWith('.') || spec.startsWith('/')) {
         const found = resolveFile(files, path, spec);
         if (!found) throw new ModuleError(`Cannot find module './${normalize(dirOf(path) + spec)}' imported from ${path}`);
@@ -131,10 +161,11 @@ export const linkModules = (files) => {
         target = PACKAGES[spec];
       } else {
         const bare = spec.replace(/^node:/, '');
+        if (spec === 'test') throw new ModuleError(`Cannot find package 'test' imported from ${path}. The test runner is only available as 'node:test'.`);
         if (NODE_BUILTINS.includes(bare)) {
           throw new ModuleError(`The practice runner doesn't include the Node.js module '${spec}'. These tutorials run like a Lambda function: use the AWS SDK and fetch() instead.`);
         }
-        throw new ModuleError(`Cannot find package '${spec}' imported from ${path}. The practice runner has the AWS SDK for JavaScript v3 packages the tutorials use, plus aws-cdk-lib and constructs.`);
+        throw new ModuleError(`Cannot find package '${spec}' imported from ${path}. The practice runner has the AWS SDK for JavaScript v3 packages the tutorials use, aws-cdk-lib and constructs, plus node:test and node:assert.`);
       }
       return `${head}${q}${target}${q}`;
     });

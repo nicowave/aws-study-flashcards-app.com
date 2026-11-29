@@ -16,8 +16,8 @@ const POOL_ID = 'us-east-1_Tr4ckEr42';
 const CLIENT_ID = '5q7ms2a9tnk8examplec1ient';
 const ISSUER = `https://cognito-idp.${REGION}.amazonaws.com/${POOL_ID}`;
 const API = 'https://abc123.execute-api.us-east-1.amazonaws.com';
-const ANA = 'f81a2c3e-7b54-4d0a-9c61-3e5d2b8a1f07';
-const BEN = '2c9e4b71-0d3f-4a86-b5e2-9a17c6d40e58';
+export const ANA = 'f81a2c3e-7b54-4d0a-9c61-3e5d2b8a1f07';
+export const BEN = '2c9e4b71-0d3f-4a86-b5e2-9a17c6d40e58';
 
 const b64url = (obj) => btoa(JSON.stringify(obj)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const HEADER = b64url({ kid: 'kTnXq3vLexample0AbCdEf1x2y3z=', alg: 'RS256' });

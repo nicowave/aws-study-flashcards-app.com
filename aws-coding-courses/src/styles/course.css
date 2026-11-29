@@ -269,6 +269,7 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
 .quiz-option.wrong { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, var(--surface-2)); }
 .quiz-option.dim { opacity: 0.55; }
 .quiz-explain { margin-top: 10px; font-size: 0.94rem; color: var(--muted); }
+.quiz code { overflow-wrap: anywhere; } /* a long piece of code wraps instead of widening the page on a phone */
 .quiz-explain.right strong { color: var(--ok); }
 .quiz-explain.wrong strong { color: var(--danger); }
 .quiz-score { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--surface-2); border-radius: var(--radius); padding: 14px 18px; }
