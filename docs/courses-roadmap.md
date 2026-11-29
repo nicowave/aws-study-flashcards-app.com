@@ -130,9 +130,9 @@ Rules behind the order: the biggest gap against comparable courses first (testin
 | 1 | Python 6: Test it before it ships | Python | `unittest.main()`, clean logging per run, Lambda-style log lines | [~] #102 |
 | 2 | TypeScript 5: Never trust input | TypeScript | none | [ ] waits for TypeScript 4 to be readable |
 | 3 | JavaScript 6: Test the API before your users do | JavaScript | `node:test`, `node:assert` | [ ] |
-| 4 | Bash 6: Server fleet report, and lights out | Bash | pretend `aws ec2`, full JMESPath for `--query`, `getopts`, `date -v` | [~] this pull request. **Owner:** run the finished `fleet.sh -n stop` on the Mac (Bash 3.2 was audited by reading only) |
+| 4 | Bash 6: Server fleet report, and lights out | Bash | pretend `aws ec2`, full JMESPath for `--query`, `getopts`, `date -v` | [~] #107. **Owner:** run the finished `fleet.sh -n stop` on the Mac (Bash 3.2 was audited by reading only) |
 | 5 | Tech Spanish pre-launch read | Tech Spanish | none | [x] 2026-11-28 (#100) |
-| 6 | Python 7: A queue between two jobs | Python | pretend `sqs` (Python) | [ ] |
+| 6 | Python 7: A queue between two jobs | Python | pretend `sqs` on the practice clock, queue-fed `invoke` | [x] 2026-11-29 (#108) |
 | 7 | TypeScript 6: Test the stack | TypeScript | CDK assertions | [ ] after item 3 |
 | 8 | JavaScript 7: Design the data | JavaScript | DynamoDB `Query` + index | [ ] |
 | 9 | Bash 7: First day on a new server | Bash | permissions, `sed`, `find`, `xargs` | [ ] |
@@ -171,6 +171,8 @@ Small things seen while writing or testing, each too small or too far from the t
 - [ ] "Build it" steps outside Bash 4 and 5 may still describe the old CloudFront console and Secrets Manager's former 30-day free trial. From the other session; not yet checked tutorial by tutorial.
 - [ ] Lambda's `nodejs22.x` runtime is due to be deprecated on 30 May 2027; JavaScript 3 to 5 use it. From the other session; date not re-read here.
 - [ ] No "Build it" step of Bash 5, Python 5, Python 6 or JavaScript 5 has been run on a real AWS account. **Owner**, or anyone with an account.
+- [ ] JavaScript 2 (`02-status-dashboard.js`) still says a Lambda function can run "up to 15 minutes"; today's limits page says 30. Python 3 and 4 were corrected with Python 7.
+- [ ] Start here's Free Tier sentence predates AWS's move to credits in July 2025. From the other session; every course shows it.
 - [ ] Check messages are shown as plain text, so the backticks every course writes in them appear literally. A `TaskBox` change for all courses.
 - [ ] The three phone-width fixes in #102 change CSS every course shares; only the Python site was looked at.
 
