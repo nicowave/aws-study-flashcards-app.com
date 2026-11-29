@@ -64,6 +64,22 @@ describe('Lambda invocations', () => {
     expect(res.invoke.error.type).toBe('Sandbox.Timedout');
   });
 
+  it('builds API Gateway events with the fields the real aws-lambda types require', async () => {
+    const res = await run('export const noop = 1;', { probe: 'return practice.apiEvent({ method: "GET", path: "/x", claims: { sub: "u1" } }).requestContext;' });
+    expect(res.probe.value).toMatchObject({ apiId: 'abc123', domainName: 'abc123.execute-api.us-east-1.amazonaws.com', domainPrefix: 'abc123', stage: '$default' });
+    expect(res.probe.value.authorizer.jwt).toMatchObject({ claims: { sub: 'u1' }, scopes: null });
+    // @types/aws-lambda makes domainPrefix a required field of the request context: so do the practice typings
+    const typed = await run(`import type { APIGatewayProxyEventV2 } from 'aws-lambda';
+const context: APIGatewayProxyEventV2['requestContext'] = {
+  accountId: '111122223333', apiId: 'abc123', domainName: 'abc123.execute-api.us-east-1.amazonaws.com',
+  http: { method: 'GET', path: '/', protocol: 'HTTP/1.1', sourceIp: '203.0.113.20', userAgent: 'test' },
+  requestId: 'id', routeKey: 'GET /', stage: '$default', time: 'now', timeEpoch: 0,
+};
+console.log(context.apiId);`, { path: 'app.ts' });
+    expect(typed.diagnostics.map((d) => d.code)).toEqual([2741]); // Property 'domainPrefix' is missing
+    expect(typed.diagnostics[0].message).toMatch(/domainPrefix/);
+  });
+
   it('runs a probe with the module and a practice helper', async () => {
     const res = await run('export const add = (a, b) => a + b;', { probe: 'return [mod.add(2, 3), practice.apiEvent({ method: "POST", path: "/x", body: { a: 1 } }).requestContext.http.method];' });
     expect(res.probe).toEqual({ value: [5, 'POST'] });
@@ -432,6 +448,24 @@ app.synth();`, { path: 'app.ts' });
     expect(types).toEqual(expect.arrayContaining(['AWS::DynamoDB::Table', 'AWS::Lambda::Function', 'AWS::IAM::Role', 'AWS::IAM::Policy']));
     expect(t.Outputs.TableName.Value).toEqual({ Ref: expect.stringMatching(/^Progress[0-9A-F]{8}$/) });
     expect(res.transcript.some((c) => c.text.includes('Synthesized stack StudyTracker'))).toBe(true);
+  });
+
+  it('knows the Node.js 24 runtime, and still suggests NODEJS_22_X for NODEJS_22', async () => {
+    const stack = (runtime) => `import { App, Stack } from 'aws-cdk-lib';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
+import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
+const app = new App();
+const stack = new Stack(app, 'S');
+new NodejsFunction(stack, 'Fn', { entry: 'src/handler.ts', handler: 'handler', runtime: lambda.Runtime.${runtime} });
+app.synth();`;
+    const res = await run(stack('NODEJS_24_X'), { path: 'app.ts' });
+    expect(res.diagnostics).toEqual([]);
+    expect(res.error).toBeNull();
+    const fn = Object.values(res.cdk.stacks.S.Resources).find((x) => x.Type === 'AWS::Lambda::Function');
+    expect(fn.Properties).toMatchObject({ Runtime: 'nodejs24.x', Handler: 'index.handler' });
+    // TypeScript tutorial 3's hint relies on this suggestion
+    const typo = await run(stack('NODEJS_22'), { path: 'app.ts' });
+    expect(typo.diagnostics.map((d) => d.message).join(' ')).toMatch(/Did you mean 'NODEJS_22_X'\?/);
   });
 
   it('turns a wrong CDK prop into a type error', async () => {

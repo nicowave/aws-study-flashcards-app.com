@@ -313,7 +313,7 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
       rawQueryString: qs,
       headers: { 'content-type': 'application/json', host: 'abc123.execute-api.us-east-1.amazonaws.com', 'user-agent': 'Mozilla/5.0', ...headers },
       requestContext: {
-        accountId: scenario.aws?.account || '111122223333', apiId: 'abc123', domainName: 'abc123.execute-api.us-east-1.amazonaws.com',
+        accountId: scenario.aws?.account || '111122223333', apiId: 'abc123', domainName: 'abc123.execute-api.us-east-1.amazonaws.com', domainPrefix: 'abc123',
         http: { method, path, protocol: 'HTTP/1.1', sourceIp: '203.0.113.20', userAgent: 'Mozilla/5.0' },
         requestId: 'JKJaXmPLvHcESHA=', routeKey: routeKey || `${method} ${path}`, stage: '$default',
         time: now.toUTCString(), timeEpoch: now.getTime(),
