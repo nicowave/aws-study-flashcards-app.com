@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { PricingIcon } from './Icons';
-import { getBillingSummary, getBillingAccountStatus, openBillingPortal, portalErrorMessage } from '../services/billing';
+import { getBillingSummary, getBillingAccountStatus, openBillingPortal, portalErrorMessage, passEndWords } from '../services/billing';
 import { certifications } from '../data/certifications';
 import { COURSES, OTHER_COURSES } from '../data/courses';
 
@@ -85,9 +85,15 @@ const BillingSection = ({ onSeePlans }) => {
     || (summary?.certs?.length ?? 0) > 0;
   // Anyone who paid has a Stripe customer, so the portal has their receipts. Access given by hand
   // has none: the portal could only fail, so there is no button for it.
-  const given = hasAccess && billingAccount === false;
-  const hasPaid = hasAccess && !given;
-  const mayCancel = !known || subscriptions.length > 0 || isPro;
+  // Pro from a free pass (the token says so): no billing of its own. A Stripe customer alone proves
+  // nothing here (opening checkout and backing out leaves one), so when the API lists what is
+  // billed, the portal is offered only for that: a live subscription or an earlier purchase.
+  const onPass = isPro && Boolean(summary?.passEnds);
+  const passUntil = onPass ? passEndWords(summary.passEnds) : '';
+  const passKnown = onPass && known;
+  const given = !passKnown && hasAccess && billingAccount === false;
+  const hasPaid = passKnown ? subscriptions.length > 0 || lifetime.length > 0 : hasAccess && !given;
+  const mayCancel = !known || subscriptions.length > 0 || (isPro && !onPass);
 
   return (
     <div className="settings-section billing-section">
@@ -97,8 +103,14 @@ const BillingSection = ({ onSeePlans }) => {
       {summary && (
         <>
           <p className="billing-plan">
-            Your plan: <strong>{isPro ? 'Pro (all access)' : 'Free'}</strong>
+            Your plan: <strong>{onPass ? `Pro (free pass${passUntil ? ` until ${passUntil}` : ''})` : isPro ? 'Pro (all access)' : 'Free'}</strong>
           </p>
+          {onPass && (
+            <p className="billing-note">
+              The pass needs no card and is never charged. It ends by itself.
+              {subscriptions?.length > 0 && ' Your subscriptions below keep billing until you cancel them in Manage billing.'}
+            </p>
+          )}
           {subscriptions?.length > 0 && (
             <div className="billing-unlocks">
               <p>Subscriptions:</p>
@@ -144,7 +156,7 @@ const BillingSection = ({ onSeePlans }) => {
               Invoices, your payment method{mayCancel ? ' and cancelling' : ''} are in the Stripe billing portal.
             </p>
           )}
-          {given && (
+          {given && !onPass && (
             <p className="billing-note">
               {isPro ? 'Pro was' : 'Your unlocks were'} given to this account, not bought, so there is no billing to manage.
             </p>

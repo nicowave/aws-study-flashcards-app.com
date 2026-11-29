@@ -10,7 +10,15 @@
 //   failure  4xx/5xx {"error": {"status": "UNAUTHENTICATED", "message": "..."}}
 const { SecretsManagerClient, GetSecretValueCommand } = require("@aws-sdk/client-secrets-manager");
 const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
-const { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } = require("@aws-sdk/lib-dynamodb");
+const {
+  DynamoDBDocumentClient,
+  GetCommand,
+  PutCommand,
+  QueryCommand,
+  UpdateCommand,
+  TransactWriteCommand,
+} = require("@aws-sdk/lib-dynamodb");
+const { createHash } = require("node:crypto");
 const { CognitoJwtVerifier } = require("aws-jwt-verify");
 const { PRODUCTS, coverageFor } = require("./coverage");
 
@@ -233,6 +241,7 @@ const HTTP_FOR_STATUS = {
   UNAUTHENTICATED: 401,
   PERMISSION_DENIED: 403,
   NOT_FOUND: 404,
+  RESOURCE_EXHAUSTED: 429,
   INTERNAL: 500,
 };
 const json = (statusCode, body) => ({
@@ -244,14 +253,24 @@ const json = (statusCode, body) => ({
 const rawBody = (event) =>
   event.isBase64Encoded ? Buffer.from(event.body || "", "base64") : Buffer.from(event.body || "", "utf8");
 
-/** Verified { uid, email } from the Authorization header, or null. */
+// Does this sign-in token prove the person owns its email? Cognito says so itself
+// (email_verified), and Google only signs in people who own the address: the same rule the
+// pre-token Lambda uses to link accounts. An address changed through Cognito's API is unverified
+// until its owner confirms it, so a made-up one never passes.
+const emailIsVerified = (payload) => {
+  if (payload.email_verified === true || payload.email_verified === "true") return true;
+  const identities = Array.isArray(payload.identities) ? payload.identities : [];
+  return identities.some((i) => i?.providerName === "Google") || /^google_/i.test(String(payload["cognito:username"] || ""));
+};
+
+/** Verified { uid, email, emailVerified } from the Authorization header, or null. */
 const authFromHeader = async (event) => {
   const header = event.headers?.authorization || event.headers?.Authorization || "";
   const match = header.match(/^Bearer (.+)$/);
   if (!match) return null;
   try {
     const payload = await cognitoVerifier.verify(match[1]);
-    return { uid: payload.uid || payload.sub, email: payload.email || null };
+    return { uid: payload.uid || payload.sub, email: payload.email || null, emailVerified: emailIsVerified(payload) };
   } catch {
     throw new CallableError("UNAUTHENTICATED", "Invalid or expired sign-in");
   }
@@ -485,6 +504,23 @@ async function createCheckoutSession(data, user, stripe) {
 
   // "firebaseUID" is the app user ID; the name predates the move to AWS.
   const uid = user.uid;
+
+  // A free access-code pass already unlocks everything, and it lives in our table only: Stripe and
+  // coverageFor below cannot see it. A page with an hour-old token can still show "Start Free Trial"
+  // to someone who just redeemed, so send them back as already owned before anything touches Stripe:
+  // a pass holder must never be walked into a card form.
+  let pass = null;
+  try {
+    pass = await livePass(uid);
+  } catch (err) {
+    // A failed lookup must never block a sale
+    console.error(`[billing] Pass lookup failed for uid=${uid}:`, err.message);
+  }
+  if (pass) {
+    console.log(`[billing] uid=${uid} holds the ${PASS_CAMPAIGN} pass until ${pass.expiresAt}; no checkout`);
+    return { url: `${returnBaseFor(data?.returnUrl)}/?checkout=success&owned=1`, alreadyOwned: true };
+  }
+
   let customerId = await getCustomerId(uid);
   if (customerId && !(await customerExists(stripe, customerId))) {
     // Saved while Stripe was in test mode (or deleted since): the live key
@@ -643,6 +679,214 @@ async function billingStatus(data, user) {
 }
 
 // ---------------------------------------------------------------------------
+// Access-code passes (December 2026): a code typed on the hub gives free Pro until a fixed date.
+// Table only: no Stripe customer, subscription or invoice is ever made, so nothing can bill, and
+// the Stripe sync above (which rewrites ENTITLEMENTS only) can never erase or extend a pass.
+// The owner makes codes with scripts/access-codes.mjs. Rows:
+//   CODE#<CODE> / META              { campaign, label, max, used, redeemFrom, redeemUntil, expiresAt, active }
+//   CODE#<CODE> / REDEEM#<uid>      { email, label, code, contactOk, redeemedAt }   (the owner's report)
+//   USER#<uid>  / GRANT#<campaign>  { code, label, expiresAt, redeemedAt }          (read by the pre-token Lambda)
+//   CAMPAIGN#<campaign> / LOCK#<sha256 of the email>   one pass per person, kept after account deletion
+//   USER#<uid>  / CODETRIES#<day>   { count }   wrong tries today
+// See docs/holiday-pass.md.
+// ---------------------------------------------------------------------------
+const PASS_CAMPAIGN = "DEC2026";
+// No pass counts after this instant, whatever a row says: a mistyped year on a code row (2028 for
+// 2027) must not hand out Pro. A copy lives in the pre-token Lambda (uploaded on its own);
+// test/pre-token.test.js keeps the two in step.
+const PASS_CEILING = Date.parse("2027-01-08T08:00:00Z");
+const MAX_WRONG_TRIES = 10; // per account per UTC day
+// The hub matches on these exact strings: change them there too.
+const REDEEM_MESSAGES = {
+  invalid: "That code is not valid or is no longer available.",
+  hasAccess: "This account already has full access.",
+  tooMany: "Too many tries. Try again tomorrow.",
+};
+// Second, instant stop beside the owner script: ACCESS_PASSES=off on this Lambda refuses new
+// redemptions and lifts the checkout guard (set the same on the pre-token Lambda to end the access).
+const passesOff = () => process.env.ACCESS_PASSES === "off";
+
+/** When a pass row really ends, in ms: its own date capped by the ceiling. 0 for a missing or unreadable date. */
+const passEndsAt = (row) => {
+  const end = Date.parse(row?.expiresAt);
+  return Number.isFinite(end) ? Math.min(end, PASS_CEILING) : 0;
+};
+
+/** This account's pass while it still runs, as { expiresAt, code, label }, else null. */
+async function livePass(uid, now = Date.now()) {
+  if (passesOff()) return null;
+  const grant = (
+    await ddb.send(
+      // Strongly consistent: checkout can be asked a moment after the redeem wrote the row
+      new GetCommand({ TableName: TABLE_NAME, Key: { PK: `USER#${uid}`, SK: `GRANT#${PASS_CAMPAIGN}` }, ConsistentRead: true })
+    )
+  ).Item;
+  const end = passEndsAt(grant);
+  return end > now ? { expiresAt: new Date(end).toISOString(), code: grant.code, label: grant.label } : null;
+}
+
+// The one-per-person lock is keyed on a hash of the email, not the email: it has to outlive a
+// deleted account (or delete, sign up again and redeem again would take a second seat), and nothing
+// personal may outlive one.
+const emailLockKey = (email) => ({
+  PK: `CAMPAIGN#${PASS_CAMPAIGN}`,
+  SK: `LOCK#${createHash("sha256").update(String(email).trim().toLowerCase()).digest("hex")}`,
+});
+
+const triesKey = (uid, now) => ({ PK: `USER#${uid}`, SK: `CODETRIES#${new Date(now).toISOString().slice(0, 10)}` });
+
+/**
+ * Counts one wrong try, then refuses with the one message every bad code gets (unknown, switched
+ * off, not started, ended, full): a guess learns nothing from the answer. The real reason goes to
+ * the log only.
+ */
+async function refuseCode(uid, now, reason) {
+  console.warn(`[redeem] uid=${uid} refused: ${reason}`);
+  try {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: triesKey(uid, now),
+        UpdateExpression: "ADD #count :one",
+        ExpressionAttributeNames: { "#count": "count" },
+        ExpressionAttributeValues: { ":one": 1 },
+      })
+    );
+  } catch (err) {
+    console.error(`[redeem] Could not count a wrong try for uid=${uid}:`, err.message);
+  }
+  throw new CallableError("FAILED_PRECONDITION", REDEEM_MESSAGES.invalid);
+}
+
+// ---------------------------------------------------------------------------
+// redeemAccessCode — { code, contactOk } -> { ok: true, expiresAt, alreadyRedeemed?: true }
+// ---------------------------------------------------------------------------
+async function redeemAccessCode(data, user, _stripe, now = Date.now()) {
+  if (!user) throw new CallableError("UNAUTHENTICATED", "Sign in first");
+  const uid = user.uid;
+
+  // Already holding this month's pass: the same answer again, and no second seat. Asked first so a
+  // double click, or the same code typed on a second device, never counts as a wrong try.
+  const held = await livePass(uid, now);
+  if (held) return { ok: true, expiresAt: held.expiresAt, alreadyRedeemed: true };
+
+  // A paying member or a free-year holder would only waste a seat. Table read only, no Stripe call.
+  const ent = await getItem(`USER#${uid}`, "ENTITLEMENTS");
+  const owned = new Set(Array.isArray(ent?.certs) ? ent.certs : []);
+  if (ent?.allAccess || PRODUCTS.every((p) => owned.has(p))) throw new CallableError("FAILED_PRECONDITION", REDEEM_MESSAGES.hasAccess);
+
+  // Codes carry a random tail, but nothing else stops one account from guessing all day
+  const tries = (await ddb.send(new GetCommand({ TableName: TABLE_NAME, Key: triesKey(uid, now), ConsistentRead: true }))).Item;
+  if ((tries?.count || 0) >= MAX_WRONG_TRIES) throw new CallableError("RESOURCE_EXHAUSTED", REDEEM_MESSAGES.tooMany);
+
+  // One per person rests on the email: the lock is its hash. A signed-in person can change their
+  // own email attribute to any made-up string, and each one would open a new lock (and put an
+  // address nobody proved they own in the owner's report). So only a proven address redeems.
+  // Same message as a bad code; not counted as a wrong try, because no code was guessed.
+  const email = user.emailVerified === true ? String(user.email || "").trim().toLowerCase() : "";
+  if (!email) {
+    console.warn(`[redeem] uid=${uid} refused: ${user.email ? "the email is not verified" : "no email on the sign-in"}`);
+    throw new CallableError("FAILED_PRECONDITION", REDEEM_MESSAGES.invalid);
+  }
+
+  if (passesOff()) return refuseCode(uid, now, "passes are switched off (ACCESS_PASSES=off)");
+  // Compared upper-cased and trimmed, so "holiday-fam-7kq2 " typed on a phone still works
+  const code = typeof data?.code === "string" ? data.code.trim().toUpperCase() : "";
+  if (!/^[A-Z0-9][A-Z0-9-]{3,39}$/.test(code)) return refuseCode(uid, now, "not shaped like a code");
+
+  const meta = await getItem(`CODE#${code}`, "META");
+  // The end date and the group label come from the code row only, never from the request
+  const end = passEndsAt(meta);
+  const from = Date.parse(meta?.redeemFrom);
+  const until = Date.parse(meta?.redeemUntil);
+  const why = !meta
+    ? "unknown code"
+    : meta.campaign !== PASS_CAMPAIGN
+      ? `code of another campaign (${meta.campaign})`
+      : meta.active !== true
+        ? "code is switched off"
+        : !(now >= from)
+          ? "not started (or no readable redeemFrom)"
+          : !(now < until)
+            ? "redeeming has ended (or no readable redeemUntil)"
+            : !(end > now)
+              ? "access has ended (or no readable expiresAt)"
+              : !(Number(meta.used) < Number(meta.max))
+                ? "code is full"
+                : null;
+  if (why) return refuseCode(uid, now, `${code}: ${why}`);
+
+  const redeemedAt = new Date(now).toISOString();
+  const expiresAt = new Date(end).toISOString();
+  const label = meta.label || "";
+  const notThere = "attribute_not_exists(PK)";
+  // One all-or-nothing write, so the seat count, the one-per-account rule and the one-per-person
+  // lock can never disagree, and two people clicking at once cannot both take the last seat.
+  // The order matters below: a refusal is read by position.
+  const transaction = new TransactWriteCommand({
+    TransactItems: [
+      {
+        Put: {
+          TableName: TABLE_NAME,
+          Item: { PK: `USER#${uid}`, SK: `GRANT#${PASS_CAMPAIGN}`, code, label, expiresAt, redeemedAt },
+          ConditionExpression: notThere,
+        },
+      },
+      {
+        Update: {
+          TableName: TABLE_NAME,
+          Key: { PK: `CODE#${code}`, SK: "META" },
+          UpdateExpression: "SET #used = #used + :one",
+          // Checked again inside the write: the read above can be a moment old
+          ConditionExpression: "#active = :yes AND #used < #max",
+          ExpressionAttributeNames: { "#used": "used", "#max": "max", "#active": "active" },
+          ExpressionAttributeValues: { ":one": 1, ":yes": true },
+        },
+      },
+      {
+        Put: {
+          TableName: TABLE_NAME,
+          // The verified email is copied here from the sign-in token: a PROFILE row only exists after the
+          // first visit to a game or course, and the owner's report must not depend on one
+          Item: { PK: `CODE#${code}`, SK: `REDEEM#${uid}`, email, label, code, contactOk: data?.contactOk === true, redeemedAt },
+          ConditionExpression: notThere,
+        },
+      },
+      {
+        Put: {
+          TableName: TABLE_NAME,
+          Item: { ...emailLockKey(email), redeemedAt },
+          ConditionExpression: notThere,
+        },
+      },
+    ],
+  });
+
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await ddb.send(transaction);
+      break;
+    } catch (err) {
+      if (err.name !== "TransactionCanceledException") throw err;
+      const failed = (err.CancellationReasons || []).map((r) => r?.Code === "ConditionalCheckFailed");
+      if (failed[0] || failed[2]) {
+        // The account got its pass a moment ago (a double click, two tabs): nothing was written
+        // this time, so the seat was counted once. Answer as the first click did.
+        const again = await livePass(uid, now);
+        if (again) return { ok: true, expiresAt: again.expiresAt, alreadyRedeemed: true };
+        return refuseCode(uid, now, `${code}: this account's pass for ${PASS_CAMPAIGN} is over`);
+      }
+      if (failed[3]) return refuseCode(uid, now, `${code}: this email already used its ${PASS_CAMPAIGN} pass on an account since deleted`);
+      if (failed[1]) return refuseCode(uid, now, `${code}: the last seat went, or the code was switched off, a moment ago`);
+      // No condition failed: two redeems of one code collided (TransactionConflict). Nothing was written; go again.
+      if (attempt >= 3) throw err;
+    }
+  }
+  console.log(`[redeem] uid=${uid} redeemed ${code} (${label}); Pro until ${expiresAt}`);
+  return { ok: true, expiresAt };
+}
+
+// ---------------------------------------------------------------------------
 // createPortalSession — ({ returnUrl? }) -> { url }
 // ---------------------------------------------------------------------------
 // Shown to the member as is, so it says what is true in plain words, not "try again"
@@ -739,7 +983,7 @@ async function stripeWebhook(event) {
 // ---------------------------------------------------------------------------
 // Router (API Gateway HTTP API, payload format 2.0)
 // ---------------------------------------------------------------------------
-const CALLABLES = { createCheckoutSession, createPortalSession, proTrialStatus, billingStatus };
+const CALLABLES = { createCheckoutSession, createPortalSession, proTrialStatus, billingStatus, redeemAccessCode };
 
 // For aws-backend/test only: lets the tests run checkout and the webhook against a fake Stripe and table.
 exports._test = {
@@ -747,6 +991,13 @@ exports._test = {
   createPortalSession,
   proTrialStatus,
   billingStatus,
+  redeemAccessCode,
+  livePass,
+  emailLockKey,
+  PASS_CAMPAIGN,
+  PASS_CEILING,
+  MAX_WRONG_TRIES,
+  REDEEM_MESSAGES,
   handleStripeEvent,
   syncCustomerEntitlements,
   planForPrice,

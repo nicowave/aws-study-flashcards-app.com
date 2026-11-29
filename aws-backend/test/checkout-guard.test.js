@@ -35,10 +35,14 @@ process.env.STRIPE_PRICE_DEVELOPER_PATH = "price_devpath"; // legacy bundle
 // In-memory table behind the DynamoDB document client
 const lib = req("@aws-sdk/lib-dynamodb");
 let table = new Map();
+let failPassRead = false; // the access-code pass lookup fails (see the last section)
 const key = (pk, sk) => `${pk}|${sk}`;
 lib.DynamoDBDocumentClient.prototype.send = async function send(cmd) {
   const input = cmd.input;
-  if (cmd instanceof lib.GetCommand) return { Item: table.get(key(input.Key.PK, input.Key.SK)) };
+  if (cmd instanceof lib.GetCommand) {
+    if (failPassRead && input.Key.SK.startsWith("GRANT#")) throw new Error("DynamoDB is down");
+    return { Item: table.get(key(input.Key.PK, input.Key.SK)) };
+  }
   if (cmd instanceof lib.PutCommand) {
     table.set(key(input.Item.PK, input.Item.SK), input.Item);
     return {};
@@ -688,4 +692,97 @@ test("a refusal that has nothing to do with tax is thrown as Stripe gave it", as
   await assert.rejects(createCheckoutSession({ plan: "cloud-practitioner", interval: "month" }, user, stripe), /No such price/);
   assert.equal(stripe.calls.refused.length, 2, "tried once without tax, which failed too");
   assert.equal(stripe.calls.sessions.length, 0);
+});
+
+// ---------------------------------------------------------------------------
+// Access-code pass (a GRANT#<campaign> row: free Pro until a fixed date, known to our table only)
+// ---------------------------------------------------------------------------
+
+// A pass holder must never reach a card form, and nothing about them may reach Stripe
+const untouchableStripe = () => new Proxy({}, { get: (_, name) => { throw new Error(`checkout touched stripe.${String(name)}`); } });
+const pass = (expiresAt) => table.set(key("USER#u1", "GRANT#DEC2026"), { PK: "USER#u1", SK: "GRANT#DEC2026", code: "HOLIDAY-FAM-7KQ2XM9P", label: "family", expiresAt, redeemedAt: "2026-12-02T10:00:00.000Z" });
+// Date only, so the tax fallback's timers and Stripe fakes keep working
+const during = (t, iso) => t.mock.timers.enable({ apis: ["Date"], now: Date.parse(iso) });
+
+test("a pass holder is sent back as already owned for Pro and for every product, and Stripe is never called", async (t) => {
+  during(t, "2026-12-15T12:00:00Z");
+  for (const request of [{ plan: "all-access" }, {}, { plan: "python-for-aws", interval: "month" }, { plan: "cloud-practitioner", interval: "year" }, { plan: "developer-path" }]) {
+    for (const customer of [true, false]) {
+      account({ customer });
+      pass("2027-01-01T08:00:00.000Z");
+      const res = await createCheckoutSession({ ...request, returnUrl: OLD_HUB }, user, untouchableStripe());
+      assert.deepEqual(res, { url: `${OLD_HUB}/?checkout=success&owned=1`, alreadyOwned: true }, JSON.stringify(request));
+      assert.equal(table.get(key("USER#u1", "ENTITLEMENTS")), undefined, "a pass never writes ENTITLEMENTS: allAccess keeps meaning paid");
+      assert.equal(table.get(key("USER#u1", "BILLING"))?.stripeCustomerId, customer ? "cus_me" : undefined, "no Stripe customer is made for a pass");
+    }
+  }
+});
+
+test("once the pass has ended, checkout sells Pro again, with the free trial (a pass is not 'had Pro')", async (t) => {
+  during(t, "2027-01-01T08:00:00Z"); // the very instant it ends
+  account();
+  pass("2027-01-01T08:00:00.000Z");
+  const stripe = fakeStripe();
+  const res = await createCheckoutSession({ plan: "all-access" }, user, stripe);
+  assert.equal(res.url, "https://checkout.stripe.test/session");
+  assert.equal(res.alreadyOwned, undefined);
+  assert.equal(stripe.calls.sessions[0].subscription_data.trial_period_days, 14);
+});
+
+test("a pass row without a readable end date is no pass: checkout goes ahead", async (t) => {
+  during(t, "2026-12-15T12:00:00Z");
+  for (const bad of [undefined, "", "soon"]) {
+    account();
+    pass(bad);
+    const stripe = fakeStripe();
+    const res = await createCheckoutSession({ plan: "all-access" }, user, stripe);
+    assert.equal(res.url, "https://checkout.stripe.test/session", String(bad));
+  }
+});
+
+test("a row dated past the ceiling stops guarding at the ceiling (a 2028 typo cannot block sales for a year)", async (t) => {
+  during(t, "2027-02-01T00:00:00Z");
+  account();
+  pass("2028-01-01T08:00:00.000Z");
+  const stripe = fakeStripe();
+  await createCheckoutSession({ plan: "all-access" }, user, stripe);
+  assert.equal(stripe.calls.sessions.length, 1);
+});
+
+test("a failed pass lookup never blocks a sale", async (t) => {
+  during(t, "2026-12-15T12:00:00Z");
+  account();
+  failPassRead = true;
+  const { error } = console;
+  console.error = () => {};
+  try {
+    const stripe = fakeStripe();
+    const res = await createCheckoutSession({ plan: "python-for-aws", interval: "month" }, user, stripe);
+    assert.equal(res.url, "https://checkout.stripe.test/session");
+    assert.equal(stripe.calls.sessions.length, 1);
+  } finally {
+    failPassRead = false;
+    console.error = error;
+  }
+});
+
+test("ACCESS_PASSES=off lifts the guard, in step with the pre-token Lambda's switch", async (t) => {
+  during(t, "2026-12-15T12:00:00Z");
+  account();
+  pass("2027-01-01T08:00:00.000Z");
+  process.env.ACCESS_PASSES = "off";
+  try {
+    const stripe = fakeStripe();
+    await createCheckoutSession({ plan: "all-access" }, user, stripe);
+    assert.equal(stripe.calls.sessions.length, 1);
+  } finally {
+    delete process.env.ACCESS_PASSES;
+  }
+});
+
+test("no pass: checkout is unchanged (signed out and unknown plans are still refused first)", async () => {
+  account();
+  await assert.rejects(() => createCheckoutSession({ plan: "all-access" }, null, untouchableStripe()), rejectsWith("UNAUTHENTICATED", /Sign in/));
+  pass("2999-01-01T00:00:00Z");
+  await assert.rejects(() => createCheckoutSession({ plan: "no-such-plan" }, user, untouchableStripe()), rejectsWith("FAILED_PRECONDITION", /Plan not available/));
 });

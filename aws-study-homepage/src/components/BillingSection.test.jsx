@@ -13,6 +13,7 @@ vi.mock('../services/billing', async (importOriginal) => ({
   getBillingAccountStatus: vi.fn(),
   openBillingPortal: vi.fn(),
   portalErrorMessage: (await importOriginal()).portalErrorMessage,
+  passEndWords: (await importOriginal()).passEndWords,
 }));
 
 const [cert, otherCert] = certifications.filter((c) => c.status === 'available');
@@ -199,6 +200,49 @@ describe('BillingSection (hub Settings)', () => {
     expect(items('Purchased (lifetime access)')).toEqual([label(cert)]);
     expect(manage()).not.toBeInTheDocument();
     expect(seePlans()).toBeInTheDocument();
+  });
+
+  describe('Pro from a free pass (the token carries passEnds)', () => {
+    const END = '2027-01-01T08:00:00.000Z';
+    const pass = (over = {}) => ({ plan: 'pro', certs: ALL_PRODUCTS, owned: [], subscriptions: [], passEnds: END, ...over });
+
+    it('says free pass and when it ends, never "all access" like a paid plan', async () => {
+      vi.mocked(getBillingAccountStatus).mockResolvedValue(false);
+      await show(pass());
+      expect(screen.getByText(/Your plan:/)).toHaveTextContent(/^Your plan: Pro \(free pass until .*20(26|27).*\)$/);
+      expect(screen.getByText(/the pass needs no card/i)).toHaveTextContent('The pass needs no card and is never charged. It ends by itself.');
+      expect(manage()).not.toBeInTheDocument();
+      expect(screen.queryByText(/billing portal|given to this account/i)).not.toBeInTheDocument();
+    });
+
+    // "Start Free Trial", back out, then redeem: a Stripe customer exists and nothing is billed
+    it('a Stripe customer with nothing billed: no Manage billing and no talk of cancelling', async () => {
+      vi.mocked(getBillingAccountStatus).mockResolvedValue(true);
+      await show(pass());
+      await act(async () => {});
+      expect(manage()).not.toBeInTheDocument();
+      expect(screen.queryByText(/billing portal|cancelling|keep billing/i)).not.toBeInTheDocument();
+    });
+
+    it('a live single-product subscription: Manage billing, and a line that it keeps billing', async () => {
+      await show(pass({ owned: [cert.id], subscriptions: [sub(cert.id)] }));
+      expect(manage()).toBeInTheDocument();
+      expect(note()).toHaveTextContent(/and cancelling/);
+      expect(screen.getByText(/the pass needs no card/i)).toHaveTextContent(/your subscriptions below keep billing until you cancel them in manage billing/i);
+    });
+
+    it('an earlier lifetime purchase: the portal for receipts, nothing about cancelling', async () => {
+      await show(pass({ owned: [cert.id] }));
+      expect(items('Purchased (lifetime access)')).toEqual([label(cert)]);
+      expect(manage()).toBeInTheDocument();
+      expect(note()).not.toHaveTextContent(/cancelling/);
+    });
+
+    it('when the API cannot say what is billed, goes by the Stripe customer as before', async () => {
+      await show(pass({ owned: null, subscriptions: null }));
+      await act(async () => {});
+      expect(manage()).toBeInTheDocument();
+    });
   });
 
   it('keeps Manage billing when the billing check cannot answer', async () => {

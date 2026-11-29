@@ -9,8 +9,8 @@ vi.mock('../config/auth.config', async (importOriginal) => ({
 }));
 import { callFunction, getTokens, decodeJwt, apiFetch } from './awsAuth';
 import {
-  getProTrialStatus, getEntitlements, getBillingSummary, getBillingAccountStatus, startCheckout, openBillingPortal,
-  portalErrorMessage, PRO_TRIAL_DAYS,
+  getProTrialStatus, getEntitlements, getPassEnds, getBillingSummary, getBillingAccountStatus, startCheckout, openBillingPortal,
+  portalErrorMessage, PRO_TRIAL_DAYS, redeemAccessCode, redeemErrorMessage, passEndWords, CODE_REFUSALS,
 } from './billing';
 import { PRO_TRIAL_DAYS as TRIAL_FROM_PRICES } from '../data/prices';
 
@@ -102,6 +102,36 @@ describe('getEntitlements', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.mocked(getTokens).mockRejectedValueOnce(new Error('expired'));
     await expect(getEntitlements()).resolves.toBeNull();
+  });
+
+  // The pre-token Lambda adds pass / passEnds when Pro comes from a free pass code, not from a purchase
+  it('a free pass: also says when it ends, so a page never shows the holder as a paying member', async () => {
+    vi.mocked(decodeJwt).mockReturnValue({ plan: 'pro', certs: 'bash-for-aws', pass: 'DEC2026', passEnds: '2027-01-01T08:00:00.000Z' });
+    await expect(getEntitlements()).resolves.toEqual({ plan: 'pro', certs: ['bash-for-aws'], passEnds: '2027-01-01T08:00:00.000Z' });
+    await expect(getPassEnds()).resolves.toBe('2027-01-01T08:00:00.000Z');
+    expect(getTokens).toHaveBeenLastCalledWith(); // read from the token at hand, never a forced refresh
+  });
+
+  it('no pass end without the full pair of claims on a Pro token', async () => {
+    for (const claims of [
+      { plan: 'pro', certs: 'bash-for-aws' }, // paid Pro
+      { plan: 'pro', pass: 'DEC2026' }, // no end date
+      { plan: 'pro', pass: 'DEC2026', passEnds: 'soon' }, // unreadable end date
+      { plan: 'pro', passEnds: '2027-01-01T08:00:00.000Z' }, // no campaign
+      { pass: 'DEC2026', passEnds: '2027-01-01T08:00:00.000Z' }, // not Pro
+    ]) {
+      vi.mocked(decodeJwt).mockReturnValue(claims);
+      expect(await getEntitlements()).not.toHaveProperty('passEnds');
+      await expect(getPassEnds()).resolves.toBeNull();
+    }
+  });
+
+  it('getPassEnds is null when signed out or the token cannot be read', async () => {
+    vi.mocked(getTokens).mockResolvedValueOnce(null);
+    await expect(getPassEnds()).resolves.toBeNull();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.mocked(getTokens).mockRejectedValueOnce(new Error('expired'));
+    await expect(getPassEnds()).resolves.toBeNull();
   });
 });
 
@@ -201,5 +231,91 @@ describe('openBillingPortal', () => {
     await expect(openBillingPortal()).rejects.toThrow('No portal URL returned');
     expect(callFunction).toHaveBeenCalledTimes(1);
     expect(callFunction).toHaveBeenCalledWith('createPortalSession', { returnUrl: 'https://page-name.example' });
+  });
+});
+
+describe('redeemAccessCode (free pass codes)', () => {
+  beforeEach(() => {
+    vi.mocked(callFunction).mockReset().mockResolvedValue({ data: { ok: true, expiresAt: '2027-01-01T08:00:00.000Z' } });
+    vi.mocked(getTokens).mockReset().mockResolvedValue({ idToken: 'fresh-token' });
+    vi.mocked(decodeJwt).mockReset().mockReturnValue({ plan: 'pro' });
+  });
+
+  it('sends the code trimmed and upper-cased with the email choice, then rebuilds the sign-in token', async () => {
+    await expect(redeemAccessCode('  holiday-fam-7kq2 ', true)).resolves.toEqual({
+      expiresAt: '2027-01-01T08:00:00.000Z', alreadyRedeemed: false, plan: 'pro',
+    });
+    expect(callFunction).toHaveBeenCalledWith('redeemAccessCode', { code: 'HOLIDAY-FAM-7KQ2', contactOk: true });
+    // The same refresh the return from checkout uses: without it the old token hides Pro for up to an hour
+    expect(getTokens).toHaveBeenCalledWith({ forceRefresh: true });
+    expect(decodeJwt).toHaveBeenCalledWith('fresh-token');
+  });
+
+  it('sends "no emails" unless the box was really ticked', async () => {
+    await redeemAccessCode('CODE-1');
+    expect(callFunction).toHaveBeenLastCalledWith('redeemAccessCode', { code: 'CODE-1', contactOk: false });
+    await redeemAccessCode('CODE-1', 'yes');
+    expect(callFunction).toHaveBeenLastCalledWith('redeemAccessCode', { code: 'CODE-1', contactOk: false });
+  });
+
+  it('says when this account already holds the pass', async () => {
+    vi.mocked(callFunction).mockResolvedValueOnce({ data: { ok: true, expiresAt: '2027-01-01T08:00:00.000Z', alreadyRedeemed: true } });
+    await expect(redeemAccessCode('CODE-1')).resolves.toMatchObject({ alreadyRedeemed: true });
+  });
+
+  it('still succeeds when the token refresh fails: plan null, so the page can say what to do', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.mocked(getTokens).mockRejectedValueOnce(new Error('offline'));
+    await expect(redeemAccessCode('CODE-1')).resolves.toEqual({
+      expiresAt: '2027-01-01T08:00:00.000Z', alreadyRedeemed: false, plan: null,
+    });
+  });
+
+  it('throws on a refusal, or an answer without ok, and does not refresh the token', async () => {
+    vi.mocked(callFunction).mockRejectedValueOnce(Object.assign(new Error(CODE_REFUSALS[0]), { code: 'NOT_FOUND' }));
+    await expect(redeemAccessCode('NOPE')).rejects.toThrow(CODE_REFUSALS[0]);
+    vi.mocked(callFunction).mockResolvedValueOnce({ data: {} });
+    await expect(redeemAccessCode('NOPE')).rejects.toThrow();
+    expect(getTokens).not.toHaveBeenCalled();
+  });
+});
+
+describe('redeemErrorMessage', () => {
+  it("shows the server's three refusals word for word", () => {
+    expect(CODE_REFUSALS).toEqual([
+      'That code is not valid or is no longer available.',
+      'This account already has full access.',
+      'Too many tries. Try again tomorrow.',
+    ]);
+    for (const line of CODE_REFUSALS) expect(redeemErrorMessage(new Error(line))).toBe(line);
+  });
+
+  it('asks an expired sign-in to sign in again', () => {
+    expect(redeemErrorMessage(Object.assign(new Error('Sign in first'), { code: 'UNAUTHENTICATED' }))).toMatch(/sign in again/i);
+  });
+
+  it('never shows a raw error', () => {
+    for (const err of [new Error('Request failed'), new Error('ConditionalCheckFailed: x'), new TypeError('Failed to fetch'), undefined]) {
+      expect(redeemErrorMessage(err)).toBe('Could not check the code. Please try again.');
+    }
+  });
+});
+
+describe('passEndWords', () => {
+  const END = '2027-01-01T08:00:00Z'; // midnight ending December 31 on the US West Coast
+
+  it('an end at the reader\'s midnight is "the end of" the day before', () => {
+    expect(passEndWords(END, { timeZone: 'America/Los_Angeles' })).toBe('the end of December 31, 2026');
+  });
+
+  it('elsewhere it gives the date and the time, marked as the reader\'s own', () => {
+    expect(passEndWords(END, { timeZone: 'America/Argentina/Buenos_Aires' })).toMatch(/^January 1, 2027 at 5:00\sAM your time$/);
+    expect(passEndWords(END, { timeZone: 'America/Mexico_City' })).toMatch(/^January 1, 2027 at 2:00\sAM your time$/);
+    expect(passEndWords(END, { timeZone: 'America/New_York' })).toMatch(/^January 1, 2027 at 3:00\sAM your time$/);
+  });
+
+  it('is empty for a missing or unreadable date', () => {
+    expect(passEndWords(null)).toBe('');
+    expect(passEndWords('soon')).toBe('');
   });
 });
