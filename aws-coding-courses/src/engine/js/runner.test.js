@@ -2,6 +2,7 @@
 // Node.js and the real SDK v3 they stand in for.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { nodeRunner, prepareFiles } from './nodeJs';
+import { MiniBuffer } from './runner';
 
 let r;
 beforeAll(() => { r = nodeRunner(); });
@@ -43,6 +44,25 @@ try { await fetch('https://slow.example.com', { signal: AbortSignal.timeout(50) 
     });
     expect(res.stdout).toBe('Progress 200 true\nTypeError Failed to fetch\nTimeoutError\n');
     expect(res.web.log).toHaveLength(3);
+  });
+});
+
+describe('Buffer in the browser worker', () => {
+  it('reads and writes base64 and base64url the way Node.js does', () => {
+    const texts = ['{"userId":"ana","sk":"SESSION#2026-11-30T08:15:00.000Z"}', 'ü?>~', '', 'a', 'ab'];
+    for (const t of texts) {
+      for (const enc of ['base64', 'base64url']) {
+        const encoded = Buffer.from(t).toString(enc);
+        expect(MiniBuffer.from(t).toString(enc)).toBe(encoded);
+        expect(MiniBuffer.from(encoded, enc).toString('utf8')).toBe(t);
+      }
+      // each form reads the other's alphabet
+      expect(MiniBuffer.from(Buffer.from(t).toString('base64'), 'base64url').toString()).toBe(t);
+      expect(MiniBuffer.from(Buffer.from(t).toString('base64url'), 'base64').toString()).toBe(t);
+    }
+    for (const junk of ['%%%', 'abc', 'a', '!!e30', 'e30=garbage==']) {
+      expect([...MiniBuffer.from(junk, 'base64url')]).toEqual([...Buffer.from(junk, 'base64url')]);
+    }
   });
 });
 
@@ -145,6 +165,171 @@ const out = await cf.send(new CreateInvalidationCommand({ DistributionId: 'E2EXA
 console.log(out.Invalidation.Status, out.$metadata.httpStatusCode);
 try { await cf.send(new CreateInvalidationCommand({ DistributionId: 'E2EXAMPLE', InvalidationBatch: { CallerReference: 'y', Paths: { Quantity: 2, Items: ['/*'] } } })); } catch (e) { console.log(e.name); }`, { scenario: TABLES });
     expect(res.stdout).toBe('InProgress 201\nInconsistentQuantities\n');
+  });
+});
+
+// A table with a sort key and a global secondary index, for Query and Scan
+const SESSIONS = {
+  aws: {
+    dynamodb: {
+      Study: {
+        key: ['userId', 'sk'],
+        indexes: { ByDeck: { key: ['deckId', 'studiedAt'], projection: 'KEYS_ONLY' } },
+        items: [
+          { userId: 'ana', sk: 'PROGRESS#aws-basics', deckId: 'aws-basics', index: 3 },
+          ...Array.from({ length: 12 }, (_, n) => ({
+            userId: 'ana', sk: `SESSION#2026-11-${String(n + 1).padStart(2, '0')}`, studiedAt: `2026-11-${String(n + 1).padStart(2, '0')}`,
+            deckId: n % 3 ? 'aws-basics' : 'exam-traps', minutes: 10 + n,
+          })),
+          { userId: 'ana', sk: 'SETTINGS', dailyGoal: 20 },
+          { userId: 'ben', sk: 'SESSION#2026-11-05', studiedAt: '2026-11-05', deckId: 'aws-basics', minutes: 30 },
+        ],
+      },
+    },
+  },
+};
+const DOC = `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand, ScanCommand, paginateQuery } from '@aws-sdk/lib-dynamodb';
+const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const tryIt = async (input, C = QueryCommand) => { try { const o = await db.send(new C({ TableName: 'Study', ...input })); return o; } catch (e) { console.log(e.name + ': ' + e.message); return null; } };
+`;
+
+describe('DynamoDB Query and Scan', () => {
+  it('reads one partition in sort key order, a page at a time, and records what each read cost', async () => {
+    const res = await run(`${DOC}
+const newest = { KeyConditionExpression: 'userId = :u AND begins_with(sk, :s)', ExpressionAttributeValues: { ':u': 'ana', ':s': 'SESSION#' }, ScanIndexForward: false, Limit: 5 };
+const p1 = await db.send(new QueryCommand({ TableName: 'Study', ...newest }));
+console.log(p1.Items.map((i) => i.studiedAt.slice(8)).join(','), p1.Count, p1.ScannedCount, JSON.stringify(p1.LastEvaluatedKey));
+const p2 = await db.send(new QueryCommand({ TableName: 'Study', ...newest, ExclusiveStartKey: p1.LastEvaluatedKey }));
+console.log(p2.Items.map((i) => i.studiedAt.slice(8)).join(','));
+const range = await db.send(new QueryCommand({ TableName: 'Study', KeyConditionExpression: 'userId = :u AND sk BETWEEN :a AND :b', ExpressionAttributeValues: { ':u': 'ana', ':a': 'SESSION#2026-11-03', ':b': 'SESSION#2026-11-05' } }));
+console.log(range.Count, 'LastEvaluatedKey' in range);
+const all = await db.send(new QueryCommand({ TableName: 'Study', KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: { ':u': 'ana' }, ScanIndexForward: false, Limit: 1 }));
+console.log(all.Items[0].sk);`, { scenario: SESSIONS });
+    expect(res.error).toBeNull();
+    expect(res.stdout).toBe('12,11,10,09,08 5 5 {"userId":"ana","sk":"SESSION#2026-11-08"}\n07,06,05,04,03\n3 false\nSETTINGS\n');
+    const reads = res.aws.calls.map((c) => c.read);
+    expect(reads[0]).toMatchObject({ scanned: 5, count: 5, capacity: 0.5 });
+    expect(reads[2]).toMatchObject({ scanned: 3, count: 3 });
+  });
+
+  it('filters after it reads: Limit counts items read, and the cost is the same', async () => {
+    const res = await run(`${DOC}
+const q = await db.send(new QueryCommand({ TableName: 'Study', KeyConditionExpression: 'userId = :u AND begins_with(sk, :s)', FilterExpression: 'deckId = :d', ExpressionAttributeValues: { ':u': 'ana', ':s': 'SESSION#', ':d': 'exam-traps' }, Limit: 6 }));
+console.log(q.Count, q.ScannedCount, q.LastEvaluatedKey.sk);
+const s = await db.send(new ScanCommand({ TableName: 'Study', FilterExpression: 'userId = :u AND deckId = :d', ExpressionAttributeValues: { ':u': 'ben', ':d': 'aws-basics' }, ReturnConsumedCapacity: 'TOTAL' }));
+console.log(s.Count, s.ScannedCount, JSON.stringify(s.ConsumedCapacity), 'LastEvaluatedKey' in s);
+const few = await db.send(new ScanCommand({ TableName: 'Study', Limit: 4, FilterExpression: 'userId = :u', ExpressionAttributeValues: { ':u': 'ben' } }));
+console.log(few.Count, few.ScannedCount, !!few.LastEvaluatedKey);`, { scenario: SESSIONS });
+    expect(res.error).toBeNull();
+    expect(res.stdout).toBe('2 6 SESSION#2026-11-06\n1 15 {"TableName":"Study","CapacityUnits":0.5} false\n0 4 true\n');
+    expect(res.aws.calls[1].read).toMatchObject({ scanned: 15, count: 1 });
+  });
+
+  it('refuses key conditions DynamoDB refuses, with its words', async () => {
+    const res = await run(`${DOC}
+const v = (o) => ({ ':u': 'ana', ':s': 'SESSION#', ':d': 'aws-basics', ...o });
+await tryIt({ KeyConditionExpression: 'deckId = :d', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'begins_with(sk, :s)', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'begins_with(userId, :u)', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'userId = :u OR sk = :s', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'userId = :u AND deckId = :d', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'userId = :u AND sk > :s AND sk < :d', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'userId = :u', FilterExpression: 'begins_with(sk, :s)', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'userId = :u AND begins_with(sk, :s)', ExpressionAttributeValues: v(), ExclusiveStartKey: { userId: 'ben', sk: 'SESSION#2026-11-05' } });
+await tryIt({ KeyConditionExpression: 'userId = :u AND begins_with(sk, :s)', ExpressionAttributeValues: v(), ExclusiveStartKey: { userId: 'ana', sk: 'PROGRESS#aws-basics' } });
+await tryIt({ KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: v(), ExclusiveStartKey: { userId: 'ana' } });
+await tryIt({ KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: v(), Limit: 0 });`, { scenario: SESSIONS });
+    expect(res.stdout.split('\n').filter(Boolean)).toEqual([
+      'ValidationException: Query condition missed key schema element: userId',
+      'ValidationException: Query condition missed key schema element: userId',
+      'ValidationException: Query key condition not supported',
+      'ValidationException: Invalid KeyConditionExpression: Invalid operator used in KeyConditionExpression',
+      'ValidationException: Query condition missed key schema element: sk',
+      'ValidationException: Invalid KeyConditionExpression: KeyConditionExpressions must only contain one condition per key',
+      'ValidationException: Filter Expression can only contain non-primary key attributes: Primary key attribute: sk',
+      'ValidationException: The provided starting key is outside query boundaries based on provided conditions',
+      'ValidationException: The provided starting key does not match the range key predicate',
+      'ValidationException: The provided starting key is invalid',
+      "ValidationException: 1 validation error detected: Value '0' at 'limit' failed to satisfy constraint: Member must have value greater than or equal to 1",
+    ]);
+  });
+
+  it('queries a global secondary index: sparse, projected, eventually consistent only', async () => {
+    const res = await run(`${DOC}
+const byDeck = { IndexName: 'ByDeck', KeyConditionExpression: 'deckId = :d AND studiedAt >= :since', ExpressionAttributeValues: { ':d': 'aws-basics', ':since': '2026-11-05' } };
+const q = await db.send(new QueryCommand({ TableName: 'Study', ...byDeck, Limit: 3 }));
+console.log(q.Count, JSON.stringify(q.Items[0]), JSON.stringify(q.LastEvaluatedKey));
+const all = await db.send(new QueryCommand({ TableName: 'Study', ...byDeck }));
+console.log(all.Count, [...new Set(all.Items.map((i) => i.userId))].join(','));
+await tryIt({ ...byDeck, ProjectionExpression: 'userId, minutes' });
+await tryIt({ ...byDeck, ConsistentRead: true });
+await tryIt({ ...byDeck, IndexName: 'ByUser' });
+await tryIt({ ...byDeck, Select: 'ALL_ATTRIBUTES' });
+await tryIt({ IndexName: 'ByDeck', KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: { ':u': 'ana' } });
+const scan = await db.send(new ScanCommand({ TableName: 'Study', IndexName: 'ByDeck' }));
+console.log(scan.Count);`, { scenario: SESSIONS });
+    expect(res.error).toBeNull();
+    expect(res.stdout.split('\n').filter(Boolean)).toEqual([
+      '3 {"userId":"ana","sk":"SESSION#2026-11-05","studiedAt":"2026-11-05","deckId":"aws-basics"} {"deckId":"aws-basics","studiedAt":"2026-11-06","userId":"ana","sk":"SESSION#2026-11-06"}',
+      '7 ana,ben',
+      'ValidationException: One or more parameter values were invalid: Global secondary index ByDeck does not project [minutes]',
+      'ValidationException: Consistent reads are not supported on global secondary indexes',
+      'ValidationException: The table does not have the specified index: ByUser',
+      'ValidationException: One or more parameter values were invalid: Select type ALL_ATTRIBUTES is not supported for global secondary index ByDeck because its projection type is not ALL',
+      'ValidationException: Query condition missed key schema element: deckId',
+      '13',
+    ]);
+  });
+
+  it('stops a page at 1 MB, and paginateQuery follows LastEvaluatedKey to the end', async () => {
+    const big = { aws: { dynamodb: { Notes: { key: ['userId', 'sk'], items: Array.from({ length: 30 }, (_, n) => ({ userId: 'ana', sk: `N#${String(n).padStart(2, '0')}`, text: 'x'.repeat(100000) })) } } } };
+    const res = await run(`import { DynamoDBClient, QueryCommand as LowQuery, paginateQuery as lowPages } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand, paginateQuery } from '@aws-sdk/lib-dynamodb';
+const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const input = { TableName: 'Notes', KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: { ':u': 'ana' } };
+const one = await db.send(new QueryCommand(input));
+console.log(one.Count, one.LastEvaluatedKey.sk);
+const sizes = [];
+for await (const page of paginateQuery({ client: db }, { ...input })) sizes.push(page.Count);
+console.log(sizes.join('+'));
+const small = [];
+for await (const page of paginateQuery({ client: db, pageSize: 12 }, { ...input, ProjectionExpression: 'sk' })) small.push(page.Count);
+console.log(small.join('+'));
+const low = await new DynamoDBClient({}).send(new LowQuery({ TableName: 'Notes', KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: { ':u': { S: 'ana' } }, Limit: 2 }));
+console.log(JSON.stringify(low.LastEvaluatedKey));
+let n = 0;
+for await (const page of lowPages({ client: new DynamoDBClient({}), pageSize: 25 }, { TableName: 'Notes', KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: { ':u': { S: 'ana' } } })) n += page.Count;
+console.log(n);
+try { for await (const page of paginateQuery({ client: {} }, { ...input })) console.log(page); } catch (e) { console.log(e.message); }`, { scenario: big });
+    expect(res.error).toBeNull();
+    expect(res.stdout).toBe('11 N#10\n11+11+8\n11+11+8\n{"userId":{"S":"ana"},"sk":{"S":"N#01"}}\n30\nInvalid client, expected instance of DynamoDBDocumentClient\n');
+    // A projection doesn't make the read cheaper: the same items were read
+    expect(res.aws.calls[1].read.capacity).toBe(res.aws.calls[4].read.capacity);
+  });
+
+  it('has typings for pages, indexes and paginators', async () => {
+    const res = await run(`import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand, paginateQuery, type QueryCommandInput } from '@aws-sdk/lib-dynamodb';
+const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const input: QueryCommandInput = { TableName: 'Study', IndexName: 'ByDeck', KeyConditionExpression: 'deckId = :d', ExpressionAttributeValues: { ':d': 'aws-basics' }, Limit: 2, ScanIndexForward: false, ProjectionExpression: 'userId' };
+const first = await db.send(new QueryCommand(input));
+const next: Record<string, unknown> | undefined = first.LastEvaluatedKey;
+let n = 0;
+for await (const page of paginateQuery({ client: db, pageSize: 2 }, { ...input, ExclusiveStartKey: next })) n += page.Count ?? 0;
+console.log(first.Count, n);`, { path: 'app.ts', scenario: SESSIONS });
+    expect(res.diagnostics).toEqual([]);
+    expect(res.stdout).toBe('2 7\n'); // 9 aws-basics sessions, after the first 2
+  });
+
+  it('describes the indexes of a table', async () => {
+    const res = await run(`import { DynamoDBClient, DescribeTableCommand } from '@aws-sdk/client-dynamodb';
+const { Table } = await new DynamoDBClient({}).send(new DescribeTableCommand({ TableName: 'Study' }));
+console.log(JSON.stringify(Table.GlobalSecondaryIndexes));`, { scenario: SESSIONS });
+    expect(JSON.parse(res.stdout)).toEqual([{
+      IndexName: 'ByDeck', KeySchema: [{ AttributeName: 'deckId', KeyType: 'HASH' }, { AttributeName: 'studiedAt', KeyType: 'RANGE' }],
+      Projection: { ProjectionType: 'KEYS_ONLY' }, IndexStatus: 'ACTIVE', ItemCount: 13,
+    }]);
   });
 });
 
@@ -475,6 +660,195 @@ const app = new App();
 const stack = new Stack(app, 'S');
 new Table(stack, 'T', { partitionKey: { name: 'id', type: AttributeType.STRING }, billing: 'cheap' });`, { path: 'app.ts' });
     expect(res.diagnostics.map((d) => d.code)).toContain(2353);
+  });
+});
+
+// aws-cdk-lib/assertions (cdkCore.js): the matching rules, the failure
+// messages and the templates of the real library. The expected IDs and texts
+// below were copied from aws-cdk-lib 2.278.0 run offline on the same stacks.
+describe('aws-cdk-lib/assertions', () => {
+  const STACK = `import { App, Stack, StackProps, RemovalPolicy, CfnOutput, Duration } from 'aws-cdk-lib';
+import { Construct } from 'constructs';
+import * as s3 from 'aws-cdk-lib/aws-s3';
+import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
+import { HttpApi, HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
+import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
+import { HttpUserPoolAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
+import * as cognito from 'aws-cdk-lib/aws-cognito';
+
+export interface StudyProps extends StackProps { stage: 'dev' | 'prod'; }
+export class Study extends Stack {
+  constructor(scope: Construct, id: string, props: StudyProps) {
+    super(scope, id, props);
+    const removalPolicy = props.stage === 'prod' ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY;
+    new s3.Bucket(this, 'Exports', { blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL, encryption: s3.BucketEncryption.S3_MANAGED, removalPolicy });
+    const table = new dynamodb.Table(this, 'Progress', {
+      partitionKey: { name: 'userId', type: dynamodb.AttributeType.STRING },
+      sortKey: { name: 'deckId', type: dynamodb.AttributeType.STRING },
+      billingMode: dynamodb.BillingMode.PAY_PER_REQUEST, removalPolicy,
+    });
+    const fn = new lambda.Function(this, 'ProgressFunction', {
+      runtime: lambda.Runtime.NODEJS_22_X, handler: 'index.handler', code: lambda.Code.fromAsset('lambda'),
+      timeout: Duration.seconds(10), environment: { TABLE_NAME: table.tableName, STAGE: props.stage },
+    });
+    table.grantReadWriteData(fn);
+    const pool = new cognito.UserPool(this, 'Users', { selfSignUpEnabled: true, signInAliases: { email: true }, autoVerify: { email: true }, removalPolicy });
+    const client = pool.addClient('WebClient', { generateSecret: false, authFlows: { userPassword: true, userSrp: true } });
+    const authorizer = new HttpUserPoolAuthorizer('StudyAuth', pool, { userPoolClients: [client] });
+    const api = new HttpApi(this, 'StudyApi');
+    const integration = new HttpLambdaIntegration('Progress', fn);
+    api.addRoutes({ path: '/progress', methods: [HttpMethod.GET], integration, authorizer });
+    api.addRoutes({ path: '/progress/{deckId}', methods: [HttpMethod.GET, HttpMethod.PUT], integration });
+    new CfnOutput(this, 'ApiUrl', { value: api.url! });
+  }
+}
+`;
+  const TESTS = `import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { App } from 'aws-cdk-lib';
+import { Template, Match } from 'aws-cdk-lib/assertions';
+import { Study } from './study.js';
+
+const templateFor = (stage: 'dev' | 'prod') => Template.fromStack(new Study(new App(), 'Study', { stage }));
+const prod = templateFor('prod');
+const tableId: string = prod.getResourceId('AWS::DynamoDB::Table');
+
+describe('passing', () => {
+  test('counts', () => { prod.resourceCountIs('AWS::S3::Bucket', 1); });
+  test('partial objects', () => { prod.hasResourceProperties('AWS::S3::Bucket', { PublicAccessBlockConfiguration: { BlockPublicPolicy: true } }); });
+  test('exact lists', () => {
+    prod.hasResourceProperties('AWS::DynamoDB::Table', { KeySchema: [{ AttributeName: 'userId', KeyType: 'HASH' }, { AttributeName: 'deckId', KeyType: 'RANGE' }] });
+  });
+  test('attributes', () => { prod.hasResource('AWS::DynamoDB::Table', { DeletionPolicy: 'Retain', UpdateReplacePolicy: 'Retain' }); });
+  test('matchers', () => {
+    prod.hasResourceProperties('AWS::DynamoDB::Table', { BillingMode: Match.stringLikeRegexp('^PAY'), ProvisionedThroughput: Match.absent(), KeySchema: Match.arrayWith([{ AttributeName: 'deckId', KeyType: 'RANGE' }]) });
+    prod.hasResourceProperties('AWS::Lambda::Function', { Environment: { Variables: Match.objectEquals({ TABLE_NAME: { Ref: tableId }, STAGE: 'prod' }) } });
+    prod.hasResourceProperties('AWS::IAM::Policy', { PolicyDocument: { Statement: Match.not(Match.arrayWith([Match.objectLike({ Resource: '*' })])) } });
+    prod.hasOutput('ApiUrl', { Value: Match.anyValue() });
+  });
+  test('reading the template', () => {
+    const routes = prod.findResources('AWS::ApiGatewayV2::Route');
+    assert.deepEqual(Object.values(routes).map((r) => r.Properties.AuthorizationType), ['JWT', 'NONE', 'NONE']);
+    assert.equal(Object.keys(prod.findOutputs('*')).length, 1);
+    assert.deepEqual(prod.toJSON().Resources[tableId].DeletionPolicy, 'Retain');
+  });
+});
+
+describe('failing', () => {
+  test('a list must match exactly', () => {
+    prod.hasResourceProperties('AWS::DynamoDB::Table', { KeySchema: [{ AttributeName: 'userId', KeyType: 'HASH' }] });
+  });
+  test('dev deletes', () => { templateFor('dev').hasResource('AWS::DynamoDB::Table', { DeletionPolicy: 'Retain' }); });
+  test('every route', () => { prod.allResourcesProperties('AWS::ApiGatewayV2::Route', { AuthorizationType: 'JWT' }); });
+  test('a count', () => { prod.resourceCountIs('AWS::SQS::Queue', 1); });
+});
+`;
+
+  it('runs a TypeScript test file on a stack, with no type errors, and fails the way the real library does', async () => {
+    const res = await run(TESTS, { path: 'study.test.ts', extra: { 'study.ts': STACK } });
+    expect(res.diagnostics).toEqual([]);
+    expect(res.error).toBeNull();
+    const byName = Object.fromEntries(res.tests.map((t) => [t.name, t]));
+    for (const name of ['counts', 'partial objects', 'exact lists', 'attributes', 'matchers', 'reading the template']) expect(byName[name].ok, `${name}: ${byName[name].error?.message}`).toBe(true);
+    for (const name of ['a list must match exactly', 'dev deletes', 'every route', 'a count']) expect(byName[name].ok).toBe(false);
+    // The real library's messages, word for word
+    expect(res.stdout).toContain(`AssertionError: Template has 1 resources with type AWS::DynamoDB::Table, but none match as expected.
+  The 1 closest matches:
+  Progress46A8DAB4 :: {`);
+    expect(res.stdout).toContain('  !!     Too many elements in array (expecting 1, got 2)');
+    expect(res.stdout).toContain('  !! Expected Retain but received Delete\n    "DeletionPolicy": "Delete",');
+    expect(res.stdout).toContain('Template has 3 resource(s) with type AWS::ApiGatewayV2::Route, but only 1 match as expected.');
+    expect(res.stdout).toContain('Expected 1 resources of type AWS::SQS::Queue but found 0');
+    // No template printed: a test synthesizes without app.synth()
+    expect(res.stdout).not.toContain('Synthesized stack');
+  });
+
+  it('names resources the way the real CDK does', async () => {
+    const res = await run(`${STACK}
+import { Template } from 'aws-cdk-lib/assertions';
+const t = Template.fromStack(new Study(new App(), 'Study', { stage: 'prod' })).toJSON();
+console.log(Object.keys(t.Resources).join(' '));`, { path: 'study.ts' });
+    expect(res.diagnostics).toEqual([]);
+    expect(res.stdout.trim().split(' ')).toEqual([
+      'Exports25637AFB', 'Progress46A8DAB4', 'ProgressFunctionServiceRoleBB04EF5C', 'ProgressFunctionServiceRoleDefaultPolicy4B8AF569',
+      'ProgressFunctionF8A41D43', 'Users0A0EEA89', 'UsersWebClient8EE36D42', 'StudyApi232DD4D6', 'StudyApiDefaultStage820BBF87',
+      'StudyApiGETprogressProgress2AE14BF9', 'StudyApiGETprogressProgressPermission1B1E59FC', 'StudyApiGETprogressE4DB37F8', 'StudyApiStudyAuth7B4F7B41',
+      'StudyApiGETprogressdeckIdProgressPermission13294ABB', 'StudyApiGETprogressdeckIdA7C3F272', 'StudyApiPUTprogressdeckIdProgressPermissionE702E90D', 'StudyApiPUTprogressdeckIdBA3394EA',
+    ]);
+  });
+
+  it('writes the policies, public access blocks and removal policies the real CDK writes', async () => {
+    const res = await run(`import { App, Stack, RemovalPolicy } from 'aws-cdk-lib';
+import * as s3 from 'aws-cdk-lib/aws-s3';
+import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
+import { Template } from 'aws-cdk-lib/assertions';
+const stack = new Stack(new App(), 'S');
+new s3.Bucket(stack, 'Plain');
+new s3.Bucket(stack, 'AclsOnly', { blockPublicAccess: s3.BlockPublicAccess.BLOCK_ACLS_ONLY, removalPolicy: RemovalPolicy.DESTROY });
+new s3.Bucket(stack, 'Custom', { blockPublicAccess: new s3.BlockPublicAccess({ blockPublicAcls: true, ignorePublicAcls: true }), removalPolicy: RemovalPolicy.RETAIN_ON_UPDATE_OR_DELETE });
+const t = new dynamodb.Table(stack, 'T', { partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING } });
+const fn = new lambda.Function(stack, 'F', { runtime: lambda.Runtime.NODEJS_22_X, handler: 'index.handler', code: lambda.Code.fromInline('x') });
+t.grantReadData(fn);
+t.grant(fn, 'dynamodb:PutItem');
+console.log(JSON.stringify(Template.fromStack(stack).toJSON().Resources));`, { path: 'app.ts' });
+    expect(res.diagnostics).toEqual([]);
+    const r = JSON.parse(res.stdout);
+    expect(Object.keys(r)).toEqual(['Plain295EB121', 'AclsOnlyF3B1EBF0', 'Custom8166710A', 'TD925BC7E', 'FServiceRole3AC82EE1', 'FServiceRoleDefaultPolicy17A19BFA', 'FC4345940']);
+    expect(r.Plain295EB121).toEqual({ Type: 'AWS::S3::Bucket', UpdateReplacePolicy: 'Retain', DeletionPolicy: 'Retain' });
+    expect(r.AclsOnlyF3B1EBF0).toMatchObject({
+      Properties: { PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: false, IgnorePublicAcls: true, RestrictPublicBuckets: false } },
+      UpdateReplacePolicy: 'Delete', DeletionPolicy: 'Delete',
+    });
+    expect(r.Custom8166710A).toEqual({ Type: 'AWS::S3::Bucket', Properties: { PublicAccessBlockConfiguration: { BlockPublicAcls: true, IgnorePublicAcls: true } }, UpdateReplacePolicy: 'Retain', DeletionPolicy: 'RetainExceptOnCreate' });
+    const policy = Object.values(r).find((x) => x.Type === 'AWS::IAM::Policy').Properties.PolicyDocument;
+    const arn = [{ 'Fn::GetAtt': ['TD925BC7E', 'Arn'] }];
+    expect(policy).toEqual({
+      Statement: [
+        { Action: ['dynamodb:BatchGetItem', 'dynamodb:Query', 'dynamodb:GetItem', 'dynamodb:Scan', 'dynamodb:ConditionCheckItem', 'dynamodb:DescribeTable'], Effect: 'Allow', Resource: arn },
+        { Action: ['dynamodb:GetRecords', 'dynamodb:GetShardIterator'], Effect: 'Allow', Resource: arn },
+        { Action: 'dynamodb:PutItem', Effect: 'Allow', Resource: arn },
+      ],
+      Version: '2012-10-17',
+    });
+  });
+
+  it('refuses what the real library refuses, and names what the practice one leaves out', async () => {
+    const res = await run(`import { App, Stack } from 'aws-cdk-lib';
+import * as s3 from 'aws-cdk-lib/aws-s3';
+import { Template, Match, Capture } from 'aws-cdk-lib/assertions';
+const app = new App();
+const stack = new Stack(app, 'S');
+new s3.Bucket(stack, 'B');
+const template = Template.fromStack(stack);
+const errors: string[] = [];
+const refuse = (fn: () => unknown) => { try { fn(); errors.push('no error'); } catch (e) { errors.push(String((e as Error).message).split('\\n')[0]); } };
+refuse(() => Template.fromJSON({ Resources: { A: { Type: 'X::Y', Properties: { L: [1] } } } }).hasResourceProperties('X::Y', { L: Match.arrayWith([Match.anyValue()]) }));
+refuse(() => { new s3.Bucket(stack, 'Late'); Template.fromStack(stack); });
+refuse(() => new Capture());
+refuse(() => (Match as any).serializedJson({}));
+refuse(() => new s3.Bucket(new Stack(new App(), 'P'), 'Open', { publicReadAccess: true }));
+console.log(JSON.stringify(errors));`, { path: 'app.ts' });
+    expect(res.diagnostics).toEqual([]);
+    const errors = JSON.parse(res.stdout);
+    expect(errors[0]).toBe('The Matcher anyValue() cannot be nested within arrayWith()');
+    expect(errors[1]).toBe('Synthesis has been called multiple times and the construct tree was modified after the first synthesis (+S/Late) This is not allowed. Remove multple synth() calls and do not modify the construct tree after the first synth().');
+    expect(errors[2]).toMatch(/Capture isn't included/);
+    expect(errors[3]).toMatch(/Match\.serializedJson\(\) isn't included/);
+    expect(errors[4]).toBe("Cannot use 'publicReadAccess' property on a bucket without allowing bucket-level public access through 'blockPublicAccess' property.");
+  });
+
+  it('lets a check run the tests against another copy of a file (practice.runTests)', async () => {
+    const res = await run(TESTS, {
+      path: 'study.test.ts',
+      extra: { 'study.ts': STACK, 'copies/all-jwt.ts': STACK.replace('methods: [HttpMethod.GET, HttpMethod.PUT], integration });', 'methods: [HttpMethod.GET, HttpMethod.PUT], integration, authorizer });') },
+      probe: `const r = await practice.runTests({ path: 'study.test.ts', files: { 'study.ts': "export * from './copies/all-jwt.js';" } });
+return r.tests.filter((t) => !t.ok).map((t) => t.name);`,
+    });
+    expect(res.diagnostics).toEqual([]);
+    // With every route behind the authorizer, 'every route' passes and 'reading the template' fails
+    expect(res.probe.value).toEqual(['reading the template', 'a list must match exactly', 'dev deletes', 'a count']);
   });
 });
 

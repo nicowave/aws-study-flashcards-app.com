@@ -16,7 +16,7 @@ Checked against `main` on 2026-11-28 (commit `69c1172`).
 | Bash for AWS | 7 (+ Start here) | 23 | yes | none |
 | Python for AWS | 7 (+ Start here) | 30 | yes | none |
 | JavaScript for AWS | 6 (+ Start here) | 29 | yes | none |
-| TypeScript for AWS | 4 (+ Start here) | 21 | yes | none |
+| TypeScript for AWS | 4 (+ Start here); 5 with this pull request | 21; 27 with it | yes | none |
 | Tech Spanish ↔ Tech English | 8 modules + Start here | 8 | **no** (written; launch waits on the owner) | none |
 
 **In flight, not to be written twice.** Bash 5, Python 5 and JavaScript 5 are written, tested and reviewed, and arrive with the pull request that made this edit (branch `claude/confident-franklin-osujab`, 2026-11-28); the three rows above show the course as it is once that merges. TypeScript 4 followed in its own pull request from the same branch on 2026-11-28, so nothing is in flight in that session any more; the TypeScript row above shows the course once that merges.
@@ -133,9 +133,9 @@ Rules behind the order: the biggest gap against comparable courses first (testin
 | 4 | Bash 6: Server fleet report, and lights out | Bash | pretend `aws ec2`, full JMESPath for `--query`, `getopts`, `date -v` | [x] 2026-11-29 (#107). **Owner:** run the finished `fleet.sh -n stop` on the Mac (Bash 3.2 was audited by reading only) |
 | 5 | Tech Spanish pre-launch read | Tech Spanish | none | [x] 2026-11-28 (#100) |
 | 6 | Python 7: A queue between two jobs | Python | pretend `sqs` on the practice clock, queue-fed `invoke` | [x] 2026-11-29 (#108) |
-| 7 | TypeScript 5: Test the stack | TypeScript | CDK assertions (`node:test` is in since #106) | [ ] next |
-| 8 | JavaScript 7: Design the data | JavaScript | DynamoDB `Query` + index | [ ] |
-| 9 | Bash 7: First day on a new server | Bash | server mode: permissions, `sudo`, accounts, `sed -i`, `find`, `xargs`, here-documents, a pretend systemd | [~] pull request pending. **Owner:** nothing in it was run on a live Amazon Linux 2023 server (see "Found along the way") |
+| 7 | TypeScript 5: Test the stack before it ships | TypeScript | pretend `aws-cdk-lib/assertions`; CDK templates and logical IDs matched to aws-cdk-lib 2.278.0 | [x] 2026-11-30 (#116) |
+| 8 | JavaScript 7: One table, many questions | JavaScript | DynamoDB Query/Scan with GSIs, Limit and 1 MB before the filter, paginators, read cost per call | [x] 2026-11-30 (#117) |
+| 9 | Bash 7: First day on a new server | Bash | server mode: permissions, `sudo`, accounts, `sed -i`, `find`, `xargs`, here-documents, a pretend systemd | [x] 2026-11-29 (#111, other session). **Owner:** nothing in it was run on a live Amazon Linux 2023 server (see "Found along the way") |
 | 10 | TypeScript 6: Events and queues, typed | TypeScript | pretend `sqs` (JS), CDK queue | [ ] |
 | 11 | Python 8: A tool your team can install | Python | a `$` command line for runs (`python FILE`, `python -m`, console scripts, `NAME=value`), environment reset per account | [~] this pull request |
 | 12 | Bash 8: Watch the logs from your desk | Bash | pretend `aws logs`, `trap` | [ ] |
@@ -176,6 +176,8 @@ Small things seen while writing or testing, each too small or too far from the t
 - [ ] Practice shell, seen while building Bash 7 and left alone: `ls -1` takes `-1` for a file name, dates in `ls -l` come from the real clock and not the scenario's `now`, and `type useradd` says `/usr/bin/useradd` (a real server: `/usr/sbin`).
 - [ ] JavaScript 2 (`02-status-dashboard.js`) still says a Lambda function can run "up to 15 minutes"; today's limits page says 30. Python 3 and 4 were corrected with Python 7.
 - [ ] Start here's Free Tier sentence predates AWS's move to credits in July 2025. From the other session; every course shows it.
+- [ ] Trailing `# …` comments inside copy-paste shell blocks: plain zsh (macOS's default shell) has interactive comments off, so a comment with an apostrophe makes a pasted block hang at `quote>`, and other comments become extra arguments. TypeScript 5 has none; TypeScript 3 (`03-deploy-with-code.js`) and 4 (`04-typed-api.js`) still have some, and the other courses were not checked.
+- [ ] Practice typings: one `Assert` interface covers `node:assert` and `node:assert/strict`, so loose `equal` is typed as an assertion (real `@types/node` types it as returning `void`). Splitting them touches every JavaScript and TypeScript course.
 - [ ] Check messages are shown as plain text, so the backticks every course writes in them appear literally. A `TaskBox` change for all courses.
 - [ ] The three phone-width fixes in #102 change CSS every course shares; only the Python site was looked at.
 
@@ -195,3 +197,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-11-28: Python 6 (#102) and the Python 3 fix (#103) merged. JavaScript 6 opened. TypeScript 4 is in #105 (other session); it already teaches much of what TypeScript 5 was going to, so TypeScript 5 is re-scoped once #105 can be read on `main`.
 - 2026-11-29: Python 7 (#108), TypeScript 4 (#105) and JavaScript 6 (#106) merged. Bash 6 is in #107. TypeScript re-scoped to six tutorials (proposed). Rule for agents after one request reached a real AWS endpoint with a made-up key: never create a real AWS client in a session, even with fake keys.
 - 2026-11-29: Bash 6 (#107) merged. Bash 7 ("First day on a new server") written, tested and reviewed, pull request pending. The practice shell got a server mode for it: enforced permissions, a real `sudo`, accounts, here-documents and a pretend systemd. The review added what correct answers in other styles needed (`$EUID`, `[[ ]]` with quoted text, `cmp`, `diff`, `chgrp`, brace expansion) and made the practice tools refuse what the real ones refuse (`find -exec` without its ending, `cp -r` and `tar` on files the learner may not read). AWS facts read that day: user data (root, first boot only, 16 KB, its log file), Session Manager, the Amazon Linux 2023 defaults. Its Build step has not been run on a real account.
+- 2026-11-30: Bash 7 (#111, other session) merged. TypeScript 5 ("Test the stack before it ships") written, tested and reviewed; in review. The model behind this tracker changed (usage limit until 4 December), not the process.

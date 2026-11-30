@@ -7,9 +7,9 @@ export const COURSES = [
   { id: 'python', title: 'Python for AWS', url: 'https://python.levelupstudyhub.com', mark: '>>>', color: '#7db6e4',
     blurb: 'Spreadsheet reports, the AWS bill, certificate alerts, an upload pipeline with Lambda and DynamoDB, ticket summaries with Amazon Bedrock, tests that catch bugs before they ship, an Amazon SQS queue between two jobs, and one command your team can install.', tutorials: 8, hours: 35 },
   { id: 'javascript', title: 'JavaScript for AWS', url: 'https://js.levelupstudyhub.com', mark: 'JS', color: '#eed65a',
-    blurb: 'Web pages, live dashboards, a serverless contact form, a study tracker with sign-in, photo uploads straight to Amazon S3, and automated tests for your API.', tutorials: 6, hours: 29 },
+    blurb: 'Web pages, live dashboards, a serverless contact form, a study tracker with sign-in, photo uploads straight to Amazon S3, automated tests for your API, and a DynamoDB table designed around the questions your app asks.', tutorials: 7, hours: 34 },
   { id: 'typescript', title: 'TypeScript for AWS', url: 'https://typescript.levelupstudyhub.com', mark: 'TS', color: '#93a8f4',
-    blurb: 'Bug-proof code, your own AWS command-line tool, infrastructure as code with the Cloud Development Kit, and an API typed from the browser to the database.', tutorials: 4, hours: 21 },
+    blurb: 'Bug-proof code, your own AWS command-line tool, infrastructure as code with the Cloud Development Kit, an API typed from the browser to the database, and tests that check the infrastructure before every deploy.', tutorials: 5, hours: 27 },
 ];
 
 // More courses, bought by their own plan id (`plan`), which is also the
