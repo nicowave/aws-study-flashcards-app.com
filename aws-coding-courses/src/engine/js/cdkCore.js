@@ -414,7 +414,7 @@ export class Function extends Construct {
   constructor(scope, id, props) {
     super(scope, id);
     if (!props?.runtime || !props.handler || !props.code) throw new Error(`Function '${id}' needs runtime, handler and code`);
-    if (props.timeout && props.timeout.toSeconds() > 900) throw new Error(`Function '${id}': timeout can't be more than 15 minutes`);
+    if (props.timeout && props.timeout.toSeconds() > 1800) throw new Error(`Function '${id}': timeout can't be more than 30 minutes`);
     this.role = new Role(this, 'ServiceRole', { managedPolicies: [ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSLambdaBasicExecutionRole')] });
     this.environment = { ...(props.environment || {}) };
     const properties = {

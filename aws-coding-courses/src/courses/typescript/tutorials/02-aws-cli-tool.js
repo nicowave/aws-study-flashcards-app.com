@@ -608,8 +608,15 @@ On your computer, the same thing is \`npx tsx ops.ts usage team-assets\`.`,
 
 1. **Node.js 22.** Check with \`node --version\`. If it's missing or older, install it with the Node Version Manager:
 
+On a Mac only, first make sure the file the installer writes to exists:
+
 \`\`\`sh
-touch ~/.zshrc   # Mac only: the installer needs this file to exist
+touch ~/.zshrc
+\`\`\`
+
+Then, on every system:
+
+\`\`\`sh
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
 \`\`\`
 

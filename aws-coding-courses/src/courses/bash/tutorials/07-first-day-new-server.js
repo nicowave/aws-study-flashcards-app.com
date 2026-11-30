@@ -1837,8 +1837,9 @@ It was close enough to learn on, and simpler in a few places: \`sudo\` never ask
 \`\`\`sh
 mkdir -p ~/aws-study-projects/bash/first-day
 cd ~/aws-study-projects/bash/first-day
-# move the downloaded setup.sh here
 \`\`\`
+
+Move the downloaded \`setup.sh\` into this folder.
 
 2. **Your Region.** Use the Region of your sign-in (if the second line prints nothing, write \`REGION=us-east-1\` instead of the first):
 

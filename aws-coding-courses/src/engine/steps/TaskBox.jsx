@@ -14,6 +14,13 @@ export const runLangFor = (step) => {
   return 'bash';
 };
 
+// A check's message is plain text, except that `code` between single
+// backticks is shown as code. Built from React elements, so nothing in the
+// message can become HTML.
+export const withInlineCode = (text) => String(text).split(/`([^`\n]+)`/).map((part, i) => (
+  i % 2 ? <code key={i}>{part}</code> : part
+));
+
 export const TaskBox = ({ step, passed, feedback, onRun }) => {
   const [showHint, setShowHint] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
@@ -39,7 +46,7 @@ export const TaskBox = ({ step, passed, feedback, onRun }) => {
           <Markdown text={answer} onRun={onRun} runLang={runLangFor(step)} />
         </div>
       )}
-      {feedback && !feedback.ok && <div className="task-feedback">{feedback.text}</div>}
+      {feedback && !feedback.ok && <div className="task-feedback">{withInlineCode(feedback.text)}</div>}
       {passed && step.success && <div className="task-success"><Markdown text={step.success} /></div>}
     </div>
   );

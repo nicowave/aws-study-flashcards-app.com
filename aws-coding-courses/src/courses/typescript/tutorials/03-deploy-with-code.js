@@ -606,13 +606,13 @@ Pass the authorizer to each route with \`authorizer\`. A route without one is op
       kind: 'read',
       title: 'Synth, diff, deploy',
       minutes: 12,
-      body: `On your own computer, four commands take the stack to AWS. The Build step walks through them for real.
+      body: `On your own computer, four commands take the stack to AWS: \`bootstrap\` once per account and region, \`synth\` for the template (like the practice console), \`diff\` for what would change, and \`deploy\` to do it. The Build step walks through them for real.
 
 \`\`\`sh
-npx cdk bootstrap        # once per account and region
-npx cdk synth            # the template, like the practice console
-npx cdk diff             # what would change
-npx cdk deploy           # do it
+npx cdk bootstrap
+npx cdk synth
+npx cdk diff
+npx cdk deploy
 \`\`\`
 
 **\`cdk bootstrap\`** sets up what the CDK needs in an account and region, once: an S3 bucket for uploaded code (like your \`lambda\` folder) and a few IAM roles that deployments use. It's a CloudFormation stack too, called \`CDKToolkit\`.
@@ -967,11 +967,16 @@ aws iam delete-role --role-name github-deploy-study-tracker
 aws iam delete-open-id-connect-provider --open-id-connect-provider-arn arn:aws:iam::$ACCOUNT:oidc-provider/token.actions.githubusercontent.com
 \`\`\`
 
-\`cdk destroy\` leaves the function's log group behind: logs are kept unless you delete them. Find it and delete it:
+\`cdk destroy\` leaves the function's log group behind: logs are kept unless you delete them. Find it:
 
 \`\`\`sh
 aws logs describe-log-groups --log-group-name-prefix /aws/lambda/StudyTracker --query "logGroups[].logGroupName" --output text
-aws logs delete-log-group --log-group-name /aws/lambda/StudyTracker-ProgressFunction...   # the name printed above
+\`\`\`
+
+Then delete it, with the name that printed in place of the one below (the CDK adds a code to its end, shown here as \`...\`):
+
+\`\`\`sh
+aws logs delete-log-group --log-group-name /aws/lambda/StudyTracker-ProgressFunction...
 \`\`\`
 
 Keep the \`CDKToolkit\` stack if you'll use the CDK again (its bucket costs fractions of a cent). To remove it too, empty its bucket and delete the stack in the CloudFormation console.

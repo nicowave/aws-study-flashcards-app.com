@@ -328,7 +328,7 @@ Fill in the three TODOs with what you practiced. The editor marks the file runna
       minutes: 8,
       body: `The site you're on is deployed by a Bash script very much like yours. Here's the part that publishes the Developer Associate game, slightly shortened:
 
-\`\`\`sh
+\`\`\`deploy.sh
 deploy_dva() {
     local bucket="dva.aws-study-flashcards-app.com"
     local dist_id="E2UB744W5YUCTW"

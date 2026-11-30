@@ -121,10 +121,16 @@ echo "Hello from $(whoami) on $(hostname)"
       minutes: 20,
       body: `Everything in these courses fits in the AWS Free Tier or costs a few cents. Set up these guard rails **before** you build anything:
 
-1. **Create the account** at [aws.amazon.com](https://aws.amazon.com/). You'll need a card, even for free use.
+1. **Create the account** with **Sign up for AWS (advanced)** ([AWS's steps](https://docs.aws.amazon.com/accounts/latest/reference/getting-started.html)). At the time of writing, AWS also offers a newer sign-up that sets the account up for you, with no root user, a Region picked for you and fewer settings you can change. These courses are written for the advanced one ([the two compared](https://docs.aws.amazon.com/accounts/latest/reference/sign-up-for-aws.html)).
+
+   At the time of writing (November 2026), a new account gets USD 100 in Free Tier credits and can earn up to 100 more by completing activities AWS suggests. More than 30 services are free up to a monthly amount, and most new customers aren't asked for a card. You choose a plan as you sign up:
+   - **Free plan:** nothing is ever charged, but only some services are open, and the account closes after six months or when the credits run out, whichever comes first. You then have 90 days to upgrade it before AWS deletes it and everything in it.
+   - **Paid plan:** every service. The credits pay for what they cover. Beyond that, and for services they don't cover, you pay standard prices.
+
+   Either works to start. A Free plan account moves to the Paid plan by itself when you create an AWS organization, which step 4 does. The offer changes from time to time, so read [AWS's Free Tier page](https://aws.amazon.com/free/) when you sign up.
 2. **Protect the root user.** The email you signed up with is the *root user*: it can do anything, including close the account. Turn on **multi-factor authentication (MFA)** for it (top-right menu → *Security credentials*), then stop using it day to day.
-3. **Set a budget alert.** Search the console for **Budgets** → *Create budget* → *Use a template* → **Zero spend budget**, with your email. AWS emails you the moment anything costs money.
-4. **Make an everyday admin sign-in.** Search for **IAM Identity Center** → *Enable*. Create a user for yourself, then give it the *AdministratorAccess* permission set on your account. You'll get a sign-in link: bookmark it, and use it instead of the root user.
+3. **Set a budget alert.** Search the console for **Budgets** → *Create budget* → *Use a template* → **Zero spend budget**, with your email. AWS emails you as soon as your spending goes past the Free Tier's limits.
+4. **Make an everyday admin sign-in.** Search for **IAM Identity Center** → *Enable*. On a new account this also creates an AWS organization with your account in charge of it (that's how Identity Center gives you access to the account). So a Free plan account becomes a Paid plan account here, and your budget alert is what tells you when anything starts to cost money. AWS's pages disagree on what happens to unused Free Tier credits then: [the Identity Center guide](https://docs.aws.amazon.com/singlesignon/latest/userguide/enable-identity-center.html) says they expire at once, and [the Free Tier FAQ](https://aws.amazon.com/free/free-tier-faqs/) says they keep paying bills until they expire. Either way, you can't earn the extra credits from step 1 after this step, so earn them first if you want them. Create a user for yourself, then give it the *AdministratorAccess* permission set on your account. You'll get a sign-in link: bookmark it, and use it instead of the root user.
 
 > **Why this matters for jobs:** "Never use the root user" and "least privilege" are questions on every AWS exam and in most cloud interviews. You just did both.`,
       checklist: [

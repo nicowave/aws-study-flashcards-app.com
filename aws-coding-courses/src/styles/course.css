@@ -223,6 +223,7 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
 .task .md p:last-child { margin-bottom: 0; }
 .task-hint, .task-answer, .task-success { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
 .task-feedback { margin-top: 10px; color: var(--warn); font-size: 0.92rem; overflow-wrap: anywhere; }
+.task-feedback code { background: var(--surface-3); border-radius: 5px; padding: 1px 6px; font-size: 0.92em; }
 .downloads { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
 .practice-tools { display: flex; justify-content: flex-end; }
 
@@ -333,7 +334,7 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
   .terminal-hint { display: none; }
   .step-head h2 { font-size: 1.45rem; }
   .pricing { padding: 18px; }
-  .code-block pre, .terminal, .editor textarea { font-size: 0.8rem; }
+  .code-block pre, .terminal, .editor textarea, .editor-gutter { font-size: 0.8rem; }
 }
 
 /* ---------- sales, billing period and Pro ---------- */
