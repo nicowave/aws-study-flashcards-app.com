@@ -87,12 +87,13 @@ export const LevelUpMark = ({ size = 32, title, className = '' }) => {
 };
 
 // The mark and "Level Up" (in the colour run) "Study Hub" (in white) as one drawing, the same as the
-// lockup files. Two logos on one page must not share a gradient id, so each takes its own from React.
-const Lockup = ({ height }) => {
+// lockup files; `height` is the letters' height. Decorative unless it gets a title. Two logos on one page
+// must not share a gradient id, so each takes its own from React.
+export const LevelUpLockup = ({ height = 28, title, className = '' }) => {
   const id = `lu-word-${useId().replace(/:/g, '')}`;
   const box = lockupFor(height), s = box.sprite, g = WORDMARK.gradient;
   return (
-    <svg className="lu-lockup" viewBox={box.viewBox} width={box.width} height={box.height} aria-hidden="true" focusable="false">
+    <svg className={`lu-lockup ${className}`.trim()} viewBox={box.viewBox} width={box.width} height={box.height} focusable="false" {...a11y(title)}>
       <svg
         className="lu-mark"
         x={r4(box.left)}
@@ -131,7 +132,7 @@ const LevelUpLogo = ({ height = 28, wordmark = true, onLight = false, href, onCl
   const alone = () => { const { sprite, k } = lockupFor(height); return <MarkSvg sprite={sprite} k={k} className="lu-mark-alone" />; };
   return (
     <a className={classes} href={href ?? onThisName(HUB_HOME)} onClick={onClick} aria-label={label}>
-      {wordmark ? <Lockup height={height} /> : alone()}
+      {wordmark ? <LevelUpLockup height={height} /> : alone()}
       {wordmark === 'wide' && alone()}
     </a>
   );

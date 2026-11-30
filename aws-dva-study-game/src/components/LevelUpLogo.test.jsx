@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, cleanup } from '@testing-library/react';
-import LevelUpLogo, { LevelUpMark, HUB_HOME, lockupFor, markFor } from './LevelUpLogo';
+import LevelUpLogo, { LevelUpLockup, LevelUpMark, HUB_HOME, lockupFor, markFor } from './LevelUpLogo';
 import { MARK, SIZES } from './levelUpArt';
 
 // onThisName() moves a link onto the name the page was opened on. Pretend it moves both Study Hub
@@ -107,6 +107,20 @@ describe('the lockup: the mark stands on the baseline, on whole pixels', () => {
       const capPx = ((L.baseline - L.capTop) * height) / 84;
       expect(Math.abs((sprite.uRows * u * height) / 84 - capPx)).toBeLessThan(5);
     }
+  });
+});
+
+describe('LevelUpLockup: the logo as a picture, without the link', () => {
+  it('is the same drawing as the logo link, at the size asked for, and decoration unless it gets a title', () => {
+    const { container, rerender } = render(<LevelUpLockup height={40} className="band-logo" />);
+    const svg = container.querySelector('svg.lu-lockup');
+    expect(svg.getAttribute('class')).toBe('lu-lockup band-logo');
+    expect(container.querySelector('a')).toBeNull();
+    expect(svg.getAttribute('aria-hidden')).toBe('true');
+    const { width, height, viewBox } = lockupFor(40);
+    expect([svg.getAttribute('width'), svg.getAttribute('height'), svg.getAttribute('viewBox')]).toEqual([`${width}`, `${height}`, viewBox]);
+    rerender(<LevelUpLockup height={40} title="Level Up Study Hub" />);
+    expect(screen.getByRole('img', { name: 'Level Up Study Hub' })).toBeTruthy();
   });
 });
 
