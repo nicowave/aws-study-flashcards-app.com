@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, chmodSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, chmodSync, existsSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,8 +77,9 @@ function makeRoot() {
   return root;
 }
 
-function deploy(target, { fail = '' } = {}) {
+function deploy(target, { fail = '', setup } = {}) {
   const root = makeRoot();
+  if (setup) setup(root);
   const log = join(root, 'calls.log');
   const run = spawnSync('zsh', ['-f', join(root, 'deploy.sh'), target], {
     encoding: 'utf8',
@@ -92,6 +93,7 @@ function deploy(target, { fail = '' } = {}) {
   return {
     status: run.status,
     output,
+    npm: calls.filter((c) => c[0] === 'npm').map((c) => c.slice(1).join(' ')),
     urls: output.match(/https:\/\/\S+/g) || [],
     buckets: [...new Set(aws.flatMap((c) => c.map((a) => /^s3:\/\/([^/]+)/.exec(a)?.[1]).filter(Boolean)))],
     uploads: aws.filter((c) => c[1] === 's3').length,
@@ -191,4 +193,33 @@ test('next: a failed invalidation is counted, not printed as deployed', { skip }
   assert.doesNotMatch(r.output, /All 5 test versions deployed/);
   assert.doesNotMatch(r.output, /✓ ai\.levelupstudyhub\.com\/next\//);
   assert.equal(r.invalidations.length, 10);
+});
+
+// A git pull can add a dependency (the courses got their test libraries that way). A deploy that only
+// checks that node_modules exists then runs the tests without it, and fails on the missing package.
+const changedSince = (app) => (root) => {
+  writeFileSync(join(root, app, 'package.json'), '{}');
+  const later = new Date(Date.now() + 60_000);
+  utimesSync(join(root, app, 'package.json'), later, later);   // newer than the last install's marker
+};
+for (const [target, app] of [['bash', 'aws-coding-courses'], ['spanish', 'aws-coding-courses'], ['cloud', 'aws-cloud-practitioner-game'], ['hub', 'aws-study-homepage']]) {
+  test(`${target}: installs dependencies before the tests when package.json changed since the last install`, { skip }, () => {
+    const r = deploy(target, { setup: changedSince(app) });
+    assert.equal(r.status, 0, r.output);
+    assert.ok(r.npm.includes('install'), `no npm install in: ${r.npm.join(' | ')}`);
+    assert.ok(r.npm.indexOf('install') < r.npm.indexOf('test'), `install must come before test: ${r.npm.join(' | ')}`);
+  });
+}
+
+test('bash: no install when nothing changed since the last one', { skip }, () => {
+  const r = deploy('bash');
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(r.npm.filter((c) => c === 'install'), []);
+  assert.ok(r.npm.includes('test'));
+});
+
+test('next: a test build installs dependencies first when package.json changed', { skip }, () => {
+  const r = deploy('next', { setup: changedSince('aws-cloud-practitioner-game') });
+  assert.equal(r.status, 0, r.output);
+  assert.ok(r.npm.includes('install'), `no npm install in: ${r.npm.join(' | ')}`);
 });
