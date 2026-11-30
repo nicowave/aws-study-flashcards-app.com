@@ -19,8 +19,10 @@ import GisPage from './components/GisPage';
 import { captureSource } from './services/leads';
 import {
   isReturnVisit, tagEntry, saveScroll, savedScroll, jumpTo, watchVisitor, holdPlace, holdBrowserRestore,
-  releaseBrowserRestore,
+  releaseBrowserRestore, letGo,
 } from './services/scrollRestore';
+import { LevelUpMark } from './components/LevelUpLogo';
+import BackToTop from './components/BackToTop';
 import {
   CloudIcon,
   RobotIcon,
@@ -120,7 +122,7 @@ const EyeOffIcon = ({ size = 24 }) => (
 );
 
 // Header Component - Now handles both logged in and logged out states
-const Header = ({ onShowLogin, onNavigateSettings, onGis = false }) => {
+const Header = ({ onShowLogin, onNavigateSettings, onHome, onGis = false }) => {
   const { user, userData, isAuthenticated, logout } = useAuth();
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'User';
 
@@ -187,11 +189,13 @@ const Header = ({ onShowLogin, onNavigateSettings, onGis = false }) => {
   return (
     <header className="header" ref={headerRef}>
       <div className="header-content">
-        <div className="logo">
+        {/* The logo always goes to the Study Hub home page. Here that is this site's front door: from Settings or
+            further down the homepage it is a jump to the top without a reload (onHome), from the GIS page a visit. */}
+        <a className="logo" href={BASE} onClick={onHome} aria-label="Level Up Study Hub home">
           {/* The Level Up Study Hub lockup. 28 px tall = one third of its 84-unit drawing, so its edges land on whole pixels.
               The animation lives in the SVG: the meter fills, then a spark sweeps across Study Hub, once per page load (WCAG 2.2.2: an img cannot be paused; still for reduced motion). */}
-          <img src="/brand/level-up-study-hub-horizontal-reverse-animated.svg?v=5" alt="Level Up Study Hub" className="logo-lockup" width="268" height="28" />
-        </div>
+          <img src="/brand/level-up-study-hub-horizontal-reverse-animated.svg?v=6" alt="" className="logo-lockup" width="268" height="28" />
+        </a>
         <nav className="nav">
           <a href={homeLink('#certifications', onGis)} className="nav-link">Certifications</a>
           <a href={homeLink('#courses', onGis)} className="nav-link">Courses</a>
@@ -902,9 +906,9 @@ const Footer = () => (
   <footer className="footer">
     <div className="footer-content">
       <div className="footer-main">
-        <div className="footer-brand">
-          <img src="/brand/level-up-study-hub-horizontal-reverse.svg?v=4" alt="Level Up Study Hub" className="logo-lockup" width="268" height="28" />
-        </div>
+        <a className="footer-brand" href={BASE} aria-label="Level Up Study Hub home">
+          <img src="/brand/level-up-study-hub-horizontal-reverse.svg?v=5" alt="" className="logo-lockup" width="268" height="28" />
+        </a>
         <p className="footer-tagline">
           Game-based study tools for AWS certification exams
         </p>
@@ -953,7 +957,7 @@ const Footer = () => (
 const LoadingScreen = () => (
   <div className="loading-screen-hub">
     <div className="loading-content">
-      <img src="/brand/level-up-study-hub-mark-reverse.svg?v=4" alt="" width="48" height="48" />
+      <LevelUpMark size={48} />
       <div className="loading-spinner"></div>
       <p>Loading Level Up Study Hub...</p>
     </div>
@@ -1081,7 +1085,7 @@ const LoginModal = ({ onClose }) => {
           />
         ) : (<>
         <div className="modal-header">
-          <img src="/brand/level-up-study-hub-mark-reverse.svg?v=4" alt="" width="32" height="32" />
+          <LevelUpMark size={32} className="modal-mark" />
           <h2>{mode === 'login' ? 'Welcome Back' : 'Create Account'}</h2>
           <p>{mode === 'login' ? 'Sign in to sync your progress' : 'Start your AWS journey today'}</p>
         </div>
@@ -1316,6 +1320,17 @@ function HomepageContent() {
     window.scrollTo(0, 0);
   };
 
+  // The header logo. On the homepage (or Settings, which lives at the same address) there is nowhere to go but up:
+  // show the homepage and return to its top, without a reload. A click that asks for a new tab or window is left to
+  // the browser, and so is the GIS page, which is another address.
+  const handleLogoHome = (e) => {
+    if (onGis || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    letGo(); // a reload's place is being held for two seconds: this scroll is the visitor's own
+    setCurrentPage('home');
+    window.scrollTo(0, 0);
+  };
+
   // Settings → "See plans": back to the homepage, at the plans section
   const handleSeePlans = () => {
     setCurrentPage('home');
@@ -1329,6 +1344,7 @@ function HomepageContent() {
       <Header
         onShowLogin={() => setShowLoginModal(true)}
         onNavigateSettings={handleNavigateSettings}
+        onHome={handleLogoHome}
         onGis={onGis}
       />
 
@@ -1394,6 +1410,9 @@ function App() {
   return (
     <AuthProvider requireAuth={false}>
       <AppContent />
+      {/* On every page of the hub. letGo: after a reload the page's place is held for two seconds
+          (services/scrollRestore.js), and this scroll is the visitor's own, so the hold must not undo it. */}
+      <BackToTop onBeforeScroll={letGo} />
     </AuthProvider>
   );
 }

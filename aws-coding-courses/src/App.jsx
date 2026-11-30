@@ -14,6 +14,8 @@ import ManageBilling from './engine/ManageBilling';
 import { currentPromotion } from './services/offers';
 import { onThisName } from './config/auth.config';
 import { LangProvider, useLang, useLocalized, useT } from './engine/i18n';
+import LevelUpLogo, { LevelUpMark } from './components/LevelUpLogo';
+import BackToTop from './components/BackToTop';
 
 // Written with the old name; onThisName keeps a visitor on the name they opened.
 const HUB_URL = onThisName('https://aws-study-flashcards-app.com');
@@ -76,10 +78,14 @@ const LangSwitch = ({ t }) => {
 
 const Header = ({ course, t, user, onSignIn, onSignOut }) => (
   <header className="site-header">
-    <a className="brand" {...linkProps('/')}>
-      <span className="brand-mark" aria-hidden="true">{course.mark}</span>
-      <span className="brand-text">{course.title}<small>Level Up Study Hub</small></span>
-    </a>
+    {/* Two ways home, side by side: the Level Up logo goes to the Study Hub, the course name to this course's first page */}
+    <div className="brand-group">
+      <LevelUpLogo height={26} wordmark={false} label={t('nav.hubHome')} />
+      <a className="brand" {...linkProps('/')}>
+        <span className="brand-mark" aria-hidden="true">{course.mark}</span>
+        <span className="brand-text">{course.title}<small>Level Up Study Hub</small></span>
+      </a>
+    </div>
     <nav>
       <a href="/#tutorials" className="nav-link hide-sm" onClick={(e) => { e.preventDefault(); navigate('/'); setTimeout(() => document.getElementById('tutorials')?.scrollIntoView(), 0); }}>{t('nav.tutorials')}</a>
       <a href={HUB_URL} className="nav-link hide-sm">{t('nav.hub')}</a>
@@ -135,6 +141,9 @@ const Footer = ({ course, t, user }) => (
         {user && <ManageBilling course={course} item />}
       </ul>
     </div>
+    <div className="footer-brand">
+      <LevelUpLogo height={20} label={t('nav.hubHome')} />
+    </div>
     <p className="fine">{t('footer.fine', new Date().getFullYear())}</p>
   </footer>
 );
@@ -170,6 +179,7 @@ const Content = () => {
         <button type="button" className="auth-back" onClick={() => setAuthNote(null)}>{t('app.backTo', localized.title)}</button>
         {authNote && <p className="auth-note">{authNote}</p>}
         <AuthScreen />
+        <BackToTop label={t('nav.backToTop')} />
       </div>
     );
   }
@@ -199,12 +209,15 @@ const Content = () => {
         )}
         {slug && !tutorial && (
           <div className="not-found">
+            <LevelUpMark size={56} />
             <h1>{t('app.notFoundTitle')}</h1>
             <p><a {...linkProps('/')}>{t('app.notFoundLink', localized.title)}</a></p>
           </div>
         )}
       </div>
       <Footer course={localized} t={t} user={user} />
+      {/* On every page of the course: the home page, every tutorial step and the unlock page */}
+      <BackToTop label={t('nav.backToTop')} />
       {loading && <span className="sr-only">{t('app.checkingSignIn')}</span>}
     </div>
   );

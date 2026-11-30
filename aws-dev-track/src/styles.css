@@ -26,9 +26,8 @@ p { margin: 0 0 10px; max-width: 70ch; }
 p.lead { color: var(--ink-soft); font-size: 17px; }
 
 .shell { max-width: 1040px; margin: 0 auto; padding: 24px 20px 60px; }
-.topbar { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
-.topbar .brand { font-weight: 600; font-size: 15px; color: var(--ink-soft); }
-.topbar .brand a { text-decoration: none; color: inherit; }
+.topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.topbar .brand { flex: none; }
 nav.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 2px solid var(--line); margin-bottom: 24px; }
 nav.tabs button { background: none; border: none; padding: 10px 12px; color: var(--ink-soft); border-bottom: 3px solid transparent; margin-bottom: -2px; }
 nav.tabs button:hover { color: var(--ink); }

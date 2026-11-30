@@ -1145,6 +1145,109 @@ describe('App', () => {
     });
   });
 
+  describe('the logo goes home, and Back to top', () => {
+    const HOME_NAME = 'Level Up Study Hub home';
+    const BASE = import.meta.env.BASE_URL;
+    const logo = () => within(header()).getByRole('link', { name: HOME_NAME });
+    const backToTop = () => screen.queryByRole('button', { name: 'Back to top' });
+    const setScrollY = (y) => Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value: y });
+    const scrollPageTo = (y) => act(() => { setScrollY(y); window.dispatchEvent(new Event('scroll')); });
+    // Click a link and say whether the browser would follow it (jsdom cannot go anywhere, so the visit is stopped here)
+    const followed = (link, init) => {
+      let prevented = null;
+      const stop = (e) => { prevented = e.defaultPrevented; e.preventDefault(); };
+      document.addEventListener('click', stop);
+      fireEvent.click(link, init);
+      document.removeEventListener('click', stop);
+      return prevented === false;
+    };
+    afterEach(() => setScrollY(0));
+
+    it("makes the header and footer logos links to the hub's front door", () => {
+      render(<App />);
+      expect(logo()).toHaveAttribute('href', BASE);
+      expect(logo().querySelector('img')).toHaveAttribute('src', expect.stringMatching(/^\/brand\/level-up-study-hub-horizontal-reverse-animated\.svg\?v=\d+$/));
+      const inFooter = within(footer()).getByRole('link', { name: HOME_NAME });
+      expect(inFooter).toHaveAttribute('href', BASE);
+      expect(inFooter.querySelector('img')).toHaveAttribute('src', expect.stringMatching(/^\/brand\/level-up-study-hub-horizontal-reverse\.svg\?v=\d+$/));
+    });
+
+    it('goes back to the top of the homepage without leaving the page', () => {
+      const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+      render(<App />);
+      expect(followed(logo())).toBe(false);
+      expect(scrollTo).toHaveBeenCalledWith(0, 0);
+      expect(section('AWS Certifications')).toBeInTheDocument();
+    });
+
+    it('brings a member back from Settings to the homepage', async () => {
+      signIn();
+      render(<App />);
+      await userEvent.click(within(header()).getByRole('button', { name: 'Settings' }));
+      expect(screen.getByRole('heading', { name: 'Account Settings', level: 1 })).toBeInTheDocument();
+      expect(followed(logo())).toBe(false);
+      expect(screen.queryByRole('heading', { name: 'Account Settings' })).not.toBeInTheDocument();
+      expect(section('AWS Certifications')).toBeInTheDocument();
+    });
+
+    it.each([['Ctrl', { ctrlKey: true }], ['Cmd', { metaKey: true }], ['Shift', { shiftKey: true }], ['the middle button', { button: 1 }]])(
+      'leaves a click with %s (a new tab or window) to the browser', (_, init) => {
+        render(<App />);
+        expect(followed(logo(), init)).toBe(true);
+      },
+    );
+
+    it('is a plain visit to the homepage from the GIS page, which is another address', () => {
+      go('/gis/');
+      render(<App />);
+      expect(logo()).toHaveAttribute('href', BASE);
+      expect(followed(logo())).toBe(true);
+    });
+
+    it('shows the mark on the loading screen and in the sign-in box', async () => {
+      setAuth({ authChecked: false });
+      const loading = render(<App />);
+      expect(screen.getByText(/loading level up study hub/i).parentElement.querySelector('svg.lu-mark')).toBeInTheDocument();
+      loading.unmount();
+      setAuth();
+      render(<App />);
+      await userEvent.click(within(header()).getByRole('button', { name: /sign in/i }));
+      expect(modal().querySelector('svg.lu-mark')).toBeInTheDocument();
+    });
+
+    it('has no Back to top button at the top of the page, on any view', () => {
+      render(<App />);
+      expect(backToTop()).not.toBeInTheDocument();
+    });
+
+    it('shows Back to top after scrolling down, and the button scrolls smoothly to the top', async () => {
+      const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+      render(<App />);
+      scrollPageTo(1800);
+      const button = await screen.findByRole('button', { name: 'Back to top' });
+      // Its icon is the mark, the U with the arrow going up
+      expect(button.querySelector('svg.lu-mark')).toBeInTheDocument();
+      fireEvent.click(button);
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'smooth' });
+      // Keyboard focus goes up with the page: to the first link, the logo
+      expect(logo()).toHaveFocus();
+    });
+
+    it('has Back to top on the GIS page and in Settings too', async () => {
+      go('/gis/');
+      const gis = render(<App />);
+      scrollPageTo(1800);
+      expect(await screen.findByRole('button', { name: 'Back to top' })).toBeInTheDocument();
+      gis.unmount();
+      go('/');
+      signIn();
+      render(<App />);
+      await userEvent.click(within(header()).getByRole('button', { name: 'Settings' }));
+      scrollPageTo(1800);
+      expect(await screen.findByRole('button', { name: 'Back to top' })).toBeInTheDocument();
+    });
+  });
+
   describe('the /gis/ page', () => {
     const gisH1 = () => screen.queryByRole('heading', { level: 1, name: new RegExp(GIS_PAGE.headline.highlight) });
     const onHome = () => screen.queryByRole('heading', { name: 'AWS Certifications', level: 2 });
@@ -1562,6 +1665,23 @@ describe('App', () => {
         letGo();
         jumps.mockClear();
         slide(3400);
+        expect(jumps).not.toHaveBeenCalled();
+      });
+
+      // Back to top is a scroll the visitor asked for: the hold must not pull the page back down to the saved place.
+      // (A real click also sends pointerdown, which ends the hold by itself; the button says so outright with letGo,
+      // so a press from a screen reader or a script, which sends no pointer or key event, is covered too.)
+      it('lets go when the visitor presses Back to top, which then goes up', async () => {
+        leaveAt(2000);
+        comeBack('reload');
+        await settle();
+        jumps.mockClear();
+        fireEvent.click(await screen.findByRole('button', { name: 'Back to top' }));
+        expect(jumps).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'smooth' });
+        expect(window.scrollY).toBe(0);
+        jumps.mockClear();
+        slide(0);
+        slide(40);
         expect(jumps).not.toHaveBeenCalled();
       });
 
