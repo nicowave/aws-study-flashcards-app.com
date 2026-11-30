@@ -1109,6 +1109,430 @@ export const DescribeInstancesCommand = makeCommand('DescribeInstancesCommand', 
 export const paginateDescribeInstances = paginator(EC2Client, DescribeInstancesCommand, 'NextToken', 'NextToken', 'MaxResults');
 
 // ---------------------------------------------------------------------------
+// Amazon SQS: standard queues, as in the Python course's practice_aws.py.
+// The visibility timeout, receive counts and the move to a dead-letter queue
+// run on a practice clock (the real clock plus STATE.sqsClock seconds), so a
+// message can be seen to come back without anyone waiting 30 seconds.
+//
+// Scenario (aws.sqs, every key but the name optional):
+//   { 'study-events': { visibilityTimeout: 30, maxMessageSize: 1048576, region,
+//       redrive: { dlq: 'study-events-dlq', maxReceiveCount: 5 },
+//       messages: ['a body', { body, receives }],
+//       sendFaults: [{ match: 'text in the body', times: 1, code, message, senderFault }] } }
+// sendFaults make entries of SendMessageBatch fail one by one, reported in Failed.
+//
+// On purpose: a receive returns the oldest visible messages first, every time,
+// and nothing is delivered twice by itself; FIFO queues, message attributes and
+// delays are refused with a "(practice account)" error. Limits and defaults are
+// the API Reference's (CreateQueue, SendMessageBatch, ReceiveMessage, read
+// 2026-11-30): bodies of 1 byte to 1 MiB (older material says 256 KiB), at
+// most 10 entries per batch and 1 MiB in all.
+// ---------------------------------------------------------------------------
+
+const md5hex = (text) => {
+  const bytes = encoder.encode(text);
+  const words = new Uint32Array((((bytes.length + 8) >> 6) + 1) * 16);
+  bytes.forEach((b, i) => { words[i >> 2] |= b << ((i % 4) * 8); });
+  words[bytes.length >> 2] |= 0x80 << ((bytes.length % 4) * 8);
+  words[words.length - 2] = bytes.length * 8;
+  const S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+  const K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) >>> 0);
+  let [a0, b0, c0, d0] = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
+  for (let chunk = 0; chunk < words.length; chunk += 16) {
+    let [a, b, c, d] = [a0, b0, c0, d0];
+    for (let i = 0; i < 64; i++) {
+      let f;
+      let g;
+      if (i < 16) { f = (b & c) | (~b & d); g = i; } else if (i < 32) { f = (d & b) | (~d & c); g = (5 * i + 1) % 16; } else if (i < 48) { f = b ^ c ^ d; g = (3 * i + 5) % 16; } else { f = c ^ (b | ~d); g = (7 * i) % 16; }
+      const sum = (a + f + K[i] + words[chunk + g]) >>> 0;
+      const shift = S[(i >> 4) * 4 + (i % 4)];
+      [a, d, c] = [d, c, b];
+      b = (b + ((sum << shift) | (sum >>> (32 - shift)))) >>> 0;
+    }
+    [a0, b0, c0, d0] = [(a0 + a) >>> 0, (b0 + b) >>> 0, (c0 + c) >>> 0, (d0 + d) >>> 0];
+  }
+  return [a0, b0, c0, d0].map((n) => [0, 8, 16, 24].map((s) => ((n >>> s) & 0xff).toString(16).padStart(2, '0')).join('')).join('');
+};
+
+export class SQSServiceException extends ServiceException {}
+const sqsModeled = (name) => ({ [name]: class extends SQSServiceException {} })[name];
+export const QueueDoesNotExist = sqsModeled('QueueDoesNotExist');
+export const TooManyEntriesInBatchRequest = sqsModeled('TooManyEntriesInBatchRequest');
+export const EmptyBatchRequest = sqsModeled('EmptyBatchRequest');
+export const BatchEntryIdsNotDistinct = sqsModeled('BatchEntryIdsNotDistinct');
+export const InvalidBatchEntryId = sqsModeled('InvalidBatchEntryId');
+export const BatchRequestTooLong = sqsModeled('BatchRequestTooLong');
+export const ReceiptHandleIsInvalid = sqsModeled('ReceiptHandleIsInvalid');
+export const InvalidMessageContents = sqsModeled('InvalidMessageContents');
+export const InvalidAttributeName = sqsModeled('InvalidAttributeName');
+const SQS_MODELED = {
+  QueueDoesNotExist, TooManyEntriesInBatchRequest, EmptyBatchRequest, BatchEntryIdsNotDistinct, InvalidBatchEntryId,
+  BatchRequestTooLong, ReceiptHandleIsInvalid, InvalidMessageContents, InvalidAttributeName,
+};
+// Texts are the API Reference's descriptions of each error (the service's own wording was not checked)
+const SQS_TEXT = {
+  QueueDoesNotExist: 'The specified queue does not exist.',
+  TooManyEntriesInBatchRequest: 'The batch request contains more entries than permissible.',
+  EmptyBatchRequest: 'The batch request doesn\'t contain any entries.',
+  BatchEntryIdsNotDistinct: 'Two or more batch entries in the request have the same Id.',
+  InvalidBatchEntryId: 'The Id of a batch entry in a batch request doesn\'t abide by the specification.',
+  BatchRequestTooLong: 'The length of all the messages put together is more than the limit.',
+  ReceiptHandleIsInvalid: 'The specified receipt handle isn\'t valid.',
+  InvalidMessageContents: 'The message contains characters outside the allowed set.',
+  InvalidAttributeName: 'The specified attribute doesn\'t exist.',
+};
+const sqsFail = (name, message) => {
+  const Cls = SQS_MODELED[name] || SQSServiceException;
+  throw new Cls({ name, message: message || SQS_TEXT[name] || name, status: 400, fault: 'client', service: 'sqs' });
+};
+// MissingParameter: the API Reference's Common Errors ("A required parameter for the specified action is not supplied.")
+const sqsRequired = (input, names) => {
+  for (const n of names) if (input[n] === undefined || input[n] === null) fail('sqs', 'MissingParameter', `A required parameter for the specified action is not supplied: ${n}.`);
+};
+// A practice limit, not the service's: says so, so nobody takes it for AWS's answer
+const sqsPractice = (message) => { throw new Error(`(practice account) ${message}`); };
+
+const SQS_DEFAULTS = { VisibilityTimeout: '30', MaximumMessageSize: '1048576', MessageRetentionPeriod: '345600', DelaySeconds: '0', ReceiveMessageWaitTimeSeconds: '0' };
+const SQS_MESSAGE_ATTRIBUTES = ['All', 'SenderId', 'SentTimestamp', 'ApproximateReceiveCount', 'ApproximateFirstReceiveTimestamp', 'SequenceNumber',
+  'MessageDeduplicationId', 'MessageGroupId', 'AWSTraceHeader', 'DeadLetterQueueSourceArn'];
+const SQS_QUEUE_ATTRIBUTES = ['All', 'Policy', 'VisibilityTimeout', 'MaximumMessageSize', 'MessageRetentionPeriod', 'ApproximateNumberOfMessages',
+  'ApproximateNumberOfMessagesNotVisible', 'CreatedTimestamp', 'LastModifiedTimestamp', 'QueueArn', 'ApproximateNumberOfMessagesDelayed',
+  'DelaySeconds', 'ReceiveMessageWaitTimeSeconds', 'RedrivePolicy', 'FifoQueue', 'ContentBasedDeduplication', 'KmsMasterKeyId',
+  'KmsDataKeyReusePeriodSeconds', 'DeduplicationScope', 'FifoThroughputLimit', 'RedriveAllowPolicy', 'SqsManagedSseEnabled'];
+const SQS_BAD_CHARACTERS = /[^\t\n\r -퟿-�\u{10000}-\u{10FFFF}]/u;
+const SQS_ENTRY_ID = /^[A-Za-z0-9_-]{1,80}$/;
+const SQS_FIFO = 'has standard queues only. FIFO queues (MessageGroupId, MessageDeduplicationId, a name ending in .fifo) are for the real Amazon SQS.';
+
+const sqsNow = () => Date.now() / 1000 + (STATE.sqsClock || 0);
+const queues = () => STATE.sqs || (STATE.sqs = {});
+export const sqsUrl = (name, region = STATE.region) => `https://sqs.${region}.amazonaws.com/${STATE.account}/${name}`;
+const sqsArn = (name, region = STATE.region) => `arn:aws:sqs:${region}:${STATE.account}:${name}`;
+const sqsByArn = (arn) => Object.values(queues()).find((q) => sqsArn(q.name, q.region) === arn) || null;
+const sqsRedrive = (q) => {
+  if (!q.attrs.RedrivePolicy) return [null, null];
+  const p = JSON.parse(q.attrs.RedrivePolicy);
+  return [sqsByArn(p.deadLetterTargetArn), Number(p.maxReceiveCount ?? 10)];
+};
+
+// The queue a QueueUrl names: the whole URL, of a queue in the client's Region
+const queueOf = (client, url) => {
+  const name = String(url).replace(/\/+$/, '').split('/').pop();
+  const q = queues()[name];
+  if (!q || q.region !== client.config.region || String(url).replace(/\/+$/, '') !== sqsUrl(name, q.region)) sqsFail('QueueDoesNotExist');
+  return q;
+};
+
+const sqsBody = (q, body) => {
+  if (typeof body !== 'string') {
+    sqsPractice(`MessageBody must be text, and this one is ${body === null ? 'null' : Array.isArray(body) ? 'a list' : `${/^[aeiou]/.test(typeof body) ? 'an' : 'a'} ${typeof body}`}. Turn the value into JSON first: MessageBody: JSON.stringify(event).`);
+  }
+  if (SQS_BAD_CHARACTERS.test(body)) sqsFail('InvalidMessageContents');
+  const size = encoder.encode(body).length;
+  if (size < 1) fail('sqs', 'InvalidParameterValue', 'The minimum message size is 1 byte (1 character).');
+  if (size > Number(q.attrs.MaximumMessageSize)) fail('sqs', 'InvalidParameterValue', `One or more parameters are invalid. Reason: Message must be shorter than ${q.attrs.MaximumMessageSize} bytes.`);
+  return size;
+};
+
+const refuseExtras = (what, input) => {
+  if (input.MessageGroupId !== undefined || input.MessageDeduplicationId !== undefined) sqsPractice(`The practice account ${SQS_FIFO}`);
+  if (input.MessageAttributes || input.MessageSystemAttributes) sqsPractice(`The practice queue carries message bodies only: ${what} without MessageAttributes. Put what the consumer needs in the body, as JSON.`);
+  if (input.DelaySeconds) sqsPractice(`The practice queue doesn't delay messages: ${what} without DelaySeconds.`);
+};
+
+const sqsPut = (q, body, { receives = 0, source = null } = {}) => {
+  const now = sqsNow();
+  const m = { id: globalThis.crypto.randomUUID(), body, sent: now, visibleAt: now, receives, firstReceived: receives ? now : null, handle: null, source };
+  q.messages.push(m);
+  q.stats.sent += 1;
+  return m;
+};
+
+const sqsBatch = (entries) => {
+  if (!Array.isArray(entries) || !entries.length) sqsFail('EmptyBatchRequest');
+  if (entries.length > 10) sqsFail('TooManyEntriesInBatchRequest', `Maximum number of entries per request are 10. You have sent ${entries.length}.`);
+  const ids = entries.map((e) => e?.Id);
+  if (ids.some((i) => typeof i !== 'string' || !SQS_ENTRY_ID.test(i))) sqsFail('InvalidBatchEntryId', 'A batch entry id can only contain alphanumeric characters, hyphens and underscores. It can be at most 80 letters long.');
+  if (new Set(ids).size !== ids.length) sqsFail('BatchEntryIdsNotDistinct', `Id ${ids.find((i, n) => ids.indexOf(i) !== n)} repeated.`);
+};
+
+const sendFault = (q, body) => {
+  for (const f of q.sendFaults) {
+    if (!body.includes(f.match || '') || (f.seen || 0) >= (f.times ?? 1)) continue;
+    f.seen = (f.seen || 0) + 1;
+    return f;
+  }
+  return null;
+};
+
+// Receive up to `limit` visible messages, oldest first. A message received
+// maxReceiveCount times already goes to the dead-letter queue instead.
+const sqsTake = (q, limit, visibility) => {
+  const now = sqsNow();
+  const [dlq, maxReceives] = sqsRedrive(q);
+  const out = [];
+  const moved = [];
+  for (const m of [...q.messages]) {
+    if (m.visibleAt > now) continue;
+    if (dlq && m.receives >= maxReceives) {
+      q.messages.splice(q.messages.indexOf(m), 1);
+      Object.assign(m, { visibleAt: now, handle: null, source: m.source || sqsArn(q.name, q.region) });
+      dlq.messages.push(m);
+      q.stats.deadLettered += 1;
+      moved.push(m);
+    } else if (out.length < limit) {
+      Object.assign(m, { receives: m.receives + 1, firstReceived: m.firstReceived ?? now, visibleAt: now + visibility });
+      m.handle = `AQEB${globalThis.crypto.randomUUID().replace(/-/g, '')}${globalThis.crypto.randomUUID().replace(/-/g, '')}`;
+      q.handles[m.handle] = m.id;
+      out.push(m);
+    }
+  }
+  q.stats.received += out.length;
+  if (!out.length) q.stats.emptyReceives += 1;
+  return [out, moved];
+};
+
+const sqsView = (m, wanted) => {
+  const view = { MessageId: m.id, ReceiptHandle: m.handle, MD5OfBody: md5hex(m.body), Body: m.body };
+  if (wanted.length) {
+    const known = {
+      SenderId: 'AIDAEXAMPLEUSERID1234', SentTimestamp: String(Math.floor(m.sent * 1000)), ApproximateReceiveCount: String(m.receives),
+      ApproximateFirstReceiveTimestamp: String(Math.floor((m.firstReceived ?? m.sent) * 1000)),
+      ...(m.source ? { DeadLetterQueueSourceArn: m.source } : {}),
+    };
+    view.Attributes = wanted.includes('All') ? known : Object.fromEntries(Object.entries(known).filter(([k]) => wanted.includes(k)));
+  }
+  return view;
+};
+
+const sqsDelete = (q, handle) => {
+  if (!(handle in q.handles)) {
+    const elsewhere = Object.values(queues()).some((o) => handle in o.handles);
+    sqsFail('ReceiptHandleIsInvalid', elsewhere ? `The receipt handle "${handle}" is not valid for this queue.` : `The input receipt handle "${handle}" is not a valid receipt handle.`);
+  }
+  const m = q.messages.find((x) => x.handle === handle);
+  if (m) { // (a handle from an earlier receive of a message received again since: succeeds, changes nothing)
+    q.messages.splice(q.messages.indexOf(m), 1);
+    q.stats.deleted += 1;
+  }
+};
+
+export const SQSClient = makeClient('SQSClient', 'sqs');
+export const GetQueueUrlCommand = makeCommand('GetQueueUrlCommand', 'sqs', (input, client) => {
+  sqsRequired(input, ['QueueName']);
+  const q = queues()[input.QueueName];
+  if (!q || q.region !== client.config.region) sqsFail('QueueDoesNotExist');
+  return { QueueUrl: sqsUrl(q.name, q.region) };
+});
+export const SendMessageCommand = makeCommand('SendMessageCommand', 'sqs', (input, client) => {
+  sqsRequired(input, ['QueueUrl', 'MessageBody']);
+  const q = queueOf(client, input.QueueUrl);
+  refuseExtras('send the message', input);
+  sqsBody(q, input.MessageBody);
+  const m = sqsPut(q, input.MessageBody);
+  return { MD5OfMessageBody: md5hex(m.body), MessageId: m.id };
+});
+export const SendMessageBatchCommand = makeCommand('SendMessageBatchCommand', 'sqs', (input, client) => {
+  sqsRequired(input, ['QueueUrl', 'Entries']);
+  const q = queueOf(client, input.QueueUrl);
+  sqsBatch(input.Entries);
+  for (const e of input.Entries) refuseExtras('send each entry', e);
+  const total = input.Entries.reduce((sum, e) => sum + sqsBody(q, e.MessageBody), 0);
+  if (total > 1048576) sqsFail('BatchRequestTooLong', `Batch requests cannot be longer than 1048576 bytes. You have sent ${total} bytes.`);
+  const Successful = [];
+  const Failed = [];
+  for (const e of input.Entries) {
+    const f = sendFault(q, e.MessageBody);
+    if (f) { // this entry only: the call still succeeds, which is why callers must read Failed
+      Failed.push({ Id: e.Id, SenderFault: !!f.senderFault, Code: f.code || 'InternalError', Message: f.message || 'The entry could not be sent.' });
+      continue;
+    }
+    const m = sqsPut(q, e.MessageBody);
+    Successful.push({ Id: e.Id, MessageId: m.id, MD5OfMessageBody: md5hex(m.body) });
+  }
+  return { Successful, Failed };
+});
+export const ReceiveMessageCommand = makeCommand('ReceiveMessageCommand', 'sqs', (input, client) => {
+  sqsRequired(input, ['QueueUrl']);
+  const q = queueOf(client, input.QueueUrl);
+  if (input.ReceiveRequestAttemptId !== undefined) sqsPractice(`The practice account ${SQS_FIFO}`);
+  const wanted = [...(input.AttributeNames || []), ...(input.MessageSystemAttributeNames || [])];
+  if (wanted.some((n) => !SQS_MESSAGE_ATTRIBUTES.includes(n) && !SQS_QUEUE_ATTRIBUTES.includes(n))) sqsFail('InvalidAttributeName');
+  const limit = input.MaxNumberOfMessages ?? 1;
+  if (!(limit >= 1 && limit <= 10)) fail('sqs', 'InvalidParameterValue', `Value ${limit} for parameter MaxNumberOfMessages is invalid. Reason: Must be between 1 and 10, if provided.`);
+  const wait = input.WaitTimeSeconds ?? Number(q.attrs.ReceiveMessageWaitTimeSeconds);
+  if (!(wait >= 0 && wait <= 20)) fail('sqs', 'InvalidParameterValue', `Value ${wait} for parameter WaitTimeSeconds is invalid. Reason: Must be >= 0 and <= 20, if provided.`);
+  const visibility = input.VisibilityTimeout ?? Number(q.attrs.VisibilityTimeout);
+  if (!(visibility >= 0 && visibility <= 43200)) fail('sqs', 'InvalidParameterValue', `Value ${visibility} for parameter VisibilityTimeout is invalid. Reason: Must be >= 0 and <= 43200, if provided.`);
+  const [messages] = sqsTake(q, limit, visibility);
+  return messages.length ? { Messages: messages.map((m) => sqsView(m, wanted)) } : {}; // nothing to receive: no Messages key at all
+});
+export const DeleteMessageCommand = makeCommand('DeleteMessageCommand', 'sqs', (input, client) => {
+  sqsRequired(input, ['QueueUrl', 'ReceiptHandle']);
+  sqsDelete(queueOf(client, input.QueueUrl), input.ReceiptHandle);
+  return {};
+});
+export const DeleteMessageBatchCommand = makeCommand('DeleteMessageBatchCommand', 'sqs', (input, client) => {
+  sqsRequired(input, ['QueueUrl', 'Entries']);
+  const q = queueOf(client, input.QueueUrl);
+  sqsBatch(input.Entries);
+  const Successful = [];
+  const Failed = [];
+  for (const e of input.Entries) {
+    try {
+      sqsDelete(q, e.ReceiptHandle);
+      Successful.push({ Id: e.Id });
+    } catch (err) { // one bad handle fails its own entry, not the call
+      Failed.push({ Id: e.Id, SenderFault: true, Code: err.name, Message: err.message });
+    }
+  }
+  return { Successful, Failed };
+});
+export const GetQueueAttributesCommand = makeCommand('GetQueueAttributesCommand', 'sqs', (input, client) => {
+  sqsRequired(input, ['QueueUrl']);
+  const q = queueOf(client, input.QueueUrl);
+  const names = input.AttributeNames || [];
+  if (names.some((n) => !SQS_QUEUE_ATTRIBUTES.includes(n))) sqsFail('InvalidAttributeName');
+  if (!names.length) return {};
+  const now = sqsNow();
+  const visible = q.messages.filter((m) => m.visibleAt <= now).length;
+  const all = {
+    QueueArn: sqsArn(q.name, q.region), ApproximateNumberOfMessages: String(visible), ApproximateNumberOfMessagesNotVisible: String(q.messages.length - visible),
+    ApproximateNumberOfMessagesDelayed: '0', CreatedTimestamp: String(Math.floor(q.created)), LastModifiedTimestamp: String(Math.floor(q.created)),
+    ...q.attrs, SqsManagedSseEnabled: 'true',
+  };
+  return { Attributes: names.includes('All') ? all : Object.fromEntries(names.filter((n) => n in all).map((n) => [n, all[n]])) };
+});
+
+// --- Lambda's event source mapping for a queue -----------------------------
+// For the runner's invoke option and the checks: what Lambda does between the
+// queue and the function. sqsBegin() receives a batch and builds the event,
+// sqsFinish() deletes what succeeded. With ReportBatchItemFailures, only the
+// messages the handler lists in batchItemFailures stay on the queue. The rules
+// for a response are the Lambda Developer Guide's ("Handling errors for an SQS
+// event source in Lambda", read 2026-11-30).
+
+export const sqsEvent = (queue, messages) => {
+  const q = queues()[queue];
+  const region = q?.region || STATE.region;
+  return {
+    Records: messages.map((m) => ({
+      messageId: m.id, receiptHandle: m.handle || `AQEB${m.id.replace(/-/g, '')}`, body: m.body,
+      attributes: {
+        ApproximateReceiveCount: String(m.receives || 1), SentTimestamp: String(Math.floor((m.sent ?? sqsNow()) * 1000)), SenderId: 'AIDAEXAMPLEUSERID1234',
+        ApproximateFirstReceiveTimestamp: String(Math.floor((m.firstReceived ?? m.sent ?? sqsNow()) * 1000)),
+      },
+      messageAttributes: {}, md5OfBody: md5hex(m.body), eventSource: 'aws:sqs', eventSourceARN: sqsArn(queue, region), awsRegion: region,
+    })),
+  };
+};
+
+/** A sample event from bodies, as Lambda would send it (no queue needed): for tests and the console. */
+export const sampleSqsEvent = (bodies, queue = 'practice-queue') => sqsEvent(queue, bodies.map((body) => {
+  const now = sqsNow();
+  return { id: globalThis.crypto.randomUUID(), body: typeof body === 'string' ? body : JSON.stringify(body), sent: now, firstReceived: now, receives: 1 };
+}));
+
+export const sqsBegin = (queue, batchSize = 10) => {
+  const q = queues()[queue];
+  if (!q) throw new Error(`(practice account) There is no queue named ${queue}.`);
+  let waited = 0;
+  const deadLettered = [];
+  let messages = [];
+  for (let i = 0; i < 50; i += 1) {
+    const [got, moved] = sqsTake(q, batchSize, Number(q.attrs.VisibilityTimeout));
+    deadLettered.push(...moved.map((m) => m.id));
+    messages = got;
+    if (messages.length || !q.messages.length) break;
+    // Every message left is in flight: the practice clock runs on until the first one is visible again
+    const pause = Math.min(...q.messages.map((m) => m.visibleAt)) - sqsNow() + 0.5;
+    waited += Math.max(0, pause);
+    STATE.sqsClock = (STATE.sqsClock || 0) + Math.max(0, pause);
+  }
+  return { queue, event: messages.length ? sqsEvent(queue, messages) : null, messages, waited: Math.round(waited), deadLettered };
+};
+
+export const sqsFinish = (batch, response, error, reportBatchItemFailures = false) => {
+  const q = queues()[batch.queue];
+  const ids = batch.messages.map((m) => m.id);
+  let failed = [];
+  let outcome = 'success';
+  let why = null;
+  if (error) {
+    failed = ids; outcome = 'failure'; why = 'the function threw an error';
+  } else if (reportBatchItemFailures && response !== null && response !== undefined) {
+    const items = response && typeof response === 'object' && !Array.isArray(response) ? response.batchItemFailures : false;
+    if (items === false || !(items === null || items === undefined || Array.isArray(items))) {
+      failed = ids; outcome = 'invalid'; why = 'the response is not an object with a "batchItemFailures" list';
+    } else {
+      for (const item of items || []) {
+        const id = item && typeof item === 'object' ? item.itemIdentifier : undefined;
+        if (typeof id !== 'string' || !id || !ids.includes(id)) {
+          failed = ids; outcome = 'invalid';
+          why = !item || typeof item !== 'object' || !('itemIdentifier' in item) ? 'an entry of batchItemFailures has no "itemIdentifier" key'
+            : 'an itemIdentifier is empty or is not the messageId of a record in this batch';
+          break;
+        }
+        failed.push(id);
+      }
+      if (outcome !== 'invalid') outcome = failed.length ? 'partial' : 'success';
+    }
+  }
+  const deleted = ids.filter((i) => !failed.includes(i));
+  for (const m of batch.messages) {
+    if (deleted.includes(m.id) && q.messages.includes(m)) {
+      q.messages.splice(q.messages.indexOf(m), 1);
+      q.stats.deleted += 1;
+    }
+  }
+  return { outcome, deleted, returned: ids.filter((i) => failed.includes(i)), why };
+};
+
+const sqsSeed = (spec = {}) => {
+  const out = {};
+  const region = STATE.region;
+  for (const [name, s] of Object.entries(spec)) {
+    const q = s || {};
+    out[name] = {
+      name, region: q.region || region, created: Date.now() / 1000, handles: {}, messages: [], sendFaults: (q.sendFaults || []).map((f) => ({ ...f })),
+      attrs: {
+        ...SQS_DEFAULTS,
+        ...(q.visibilityTimeout !== undefined ? { VisibilityTimeout: String(q.visibilityTimeout) } : {}),
+        ...(q.maxMessageSize !== undefined ? { MaximumMessageSize: String(q.maxMessageSize) } : {}),
+        ...(q.retention !== undefined ? { MessageRetentionPeriod: String(q.retention) } : {}),
+      },
+      stats: { sent: 0, received: 0, deleted: 0, deadLettered: 0, emptyReceives: 0 },
+    };
+  }
+  STATE.sqs = out;
+  for (const [name, s] of Object.entries(spec)) {
+    const q = out[name];
+    if (s?.redrive) {
+      const dlq = out[s.redrive.dlq];
+      if (!dlq) throw new Error(`scenario.aws.sqs.${name}: the dead-letter queue ${s.redrive.dlq} isn't in the scenario`);
+      q.attrs.RedrivePolicy = JSON.stringify({ deadLetterTargetArn: sqsArn(dlq.name, dlq.region), maxReceiveCount: s.redrive.maxReceiveCount ?? 10 });
+    }
+    for (const m of s?.messages || []) {
+      const spec2 = typeof m === 'string' ? { body: m } : m;
+      sqsPut(q, typeof spec2.body === 'string' ? spec2.body : JSON.stringify(spec2.body), { receives: spec2.receives || 0 });
+    }
+    q.stats.sent = 0; // the scenario's messages were there before; "sent" counts the learner's
+  }
+};
+
+const sqsSnapshot = () => {
+  const now = sqsNow();
+  return Object.fromEntries(Object.values(queues()).map((q) => {
+    const [dlq, maxReceives] = sqsRedrive(q);
+    const visible = q.messages.filter((m) => m.visibleAt <= now).length;
+    return [q.name, {
+      url: sqsUrl(q.name, q.region), arn: sqsArn(q.name, q.region), attributes: { ...q.attrs },
+      messages: q.messages.slice(-300).map((m) => ({ id: m.id, body: m.body.slice(0, 4000), receives: m.receives, visible: m.visibleAt <= now })),
+      visible, inflight: q.messages.length - visible, dlq: dlq ? dlq.name : null, maxReceiveCount: maxReceives, ...q.stats,
+    }];
+  }));
+};
+
+// ---------------------------------------------------------------------------
 // Scenario in, snapshot out
 // ---------------------------------------------------------------------------
 
@@ -1129,6 +1553,8 @@ export const reset = (scenario = {}) => {
   STATE.ses = { sandbox: s.ses?.sandbox !== false, verified: s.ses?.verified || [], sent: [] };
   STATE.cloudfront = { distributions: (s.cloudfront?.distributions || []).map((d) => (typeof d === 'string' ? { id: d } : { ...d })) };
   STATE.ec2 = s.ec2 || {};
+  STATE.sqsClock = 0;
+  sqsSeed(s.sqs || {});
 };
 
 const plain = (v) => {
@@ -1149,8 +1575,18 @@ export const snapshot = () => ({
   ses: { sent: plain(STATE.ses?.sent || []) },
   cloudfront: Object.fromEntries((STATE.cloudfront?.distributions || []).map((d) => [d.id, { invalidations: plain(d.invalidations || []) }])),
   presigned: plain(STATE.presigned || []),
+  sqs: sqsSnapshot(),
   calls: plain(STATE.calls.slice(-400)),
   callCount: STATE.calls.length,
 });
 
 export const state = STATE;
+
+// The whole account, to judge a run on a fresh copy and put the learner's back
+// afterwards (the calls log stays as it is).
+export const checkpoint = () => structuredClone(Object.fromEntries(Object.entries(STATE).filter(([k]) => k !== 'calls')));
+export const restore = (saved) => {
+  const { calls } = STATE;
+  for (const k of Object.keys(STATE)) delete STATE[k];
+  Object.assign(STATE, structuredClone(saved), { calls });
+};

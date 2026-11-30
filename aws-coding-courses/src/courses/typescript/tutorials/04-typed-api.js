@@ -225,7 +225,8 @@ export const shortcutIn = (files, paths, { casts = {} } = {}) => {
     if (sure) return `${where(sure.index)} uses ! to tell the compiler that a value is there. Nothing checks that when the code runs. Test the value with an if, and the compiler follows.`;
     const allowed = casts[path];
     if (allowed) {
-      const noImports = code.replace(/^[ \t]*(?:import|export)\b[^;]*;/gm, blankAs);
+      // (import and re-export lines only: an exported function's body is code like any other)
+      const noImports = code.replace(/^[ \t]*(?:import|export)\b[^;]*?\bfrom\s*['"][^'"\n]*['"]\s*;?|^[ \t]*export\s*\{[^}]*\}\s*;?/gm, blankAs);
       const cast = /\bas\s+(?!const\b)([\w$]+|[{(['"`<])/g;
       for (let m = cast.exec(noImports); m; m = cast.exec(noImports)) {
         if (allowed === true || !allowed.test(m[1])) return `${where(m.index)} uses "as" to tell the compiler what a value is. An "as" checks nothing when the code runs. Narrow the value with a test, or give it a type that is true.`;

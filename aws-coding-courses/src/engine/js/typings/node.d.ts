@@ -94,6 +94,36 @@ declare module 'aws-lambda' {
     version: string; id: string; 'detail-type': 'Scheduled Event'; source: 'aws.events' | 'aws.scheduler'; account: string;
     time: string; region: string; resources: string[]; detail: Record<string, unknown>;
   }
+  // Amazon SQS, as @types/aws-lambda types it: a batch of records, and the partial batch response
+  export interface SQSRecordAttributes {
+    ApproximateReceiveCount: string;
+    SentTimestamp: string;
+    SenderId: string;
+    ApproximateFirstReceiveTimestamp: string;
+    AWSTraceHeader?: string;
+    SequenceNumber?: string;
+    MessageGroupId?: string;
+    MessageDeduplicationId?: string;
+    DeadLetterQueueSourceArn?: string;
+  }
+  export interface SQSMessageAttribute { stringValue?: string; binaryValue?: string; stringListValues?: string[]; binaryListValues?: string[]; dataType: string; }
+  export type SQSMessageAttributes = Record<string, SQSMessageAttribute>;
+  export interface SQSRecord {
+    messageId: string;
+    receiptHandle: string;
+    body: string;
+    attributes: SQSRecordAttributes;
+    messageAttributes: SQSMessageAttributes;
+    md5OfBody: string;
+    md5OfMessageAttributes?: string;
+    eventSource: string;
+    eventSourceARN: string;
+    awsRegion: string;
+  }
+  export interface SQSEvent { Records: SQSRecord[]; }
+  export interface SQSBatchItemFailure { itemIdentifier: string; }
+  export interface SQSBatchResponse { batchItemFailures: SQSBatchItemFailure[]; }
+  export type SQSHandler = Handler<SQSEvent, SQSBatchResponse | void>;
   export interface S3Event {
     Records: {
       eventName: string; eventTime: string; awsRegion: string;

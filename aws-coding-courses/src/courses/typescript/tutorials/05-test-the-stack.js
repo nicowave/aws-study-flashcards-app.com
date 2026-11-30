@@ -37,7 +37,7 @@ import { REPOSITORY_CLASS } from './04-typed-api';
 // ---------------------------------------------------------------------------
 
 // Swap one piece of code for another; fails loudly if the code has changed
-const mutate = (source, from, to) => {
+export const mutate = (source, from, to) => {
   if (!source.includes(from)) throw new Error(`Tutorial 5: this code is no longer in the source: ${from}`);
   return source.replace(from, () => to);
 };
@@ -78,7 +78,7 @@ export const PERMISSION_BUGS = {
 };
 
 // The handler's copies live in checks/, one folder down from the files they import
-const fromChecks = (source) => source.replace(/from '\.\//g, "from '../");
+export const fromChecks = (source) => source.replace(/from '\.\//g, "from '../");
 export const HANDLER_BUGS = {
   'accepts-bad-json': mutate(HANDLER, "  } catch {\n    return fail({ kind: 'invalid_json' });\n  }", '  } catch {\n    body = {};\n  }'),
   // (a type guard that lets text through: it still compiles, and "s3" is saved as the list)
@@ -89,7 +89,7 @@ export const HANDLER_BUGS = {
 };
 
 // The copies go to the run as hidden files, so the compiler builds them with the learner's
-const hiddenCopies = (right, bugs, prepare = (s) => s) => [
+export const hiddenCopies = (right, bugs, prepare = (s) => s) => [
   { path: 'checks/right.ts', starter: prepare(right), hidden: true },
   ...Object.entries(bugs).map(([name, source]) => ({ path: `checks/${name}.ts`, starter: prepare(source), hidden: true })),
 ];
@@ -99,7 +99,7 @@ const hiddenCopies = (right, bugs, prepare = (s) => s) => [
 // ---------------------------------------------------------------------------
 
 // Runs testPath against each copy, with `target` pointing at it: { right: {...}, name: {...} }
-const variantProbe = (testPath, target, names) => `const brief = (r) => ({
+export const variantProbe = (testPath, target, names) => `const brief = (r) => ({
   pass: r.pass, fail: r.fail, error: r.error && (r.error.name + ': ' + r.error.message),
   failed: r.tests.filter((t) => !t.ok && !t.skipped && !t.todo).map((t) => t.name), calls: r.aws.callCount,
 });

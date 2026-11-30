@@ -288,7 +288,41 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
     runTests: testVariant,
     cdk: () => snapshot().cdk,
     output: () => transcript.map((c) => c.text).join(''),
+    // The whole practice account: judge a run on a fresh copy, then put the learner's back
+    checkpoint: () => sdk.checkpoint(),
+    restore: (saved) => (saved ? sdk.restore(saved) : sdk.reset(scenario.aws || {})),
+    // Amazon SQS and Lambda's event source mapping (sqsBegin/sqsFinish are the pieces)
+    sqsEvent: (bodies, queue) => sdk.sampleSqsEvent(bodies, queue),
+    sqsBegin: (queue, batchSize) => sdk.sqsBegin(queue, batchSize),
+    sqsFinish: (batch, response, error, report) => sdk.sqsFinish(batch, response, error, report),
+    sqsPoll,
+    sqsDrain: async (queue, handler, opts = {}) => {
+      const rounds = [];
+      for (let i = 0; i < (opts.maxPolls || 20); i += 1) {
+        const round = await sqsPoll(queue, handler, opts);
+        if (!round) break;
+        rounds.push(round);
+      }
+      return rounds;
+    },
   });
+
+  // One round of the event source mapping: receive a batch, invoke the handler, delete what succeeded.
+  // Returns null when the queue has nothing to give.
+  const sqsPoll = async (queue, handler, { batchSize = 10, reportBatchItemFailures = false } = {}) => {
+    const batch = sdk.sqsBegin(queue, batchSize);
+    if (!batch.event) return null;
+    let response = null;
+    let error = null;
+    try {
+      response = await handler(JSON.parse(JSON.stringify(batch.event)), lambdaContext());
+      response = response === undefined ? null : JSON.parse(JSON.stringify(response)); // what Lambda reads is the JSON
+    } catch (e) {
+      error = { type: e?.name || 'Error', message: String(e?.message || e) };
+    }
+    const done = sdk.sqsFinish(batch, response, error, reportBatchItemFailures);
+    return { ...done, bodies: batch.messages.map((m) => m.body), messageIds: batch.messages.map((m) => m.id), response, error, waited: batch.waited, deadLettered: batch.deadLettered };
+  };
 
   // For checks of steps where the learner writes tests: run the tests in `path`
   // again, quietly, with some files swapped (say, the code under test with a
@@ -367,7 +401,26 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
     }
     const timeoutS = invoke.timeout || 3;
     const ctx = lambdaContext(timeoutS * 1000, invoke.function);
-    const event = JSON.parse(JSON.stringify(invoke.event ?? {}));
+    // invoke.sqs = { queue, batchSize, reportBatchItemFailures }: the event is the next batch of the
+    // practice queue, and afterwards the queue is treated the way Lambda's event source mapping treats it
+    const source = invoke.sqs;
+    let batch = null;
+    if (source) {
+      const size = source.batchSize || 10;
+      batch = sdk.sqsBegin(source.queue, size);
+      if (batch.waited) say('info', `Practice clock: ${batch.waited} seconds later, the messages left on the queue are visible again.`);
+      if (batch.deadLettered.length) {
+        const n = batch.deadLettered.length;
+        say('info', `Amazon SQS moved ${n} message${n === 1 ? '' : 's'} to the dead-letter queue: received too many times without being deleted.`);
+      }
+      if (!batch.event) {
+        say('info', `The queue ${source.queue} is empty, so Lambda has nothing to invoke the function with. "Reset the practice account" fills it again.`);
+        return { skipped: true, sqs: { batch: 0, deadLettered: batch.deadLettered, waited: batch.waited } };
+      }
+      const n = batch.messages.length;
+      say('info', `Lambda took ${n} message${n === 1 ? '' : 's'} from ${source.queue} (batch size ${size}) and invokes the function with them:`);
+    }
+    const event = JSON.parse(JSON.stringify(batch ? batch.event : invoke.event ?? {}));
     say('info', `START RequestId: ${ctx.awsRequestId} Version: $LATEST`);
     const started = performance.now();
     const out = {};
@@ -398,6 +451,17 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
     if (out.error) say('info', `Response:\n${JSON.stringify({ errorType: out.error.type, errorMessage: out.error.message }, null, 2)}`);
     else say('info', `Response:\n${out.text}`);
     delete out.text;
+    if (batch) {
+      const done = sdk.sqsFinish(batch, out.response, out.error, source.reportBatchItemFailures ?? false);
+      const n = batch.messages.length;
+      const kept = done.returned.length;
+      const again = `visible again after the queue's visibility timeout (${sdk.state.sqs[source.queue].attrs.VisibilityTimeout} seconds)`;
+      if (done.outcome === 'success') say('info', `Lambda took that as success for the whole batch and deleted ${n > 1 ? 'all ' : ''}${n} message${n === 1 ? '' : 's'} from the queue.`);
+      else if (done.outcome === 'partial') say('info', `Lambda deleted ${n - kept} message${n - kept === 1 ? '' : 's'}. The ${kept} in batchItemFailures stay${kept === 1 ? 's' : ''} on the queue, ${again}.`);
+      else if (done.outcome === 'failure') say('info', `The function failed, so Lambda deleted nothing: all ${n} message${n === 1 ? '' : 's'} stay on the queue, ${again}.`);
+      else say('info', `Lambda can't use that response (${done.why}), so it counts the whole batch as failed: all ${n} message${n === 1 ? '' : 's'} stay on the queue, ${again}.`);
+      out.sqs = { batch: n, messageIds: batch.messages.map((m) => m.id), bodies: batch.messages.map((m) => m.body), waited: batch.waited, deadLettered: batch.deadLettered, ...done };
+    }
     return out;
   };
 

@@ -75,7 +75,7 @@ Comparable courses also cover, and this one does not yet: automated tests; array
 
 React is not a tutorial here: it is a course of its own, decided 2026-11-28 (see "React for AWS" below).
 
-### TypeScript for AWS — finished at 6 tutorials (proposed 2026-11-29; was 7)
+### TypeScript for AWS — finished at 6 tutorials (owner agreed 2026-11-30; was 7)
 
 Has: annotations, interfaces, unions, optional properties, strict null checks, type guards, generics, async iteration, exhaustive `switch`, the AWS SDK v3, classes, the CDK, CI/CD.
 
@@ -145,8 +145,8 @@ Rules behind the order: the biggest gap against comparable courses first (testin
 | 7 | TypeScript 5: Test the stack before it ships | TypeScript | pretend `aws-cdk-lib/assertions`; CDK templates and logical IDs matched to aws-cdk-lib 2.278.0 | [x] 2026-11-30 (#116) |
 | 8 | JavaScript 7: One table, many questions | JavaScript | DynamoDB Query/Scan with GSIs, Limit and 1 MB before the filter, paginators, read cost per call | [x] 2026-11-30 (#117) |
 | 9 | Bash 7: First day on a new server | Bash | server mode: permissions, `sudo`, accounts, `sed -i`, `find`, `xargs`, here-documents, a pretend systemd | [x] 2026-11-29 (#111, other session). **Owner:** nothing in it was run on a live Amazon Linux 2023 server (see "Found along the way") |
-| 10 | TypeScript 6: Events and queues, typed | TypeScript | pretend `sqs` (JS), CDK queue | [ ] |
-| 11 | Python 8: A tool your team can install | Python | a `$` command line for runs (`python FILE`, `python -m`, console scripts, `NAME=value`), environment reset per account | [~] this pull request |
+| 10 | TypeScript 6: Events and queues, typed | TypeScript | pretend `@aws-sdk/client-sqs`, `invoke.sqs`, CDK `sqs.Queue` + `SqsEventSource` | [~] this pull request |
+| 11 | Python 8: A tool your team can install | Python | a `$` command line for runs (`python FILE`, `python -m`, console scripts, `NAME=value`), environment reset per account | [x] 2026-11-30 (#118) |
 | 12 | Bash 8: Logs from your desk, and scripts that clean up | Bash | pretend `aws logs` and `aws cloudwatch`, `trap` and signals, `mktemp`, `kill` | [x] 2026-11-30 (#119) |
 | 13 | JavaScript 8: The weekly digest | JavaScript | scheduled event | [ ] |
 | 14 | React for AWS: trial of the `react` practice runtime, then the outline for the owner | React (new) | JSX + React in the web runtime | [ ] moves up if the owner wants React before the tutorials above |
@@ -169,8 +169,8 @@ Each tutorial's pull request also carries, or says why not:
 - [ ] **Tech Spanish launch:** steps 1–4 of `docs/launch-tech-spanish.md` (listed above).
 - [ ] **Priorities:** change the order above if it is wrong.
 - [x] **React:** yes, as its own course, 2027 or earlier (2026-11-28).
-- [ ] **TypeScript at six tutorials:** say no if "Never trust input" should be written after all.
-- [ ] **React, where in the order:** it sits at 14, after the tutorials. Move it up in the table if it should displace some of them in December.
+- [x] **TypeScript at six tutorials:** yes (2026-11-30). "Never trust input" is not written; TypeScript 4 covers it.
+- [x] **React, where in the order:** stays at 14 and starts in January (2026-11-30, option A): finish the courses already on sale first. The trial prototype is kept on the branch `claude/react-trial-prototype` (not for merging: its `public/practice/` would ship in every course build).
 
 ## Found along the way, not fixed
 
@@ -208,3 +208,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-11-29: Python 7 (#108), TypeScript 4 (#105) and JavaScript 6 (#106) merged. Bash 6 is in #107. TypeScript re-scoped to six tutorials (proposed). Rule for agents after one request reached a real AWS endpoint with a made-up key: never create a real AWS client in a session, even with fake keys.
 - 2026-11-29: Bash 6 (#107) merged. Bash 7 ("First day on a new server") written, tested and reviewed, pull request pending. The practice shell got a server mode for it: enforced permissions, a real `sudo`, accounts, here-documents and a pretend systemd. The review added what correct answers in other styles needed (`$EUID`, `[[ ]]` with quoted text, `cmp`, `diff`, `chgrp`, brace expansion) and made the practice tools refuse what the real ones refuse (`find -exec` without its ending, `cp -r` and `tar` on files the learner may not read). AWS facts read that day: user data (root, first boot only, 16 KB, its log file), Session Manager, the Amazon Linux 2023 defaults. Its Build step has not been run on a real account.
 - 2026-11-30: Bash 7 (#111, other session) merged. TypeScript 5 ("Test the stack before it ships") written, tested and reviewed; in review. The model behind this tracker changed (usage limit until 4 December), not the process.
+- 2026-11-30: TypeScript 5 (#116), JavaScript 7 (#117), the small fixes (#120), Bash 8 (#119) and Python 8 (#118) merged. TypeScript 6 ("Events and queues, typed") written, tested and reviewed; in review. Owner: TypeScript stays at six tutorials; React starts in January (prototype saved as a branch). JavaScript 8 is next; it waits for this pull request because both change the JavaScript engine.

@@ -251,3 +251,61 @@ declare module '@aws-sdk/client-ec2' {
   export class DescribeInstancesCommand extends Command<DescribeInstancesCommandInput, DescribeInstancesCommandOutput> {}
   export function paginateDescribeInstances(config: PaginationConfiguration<EC2Client>, input: DescribeInstancesCommandInput): AsyncGenerator<DescribeInstancesCommandOutput>;
 }
+
+declare module '@aws-sdk/client-sqs' {
+  import { Client, Command, MetadataBearer, ServiceException } from '@aws-sdk/types';
+  export class SQSClient extends Client {}
+  export class SQSServiceException extends ServiceException {}
+  export class QueueDoesNotExist extends SQSServiceException { readonly name: 'QueueDoesNotExist'; }
+  export class TooManyEntriesInBatchRequest extends SQSServiceException { readonly name: 'TooManyEntriesInBatchRequest'; }
+  export class EmptyBatchRequest extends SQSServiceException { readonly name: 'EmptyBatchRequest'; }
+  export class BatchEntryIdsNotDistinct extends SQSServiceException { readonly name: 'BatchEntryIdsNotDistinct'; }
+  export class InvalidBatchEntryId extends SQSServiceException { readonly name: 'InvalidBatchEntryId'; }
+  export class BatchRequestTooLong extends SQSServiceException { readonly name: 'BatchRequestTooLong'; }
+  export class ReceiptHandleIsInvalid extends SQSServiceException { readonly name: 'ReceiptHandleIsInvalid'; }
+  export class InvalidMessageContents extends SQSServiceException { readonly name: 'InvalidMessageContents'; }
+  export class InvalidAttributeName extends SQSServiceException { readonly name: 'InvalidAttributeName'; }
+  export interface MessageAttributeValue { DataType: string; StringValue?: string; BinaryValue?: Uint8Array; }
+  export interface SendMessageCommandInput {
+    QueueUrl: string | undefined;
+    MessageBody: string | undefined;
+    DelaySeconds?: number;
+    MessageAttributes?: Record<string, MessageAttributeValue>;
+    MessageGroupId?: string;
+    MessageDeduplicationId?: string;
+  }
+  export interface SendMessageCommandOutput extends MetadataBearer { MessageId?: string; MD5OfMessageBody?: string; SequenceNumber?: string; }
+  export class SendMessageCommand extends Command<SendMessageCommandInput, SendMessageCommandOutput> {}
+  export interface SendMessageBatchRequestEntry {
+    Id: string | undefined;
+    MessageBody: string | undefined;
+    DelaySeconds?: number;
+    MessageAttributes?: Record<string, MessageAttributeValue>;
+    MessageGroupId?: string;
+    MessageDeduplicationId?: string;
+  }
+  export interface SendMessageBatchResultEntry { Id: string | undefined; MessageId: string | undefined; MD5OfMessageBody: string | undefined; SequenceNumber?: string; }
+  export interface BatchResultErrorEntry { Id: string | undefined; SenderFault: boolean | undefined; Code: string | undefined; Message?: string; }
+  export interface SendMessageBatchCommandInput { QueueUrl: string | undefined; Entries: SendMessageBatchRequestEntry[] | undefined; }
+  export interface SendMessageBatchCommandOutput extends MetadataBearer { Successful?: SendMessageBatchResultEntry[]; Failed?: BatchResultErrorEntry[]; }
+  export class SendMessageBatchCommand extends Command<SendMessageBatchCommandInput, SendMessageBatchCommandOutput> {}
+  export interface Message { MessageId?: string; ReceiptHandle?: string; MD5OfBody?: string; Body?: string; Attributes?: Record<string, string>; }
+  export interface ReceiveMessageCommandInput {
+    QueueUrl: string | undefined;
+    MaxNumberOfMessages?: number;
+    VisibilityTimeout?: number;
+    WaitTimeSeconds?: number;
+    /** Deprecated by AWS: use MessageSystemAttributeNames */
+    AttributeNames?: string[];
+    MessageSystemAttributeNames?: string[];
+    MessageAttributeNames?: string[];
+  }
+  /** No Messages key at all when there was nothing to receive */
+  export interface ReceiveMessageCommandOutput extends MetadataBearer { Messages?: Message[]; }
+  export class ReceiveMessageCommand extends Command<ReceiveMessageCommandInput, ReceiveMessageCommandOutput> {}
+  export class DeleteMessageCommand extends Command<{ QueueUrl: string | undefined; ReceiptHandle: string | undefined }, MetadataBearer> {}
+  export interface DeleteMessageBatchCommandOutput extends MetadataBearer { Successful?: { Id: string | undefined }[]; Failed?: BatchResultErrorEntry[]; }
+  export class DeleteMessageBatchCommand extends Command<{ QueueUrl: string | undefined; Entries: { Id: string | undefined; ReceiptHandle: string | undefined }[] | undefined }, DeleteMessageBatchCommandOutput> {}
+  export class GetQueueUrlCommand extends Command<{ QueueName: string | undefined; QueueOwnerAWSAccountId?: string }, MetadataBearer & { QueueUrl?: string }> {}
+  export class GetQueueAttributesCommand extends Command<{ QueueUrl: string | undefined; AttributeNames?: string[] }, MetadataBearer & { Attributes?: Record<string, string> }> {}
+}
