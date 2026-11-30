@@ -3,7 +3,7 @@
   "language": "TypeScript",
   "title": "TypeScript for AWS",
   "pageTitle": "TypeScript for AWS — typed JavaScript, the AWS SDK and the CDK",
-  "description": "Learn TypeScript by making real code safer: catch bugs before they ship, build a typed AWS command-line tool with the AWS SDK for JavaScript, deploy a whole app with the AWS Cloud Development Kit and GitHub Actions, build a Lambda API whose types hold from the browser to the database, and test the infrastructure before every deploy. Practice in your browser, then build it on your own AWS account.",
+  "description": "Learn TypeScript by making real code safer: catch bugs before they ship, build a typed AWS command-line tool with the AWS SDK for JavaScript, deploy a whole app with the AWS Cloud Development Kit and GitHub Actions, build a Lambda API whose types hold from the browser to the database, test the infrastructure before every deploy, and connect two functions with a typed Amazon SQS queue. Practice in your browser, then build it on your own AWS account.",
   "url": "https://typescript.levelupstudyhub.com",
-  "hours": 27
+  "hours": 33
 }

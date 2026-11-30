@@ -415,6 +415,7 @@ export class Function extends Construct {
     super(scope, id);
     if (!props?.runtime || !props.handler || !props.code) throw new Error(`Function '${id}' needs runtime, handler and code`);
     if (props.timeout && props.timeout.toSeconds() > 900) throw new Error(`Function '${id}': timeout can't be more than 15 minutes`);
+    this.timeout = props.timeout; // left out: Lambda's own default, 3 seconds
     this.role = new Role(this, 'ServiceRole', { managedPolicies: [ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSLambdaBasicExecutionRole')] });
     this.environment = { ...(props.environment || {}) };
     const properties = {
@@ -436,6 +437,11 @@ export class Function extends Construct {
 
   addEnvironment(key, value) { this.environment[key] = value; return this; }
   addToRolePolicy(statement) { this.role.addToPolicy(statement); }
+  // lambda.IEventSource: an SqsEventSource makes the mapping (and grants what it needs) when it's bound
+  addEventSource(source) {
+    if (!source || typeof source.bind !== 'function') throw new TypeError('addEventSource() needs an event source, like new SqsEventSource(queue)');
+    source.bind(this);
+  }
   grantInvoke(grantee) { grant(grantee, ['lambda:InvokeFunction'], [this.functionArn]); }
 }
 
@@ -443,6 +449,109 @@ export class NodejsFunction extends Function {
   constructor(scope, id, props = {}) {
     const { entry, handler, ...rest } = props;
     super(scope, id, { ...rest, runtime: props.runtime || Runtime.NODEJS_22_X, handler: `index.${handler || 'handler'}`, code: Code.fromAsset(entry || `lambda/${id}.ts`) });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// SQS, and a queue as a Lambda event source
+// ---------------------------------------------------------------------------
+
+// Ranges and defaults from the aws-cdk-lib 2.278 reference (QueueProps, SqsEventSourceProps), read 2026-11-30
+export const QueueEncryption = { UNENCRYPTED: 'NONE', KMS_MANAGED: 'KMS_MANAGED', KMS: 'KMS', SQS_MANAGED: 'SQS_MANAGED' };
+
+const inRange = (what, value, low, high) => {
+  if (value !== undefined && (value < low || value > high)) throw new Error(`${what} must be between ${low} and ${high} (inclusive), got ${value}`);
+};
+
+// As aws-cdk-lib's Names.nodeUniqueId(): the construct's whole path, made into an ID
+const nodeUniqueId = (construct) => makeUniqueId(construct.node.path.split('/'));
+
+export class Queue extends Construct {
+  constructor(scope, id, props = {}) {
+    super(scope, id);
+    const seconds = (d) => (d === undefined ? undefined : d instanceof Duration ? d.toSeconds() : (() => { throw new TypeError(`Queue '${id}': durations are written Duration.seconds(30), Duration.days(14) …`); })());
+    const visibility = seconds(props.visibilityTimeout);
+    const retention = seconds(props.retentionPeriod);
+    const delay = seconds(props.deliveryDelay);
+    const wait = seconds(props.receiveMessageWaitTime);
+    inRange('visibilityTimeout', visibility, 0, 43200);
+    inRange('retentionPeriod', retention, 60, 1209600);
+    inRange('deliveryDelay', delay, 0, 900);
+    inRange('receiveMessageWaitTime', wait, 0, 20);
+    inRange('maxMessageSizeBytes', props.maxMessageSizeBytes, 1024, 1048576);
+    if (props.fifo || (props.queueName || '').endsWith('.fifo')) throw new Error('The practice CDK has standard queues only: leave out fifo (FIFO queues are for the real aws-cdk-lib).');
+    const dlq = props.deadLetterQueue;
+    if (dlq !== undefined) {
+      if (!(dlq.queue instanceof Queue)) throw new TypeError(`Queue '${id}': deadLetterQueue is { queue, maxReceiveCount }, with queue a sqs.Queue`);
+      if (dlq.queue === this) throw new Error(`Queue '${id}' can't be its own dead-letter queue`);
+      if (!Number.isInteger(dlq.maxReceiveCount)) throw new TypeError(`Queue '${id}': deadLetterQueue needs maxReceiveCount, a whole number (how many receives before a message moves to the dead-letter queue)`);
+    }
+    const enc = props.encryption;
+    this.logicalId = this.stack.addResource(this, 'AWS::SQS::Queue', {
+      QueueName: props.queueName,
+      VisibilityTimeout: visibility,
+      MessageRetentionPeriod: retention,
+      DelaySeconds: delay,
+      ReceiveMessageWaitTimeSeconds: wait,
+      MaximumMessageSize: props.maxMessageSizeBytes,
+      RedrivePolicy: dlq ? { deadLetterTargetArn: dlq.queue.queueArn, maxReceiveCount: dlq.maxReceiveCount } : undefined,
+      SqsManagedSseEnabled: enc === QueueEncryption.SQS_MANAGED ? true : enc === QueueEncryption.UNENCRYPTED ? false : undefined,
+      KmsMasterKeyId: enc === QueueEncryption.KMS_MANAGED ? 'alias/aws/sqs' : undefined,
+    }, { deletion: props.removalPolicy || 'Delete' }); // queues are DESTROY by default: their contents are passing through
+    this.deadLetterQueue = dlq;
+    this.fifo = false;
+    this.queueArn = token({ 'Fn::GetAtt': [this.logicalId, 'Arn'] });
+    this.queueUrl = token({ Ref: this.logicalId });
+    this.queueName = token({ 'Fn::GetAtt': [this.logicalId, 'QueueName'] });
+  }
+
+  applyRemovalPolicy(policy) { this.stack.setRemoval(this.logicalId, policy); }
+
+  // The actions are those of aws-cdk-lib 2.278 (their order from its source, not checked against a real synth)
+  grant(grantee, ...actions) { grant(grantee, actions, [this.queueArn]); }
+  grantSendMessages(grantee) { this.grant(grantee, 'sqs:SendMessage', 'sqs:GetQueueAttributes', 'sqs:GetQueueUrl'); }
+  grantConsumeMessages(grantee) { this.grant(grantee, 'sqs:ReceiveMessage', 'sqs:ChangeMessageVisibility', 'sqs:GetQueueUrl', 'sqs:DeleteMessage', 'sqs:GetQueueAttributes'); }
+  grantPurge(grantee) { this.grant(grantee, 'sqs:PurgeQueue', 'sqs:GetQueueAttributes', 'sqs:GetQueueUrl'); }
+}
+
+class EventSourceMapping extends Construct {
+  constructor(fn, id, props) {
+    super(fn, id);
+    this.logicalId = this.stack.addResource(this, 'AWS::Lambda::EventSourceMapping', {
+      BatchSize: props.batchSize,
+      Enabled: props.enabled,
+      EventSourceArn: props.eventSourceArn,
+      FunctionName: fn.functionName,
+      FunctionResponseTypes: props.reportBatchItemFailures ? ['ReportBatchItemFailures'] : undefined,
+      MaximumBatchingWindowInSeconds: props.maxBatchingWindow?.toSeconds(),
+      ScalingConfig: props.maxConcurrency !== undefined ? { MaximumConcurrency: props.maxConcurrency } : undefined,
+    });
+  }
+}
+
+export class SqsEventSource {
+  constructor(queue, props = {}) {
+    if (!(queue instanceof Queue)) throw new TypeError('new SqsEventSource(queue, props) needs a sqs.Queue');
+    const window = props.maxBatchingWindow?.toSeconds();
+    if (props.batchSize !== undefined) {
+      if (window === undefined && (props.batchSize < 1 || props.batchSize > 10)) {
+        throw new Error(`Maximum batch size must be between 1 and 10 inclusive (given ${props.batchSize}) when batching window is not specified.`);
+      }
+      if (props.batchSize < 1 || props.batchSize > 10000) throw new Error(`Maximum batch size must be between 1 and 10000 inclusive (given ${props.batchSize})`);
+    }
+    if (window !== undefined && window > 300) throw new Error(`Maximum batching window must be 300 seconds or less (given ${props.maxBatchingWindow.toMinutes()} minutes)`);
+    if (props.maxConcurrency !== undefined && (props.maxConcurrency < 2 || props.maxConcurrency > 1000)) {
+      throw new Error('maxConcurrency must be between 2 and 1000 concurrent invocations');
+    }
+    this.queue = queue;
+    this.props = props;
+  }
+
+  bind(fn) {
+    if (this.mapping) throw new Error('This SqsEventSource is already bound to a function: make one per function');
+    this.mapping = new EventSourceMapping(fn, `SqsEventSource:${nodeUniqueId(this.queue)}`, { ...this.props, eventSourceArn: this.queue.queueArn });
+    this.eventSourceMappingId = token({ Ref: this.mapping.logicalId });
+    this.queue.grantConsumeMessages(fn);
   }
 }
 

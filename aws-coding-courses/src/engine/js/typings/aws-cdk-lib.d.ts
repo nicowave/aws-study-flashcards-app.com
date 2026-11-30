@@ -56,6 +56,8 @@ declare module 'aws-cdk-lib' {
   export * as aws_dynamodb from 'aws-cdk-lib/aws-dynamodb';
   export * as aws_lambda from 'aws-cdk-lib/aws-lambda';
   export * as aws_lambda_nodejs from 'aws-cdk-lib/aws-lambda-nodejs';
+  export * as aws_lambda_event_sources from 'aws-cdk-lib/aws-lambda-event-sources';
+  export * as aws_sqs from 'aws-cdk-lib/aws-sqs';
   export * as aws_apigatewayv2 from 'aws-cdk-lib/aws-apigatewayv2';
   export * as aws_apigatewayv2_integrations from 'aws-cdk-lib/aws-apigatewayv2-integrations';
   export * as aws_apigatewayv2_authorizers from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
@@ -233,7 +235,11 @@ declare module 'aws-cdk-lib/aws-lambda' {
     addEnvironment(key: string, value: string): this;
     addToRolePolicy(statement: PolicyStatement): void;
     grantInvoke(grantee: IGrantable): void;
+    addEventSource(source: IEventSource): void;
+    /** As given in the props; undefined means Lambda's default, 3 seconds */
+    readonly timeout?: Duration;
   }
+  export interface IEventSource { bind(target: Function): void; }
 }
 
 declare module 'aws-cdk-lib/aws-lambda-nodejs' {
@@ -345,5 +351,69 @@ declare module 'aws-cdk-lib/aws-s3-deployment' {
   export class Source { static asset(path: string): ISource; }
   export class BucketDeployment extends Construct {
     constructor(scope: Construct, id: string, props: { sources: ISource[]; destinationBucket: Bucket; distribution?: Distribution; distributionPaths?: string[] });
+  }
+}
+
+declare module 'aws-cdk-lib/aws-sqs' {
+  import { Construct } from 'constructs';
+  import { Duration, RemovalPolicy } from 'aws-cdk-lib';
+  import { IGrantable } from 'aws-cdk-lib/aws-iam';
+  export enum QueueEncryption { UNENCRYPTED = 'NONE', KMS_MANAGED = 'KMS_MANAGED', KMS = 'KMS', SQS_MANAGED = 'SQS_MANAGED' }
+  export interface DeadLetterQueue {
+    /** The queue that messages go to after maxReceiveCount receives without a delete */
+    queue: Queue;
+    maxReceiveCount: number;
+  }
+  export interface QueueProps {
+    queueName?: string;
+    /** Default Duration.seconds(30); 0 to 12 hours */
+    visibilityTimeout?: Duration;
+    /** Default Duration.days(4); 1 minute to 14 days */
+    retentionPeriod?: Duration;
+    deliveryDelay?: Duration;
+    receiveMessageWaitTime?: Duration;
+    /** Default 1048576 (1 MiB) */
+    maxMessageSizeBytes?: number;
+    deadLetterQueue?: DeadLetterQueue;
+    /** Default RemovalPolicy.DESTROY */
+    removalPolicy?: RemovalPolicy;
+    encryption?: QueueEncryption;
+    enforceSSL?: boolean;
+  }
+  export class Queue extends Construct {
+    constructor(scope: Construct, id: string, props?: QueueProps);
+    readonly queueArn: string;
+    readonly queueUrl: string;
+    readonly queueName: string;
+    readonly fifo: boolean;
+    readonly deadLetterQueue?: DeadLetterQueue;
+    applyRemovalPolicy(policy: RemovalPolicy): void;
+    grant(grantee: IGrantable, ...actions: string[]): void;
+    grantSendMessages(grantee: IGrantable): void;
+    grantConsumeMessages(grantee: IGrantable): void;
+    grantPurge(grantee: IGrantable): void;
+  }
+}
+
+declare module 'aws-cdk-lib/aws-lambda-event-sources' {
+  import { Duration } from 'aws-cdk-lib';
+  import { Function, IEventSource } from 'aws-cdk-lib/aws-lambda';
+  import { Queue } from 'aws-cdk-lib/aws-sqs';
+  export interface SqsEventSourceProps {
+    /** Default 10; 1 to 10, or up to 10,000 with maxBatchingWindow */
+    batchSize?: number;
+    /** Default: none, the function is invoked as soon as records are there; at most 5 minutes */
+    maxBatchingWindow?: Duration;
+    /** Default false */
+    reportBatchItemFailures?: boolean;
+    /** Default: no limit; 2 to 1,000 */
+    maxConcurrency?: number;
+    /** Default true */
+    enabled?: boolean;
+  }
+  export class SqsEventSource implements IEventSource {
+    constructor(queue: Queue, props?: SqsEventSourceProps);
+    readonly queue: Queue;
+    bind(target: Function): void;
   }
 }

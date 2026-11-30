@@ -16,7 +16,7 @@ Practice in the browser (a practice terminal, real Python, a JavaScript and Type
 - [Bash for AWS](https://bash.levelupstudyhub.com/): health checks, log digging, backups to Amazon S3, one-command deploys for one website or many, a report that finds forgotten Amazon EC2 servers in every Region and switches the dev ones off at night, a setup script that turns a new server into a running service.
 - [Python for AWS](https://python.levelupstudyhub.com/): spreadsheet reports, the AWS bill, certificate alerts, an upload pipeline with Lambda and DynamoDB, ticket summaries with Amazon Bedrock, automated tests and logging, and queues with Amazon SQS.
 - [JavaScript for AWS](https://js.levelupstudyhub.com/): web pages, live dashboards, a serverless contact form, a study tracker with sign-in, photo uploads straight to Amazon S3, automated tests for the API.
-- [TypeScript for AWS](https://typescript.levelupstudyhub.com/): type-safe code, a command-line tool for AWS, infrastructure as code with the Cloud Development Kit, an API typed end to end, and tests for the infrastructure before every deploy.
+- [TypeScript for AWS](https://typescript.levelupstudyhub.com/): type-safe code, a command-line tool for AWS, infrastructure as code with the Cloud Development Kit, an API typed end to end, tests for the infrastructure before every deploy, and a typed Amazon SQS queue between two Lambda functions.
 
 ## Plans
 
