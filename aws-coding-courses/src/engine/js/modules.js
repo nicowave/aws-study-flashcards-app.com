@@ -57,9 +57,10 @@ const assertShim = (which) => dataUrl(`const a = ${NODE_TEST}.${which}; export d
 
 export const PACKAGES = {
   '@aws-sdk/client-dynamodb': fromSdk(['DynamoDBClient', 'PutItemCommand', 'GetItemCommand', 'DeleteItemCommand', 'LowQueryCommand as QueryCommand',
-    'LowScanCommand as ScanCommand', 'DescribeTableCommand', 'ListTablesCommand', 'ConditionalCheckFailedException', 'ResourceNotFoundException',
+    'LowScanCommand as ScanCommand', 'paginateLowQuery as paginateQuery', 'paginateLowScan as paginateScan', 'DescribeTableCommand', 'ListTablesCommand', 'ConditionalCheckFailedException', 'ResourceNotFoundException',
     'ServiceException as DynamoDBServiceException', ...ERRORS]),
-  '@aws-sdk/lib-dynamodb': fromSdk(['DynamoDBDocumentClient', 'PutCommand', 'GetCommand', 'QueryCommand', 'ScanCommand', 'UpdateCommand', 'DeleteCommand']),
+  '@aws-sdk/lib-dynamodb': fromSdk(['DynamoDBDocumentClient', 'PutCommand', 'GetCommand', 'QueryCommand', 'ScanCommand', 'UpdateCommand', 'DeleteCommand',
+    'paginateQuery', 'paginateScan']),
   '@aws-sdk/util-dynamodb': fromSdk(['marshall', 'unmarshall']),
   '@aws-sdk/client-sesv2': fromSdk(['SESv2Client', 'SendEmailCommand', 'MessageRejected', 'ServiceException as SESv2ServiceException', ...ERRORS]),
   '@aws-sdk/client-s3': fromSdk(['S3Client', 'ListBucketsCommand', 'ListObjectsV2Command', 'GetObjectCommand', 'HeadObjectCommand', 'PutObjectCommand',

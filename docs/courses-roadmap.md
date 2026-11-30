@@ -134,7 +134,7 @@ Rules behind the order: the biggest gap against comparable courses first (testin
 | 5 | Tech Spanish pre-launch read | Tech Spanish | none | [x] 2026-11-28 (#100) |
 | 6 | Python 7: A queue between two jobs | Python | pretend `sqs` on the practice clock, queue-fed `invoke` | [x] 2026-11-29 (#108) |
 | 7 | TypeScript 5: Test the stack | TypeScript | CDK assertions (`node:test` is in since #106) | [ ] next |
-| 8 | JavaScript 7: Design the data | JavaScript | DynamoDB `Query` + index | [ ] |
+| 8 | JavaScript 7: One table, many questions | JavaScript | DynamoDB Query/Scan with GSIs, Limit and 1 MB before the filter, paginators, read cost per call | [~] this pull request |
 | 9 | Bash 7: First day on a new server | Bash | server mode: permissions, `sudo`, accounts, `sed -i`, `find`, `xargs`, here-documents, a pretend systemd | [~] pull request pending. **Owner:** nothing in it was run on a live Amazon Linux 2023 server (see "Found along the way") |
 | 10 | TypeScript 6: Events and queues, typed | TypeScript | pretend `sqs` (JS), CDK queue | [ ] |
 | 11 | Python 8: Your own tool, packaged | Python | arguments for a run | [ ] |
