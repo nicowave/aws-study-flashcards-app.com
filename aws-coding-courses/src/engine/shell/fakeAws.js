@@ -4,6 +4,7 @@
 // in memory. Tutorials check this state to see if a step worked.
 import { globToRegex, baseOf } from './fs';
 import { search, parse as parseQuery, QueryError } from './jmespath';
+import { logsMethods, LOGS_COMMANDS, CLOUDWATCH_COMMANDS, LogsCliError, LogsServiceError } from './fakeLogs';
 
 const pad = (n, w = 2) => String(n).padStart(w, '0');
 const stamp = (ms) => {
@@ -402,6 +403,7 @@ export class FakeAws {
     }
     this.secrets = { ...(seed.secrets || {}) };
     this.loadEc2(seed);
+    this.loadLogs(seed);
     this.calls = []; // every aws command run, for tutorial checks
     this.counter = 0;
   }
@@ -417,7 +419,7 @@ export class FakeAws {
       if (name === '--output') global.output = value();
       else if (name === '--query') global.query = value();
       else if (name === '--region') global.region = value();
-      else if (name === '--profile' || name === '--endpoint-url') value();
+      else if (name === '--profile' || name === '--endpoint-url' || name === '--color') value();
       else if (a === '--no-cli-pager' || a === '--no-paginate') continue;
       else rest.push(a);
     }
@@ -447,7 +449,7 @@ export class FakeAws {
     if (rest[0] === '--version') { ctx.out('aws-cli/2.42.5 Python/3.13.9 Linux/6.1.0-amzn exe/x86_64 (practice shell)\n'); return 0; }
     const [service, command, ...args] = rest;
     if (!service || service === 'help') {
-      ctx.err('usage: aws [options] <command> <subcommand> [parameters]\nThis practice account supports: s3, ec2, cloudfront, secretsmanager, sts\n');
+      ctx.err('usage: aws [options] <command> <subcommand> [parameters]\nThis practice account supports: s3, ec2, logs, cloudwatch, cloudfront, secretsmanager, sts\n');
       return 252;
     }
     // The Region asked: --region, else the environment, else the configured default
@@ -483,6 +485,15 @@ export class FakeAws {
           return 255;
         }
         return this.runEc2(ctx, command, args, { region, now, print });
+      }
+      if (service === 'logs' || service === 'cloudwatch') {
+        const known = service === 'logs' ? LOGS_COMMANDS : CLOUDWATCH_COMMANDS;
+        if (!known[command]) throw new CliError(`(practice shell) "aws ${service} ${command ?? ''}" isn't in this pretend account. Its ${service} commands: ${Object.keys(known).join(', ')}.`);
+        if (!REGION_NAME.test(region) || this.down.includes(region)) {
+          ctx.err(`\naws: [ERROR]: Could not connect to the endpoint URL: "https://${service === 'logs' ? 'logs' : 'monitoring'}.${region}.amazonaws.com/"\n${this.down.includes(region) ? '' : `(practice shell: "${region}" isn't the name of a Region. This account uses ${this.regions.join(', ')})\n`}`);
+          return 255;
+        }
+        return service === 'logs' ? this.runLogs(ctx, command, args, { region, now, print }) : this.runCloudwatch(ctx, command, args, { region, now, print });
       }
       switch (`${service} ${command}`) {
         case 'sts get-caller-identity':
@@ -556,11 +567,13 @@ export class FakeAws {
         case 'secretsmanager list-secrets':
           return print({ SecretList: Object.keys(this.secrets).map((Name) => ({ Name })) });
         default:
-          ctx.err(`aws: (practice shell) "aws ${service} ${command ?? ''}" isn't in this pretend account. It supports s3 (ls, mb, cp, mv, sync, rm), ec2 (${Object.keys(EC2_COMMANDS).join(', ')}, wait), cloudfront (create-invalidation, get-invalidation, list-distributions), secretsmanager (get-secret-value, create-secret, put-secret-value, list-secrets) and sts get-caller-identity.\n`);
+          ctx.err(`aws: (practice shell) "aws ${service} ${command ?? ''}" isn't in this pretend account. It supports s3 (ls, mb, cp, mv, sync, rm), ec2 (${Object.keys(EC2_COMMANDS).join(', ')}, wait), logs (${Object.keys(LOGS_COMMANDS).join(', ')}), cloudwatch (${Object.keys(CLOUDWATCH_COMMANDS).join(', ')}), cloudfront (create-invalidation, get-invalidation, list-distributions), secretsmanager (get-secret-value, create-secret, put-secret-value, list-secrets) and sts get-caller-identity.\n`);
           return 252;
       }
     } catch (e) {
       if (e instanceof AwsError) { ctx.err(`\n${service === 's3' ? e.plain : e.message}\n${e.hint ? `${e.hint}\n` : ''}`); return e.status; }
+      if (e instanceof LogsServiceError) { ctx.err(`\n${e.message}\n`); return e.status; }
+      if (e instanceof LogsCliError) return refuse(e.message);
       if (e instanceof UsageErr) { ctx.err(`usage: ${e.message}\n`); return 252; }
       if (e instanceof CliError) return refuse(e.message);
       if (e instanceof ParamError) return refuse(`Parameter validation failed:\n${e.message}`);
@@ -722,7 +735,7 @@ export class FakeAws {
   keys(bucket, prefix = '') { return Object.keys(this.objects(bucket)).filter((k) => k.startsWith(prefix)).sort(); }
 }
 
-Object.assign(FakeAws.prototype, ec2Methods);
+Object.assign(FakeAws.prototype, ec2Methods, logsMethods);
 
 class UsageErr extends Error {}
 

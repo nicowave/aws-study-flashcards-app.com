@@ -120,7 +120,7 @@ What it cannot show, because the data never reaches the server: exam-simulator r
 2. Deploy the hub.
 3. Make the codes, then `list`.
 4. Dry run on a throwaway account: redeem, see Pro in a game and a course, press "Start Free Trial" and confirm no Stripe page opens.
-5. Send the invitations. **Cognito's built-in sender allows about fifty verification emails a day** (the user pool has no custom sender), so stagger them or tell people to use "Continue with Google".
+5. Send the invitations. **Cognito's built-in sender allows about fifty verification emails a day** (the user pool has no custom sender), so stagger them or tell people to use the "Sign in with Google" button ("Sign up with Google" on the form for a new account). Someone who signs up past that limit gets no verification email that day, and an unverified account cannot redeem.
 
 ## Tests
 

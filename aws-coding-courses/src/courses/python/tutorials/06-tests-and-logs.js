@@ -1174,7 +1174,7 @@ It starts a fresh Linux machine, fetches your code, installs Python 3.13 (the ve
 
 Commit and push from the top of the repository (\`cd ~/aws-study-projects\`, then \`git add .github python/order-tests\`, \`git commit -m "Order tests, run on every push"\`, \`git push\`), and open the **Actions** tab of your repository to watch it run. Then push the \`<\` bug from step 3 and see the run fail, with pytest's report of the failing tests. Fix it and push again.
 
-7. **See real logs.** Deploy the function on its own, with the JSON log format. No bucket or table is needed for this: you'll invoke it with an event that has no records.
+7. **See real logs.** Deploy the function on its own, with the JSON log format. No bucket or table is needed for this: you'll invoke it with an event that has no records. The \`sleep 10\` in the middle gives the brand-new role a moment to reach Lambda.
 
 \`\`\`sh
 cat > trust.json <<'EOF'
@@ -1184,7 +1184,7 @@ aws iam create-role --role-name order-logs-demo-role --assume-role-policy-docume
 aws iam attach-role-policy --role-name order-logs-demo-role \\
   --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
 
-sleep 10   # a brand-new role takes a moment to reach Lambda
+sleep 10
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 zip function.zip lambda_function.py orders.py
 aws lambda create-function --function-name order-logs-demo \\

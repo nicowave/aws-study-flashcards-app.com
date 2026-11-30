@@ -1292,11 +1292,16 @@ curl -s -X PUT "\${API}progress/aws-basics" -H "Authorization: Bearer $TOKEN" \\
 npx cdk destroy
 \`\`\`
 
-The function's log group, where its \`console.log\` lines and errors went, is kept when the stack is deleted. Find it and delete it:
+The function's log group, where its \`console.log\` lines and errors went, is kept when the stack is deleted. Find it:
 
 \`\`\`sh
 aws logs describe-log-groups --log-group-name-prefix /aws/lambda/StudyApiStack --query "logGroups[].logGroupName" --output text
-aws logs delete-log-group --log-group-name /aws/lambda/StudyApiStack-ApiFunction...   # the name printed above
+\`\`\`
+
+Then delete it, with the name that printed in place of the one below (the CDK adds a code to its end, shown here as \`...\`):
+
+\`\`\`sh
+aws logs delete-log-group --log-group-name /aws/lambda/StudyApiStack-ApiFunction...
 \`\`\`
 
 That leaves only the \`CDKToolkit\` stack from \`cdk bootstrap\`. Keep it if you'll use the CDK again (its bucket costs fractions of a cent). To remove it too, empty its bucket and delete the stack in the CloudFormation console.

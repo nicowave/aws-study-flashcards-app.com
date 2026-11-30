@@ -5,6 +5,7 @@ import { FsError, baseOf, parentOf, globToRegex } from './fs';
 import { AccountError } from './accounts';
 import { runAwk } from './awk';
 import { evaluate } from './arith';
+import { SIGNALS, signalName, signalTable } from './signals';
 
 export class UsageError extends Error {}
 
@@ -75,7 +76,9 @@ const DAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
 const pad = (n, w = 2, c = '0') => String(n).padStart(w, c);
 
 export function formatDate(d, fmt) {
-  return fmt.replace(/%([a-zA-Z%])/g, (_, c) => {
+  return fmt.replace(/%(\d?)N|%([a-zA-Z%])/g, (_, width, c) => {
+    // GNU date's %N: nanoseconds, 9 digits; %3N keeps the first 3 (milliseconds)
+    if (width !== undefined) return pad((((d.getTime() % 1000) + 1000) % 1000) * 1e6, 9).slice(0, Number(width) || 9);
     switch (c) {
       case 'Y': return d.getUTCFullYear();
       case 'y': return pad(d.getUTCFullYear() % 100);
@@ -1292,6 +1295,131 @@ C.date = wrap((ctx) => {
 });
 
 C.sleep = () => 0;
+
+// trap ACTION SIGNAL...: run ACTION on EXIT (when this shell or script ends) or
+// when a signal arrives. trap '' SIG ignores it, trap - SIG puts it back.
+// trap and trap -p print them the way Bash does: trap -- 'rm -f "$tmp"' EXIT
+const quoteTrap = (action) => `'${action.replace(/'/g, "'\\''")}'`;
+const trapLine = (name, action) => `trap -- ${quoteTrap(action)} ${name === 'EXIT' ? 'EXIT' : `SIG${name}`}\n`;
+const trapOrder = (names) => names.sort((a, b) => (a === 'EXIT' ? -1 : b === 'EXIT' ? 1 : SIGNALS[a] - SIGNALS[b]));
+C.trap = (ctx) => {
+  const { shell } = ctx;
+  const args = [...ctx.args];
+  if (args[0] === '--') args.shift();
+  if (args[0] === '-l') { ctx.out(signalTable()); return 0; }
+  if (!args.length || args[0] === '-p') {
+    const wanted = args.slice(1);
+    let status = 0;
+    const names = [];
+    for (const spec of wanted) {
+      const name = signalName(spec);
+      if (!name) { ctx.err(`bash: trap: ${spec}: invalid signal specification\n`); status = 1; } else names.push(name);
+    }
+    const shown = wanted.length ? names : Object.keys(shell.traps);
+    for (const name of trapOrder([...new Set(shown)])) if (shell.traps[name] !== undefined) ctx.out(trapLine(name, shell.traps[name]));
+    return status;
+  }
+  if (/^-./.test(args[0]) && args[0] !== '-') { ctx.err(`bash: trap: ${args[0]}: invalid option\ntrap: usage: trap [-lp] [[arg] signal_spec ...]\n`); return 2; }
+  // One word that is a signal: put that signal back (like trap - SIG)
+  const reset = args[0] === '-' || (args.length === 1 && signalName(args[0]));
+  const action = reset ? null : args.shift();
+  if (args[0] === '-' && reset) args.shift();
+  if (!args.length) { ctx.err('trap: usage: trap [-lp] [[arg] signal_spec ...]\n'); return 2; }
+  let status = 0;
+  for (const spec of args) {
+    const name = signalName(spec);
+    if (!name) { ctx.err(`bash: trap: ${spec}: invalid signal specification\n`); status = 1; continue; }
+    if (['ERR', 'DEBUG', 'RETURN'].includes(name)) { ctx.err(`bash: trap: (practice shell) a trap on ${name} isn't available here. This practice shell has EXIT and the signals (INT, TERM, HUP ...).\n`); status = 1; continue; }
+    if (action === null) delete shell.traps[name];
+    else shell.traps[name] = action;
+  }
+  return status;
+};
+
+// kill [-s SIG | -SIG | -n NUM] PID...: send a signal (TERM if none is named).
+// The only processes here are this terminal and the scripts running now: $$ is
+// the one you are in.
+C.kill = (ctx) => {
+  const { shell } = ctx;
+  const args = [...ctx.args];
+  const usage = () => { ctx.err('kill: usage: kill [-s sigspec | -n signum | -sigspec] pid | jobspec ... or kill -l [sigspec]\n'); return 2; };
+  if (args[0] === '-l' || args[0] === '-L') {
+    if (args.length === 1) { ctx.out(signalTable()); return 0; }
+    for (const a of args.slice(1)) {
+      const name = /^\d+$/.test(a) ? signalName(Number(a) > 128 ? Number(a) - 128 : a, { exit: false }) : signalName(a, { exit: false });
+      if (!name) { ctx.err(`bash: kill: ${a}: invalid signal specification\n`); return 1; }
+      ctx.out(/^\d+$/.test(a) ? `${name}\n` : `${SIGNALS[name]}\n`);
+    }
+    return 0;
+  }
+  let sig = 'TERM';
+  if (args[0] === '-s' || args[0] === '-n') {
+    const spec = args[1];
+    if (spec === undefined) return usage();
+    sig = spec === '0' ? 0 : signalName(spec, { exit: false });
+    if (sig === null) { ctx.err(`bash: kill: ${spec}: invalid signal specification\n`); return 1; }
+    args.splice(0, 2);
+  } else if (/^-\w+$/.test(args[0] ?? '')) {
+    const spec = args[0].slice(1);
+    sig = spec === '0' ? 0 : signalName(spec, { exit: false });
+    if (sig === null) { ctx.err(`bash: kill: ${spec}: invalid signal specification\n`); return 1; }
+    args.shift();
+  }
+  if (args[0] === '--') args.shift();
+  if (!args.length) return usage();
+  let status = 0;
+  for (const a of args) {
+    if (!/^\d+$/.test(a)) { ctx.err(`bash: kill: ${a}: arguments must be process or job IDs\n`); status = 1; continue; }
+    const pid = Number(a);
+    if (!shell.hasPid(pid)) { ctx.err(`bash: kill: (${a}) - No such process\n`); status = 1; continue; }
+    // Signal 0 sends nothing: kill -0 only asks whether the process is there
+    if (sig !== 0) shell.signal(sig, pid, ctx.io);
+  }
+  return status;
+};
+
+// mktemp [-d] [-q] [-u] [-p DIR] [TEMPLATE]: makes a new, empty file (or with -d
+// a folder) that nobody else may read, under a name nobody can guess, and prints
+// the name. Without a template: tmp.XXXXXXXXXX in $TMPDIR, or /tmp.
+const TEMP_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+C.mktemp = wrap((ctx) => {
+  const { shell, fs } = ctx;
+  const { opts, rest } = getopts('mktemp', ctx.args, { flags: 'dqut', values: 'p', long: { directory: 'd', quiet: 'q', 'dry-run': 'u', tmpdir: 'p' } });
+  if (rest.length > 1) throw new UsageError(`mktemp: too many templates\nTry 'mktemp --help' for more information.`);
+  const given = rest[0];
+  const template = given ?? 'tmp.XXXXXXXXXX';
+  const xs = template.match(/X+$/)?.[0].length ?? 0;
+  if (xs < 3 || template.slice(template.lastIndexOf('/') + 1).length === 0) {
+    if (!opts.q) ctx.err(`mktemp: too few X's in template '${template}'\n`);
+    return 1;
+  }
+  const tmpdir = () => (shell.exported.has('TMPDIR') && shell.vars.TMPDIR ? shell.vars.TMPDIR : '/tmp');
+  const dir = opts.p !== undefined ? (opts.p || tmpdir()) : given === undefined || opts.t ? tmpdir() : null;
+  const base = dir === null ? template : `${dir.replace(/\/+$/, '')}/${template}`;
+  for (let tries = 0; tries < 50; tries++) {
+    let n = Math.imul(++shell.tempCount + 7919, 2654435761) >>> 0;
+    let fill = '';
+    for (let i = 0; i < xs; i++) { fill += TEMP_CHARS[n % 62]; n = Math.imul(n ^ (n >>> 15), 2246822519) >>> 0; n = (n + i * 97) >>> 0; }
+    const path = base.slice(0, base.length - xs) + fill;
+    if (fs.exists(path)) continue;
+    if (!opts.u) {
+      try {
+        if (opts.d) fs.mkdir(path);
+        else fs.write(path, '');
+        fs.node(path).mode = opts.d ? 0o700 : 0o600;
+      } catch (e) {
+        if (!(e instanceof FsError)) throw e;
+        if (!opts.q) ctx.err(`mktemp: failed to create ${opts.d ? 'directory' : 'file'} via template '${base}': ${/denied/i.test(e.message) ? 'Permission denied' : 'No such file or directory'}\n`);
+        return 1;
+      }
+    }
+    ctx.out(`${path}\n`);
+    return 0;
+  }
+  if (!opts.q) ctx.err(`mktemp: failed to create file via template '${base}': File exists\n`);
+  return 1;
+});
+
 C.true = () => 0;
 C[':'] = () => 0;
 C.false = () => 1;
@@ -1621,12 +1749,14 @@ C.rm = wrap((ctx) => {
   const { opts, rest } = getopts('rm', ctx.args, { flags: 'rRfvid', long: { recursive: 'r', force: 'f' } });
   let status = 0;
   for (const f of rest) {
-    if (!ctx.fs.exists(f)) { if (!opts.f) { ctx.err(`rm: cannot remove '${f}': No such file or directory\n`); status = 1; } continue; }
+    // An empty name is no file at all (it is not the current folder)
+    if (f === '' || !ctx.fs.exists(f)) { if (!opts.f) { ctx.err(`rm: cannot remove '${f}': No such file or directory\n`); status = 1; } continue; }
     try {
       ctx.fs.remove(f, { recursive: !!(opts.r || opts.R) });
       if (opts.v) ctx.out(`removed '${f}'\n`);
     } catch (e) {
       ctx.err(`rm: ${e.message}\n`);
+      if (/dangerous to operate recursively/.test(e.message)) ctx.err('rm: use --no-preserve-root to override this failsafe\n');
       status = 1;
     }
   }
@@ -1634,6 +1764,7 @@ C.rm = wrap((ctx) => {
 });
 C.rmdir = wrap((ctx) => {
   for (const d of ctx.args) {
+    if (d === '') { ctx.err('rmdir: failed to remove \'\': No such file or directory\n'); return 1; }
     if (Object.keys(ctx.fs.node(d)?.children ?? { x: 1 }).length) { ctx.err(`rmdir: failed to remove '${d}': Directory not empty\n`); return 1; }
     ctx.fs.remove(d, { recursive: true });
   }
@@ -2409,18 +2540,18 @@ C.help = (ctx) => {
     'This practice shell understands the Bash you need for these tutorials:\n\n' +
     '  files      ls cd pwd cat head tail touch mkdir cp mv rm chmod chown chgrp find du tar cmp diff\n' +
     '  text       echo printf grep sort uniq wc cut tr sed awk tee xargs jq\n' +
-    '  system     date df free uptime whoami hostname env sleep crontab logger\n' +
+    '  system     date df free uptime whoami hostname env sleep crontab logger kill mktemp\n' +
     '  accounts   id getent groupadd useradd usermod sudo umask\n' +
     '  services   systemctl journalctl (a pretend systemd)\n' +
     '  web        curl\n' +
-    '  aws        aws s3, aws ec2, aws cloudfront, aws secretsmanager, aws sts (a pretend account)\n' +
-    '  scripts    bash file.sh, ./file.sh, source, if, case, for, while, functions, arrays, getopts, $(( )), << here-documents\n\n' +
+    '  aws        aws s3, aws ec2, aws logs, aws cloudwatch, aws cloudfront, aws secretsmanager, aws sts (a pretend account)\n' +
+    '  scripts    bash file.sh, ./file.sh, source, if, case, for, while, functions, arrays, getopts, trap, $(( )), << here-documents\n\n' +
     'Nothing here touches your real computer or a real AWS account.\n'
   );
   return 0;
 };
 
-export const BUILTINS = new Set(['echo', 'printf', 'cd', 'pwd', 'exit', 'return', 'break', 'continue', 'export', 'readonly', 'declare', 'typeset', 'let', 'local', 'unset', 'set', 'shift', 'getopts', 'read', 'test', '[', '[[', 'source', '.', 'type', 'command', 'true', 'false', ':', 'help', 'history', 'umask']);
+export const BUILTINS = new Set(['echo', 'printf', 'cd', 'pwd', 'exit', 'return', 'break', 'continue', 'export', 'readonly', 'declare', 'typeset', 'let', 'local', 'unset', 'set', 'shift', 'getopts', 'read', 'test', '[', '[[', 'source', '.', 'type', 'command', 'true', 'false', ':', 'help', 'history', 'umask', 'trap', 'kill']);
 
 export const COMMANDS = C;
 export const COMMAND_NAMES = Object.keys(C).sort();

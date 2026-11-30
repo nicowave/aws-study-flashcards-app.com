@@ -2,6 +2,7 @@
 // Node.js and the real SDK v3 they stand in for.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { nodeRunner, prepareFiles } from './nodeJs';
+import { MiniBuffer } from './runner';
 
 let r;
 beforeAll(() => { r = nodeRunner(); });
@@ -43,6 +44,25 @@ try { await fetch('https://slow.example.com', { signal: AbortSignal.timeout(50) 
     });
     expect(res.stdout).toBe('Progress 200 true\nTypeError Failed to fetch\nTimeoutError\n');
     expect(res.web.log).toHaveLength(3);
+  });
+});
+
+describe('Buffer in the browser worker', () => {
+  it('reads and writes base64 and base64url the way Node.js does', () => {
+    const texts = ['{"userId":"ana","sk":"SESSION#2026-11-30T08:15:00.000Z"}', 'ü?>~', '', 'a', 'ab'];
+    for (const t of texts) {
+      for (const enc of ['base64', 'base64url']) {
+        const encoded = Buffer.from(t).toString(enc);
+        expect(MiniBuffer.from(t).toString(enc)).toBe(encoded);
+        expect(MiniBuffer.from(encoded, enc).toString('utf8')).toBe(t);
+      }
+      // each form reads the other's alphabet
+      expect(MiniBuffer.from(Buffer.from(t).toString('base64'), 'base64url').toString()).toBe(t);
+      expect(MiniBuffer.from(Buffer.from(t).toString('base64url'), 'base64').toString()).toBe(t);
+    }
+    for (const junk of ['%%%', 'abc', 'a', '!!e30', 'e30=garbage==']) {
+      expect([...MiniBuffer.from(junk, 'base64url')]).toEqual([...Buffer.from(junk, 'base64url')]);
+    }
   });
 });
 
@@ -145,6 +165,171 @@ const out = await cf.send(new CreateInvalidationCommand({ DistributionId: 'E2EXA
 console.log(out.Invalidation.Status, out.$metadata.httpStatusCode);
 try { await cf.send(new CreateInvalidationCommand({ DistributionId: 'E2EXAMPLE', InvalidationBatch: { CallerReference: 'y', Paths: { Quantity: 2, Items: ['/*'] } } })); } catch (e) { console.log(e.name); }`, { scenario: TABLES });
     expect(res.stdout).toBe('InProgress 201\nInconsistentQuantities\n');
+  });
+});
+
+// A table with a sort key and a global secondary index, for Query and Scan
+const SESSIONS = {
+  aws: {
+    dynamodb: {
+      Study: {
+        key: ['userId', 'sk'],
+        indexes: { ByDeck: { key: ['deckId', 'studiedAt'], projection: 'KEYS_ONLY' } },
+        items: [
+          { userId: 'ana', sk: 'PROGRESS#aws-basics', deckId: 'aws-basics', index: 3 },
+          ...Array.from({ length: 12 }, (_, n) => ({
+            userId: 'ana', sk: `SESSION#2026-11-${String(n + 1).padStart(2, '0')}`, studiedAt: `2026-11-${String(n + 1).padStart(2, '0')}`,
+            deckId: n % 3 ? 'aws-basics' : 'exam-traps', minutes: 10 + n,
+          })),
+          { userId: 'ana', sk: 'SETTINGS', dailyGoal: 20 },
+          { userId: 'ben', sk: 'SESSION#2026-11-05', studiedAt: '2026-11-05', deckId: 'aws-basics', minutes: 30 },
+        ],
+      },
+    },
+  },
+};
+const DOC = `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand, ScanCommand, paginateQuery } from '@aws-sdk/lib-dynamodb';
+const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const tryIt = async (input, C = QueryCommand) => { try { const o = await db.send(new C({ TableName: 'Study', ...input })); return o; } catch (e) { console.log(e.name + ': ' + e.message); return null; } };
+`;
+
+describe('DynamoDB Query and Scan', () => {
+  it('reads one partition in sort key order, a page at a time, and records what each read cost', async () => {
+    const res = await run(`${DOC}
+const newest = { KeyConditionExpression: 'userId = :u AND begins_with(sk, :s)', ExpressionAttributeValues: { ':u': 'ana', ':s': 'SESSION#' }, ScanIndexForward: false, Limit: 5 };
+const p1 = await db.send(new QueryCommand({ TableName: 'Study', ...newest }));
+console.log(p1.Items.map((i) => i.studiedAt.slice(8)).join(','), p1.Count, p1.ScannedCount, JSON.stringify(p1.LastEvaluatedKey));
+const p2 = await db.send(new QueryCommand({ TableName: 'Study', ...newest, ExclusiveStartKey: p1.LastEvaluatedKey }));
+console.log(p2.Items.map((i) => i.studiedAt.slice(8)).join(','));
+const range = await db.send(new QueryCommand({ TableName: 'Study', KeyConditionExpression: 'userId = :u AND sk BETWEEN :a AND :b', ExpressionAttributeValues: { ':u': 'ana', ':a': 'SESSION#2026-11-03', ':b': 'SESSION#2026-11-05' } }));
+console.log(range.Count, 'LastEvaluatedKey' in range);
+const all = await db.send(new QueryCommand({ TableName: 'Study', KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: { ':u': 'ana' }, ScanIndexForward: false, Limit: 1 }));
+console.log(all.Items[0].sk);`, { scenario: SESSIONS });
+    expect(res.error).toBeNull();
+    expect(res.stdout).toBe('12,11,10,09,08 5 5 {"userId":"ana","sk":"SESSION#2026-11-08"}\n07,06,05,04,03\n3 false\nSETTINGS\n');
+    const reads = res.aws.calls.map((c) => c.read);
+    expect(reads[0]).toMatchObject({ scanned: 5, count: 5, capacity: 0.5 });
+    expect(reads[2]).toMatchObject({ scanned: 3, count: 3 });
+  });
+
+  it('filters after it reads: Limit counts items read, and the cost is the same', async () => {
+    const res = await run(`${DOC}
+const q = await db.send(new QueryCommand({ TableName: 'Study', KeyConditionExpression: 'userId = :u AND begins_with(sk, :s)', FilterExpression: 'deckId = :d', ExpressionAttributeValues: { ':u': 'ana', ':s': 'SESSION#', ':d': 'exam-traps' }, Limit: 6 }));
+console.log(q.Count, q.ScannedCount, q.LastEvaluatedKey.sk);
+const s = await db.send(new ScanCommand({ TableName: 'Study', FilterExpression: 'userId = :u AND deckId = :d', ExpressionAttributeValues: { ':u': 'ben', ':d': 'aws-basics' }, ReturnConsumedCapacity: 'TOTAL' }));
+console.log(s.Count, s.ScannedCount, JSON.stringify(s.ConsumedCapacity), 'LastEvaluatedKey' in s);
+const few = await db.send(new ScanCommand({ TableName: 'Study', Limit: 4, FilterExpression: 'userId = :u', ExpressionAttributeValues: { ':u': 'ben' } }));
+console.log(few.Count, few.ScannedCount, !!few.LastEvaluatedKey);`, { scenario: SESSIONS });
+    expect(res.error).toBeNull();
+    expect(res.stdout).toBe('2 6 SESSION#2026-11-06\n1 15 {"TableName":"Study","CapacityUnits":0.5} false\n0 4 true\n');
+    expect(res.aws.calls[1].read).toMatchObject({ scanned: 15, count: 1 });
+  });
+
+  it('refuses key conditions DynamoDB refuses, with its words', async () => {
+    const res = await run(`${DOC}
+const v = (o) => ({ ':u': 'ana', ':s': 'SESSION#', ':d': 'aws-basics', ...o });
+await tryIt({ KeyConditionExpression: 'deckId = :d', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'begins_with(sk, :s)', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'begins_with(userId, :u)', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'userId = :u OR sk = :s', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'userId = :u AND deckId = :d', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'userId = :u AND sk > :s AND sk < :d', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'userId = :u', FilterExpression: 'begins_with(sk, :s)', ExpressionAttributeValues: v() });
+await tryIt({ KeyConditionExpression: 'userId = :u AND begins_with(sk, :s)', ExpressionAttributeValues: v(), ExclusiveStartKey: { userId: 'ben', sk: 'SESSION#2026-11-05' } });
+await tryIt({ KeyConditionExpression: 'userId = :u AND begins_with(sk, :s)', ExpressionAttributeValues: v(), ExclusiveStartKey: { userId: 'ana', sk: 'PROGRESS#aws-basics' } });
+await tryIt({ KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: v(), ExclusiveStartKey: { userId: 'ana' } });
+await tryIt({ KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: v(), Limit: 0 });`, { scenario: SESSIONS });
+    expect(res.stdout.split('\n').filter(Boolean)).toEqual([
+      'ValidationException: Query condition missed key schema element: userId',
+      'ValidationException: Query condition missed key schema element: userId',
+      'ValidationException: Query key condition not supported',
+      'ValidationException: Invalid KeyConditionExpression: Invalid operator used in KeyConditionExpression',
+      'ValidationException: Query condition missed key schema element: sk',
+      'ValidationException: Invalid KeyConditionExpression: KeyConditionExpressions must only contain one condition per key',
+      'ValidationException: Filter Expression can only contain non-primary key attributes: Primary key attribute: sk',
+      'ValidationException: The provided starting key is outside query boundaries based on provided conditions',
+      'ValidationException: The provided starting key does not match the range key predicate',
+      'ValidationException: The provided starting key is invalid',
+      "ValidationException: 1 validation error detected: Value '0' at 'limit' failed to satisfy constraint: Member must have value greater than or equal to 1",
+    ]);
+  });
+
+  it('queries a global secondary index: sparse, projected, eventually consistent only', async () => {
+    const res = await run(`${DOC}
+const byDeck = { IndexName: 'ByDeck', KeyConditionExpression: 'deckId = :d AND studiedAt >= :since', ExpressionAttributeValues: { ':d': 'aws-basics', ':since': '2026-11-05' } };
+const q = await db.send(new QueryCommand({ TableName: 'Study', ...byDeck, Limit: 3 }));
+console.log(q.Count, JSON.stringify(q.Items[0]), JSON.stringify(q.LastEvaluatedKey));
+const all = await db.send(new QueryCommand({ TableName: 'Study', ...byDeck }));
+console.log(all.Count, [...new Set(all.Items.map((i) => i.userId))].join(','));
+await tryIt({ ...byDeck, ProjectionExpression: 'userId, minutes' });
+await tryIt({ ...byDeck, ConsistentRead: true });
+await tryIt({ ...byDeck, IndexName: 'ByUser' });
+await tryIt({ ...byDeck, Select: 'ALL_ATTRIBUTES' });
+await tryIt({ IndexName: 'ByDeck', KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: { ':u': 'ana' } });
+const scan = await db.send(new ScanCommand({ TableName: 'Study', IndexName: 'ByDeck' }));
+console.log(scan.Count);`, { scenario: SESSIONS });
+    expect(res.error).toBeNull();
+    expect(res.stdout.split('\n').filter(Boolean)).toEqual([
+      '3 {"userId":"ana","sk":"SESSION#2026-11-05","studiedAt":"2026-11-05","deckId":"aws-basics"} {"deckId":"aws-basics","studiedAt":"2026-11-06","userId":"ana","sk":"SESSION#2026-11-06"}',
+      '7 ana,ben',
+      'ValidationException: One or more parameter values were invalid: Global secondary index ByDeck does not project [minutes]',
+      'ValidationException: Consistent reads are not supported on global secondary indexes',
+      'ValidationException: The table does not have the specified index: ByUser',
+      'ValidationException: One or more parameter values were invalid: Select type ALL_ATTRIBUTES is not supported for global secondary index ByDeck because its projection type is not ALL',
+      'ValidationException: Query condition missed key schema element: deckId',
+      '13',
+    ]);
+  });
+
+  it('stops a page at 1 MB, and paginateQuery follows LastEvaluatedKey to the end', async () => {
+    const big = { aws: { dynamodb: { Notes: { key: ['userId', 'sk'], items: Array.from({ length: 30 }, (_, n) => ({ userId: 'ana', sk: `N#${String(n).padStart(2, '0')}`, text: 'x'.repeat(100000) })) } } } };
+    const res = await run(`import { DynamoDBClient, QueryCommand as LowQuery, paginateQuery as lowPages } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand, paginateQuery } from '@aws-sdk/lib-dynamodb';
+const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const input = { TableName: 'Notes', KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: { ':u': 'ana' } };
+const one = await db.send(new QueryCommand(input));
+console.log(one.Count, one.LastEvaluatedKey.sk);
+const sizes = [];
+for await (const page of paginateQuery({ client: db }, { ...input })) sizes.push(page.Count);
+console.log(sizes.join('+'));
+const small = [];
+for await (const page of paginateQuery({ client: db, pageSize: 12 }, { ...input, ProjectionExpression: 'sk' })) small.push(page.Count);
+console.log(small.join('+'));
+const low = await new DynamoDBClient({}).send(new LowQuery({ TableName: 'Notes', KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: { ':u': { S: 'ana' } }, Limit: 2 }));
+console.log(JSON.stringify(low.LastEvaluatedKey));
+let n = 0;
+for await (const page of lowPages({ client: new DynamoDBClient({}), pageSize: 25 }, { TableName: 'Notes', KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: { ':u': { S: 'ana' } } })) n += page.Count;
+console.log(n);
+try { for await (const page of paginateQuery({ client: {} }, { ...input })) console.log(page); } catch (e) { console.log(e.message); }`, { scenario: big });
+    expect(res.error).toBeNull();
+    expect(res.stdout).toBe('11 N#10\n11+11+8\n11+11+8\n{"userId":{"S":"ana"},"sk":{"S":"N#01"}}\n30\nInvalid client, expected instance of DynamoDBDocumentClient\n');
+    // A projection doesn't make the read cheaper: the same items were read
+    expect(res.aws.calls[1].read.capacity).toBe(res.aws.calls[4].read.capacity);
+  });
+
+  it('has typings for pages, indexes and paginators', async () => {
+    const res = await run(`import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand, paginateQuery, type QueryCommandInput } from '@aws-sdk/lib-dynamodb';
+const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const input: QueryCommandInput = { TableName: 'Study', IndexName: 'ByDeck', KeyConditionExpression: 'deckId = :d', ExpressionAttributeValues: { ':d': 'aws-basics' }, Limit: 2, ScanIndexForward: false, ProjectionExpression: 'userId' };
+const first = await db.send(new QueryCommand(input));
+const next: Record<string, unknown> | undefined = first.LastEvaluatedKey;
+let n = 0;
+for await (const page of paginateQuery({ client: db, pageSize: 2 }, { ...input, ExclusiveStartKey: next })) n += page.Count ?? 0;
+console.log(first.Count, n);`, { path: 'app.ts', scenario: SESSIONS });
+    expect(res.diagnostics).toEqual([]);
+    expect(res.stdout).toBe('2 7\n'); // 9 aws-basics sessions, after the first 2
+  });
+
+  it('describes the indexes of a table', async () => {
+    const res = await run(`import { DynamoDBClient, DescribeTableCommand } from '@aws-sdk/client-dynamodb';
+const { Table } = await new DynamoDBClient({}).send(new DescribeTableCommand({ TableName: 'Study' }));
+console.log(JSON.stringify(Table.GlobalSecondaryIndexes));`, { scenario: SESSIONS });
+    expect(JSON.parse(res.stdout)).toEqual([{
+      IndexName: 'ByDeck', KeySchema: [{ AttributeName: 'deckId', KeyType: 'HASH' }, { AttributeName: 'studiedAt', KeyType: 'RANGE' }],
+      Projection: { ProjectionType: 'KEYS_ONLY' }, IndexStatus: 'ACTIVE', ItemCount: 13,
+    }]);
   });
 });
 

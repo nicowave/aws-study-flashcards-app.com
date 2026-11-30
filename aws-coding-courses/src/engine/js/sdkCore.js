@@ -75,9 +75,12 @@ class BaseClient {
     if (service !== this.constructor.service) {
       throw new TypeError(`${command.constructor.name} is a ${service} command, but it was sent to a ${this.constructor.name}. Send it with a ${CLIENT_NAMES[service]}.`);
     }
-    STATE.calls.push({ service, command: command.constructor.name, region: this.config.region, input: summary(command.input) });
+    const call = { service, command: command.constructor.name, region: this.config.region, input: summary(command.input) };
+    STATE.calls.push(call);
     await new Promise((r) => setTimeout(r, 0)); // a real call is never synchronous
-    const out = await command.constructor.run(command.input, this);
+    currentCall = call;
+    let out;
+    try { out = await command.constructor.run(command.input, this); } finally { currentCall = null; }
     return { $metadata: metadata(command.constructor.status || 200), ...out };
   }
 
@@ -381,33 +384,276 @@ const docUpdate = (input, client) => {
   return {};
 };
 
-const sortKey = (t, a, b) => {
-  const sk = t.key[1];
-  if (!sk) return 0;
-  return a[sk] < b[sk] ? -1 : a[sk] > b[sk] ? 1 : 0;
+// ---------------------------------------------------------------------------
+// DynamoDB reads: Query and Scan, on a table or a global secondary index
+//
+// What they do, from the DynamoDB API Reference (Query, Scan) and Developer
+// Guide (Query.Other, Query.Pagination, Scan, GSI, CapacityUnitCalculations):
+// - A page evaluates items in key order until Limit items or 1 MB (the item
+//   that crosses 1 MB is still part of the page), THEN applies the filter.
+//   ScannedCount counts what was evaluated, Count what is returned.
+// - LastEvaluatedKey is the key of the last evaluated item, whenever the page
+//   stopped at Limit or 1 MB (even if nothing is left). For an index, it holds
+//   the index's key and the table's.
+// - Read cost: the evaluated items' sizes added up, rounded up to 4 KB; one
+//   unit per 4 KB strongly consistent, half eventually consistent. A filter or
+//   a projection doesn't lower it.
+// - A global secondary index only holds items that have its key attributes
+//   (sparse), only the projected attributes, and only eventually consistent reads.
+// The refusal texts follow an emulator's source, not AWS documentation or a real
+// call: treat their exact wording as unverified. The rules themselves are from
+// the DynamoDB API reference and developer guide.
+//
+// Every read records what it cost on its call: calls[n].read = { scanned,
+// count, bytes, capacity }, so a check can tell a Query from a Scan by price.
+// ---------------------------------------------------------------------------
+
+const MAX_PAGE_BYTES = 1024 * 1024;
+
+// Approximate stored size of an item ("DynamoDB item sizes and formats")
+const utf8Length = (s) => new TextEncoder().encode(String(s)).length;
+const valueSize = (v) => {
+  if (typeof v === 'string') return utf8Length(v);
+  if (typeof v === 'number') return Math.ceil(String(Math.abs(v)).replace(/[.\-e+]/g, '').replace(/^0+|0+$/g, '').length / 2) + 1;
+  if (typeof v === 'boolean' || v === null || v === undefined) return 1;
+  if (v instanceof Uint8Array) return v.length;
+  if (v instanceof Set) return [...v].reduce((n, x) => n + valueSize(x), 0);
+  if (Array.isArray(v)) return 3 + v.reduce((n, x) => n + 1 + valueSize(x), 0);
+  if (typeof v === 'object') return 3 + Object.entries(v).reduce((n, [k, x]) => n + 1 + utf8Length(k) + valueSize(x), 0);
+  return 0;
+};
+const itemSize = (item) => Object.entries(item).reduce((n, [k, v]) => n + utf8Length(k) + valueSize(v), 0);
+
+const readUnits = (bytes, consistent) => Math.max(1, Math.ceil(bytes / 4096)) * (consistent ? 1 : 0.5);
+
+const compareKeys = (a, b) => {
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  return a < b ? -1 : a > b ? 1 : 0;
 };
 
-const docQuery = (input) => {
-  required('dynamodb', 'QueryCommand', input, ['TableName', 'KeyConditionExpression']);
-  const t = table(input.TableName);
-  if (input.IndexName) fail('dynamodb', 'ValidationException', `The table does not have the specified index: ${input.IndexName}`);
-  const keyCond = parseCondition(input.KeyConditionExpression, input.ExpressionAttributeNames, input.ExpressionAttributeValues, 'KeyConditionExpression');
-  const filter = input.FilterExpression ? parseCondition(input.FilterExpression, input.ExpressionAttributeNames, input.ExpressionAttributeValues, 'FilterExpression') : null;
-  let items = t.items.filter(keyCond).sort((a, b) => sortKey(t, a, b));
-  if (input.ScanIndexForward === false) items.reverse();
-  if (input.Limit) items = items.slice(0, input.Limit);
-  const scanned = items.length;
-  items = items.filter((x) => !filter || filter(x));
-  return { Items: items.map(clone), Count: items.length, ScannedCount: scanned };
+const invalidKey = (msg) => fail('dynamodb', 'ValidationException', `Invalid KeyConditionExpression: ${msg}`);
+const NOT_KEY_OPERATORS = ['OR', 'NOT', 'IN', 'CONTAINS', 'ATTRIBUTE_EXISTS', 'ATTRIBUTE_NOT_EXISTS', 'ATTRIBUTE_TYPE', '<>'];
+
+// "pk = :v [AND sk op :w]" -> [{ name, op, values }]
+const parseKeyCondition = (expr, names = {}, values = {}) => {
+  const t = tokenize(expr);
+  if (!t.length) invalidKey('The expression can not be empty;');
+  if (t.some((x) => NOT_KEY_OPERATORS.includes(x.toUpperCase()))) invalidKey('Invalid operator used in KeyConditionExpression');
+  let i = 0;
+  const name = (tok) => {
+    if (!tok) invalidKey('Syntax error; token: "<EOF>"');
+    if (tok.startsWith('#')) {
+      if (!(tok in names)) invalidKey(`An expression attribute name used in the document path is not defined; attribute name: ${tok}`);
+      return names[tok];
+    }
+    if (tok.startsWith(':') || ['(', ')', ','].includes(tok)) invalidKey(`Syntax error; token: "${tok}"`);
+    if (tok.includes('.')) invalidKey('KeyConditionExpressions cannot have conditions on nested attributes');
+    return tok;
+  };
+  const value = (tok) => {
+    if (!tok) invalidKey('Syntax error; token: "<EOF>"');
+    if (!tok.startsWith(':')) {
+      if (/^[#A-Za-z_]/.test(tok) && !['(', ')', ','].includes(tok)) invalidKey('Invalid condition in KeyConditionExpression: Multiple attribute names used in one condition');
+      invalidKey(`Syntax error; token: "${tok}"`);
+    }
+    if (!(tok in values)) invalidKey(`An expression attribute value used in expression is not defined; attribute value: ${tok}`);
+    return values[tok];
+  };
+  const clause = () => {
+    if (t[i] === '(') { i += 1; const c = clause(); if (t[i++] !== ')') invalidKey('Syntax error; expected ")"'); return c; }
+    if ((t[i] || '').toLowerCase() === 'begins_with') {
+      i += 1;
+      if (t[i++] !== '(') invalidKey('Syntax error; expected "("');
+      const n = name(t[i++]);
+      if (t[i++] !== ',') invalidKey('Syntax error; expected ","');
+      const v = value(t[i++]);
+      if (t[i++] !== ')') invalidKey('Syntax error; expected ")"');
+      return { name: n, op: 'begins_with', values: [v] };
+    }
+    if ((t[i] || '').toLowerCase() === 'size' || (t[i + 1] === '(' && /^[A-Za-z_]/.test(t[i] || ''))) invalidKey('KeyConditionExpressions cannot contain nested operations');
+    const n = name(t[i++]);
+    const op = (t[i++] || '').toUpperCase();
+    if (op === 'BETWEEN') {
+      const lo = value(t[i++]);
+      if ((t[i++] || '').toUpperCase() !== 'AND') invalidKey('Syntax error; expected "AND"');
+      const hi = value(t[i++]);
+      return { name: n, op, values: [lo, hi] };
+    }
+    if (!['=', '<', '<=', '>', '>='].includes(op)) invalidKey(op ? `Syntax error; token: "${op}"` : 'Syntax error; token: "<EOF>"');
+    return { name: n, op, values: [value(t[i++])] };
+  };
+  const out = [clause()];
+  while (i < t.length) {
+    if ((t[i] || '').toUpperCase() !== 'AND') invalidKey(`Syntax error; token: "${t[i]}"`);
+    i += 1;
+    out.push(clause());
+  }
+  return out;
 };
 
-const docScan = (input) => {
-  required('dynamodb', 'ScanCommand', input, ['TableName']);
-  const t = table(input.TableName);
-  const filter = input.FilterExpression ? parseCondition(input.FilterExpression, input.ExpressionAttributeNames, input.ExpressionAttributeValues, 'FilterExpression') : null;
-  const items = t.items.filter((x) => !filter || filter(x));
-  return { Items: items.map(clone), Count: items.length, ScannedCount: t.items.length };
+// Binds the clauses to a key schema [partition, sort?]: { pk, pkValue, sort }
+const bindKeyCondition = (clauses, schema) => {
+  const v = (msg) => fail('dynamodb', 'ValidationException', msg);
+  const seen = new Set();
+  for (const c of clauses) {
+    if (seen.has(c.name)) invalidKey('KeyConditionExpressions must only contain one condition per key');
+    seen.add(c.name);
+  }
+  if (clauses.length > schema.length) v(`The number of query conditions (${clauses.length}) exceeds the number of key attributes defined in the schema (${schema.length})`);
+  const [pk, sk] = schema;
+  if (clauses.some((c) => !schema.includes(c.name))) {
+    const missed = [pk, sk].find((k) => k && !clauses.some((c) => c.name === k));
+    v(missed ? `Query condition missed key schema element: ${missed}` : 'Query key condition not supported');
+  }
+  const onPk = clauses.find((c) => c.name === pk);
+  if (!onPk) v(`Query condition missed key schema element: ${pk}`);
+  if (onPk.op !== '=') v('Query key condition not supported');
+  const onSk = clauses.find((c) => c.name === sk);
+  return { pk, pkValue: onPk.values[0], sk, sort: onSk || null };
 };
+
+const matchesSort = (sort, x) => {
+  if (!sort) return true;
+  if (x === undefined) return false;
+  const [a, b] = sort.values;
+  switch (sort.op) {
+    case '=': return compareKeys(x, a) === 0;
+    case '<': return compareKeys(x, a) < 0;
+    case '<=': return compareKeys(x, a) <= 0;
+    case '>': return compareKeys(x, a) > 0;
+    case '>=': return compareKeys(x, a) >= 0;
+    case 'BETWEEN': return compareKeys(x, a) >= 0 && compareKeys(x, b) <= 0;
+    case 'begins_with': return typeof x === 'string' && x.startsWith(a);
+    default: return false;
+  }
+};
+
+// The table, or one of its global secondary indexes, as a read sees it
+const readSource = (t, input) => {
+  if (!input.IndexName) return { schema: t.key, keyNames: t.key, project: (item) => item, has: () => true, all: true };
+  const idx = (t.indexes || {})[input.IndexName];
+  if (!idx) fail('dynamodb', 'ValidationException', `The table does not have the specified index: ${input.IndexName}`);
+  if (input.ConsistentRead === true) fail('dynamodb', 'ValidationException', 'Consistent reads are not supported on global secondary indexes');
+  const keyNames = [...new Set([...idx.key, ...t.key])];
+  const projection = idx.projection || 'ALL';
+  const kept = projection === 'ALL' ? null : new Set([...keyNames, ...(Array.isArray(projection) ? projection : [])]);
+  return {
+    schema: idx.key,
+    keyNames,
+    name: input.IndexName,
+    all: !kept,
+    projects: (attr) => !kept || kept.has(attr),
+    project: (item) => (kept ? Object.fromEntries(Object.entries(item).filter(([k]) => kept.has(k))) : item),
+    has: (item) => idx.key.every((k) => item[k] !== undefined), // sparse: no key attributes, not in the index
+  };
+};
+
+// ProjectionExpression "a, #b, c" -> ['a', 'b', 'c'] (top-level attributes)
+const projectionNames = (expr, names = {}) => String(expr).split(',').map((p) => p.trim()).filter(Boolean).map((p) => {
+  const top = p.split(/[.[]/)[0];
+  if (top.startsWith('#')) {
+    if (!(top in names)) fail('dynamodb', 'ValidationException', `Invalid ProjectionExpression: An expression attribute name used in the document path is not defined; attribute name: ${top}`);
+    return names[top];
+  }
+  return top;
+});
+
+const pickKey = (item, keyNames) => Object.fromEntries(keyNames.map((k) => [k, item[k]]));
+
+// What a read call cost, attached to its entry in STATE.calls
+let currentCall = null;
+
+const readPage = (command, input, { query }) => {
+  required('dynamodb', command, input, query ? ['TableName', 'KeyConditionExpression'] : ['TableName']);
+  const t = table(input.TableName);
+  const src = readSource(t, input);
+  const names = input.ExpressionAttributeNames;
+  const values = input.ExpressionAttributeValues;
+
+  let key = null;
+  let rows = t.items.filter(src.has);
+  if (query) {
+    key = bindKeyCondition(parseKeyCondition(input.KeyConditionExpression, names, values), src.schema);
+    rows = rows.filter((item) => compareKeys(item[key.pk], key.pkValue) === 0 && typeof item[key.pk] === typeof key.pkValue && matchesSort(key.sort, item[key.sk]));
+    // Sort key order; on an index, the table's key breaks ties
+    const order = [src.schema[1], ...t.key].filter(Boolean);
+    rows.sort((a, b) => {
+      for (const k of order) { const c = compareKeys(a[k], b[k]); if (c) return c; }
+      return 0;
+    });
+    if (input.ScanIndexForward === false) rows.reverse();
+  }
+
+  const filter = input.FilterExpression ? parseCondition(input.FilterExpression, names, values, 'FilterExpression') : null;
+  if (filter && query) {
+    const used = tokenize(input.FilterExpression).map((x) => (x.startsWith('#') ? names?.[x] : x));
+    const keyAttr = src.schema.find((k) => used.includes(k));
+    if (keyAttr) fail('dynamodb', 'ValidationException', `Filter Expression can only contain non-primary key attributes: Primary key attribute: ${keyAttr}`);
+  }
+
+  let wanted = null;
+  if (input.ProjectionExpression !== undefined) {
+    wanted = projectionNames(input.ProjectionExpression, names);
+    if (!src.all) {
+      const missing = [...new Set(wanted.filter((a) => !src.projects(a)))].sort();
+      if (missing.length) fail('dynamodb', 'ValidationException', `One or more parameter values were invalid: Global secondary index ${src.name} does not project [${missing.join(', ')}]`);
+    }
+  }
+  if (input.Select === 'ALL_ATTRIBUTES' && !src.all) {
+    fail('dynamodb', 'ValidationException', `One or more parameter values were invalid: Select type ALL_ATTRIBUTES is not supported for global secondary index ${src.name} because its projection type is not ALL`);
+  }
+
+  if (input.ExclusiveStartKey) {
+    const start = input.ExclusiveStartKey;
+    const names2 = Object.keys(start);
+    if (names2.length !== src.keyNames.length || !src.keyNames.every((k) => ['string', 'number'].includes(typeof start[k]))) {
+      fail('dynamodb', 'ValidationException', 'The provided starting key is invalid');
+    }
+    if (key) {
+      if (start[key.pk] !== key.pkValue) fail('dynamodb', 'ValidationException', 'The provided starting key is outside query boundaries based on provided conditions');
+      if (!matchesSort(key.sort, start[key.sk])) fail('dynamodb', 'ValidationException', 'The provided starting key does not match the range key predicate');
+    }
+    const at = rows.findIndex((item) => src.keyNames.every((k) => item[k] === start[k]));
+    rows = at >= 0 ? rows.slice(at + 1) : rows.filter((item) => {
+      // the start item is gone: resume after where it would be
+      if (!query) return true;
+      const k = src.schema[1] || t.key[1];
+      const c = compareKeys(item[k], start[k]);
+      return input.ScanIndexForward === false ? c < 0 : c > 0;
+    });
+  }
+
+  const limit = input.Limit;
+  if (limit !== undefined && !(Number.isInteger(limit) && limit >= 1)) {
+    fail('dynamodb', 'ValidationException', `1 validation error detected: Value '${limit}' at 'limit' failed to satisfy constraint: Member must have value greater than or equal to 1`);
+  }
+  const page = [];
+  let bytes = 0;
+  for (const item of rows) {
+    if (limit !== undefined && page.length >= limit) break;
+    if (page.length && bytes > MAX_PAGE_BYTES) break;
+    page.push(item);
+    bytes += itemSize(src.project(item));
+  }
+  const stopped = page.length < rows.length || bytes > MAX_PAGE_BYTES || (limit !== undefined && page.length === limit);
+  const matched = page.filter((x) => !filter || filter(x));
+  const shown = matched.map((item) => {
+    const p = src.project(item);
+    return clone(wanted ? Object.fromEntries(wanted.filter((a) => a in p).map((a) => [a, p[a]])) : p);
+  });
+
+  const consistent = input.ConsistentRead === true;
+  const capacity = readUnits(bytes, consistent);
+  if (currentCall) currentCall.read = { scanned: page.length, count: matched.length, bytes, capacity };
+
+  const out = input.Select === 'COUNT' ? { Count: matched.length, ScannedCount: page.length } : { Items: shown, Count: matched.length, ScannedCount: page.length };
+  if (stopped && page.length) out.LastEvaluatedKey = clone(pickKey(page[page.length - 1], src.keyNames));
+  if (input.ReturnConsumedCapacity === 'TOTAL') out.ConsumedCapacity = { TableName: input.TableName, CapacityUnits: capacity };
+  return out;
+};
+
+const docQuery = (input) => readPage('QueryCommand', input, { query: true });
+const docScan = (input) => readPage('ScanCommand', input, { query: false });
 
 // Low-level attribute values ({ S: 'x' }, { N: '1' }) for DynamoDBClient
 export const marshall = (obj, options = {}) => {
@@ -469,14 +715,16 @@ export const DeleteItemCommand = makeCommand('DeleteItemCommand', 'dynamodb', (i
   docDelete({ ...input, Key: input.Key && unmarshall(input.Key), ExpressionAttributeValues: lowValues(input) });
   return {};
 });
-export const LowQueryCommand = makeCommand('QueryCommand', 'dynamodb', (input) => {
-  const out = docQuery({ ...input, ExpressionAttributeValues: lowValues(input) });
-  return { ...out, Items: out.Items.map((x) => marshall(x)) };
-});
-export const LowScanCommand = makeCommand('ScanCommand', 'dynamodb', (input) => {
-  const out = docScan({ ...input, ExpressionAttributeValues: lowValues(input) });
-  return { ...out, Items: out.Items.map((x) => marshall(x)) };
-});
+const lowRead = (run) => (input) => {
+  const out = run({ ...input, ExpressionAttributeValues: lowValues(input), ...(input.ExclusiveStartKey ? { ExclusiveStartKey: unmarshall(input.ExclusiveStartKey) } : {}) });
+  return {
+    ...out,
+    ...(out.Items ? { Items: out.Items.map((x) => marshall(x)) } : {}),
+    ...(out.LastEvaluatedKey ? { LastEvaluatedKey: marshall(out.LastEvaluatedKey) } : {}),
+  };
+};
+export const LowQueryCommand = makeCommand('QueryCommand', 'dynamodb', lowRead(docQuery));
+export const LowScanCommand = makeCommand('ScanCommand', 'dynamodb', lowRead(docScan));
 export const DescribeTableCommand = makeCommand('DescribeTableCommand', 'dynamodb', (input) => {
   required('dynamodb', 'DescribeTableCommand', input, ['TableName']);
   const t = table(input.TableName);
@@ -485,6 +733,15 @@ export const DescribeTableCommand = makeCommand('DescribeTableCommand', 'dynamod
       TableName: input.TableName, TableStatus: 'ACTIVE', ItemCount: t.items.length,
       KeySchema: t.key.map((name, n) => ({ AttributeName: name, KeyType: n === 0 ? 'HASH' : 'RANGE' })),
       BillingModeSummary: { BillingMode: 'PAY_PER_REQUEST' },
+      ...(Object.keys(t.indexes || {}).length ? {
+        GlobalSecondaryIndexes: Object.entries(t.indexes).map(([IndexName, idx]) => ({
+          IndexName,
+          KeySchema: idx.key.map((name, n) => ({ AttributeName: name, KeyType: n === 0 ? 'HASH' : 'RANGE' })),
+          Projection: Array.isArray(idx.projection) ? { ProjectionType: 'INCLUDE', NonKeyAttributes: [...idx.projection] } : { ProjectionType: idx.projection || 'ALL' },
+          IndexStatus: 'ACTIVE',
+          ItemCount: t.items.filter((item) => idx.key.every((k) => item[k] !== undefined)).length,
+        })),
+      } : {}),
     },
   };
 });
@@ -501,9 +758,15 @@ export class DynamoDBDocumentClient extends DynamoDBClient {
 
   async send(command) {
     if (command instanceof Command && command.constructor.service === 'dynamodb-doc') {
-      STATE.calls.push({ service: 'dynamodb', command: command.constructor.name, region: this.config.region, input: summary(command.input) });
+      const call = { service: 'dynamodb', command: command.constructor.name, region: this.config.region, input: summary(command.input) };
+      STATE.calls.push(call);
       await new Promise((r) => setTimeout(r, 0));
-      return { $metadata: metadata(), ...command.constructor.run(command.input, this) };
+      currentCall = call;
+      try {
+        return { $metadata: metadata(), ...command.constructor.run(command.input, this) };
+      } finally {
+        currentCall = null;
+      }
     }
     return super.send(command);
   }
@@ -517,6 +780,31 @@ export const ScanCommand = makeCommand('ScanCommand', 'dynamodb-doc', docScan);
 export const UpdateCommand = makeCommand('UpdateCommand', 'dynamodb-doc', docUpdate);
 export const DeleteCommand = makeCommand('DeleteCommand', 'dynamodb-doc', docDelete);
 CLIENT_NAMES['dynamodb-doc'] = 'DynamoDBDocumentClient';
+
+// paginateQuery / paginateScan, as @smithy/core's createPaginator makes them: the
+// token goes in ExclusiveStartKey, Limit comes from the input or else pageSize,
+// and the pages stop when one has no LastEvaluatedKey. In the real SDK the document
+// client is not a DynamoDBClient (both extend smithy's Client), so client-dynamodb's
+// paginators refuse it; here it extends DynamoDBClient, hence the extra test.
+const dynamoPaginator = (Client, Cmd, clientName) => async function* paginate(config, input, ...rest) {
+  let token = config?.startingToken ?? input?.ExclusiveStartKey;
+  let hasNext = true;
+  while (hasNext) {
+    input.ExclusiveStartKey = token;
+    input.Limit = input.Limit ?? config.pageSize;
+    if (!(config?.client instanceof Client) || (Client === DynamoDBClient && config.client instanceof DynamoDBDocumentClient)) throw new Error(`Invalid client, expected instance of ${clientName}`);
+    const page = await config.client.send(new Cmd(input), ...rest);
+    yield page;
+    const prev = token;
+    token = page?.LastEvaluatedKey;
+    hasNext = !!(token && (!config.stopOnSameToken || token !== prev));
+  }
+  return undefined;
+};
+export const paginateQuery = dynamoPaginator(DynamoDBDocumentClient, QueryCommand, 'DynamoDBDocumentClient');
+export const paginateScan = dynamoPaginator(DynamoDBDocumentClient, ScanCommand, 'DynamoDBDocumentClient');
+export const paginateLowQuery = dynamoPaginator(DynamoDBClient, LowQueryCommand, 'DynamoDBClient');
+export const paginateLowScan = dynamoPaginator(DynamoDBClient, LowScanCommand, 'DynamoDBClient');
 
 // ---------------------------------------------------------------------------
 // S3
@@ -1252,7 +1540,7 @@ export const reset = (scenario = {}) => {
   const s = JSON.parse(JSON.stringify(scenario || {}));
   for (const k of Object.keys(STATE)) delete STATE[k];
   Object.assign(STATE, { account: s.account || '111122223333', region: s.region || 'us-east-1', user: s.user || 'learner', calls: [] });
-  STATE.dynamodb = Object.fromEntries(Object.entries(s.dynamodb || {}).map(([name, t]) => [name, { key: t.key, types: t.types || {}, items: t.items || [] }]));
+  STATE.dynamodb = Object.fromEntries(Object.entries(s.dynamodb || {}).map(([name, t]) => [name, { key: t.key, types: t.types || {}, indexes: t.indexes || {}, items: t.items || [] }]));
   STATE.s3 = Object.fromEntries(Object.entries(s.s3 || {}).map(([b, objects]) => [b, Object.fromEntries(Object.entries(objects).map(([k, v]) => {
     const o = typeof v === 'string' ? { body: v } : v;
     // { size } makes an object of that many bytes without spelling out its contents

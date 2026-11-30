@@ -1225,7 +1225,11 @@ The same thought, the other way round: **the tags are now part of your security.
 \`\`\`sh
 mkdir -p ~/aws-study-projects/bash/fleet
 cd ~/aws-study-projects/bash/fleet
-# move the downloaded fleet.sh here, then:
+\`\`\`
+
+Move the downloaded \`fleet.sh\` into this folder, then:
+
+\`\`\`sh
 chmod +x fleet.sh
 \`\`\`
 

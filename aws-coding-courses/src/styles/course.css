@@ -223,6 +223,7 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
 .task .md p:last-child { margin-bottom: 0; }
 .task-hint, .task-answer, .task-success { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
 .task-feedback { margin-top: 10px; color: var(--warn); font-size: 0.92rem; overflow-wrap: anywhere; }
+.task-feedback code { background: var(--surface-3); border-radius: 5px; padding: 1px 6px; font-size: 0.92em; }
 .downloads { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
 .practice-tools { display: flex; justify-content: flex-end; }
 
@@ -262,6 +263,10 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
 .editor-tab { font-family: var(--mono); font-size: 0.8rem; background: var(--term-bg); color: var(--text); padding: 6px 12px; border-radius: 6px 6px 0 0; }
 .editor-actions { display: flex; gap: 6px; padding-bottom: 4px; margin-left: auto; }
 .editor-body { display: flex; }
+.editor-command { display: flex; align-items: center; gap: 2px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 0.86rem; }
+.editor-command .t-prompt { margin-right: 6px; }
+.editor-command input { flex: 1; min-width: 0; background: transparent; color: var(--text); border: 0; outline: 0; font: inherit; padding: 0; }
+.editor-command:focus-within { background: var(--surface-2); }
 .editor-gutter { font-family: var(--mono); font-size: 0.86rem; line-height: 1.55; color: var(--faint); padding: 10px 8px 10px 12px; text-align: right; user-select: none; overflow: hidden; }
 .editor textarea { flex: 1; min-width: 0; background: transparent; color: var(--text); border: 0; outline: 0; resize: vertical; font-family: var(--mono); font-size: 0.86rem; line-height: 1.55; padding: 10px 12px; white-space: pre; overflow-x: auto; tab-size: 2; }
 
@@ -333,7 +338,7 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
   .terminal-hint { display: none; }
   .step-head h2 { font-size: 1.45rem; }
   .pricing { padding: 18px; }
-  .code-block pre, .terminal, .editor textarea { font-size: 0.8rem; }
+  .code-block pre, .terminal, .editor textarea, .editor-gutter { font-size: 0.8rem; }
 }
 
 /* ---------- sales, billing period and Pro ---------- */

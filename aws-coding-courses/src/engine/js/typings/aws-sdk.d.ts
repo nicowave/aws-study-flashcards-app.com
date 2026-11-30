@@ -68,13 +68,29 @@ declare module '@aws-sdk/client-dynamodb' {
   export class GetItemCommand extends Command<GetItemCommandInput, GetItemCommandOutput> {}
   export interface DeleteItemCommandInput extends Expressions { TableName: string; Key: Record<string, AttributeValue>; }
   export class DeleteItemCommand extends Command<DeleteItemCommandInput, MetadataBearer> {}
-  export interface QueryCommandInput extends Expressions { TableName: string; KeyConditionExpression: string; FilterExpression?: string; Limit?: number; ScanIndexForward?: boolean; IndexName?: string; }
-  export interface QueryCommandOutput extends MetadataBearer { Items?: Record<string, AttributeValue>[]; Count?: number; ScannedCount?: number; }
+  export interface ConsumedCapacity { TableName?: string; CapacityUnits?: number; }
+  export type Select = 'ALL_ATTRIBUTES' | 'ALL_PROJECTED_ATTRIBUTES' | 'SPECIFIC_ATTRIBUTES' | 'COUNT';
+  interface ReadInput extends Expressions {
+    TableName: string; IndexName?: string; FilterExpression?: string; ProjectionExpression?: string; Limit?: number;
+    ExclusiveStartKey?: Record<string, AttributeValue>; ConsistentRead?: boolean; Select?: Select; ReturnConsumedCapacity?: 'TOTAL' | 'INDEXES' | 'NONE';
+  }
+  export interface QueryCommandInput extends ReadInput { KeyConditionExpression: string; ScanIndexForward?: boolean; }
+  export interface QueryCommandOutput extends MetadataBearer {
+    Items?: Record<string, AttributeValue>[]; Count?: number; ScannedCount?: number;
+    LastEvaluatedKey?: Record<string, AttributeValue>; ConsumedCapacity?: ConsumedCapacity;
+  }
   export class QueryCommand extends Command<QueryCommandInput, QueryCommandOutput> {}
-  export interface ScanCommandInput extends Expressions { TableName: string; FilterExpression?: string; Limit?: number; }
+  export interface ScanCommandInput extends ReadInput {}
   export class ScanCommand extends Command<ScanCommandInput, QueryCommandOutput> {}
+  export interface DynamoDBPaginationConfiguration { client: DynamoDBClient; pageSize?: number; startingToken?: Record<string, AttributeValue>; stopOnSameToken?: boolean; }
+  export function paginateQuery(config: DynamoDBPaginationConfiguration, input: QueryCommandInput): AsyncGenerator<QueryCommandOutput>;
+  export function paginateScan(config: DynamoDBPaginationConfiguration, input: ScanCommandInput): AsyncGenerator<QueryCommandOutput>;
+  type KeySchema = { AttributeName: string; KeyType: 'HASH' | 'RANGE' }[];
   export interface DescribeTableCommandOutput extends MetadataBearer {
-    Table?: { TableName?: string; TableStatus?: string; ItemCount?: number; KeySchema?: { AttributeName: string; KeyType: 'HASH' | 'RANGE' }[] };
+    Table?: {
+      TableName?: string; TableStatus?: string; ItemCount?: number; KeySchema?: KeySchema;
+      GlobalSecondaryIndexes?: { IndexName?: string; KeySchema?: KeySchema; Projection?: { ProjectionType?: 'ALL' | 'KEYS_ONLY' | 'INCLUDE'; NonKeyAttributes?: string[] }; IndexStatus?: string; ItemCount?: number }[];
+    };
   }
   export class DescribeTableCommand extends Command<{ TableName: string }, DescribeTableCommandOutput> {}
   export class ListTablesCommand extends Command<{ Limit?: number }, MetadataBearer & { TableNames?: string[] }> {}
@@ -87,7 +103,7 @@ declare module '@aws-sdk/util-dynamodb' {
 }
 
 declare module '@aws-sdk/lib-dynamodb' {
-  import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+  import { DynamoDBClient, ConsumedCapacity, Select } from '@aws-sdk/client-dynamodb';
   import { Command, MetadataBearer } from '@aws-sdk/types';
   /** A whole item: plain JavaScript values, the way the document client takes them. */
   type Item = Record<string, any>;
@@ -106,11 +122,18 @@ declare module '@aws-sdk/lib-dynamodb' {
   export interface GetCommandInput { TableName: string; Key: Item; ConsistentRead?: boolean; }
   export interface GetCommandOutput extends MetadataBearer { Item?: Item; }
   export class GetCommand extends Command<GetCommandInput, GetCommandOutput> {}
-  export interface QueryCommandInput extends Expressions { TableName: string; KeyConditionExpression: string; FilterExpression?: string; Limit?: number; ScanIndexForward?: boolean; IndexName?: string; }
-  export interface QueryCommandOutput extends MetadataBearer { Items?: Item[]; Count?: number; ScannedCount?: number; }
+  interface ReadInput extends Expressions {
+    TableName: string; IndexName?: string; FilterExpression?: string; ProjectionExpression?: string; Limit?: number;
+    ExclusiveStartKey?: Item; ConsistentRead?: boolean; Select?: Select; ReturnConsumedCapacity?: 'TOTAL' | 'INDEXES' | 'NONE';
+  }
+  export interface QueryCommandInput extends ReadInput { KeyConditionExpression: string; ScanIndexForward?: boolean; }
+  export interface QueryCommandOutput extends MetadataBearer { Items?: Item[]; Count?: number; ScannedCount?: number; LastEvaluatedKey?: Item; ConsumedCapacity?: ConsumedCapacity; }
   export class QueryCommand extends Command<QueryCommandInput, QueryCommandOutput> {}
-  export interface ScanCommandInput extends Expressions { TableName: string; FilterExpression?: string; Limit?: number; }
+  export interface ScanCommandInput extends ReadInput {}
   export class ScanCommand extends Command<ScanCommandInput, QueryCommandOutput> {}
+  export interface DynamoDBDocumentPaginationConfiguration { client: DynamoDBDocumentClient; pageSize?: number; startingToken?: Item; stopOnSameToken?: boolean; }
+  export function paginateQuery(config: DynamoDBDocumentPaginationConfiguration, input: QueryCommandInput): AsyncGenerator<QueryCommandOutput>;
+  export function paginateScan(config: DynamoDBDocumentPaginationConfiguration, input: ScanCommandInput): AsyncGenerator<QueryCommandOutput>;
   export interface UpdateCommandInput extends Expressions {
     TableName: string; Key: Item; UpdateExpression: string;
     ReturnValues?: 'NONE' | 'ALL_OLD' | 'UPDATED_OLD' | 'ALL_NEW' | 'UPDATED_NEW';

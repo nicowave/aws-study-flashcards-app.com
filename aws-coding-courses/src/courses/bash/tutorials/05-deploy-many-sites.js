@@ -1115,14 +1115,14 @@ One rule for every test you write: **a test that can't fail proves nothing.** Th
 
 **Every step looks after itself**, because each site's function is called where \`set -e\` is switched off. \`npm test\` runs the site's tests and \`npm run build\` builds it; \`print_error\` is the script's own function for a message in red:
 
-\`\`\`sh
+\`\`\`deploy.sh
 npm test || { print_error "Tests failed: not deploying"; cd "$SCRIPT_DIR"; return 1; }
 npm run build || { print_error "Build failed: not deploying"; cd "$SCRIPT_DIR"; return 1; }
 \`\`\`
 
 **Both caches, every time, and a failure fails the site:**
 
-\`\`\`sh
+\`\`\`deploy.sh
 # invalidate_cloudfront <paths> <id>...: each site has an old-name and a new-name
 # distribution on one bucket; clear every one, even after a failure
 invalidate_cloudfront() {
@@ -1140,7 +1140,7 @@ invalidate_cloudfront() {
 
 **The result of each site is recorded when it is known**, and the summary is printed from that record. \`site_status\` is a table with one entry per site, and \`"$2"\` runs the function whose name was passed in:
 
-\`\`\`sh
+\`\`\`deploy.sh
 # run_site <key> <function>: deploy one site and remember how it ended
 run_site() {
     if "$2"; then

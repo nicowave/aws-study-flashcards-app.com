@@ -3,7 +3,7 @@
   "language": "Python",
   "title": "Python for AWS",
   "pageTitle": "Python for AWS — learn Python and boto3 with real AWS tasks",
-  "description": "Learn Python by doing the jobs IT teams really ask for: automate a weekly spreadsheet report, find what's on the AWS bill, alert before a certificate expires, process uploads with Lambda and DynamoDB, summarize support tickets with a foundation model on Amazon Bedrock, test your code before it ships, and put an Amazon SQS queue between two jobs so a failure loses nothing. Practice in your browser, then build it on your own AWS account.",
+  "description": "Learn Python by doing the jobs IT teams really ask for: automate a weekly spreadsheet report, find what's on the AWS bill, alert before a certificate expires, process uploads with Lambda and DynamoDB, summarize support tickets with a foundation model on Amazon Bedrock, test your code before it ships, put an Amazon SQS queue between two jobs so a failure loses nothing, and package it all as one command your team can install. Practice in your browser, then build it on your own AWS account.",
   "url": "https://python.levelupstudyhub.com",
-  "hours": 30
+  "hours": 35
 }
