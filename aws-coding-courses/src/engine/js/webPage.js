@@ -17,6 +17,7 @@ import { inspect } from './inspect';
 import { makeFakeFetch } from './fakeFetch';
 import { makePresigner } from './presign';
 import { guardLoops, installLoopGuard } from './loopGuard';
+import { isReactFiles } from './compiler';
 
 export const LOOP_LIMIT_MS = 2000;
 
@@ -73,6 +74,12 @@ function pageShim(config, inspect, makeFakeFetch, installLoopGuard, makePresigne
         const r = ranges.find((x) => pageLine >= x.start && pageLine <= x.end);
         if (r) { file = r.path; line = pageLine - r.start + 1; }
       }
+    }
+    if (!file && err && err.stack) {
+      // React reports render errors itself, so the event has no line: take the first page line in the stack
+      const m = String(err.stack).match(/(?:about:srcdoc|practice\.local\/):(\d+):\d+/);
+      const r = m && ranges.find((x) => Number(m[1]) >= x.start && Number(m[1]) <= x.end);
+      if (r) { file = r.path; line = Number(m[1]) - r.start + 1; }
     }
     const map = file && ranges.find((x) => x.path === file)?.map;
     if (map && line && map[line - 1] !== undefined) line = map[line - 1] + 1;
@@ -236,15 +243,101 @@ function pageShim(config, inspect, makeFakeFetch, installLoopGuard, makePresigne
   window.addEventListener('load', () => setTimeout(() => send({ type: 'ready', runId: config.runId, role: config.role }), 20));
 }
 
+
+// React trial: a tiny CommonJS loader, run as a classic script. Each of the
+// learner's files (compiled to CommonJS) is wrapped in __practiceDefine and
+// runs on its first require(); libraries come from window.__practiceLibs,
+// which the React runtime script sets; `import './style.css'` adds the CSS.
+function moduleLoader(paths, css) {
+  var defs = {};
+  var cache = {};
+  var libs = window.__practiceLibs || {};
+  var norm = function (from, spec) {
+    var parts = from.split('/').slice(0, -1);
+    spec.split('/').forEach(function (p) { if (p === '..') parts.pop(); else if (p !== '.' && p !== '') parts.push(p); });
+    return parts.join('/');
+  };
+  var find = function (from, spec) {
+    var base = norm(from, spec);
+    var stem = base.replace(/\.(jsx|tsx|js|ts|mjs)$/, '');
+    var tries = [base, stem + '.jsx', stem + '.tsx', stem + '.js', stem + '.ts', base + '/index.jsx', base + '/index.tsx', base + '/index.js'];
+    for (var i = 0; i < tries.length; i += 1) if (paths.indexOf(tries[i]) !== -1) return tries[i];
+    return null;
+  };
+  var load = function (path) {
+    if (cache[path]) return cache[path].exports;
+    var module = { exports: {} };
+    cache[path] = module;
+    defs[path].call(module.exports, function (spec) { return req(path, spec); }, module, module.exports);
+    return module.exports;
+  };
+  var req = function (from, spec) {
+    if (Object.prototype.hasOwnProperty.call(libs, spec)) return libs[spec];
+    if (spec.charAt(0) === '.') {
+      var cssPath = norm(from, spec);
+      if (Object.prototype.hasOwnProperty.call(css, cssPath)) {
+        if (!document.querySelector('style[data-file="' + cssPath + '"]')) {
+          var tag = document.createElement('style');
+          tag.dataset.file = cssPath;
+          tag.textContent = css[cssPath];
+          document.head.appendChild(tag);
+        }
+        return {};
+      }
+      var path = find(from, spec);
+      if (path) return load(path);
+      throw new Error("Cannot find module '" + spec + "' imported in " + from + '. Check the file name.');
+    }
+    throw new Error("Cannot find module '" + spec + "' imported in " + from + '. This practice page can import ' + Object.keys(libs).join(', ') + ' and your own files (./App.jsx).');
+  };
+  window.__practiceDefine = function (path, fn) { defs[path] = fn; };
+  window.__practiceRequire = function (path) { return load(path); };
+}
+
+const MODULE_FILE = /\.(jsx|tsx|js|ts|mjs)$/;
+
+/** React trial: the page for files that include .jsx/.tsx. libs: [{ src } | { code }] (the React runtime). */
+const buildReactPage = ({ files, compiled, libs, htmlPath }) => {
+  const modulePaths = Object.keys(files).filter((p) => MODULE_FILE.test(p));
+  const css = Object.fromEntries(Object.keys(files).filter((p) => p.endsWith('.css')).map((p) => [p, files[p]]));
+  const code = (path) => compiled[path] ?? files[path] ?? '';
+  let entry = null;
+  let html = htmlPath ? files[htmlPath] : '<!doctype html><html><head><meta charset="utf-8"></head><body><div id="root"></div></body></html>';
+  html = html.replace(/<link\b[^>]*\bhref=["']([^"']+\.css)["'][^>]*>/gi, (tag, href) => {
+    const name = href.replace(/^\.?\//, '');
+    return name in files ? `<style data-file="${name}">\n${files[name]}\n</style>` : tag;
+  });
+  const parts = [];
+  html = html.replace(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (tag, before, src) => {
+    const name = src.replace(/^\.?\//, '').replace(/^src\//, '');
+    if (!modulePaths.includes(name) || entry) return entry && modulePaths.includes(name) ? '' : tag;
+    entry = name;
+    return '%%PRACTICE_MODULES%%';
+  });
+  if (!entry) entry = ['main.jsx', 'main.tsx', 'index.jsx', 'index.tsx'].find((p) => modulePaths.includes(p)) || modulePaths[0];
+  for (const lib of libs) parts.push(lib.src ? `<script src="${lib.src}"></script>` : `<script>\n${escapeScript(lib.code)}\n</script>`);
+  parts.push(`<script>(${moduleLoader})(${JSON.stringify(modulePaths)}, ${JSON.stringify(css).replace(/<\//g, '<\\/')});</script>`);
+  // The wrapper shares the file's first line, so line numbers stay right
+  for (const path of modulePaths) {
+    parts.push(`<script data-file="${path}">\n__practiceDefine(${JSON.stringify(path)}, function (require, module, exports) {${escapeScript(guardLoops(code(path), path))}\n});\n//# sourceURL=${path}\n</script>`);
+  }
+  parts.push(`<script>__practiceRequire(${JSON.stringify(entry)});</script>`);
+  const block = parts.join('\n');
+  html = html.includes('%%PRACTICE_MODULES%%') ? html.replace('%%PRACTICE_MODULES%%', block)
+    : /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${block}</body>`) : `${html}${block}`;
+  return { html, scripts: modulePaths, code };
+};
+
 /**
  * files: the learner's sources ({ 'index.html', 'style.css', 'app.js' or 'app.ts' }).
  * compiled: JavaScript for .ts files ({ 'app.ts': '...' }).
  * Returns the full HTML for the preview frame.
  */
-export const buildPage = ({ files, compiled = {}, lineMaps = {}, storage = {}, web = {}, tips = [], runId = 0, role = 'view' }) => {
-  const compiledOrSource = (path) => (path.endsWith('.ts') ? compiled[path] ?? '' : files[path] ?? '');
+export const buildPage = ({ files, compiled = {}, lineMaps = {}, storage = {}, web = {}, tips = [], runId = 0, role = 'view', libs = [] }) => {
+  const react = isReactFiles(files);
+  let compiledOrSource = (path) => (path.endsWith('.ts') ? compiled[path] ?? '' : files[path] ?? '');
   const htmlPath = Object.keys(files).find((p) => p === 'index.html') || Object.keys(files).find((p) => p.endsWith('.html'));
-  const scriptFiles = [];
+  let scriptFiles = [];
   const scriptFor = (src) => {
     const name = src.replace(/^\.?\//, '');
     const stem = name.replace(/\.(js|ts|mjs)$/, '');
@@ -254,7 +347,12 @@ export const buildPage = ({ files, compiled = {}, lineMaps = {}, storage = {}, w
     return { path, code: `${guardLoops(compiledOrSource(path), path)}\n//# sourceURL=${path}` };
   };
 
-  let html = htmlPath ? files[htmlPath] : '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>';
+  let html;
+  if (react) {
+    const built = buildReactPage({ files, compiled, libs, htmlPath });
+    ({ html, scripts: scriptFiles, code: compiledOrSource } = built);
+  } else {
+  html = htmlPath ? files[htmlPath] : '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>';
   html = html.replace(/<link\b[^>]*\bhref=["']([^"']+\.css)["'][^>]*>/gi, (tag, href) => {
     const name = href.replace(/^\.?\//, '');
     return name in files ? `<style data-file="${name}">\n${files[name]}\n</style>` : tag;
@@ -270,6 +368,7 @@ export const buildPage = ({ files, compiled = {}, lineMaps = {}, storage = {}, w
       const s = scriptFor(path);
       html = html.replace('</body>', `<script data-file="${s.path}">\n${escapeScript(s.code)}\n</script></body>`);
     }
+  }
   }
 
   const config = { storage, web, runId, role, persist: role === 'view', loopLimit: LOOP_LIMIT_MS, tips: tips.map(([re, tip]) => [re.source, tip]) };

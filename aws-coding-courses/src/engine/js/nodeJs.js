@@ -3,7 +3,11 @@
 import { createRequire } from 'module';
 import { dirname, join } from 'path';
 import { readFileSync } from 'fs';
-import { createCompiler, loadLibs, cleanCell } from './compiler';
+import { createCompiler, loadLibs, cleanCell, isReactFiles } from './compiler';
+import { loadReactTypes } from './reactTypes';
+
+// React trial: the type packages come from a scratch install (a real version would make them devDependencies)
+export const REACT_TRIAL_DIR = process.env.REACT_TRIAL_DIR || '/tmp/claude-0/-home-user-aws-study-flashcards-app-com/4938abef-3cd5-5781-87d8-429a96d9ccfd/scratchpad/react-trial/r19';
 import { createJsRunner } from './runner';
 
 const require = createRequire(import.meta.url);
@@ -20,8 +24,10 @@ export const nodeCompiler = async () => {
 
 /** Compile any .ts files, then hand everything to the runner like the site does. */
 export const prepareFiles = async (files) => {
-  if (!Object.keys(files).some((p) => p.endsWith('.ts'))) return { files, lineMaps: {}, diagnostics: [] };
+  const react = isReactFiles(files);
+  if (!react && !Object.keys(files).some((p) => p.endsWith('.ts'))) return { files, lineMaps: {}, diagnostics: [] };
   const c = await nodeCompiler();
+  if (react && !c.hasPackages()) c.addPackages(await loadReactTypes(async (pkg, v, file) => readFileSync(join(REACT_TRIAL_DIR, 'node_modules', pkg, file), 'utf8')));
   const { outputs, lineMaps, diagnostics } = c.compile(files);
   return { files: { ...files, ...outputs }, lineMaps, diagnostics };
 };

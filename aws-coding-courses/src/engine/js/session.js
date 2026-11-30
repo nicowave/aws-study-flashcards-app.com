@@ -97,7 +97,7 @@ export const tsCompiler = {
 
 /** Compile any .ts files: { files (with JavaScript for .ts paths), lineMaps, diagnostics }. */
 export const prepare = async (sources) => {
-  if (!Object.keys(sources).some((p) => p.endsWith('.ts'))) return { files: sources, compiled: {}, lineMaps: {}, diagnostics: [] };
+  if (!Object.keys(sources).some((p) => /\.(ts|tsx|jsx)$/.test(p))) return { files: sources, compiled: {}, lineMaps: {}, diagnostics: [] };
   const { outputs, lineMaps, diagnostics } = await tsCompiler.compile(sources);
   return { files: { ...sources, ...outputs }, compiled: outputs, lineMaps, diagnostics };
 };

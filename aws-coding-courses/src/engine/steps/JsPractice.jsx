@@ -13,6 +13,8 @@ import { jsRunner, tsCompiler, prepare, TimeLimitError } from '../js/session';
 import { buildPage } from '../js/webPage';
 import { guardLoops } from '../js/loopGuard';
 import { TIPS } from '../js/tips';
+import { isReactFiles } from '../js/compiler';
+import { REACT_RUNTIME_PATH } from '../js/reactTypes';
 
 const consoleText = (ts, where) => ({
   intro: ts
@@ -148,7 +150,8 @@ export const WebPracticeArea = forwardRef(({ step, storageId, done, onDone }, re
       if (stale()) return;
       showDiagnostics(out.current, prepared.diagnostics);
       // Both copies start from the same files and saved data
-      const pageFor = (role) => buildPage({ files: sources, compiled: prepared.compiled, lineMaps: prepared.lineMaps, storage: storage.current, web: scenario.web || {}, tips: TIPS, runId, role }).html;
+      const libs = isReactFiles(sources) ? [{ src: new URL(REACT_RUNTIME_PATH, window.location.href).href }] : [];
+      const pageFor = (role) => buildPage({ files: sources, compiled: prepared.compiled, lineMaps: prepared.lineMaps, storage: storage.current, web: scenario.web || {}, tips: TIPS, runId, role, libs }).html;
       const viewHtml = pageFor('view');
       const checkHtml = step.probe ? pageFor('probe') : null;
       log.current = { console: [], errors: [] };

@@ -61,8 +61,17 @@ export const TS_TIPS = {
 
 const FILE_ROOT = '/src/';
 
-export const createCompiler = (ts, libs) => {
+// React trial: a page whose files include .jsx or .tsx is a React page. Its
+// files compile to CommonJS (the page's own little require() runs them as
+// classic scripts) with the automatic JSX runtime; .jsx and .js files are
+// compiled too but not type-checked (checkJs stays off).
+export const REACT_FILE = /\.(jsx|tsx)$/;
+export const isReactFiles = (files) => Object.keys(files).some((p) => REACT_FILE.test(p));
+
+export const createCompiler = (ts, libs, packages = {}) => {
   const typings = { '/typings/aws-sdk.d.ts': sdkTypes, '/typings/aws-cdk-lib.d.ts': cdkTypes, '/typings/node.d.ts': nodeTypes };
+  // Type packages found by module resolution only (not root files), e.g. /node_modules/@types/react/index.d.ts
+  const pkgs = { ...packages };
   const libFiles = Object.fromEntries(Object.entries(libs).map(([name, text]) => [`/lib/${name}`, text]));
   let files = {};
   const versions = {};
@@ -84,9 +93,10 @@ export const createCompiler = (ts, libs) => {
     forceConsistentCasingInFileNames: true,
     noFallthroughCasesInSwitch: true,
     newLine: ts.NewLineKind.LineFeed,
+    jsx: ts.JsxEmit.ReactJSX,
   };
 
-  const read = (name) => files[name] ?? typings[name] ?? libFiles[name];
+  const read = (name) => files[name] ?? typings[name] ?? libFiles[name] ?? pkgs[name];
   const snapshot = (name) => {
     const text = read(name);
     if (text === undefined) return undefined;
@@ -97,14 +107,14 @@ export const createCompiler = (ts, libs) => {
 
   const host = {
     getCompilationSettings: () => options,
-    getScriptFileNames: () => [...Object.keys(files), ...Object.keys(typings)],
+    getScriptFileNames: () => [...Object.keys(files), ...Object.keys(typings), ...(options.jsx && options.allowJs ? Object.keys(pkgs).filter((k) => k.startsWith('/typings/')) : [])],
     getScriptVersion: (name) => String(versions[name] || 0),
     getScriptSnapshot: snapshot,
     getCurrentDirectory: () => FILE_ROOT,
     getDefaultLibFileName: () => '/lib/lib.d.ts',
     fileExists: (name) => read(name) !== undefined,
     readFile: read,
-    directoryExists: (dir) => ['/src', '/lib', '/typings', '/'].some((d) => dir === d || dir.startsWith(`${d}/`)),
+    directoryExists: (dir) => ['/src', '/lib', '/typings', '/node_modules', '/'].some((d) => dir === d || dir.startsWith(`${d}/`)),
     getDirectories: () => [],
   };
   const service = ts.createLanguageService(host, ts.createDocumentRegistry());
@@ -157,14 +167,21 @@ export const createCompiler = (ts, libs) => {
   };
 
   return {
+    hasPackages: () => Object.keys(pkgs).length > 0,
+    addPackages(more) { Object.assign(pkgs, more); for (const k of Object.keys(more)) versions[k] = (versions[k] || 0) + 1; },
     /**
      * sources: { 'app.ts': text, ... } (other files are passed through).
      * Returns { outputs: { 'app.ts': javascript }, lineMaps, diagnostics }.
      */
     compile(sources) {
       const next = {};
+      const react = isReactFiles(sources);
+      options.module = react ? ts.ModuleKind.CommonJS : ts.ModuleKind.ESNext;
+      options.allowJs = react;
+      // import App from './App.tsx' (as Vite's template writes it) compiles to require('./App.js')
+      options.rewriteRelativeImportExtensions = react;
       for (const [path, text] of Object.entries(sources)) {
-        if (!/\.ts$/.test(path)) continue;
+        if (!(react ? /\.(ts|tsx|jsx|js)$/ : /\.ts$/).test(path)) continue;
         const name = FILE_ROOT + path;
         next[name] = text;
         if (files[name] !== text) versions[name] = (versions[name] || 0) + 1;

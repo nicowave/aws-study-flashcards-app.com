@@ -4,7 +4,14 @@
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildPage } from './webPage';
 import { prepareFiles } from './nodeJs';
+import { readFileSync } from 'node:fs';
 import { TIPS } from './tips';
+import { isReactFiles } from './compiler';
+import { REACT_RUNTIME_PATH } from './reactTypes';
+
+// React trial: the same runtime file the site serves, inlined (jsdom loads no scripts by address)
+let reactRuntime = null;
+const reactLibs = () => [{ code: (reactRuntime ??= readFileSync(new URL(`../../../public${REACT_RUNTIME_PATH}`, import.meta.url), 'utf8')) }];
 
 const openPage = (html, storage) => {
   const page = { lines: [], errors: [], saved: { ...storage }, waiting: new Map() };
@@ -33,7 +40,8 @@ const openPage = (html, storage) => {
 
 export const runWebPage = async ({ files, storage = {}, web = {}, probe, timeout = 8000 }) => {
   const prepared = await prepareFiles(files);
-  const build = (role) => buildPage({ files, compiled: prepared.files, lineMaps: prepared.lineMaps, storage, web, tips: TIPS, role }).html;
+  const libs = isReactFiles(files) ? reactLibs() : [];
+  const build = (role) => buildPage({ files, compiled: prepared.files, lineMaps: prepared.lineMaps, storage, web, tips: TIPS, role, libs }).html;
   const timer = (ms) => new Promise((r) => setTimeout(() => r(null), ms));
   const view = openPage(build('view'), storage);
   const check = probe ? openPage(build('probe'), storage) : null;

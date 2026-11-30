@@ -9,7 +9,7 @@ export const scenarioOf = (step) => (typeof step.scenario === 'function' ? step.
 export const runLangFor = (step) => {
   if (step.runtime === 'python') return 'python';
   if (step.runtime === 'web' || step.runtime === 'node') {
-    return step.lang === 'ts' || (step.files || []).some((f) => f.path.endsWith('.ts')) ? 'ts' : 'js';
+    return step.lang === 'ts' || (step.files || []).some((f) => /\.tsx?$/.test(f.path)) ? 'ts' : 'js';
   }
   return 'bash';
 };
