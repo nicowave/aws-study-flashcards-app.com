@@ -23,25 +23,13 @@
 }
 
 /* The light, painted once per size: 5% larger than the box on every side (LIGHT_PAD), so its slow "breathing"
-   (4% either way around the light's centre, like a sine over about 16 s) never shows an edge. The compositor
-   animates the transform, so the page does no work for it. It moves only while the scene does (is-running). */
+   (4% either way around the light's centre, set by the scene with each drawing) never shows an edge. */
 .gamepad-scene-light {
   inset: -5%;
   width: 110%;
   height: 110%;
-  transform-origin: 50% 20.4545%; /* the light's centre: 50% across, 17% down the box, in this larger canvas */
+  transform-origin: 50% 20%; /* the light's centre: 50% across, 17% down the box, in this larger canvas */
   will-change: transform;
-  animation: gamepad-light-breathe 8.2s ease-in-out infinite alternate;
-  animation-play-state: paused;
-}
-
-.gamepad-scene.is-running .gamepad-scene-light {
-  animation-play-state: running;
-}
-
-@keyframes gamepad-light-breathe {
-  from { transform: scale(0.96); }
-  to { transform: scale(1.04); }
 }
 
 .gamepad-scene-pad {
@@ -120,9 +108,5 @@
 @media (prefers-reduced-motion: reduce) {
   .gamepad-key {
     transition: none;
-  }
-
-  .gamepad-scene-light {
-    animation: none;
   }
 }
