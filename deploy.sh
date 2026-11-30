@@ -458,9 +458,7 @@ deploy_course() {
     cd "$site_path"
 
     print_step "Checking dependencies..."
-    if [ ! -d "node_modules" ]; then
-        npm install
-    fi
+    ensure_deps  # a pull may have added test libraries since the last install
 
     print_step "Testing the practice shell and every task's answer..."
     npm test || { print_error "Tests failed: not deploying"; cd "$SCRIPT_DIR"; return 1; }
@@ -593,7 +591,7 @@ deploy_next() {
             print_error ".env missing in $folder — skipping"
             failed=$((failed + 1)); cd "$SCRIPT_DIR"; continue
         fi
-        [ -d node_modules ] || npm install
+        ensure_deps  # a pull may have added a dependency the build needs
         if npx vite build --base=/next/ --outDir dist-next --emptyOutDir > /dev/null; then
             aws s3 sync dist-next/ "s3://${bucket}/next/" --delete --exclude "index.html" --exclude "*/index.html" \
                 --cache-control "max-age=31536000,public" > /dev/null
