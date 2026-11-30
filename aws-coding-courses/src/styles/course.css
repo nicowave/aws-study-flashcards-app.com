@@ -231,6 +231,8 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
 .t-line { white-space: pre-wrap; word-break: break-word; color: #c8d0dc; min-height: 1.5em; }
 .t-err { color: var(--danger); }
 .t-info { color: var(--faint); font-style: italic; margin-bottom: 6px; }
+/* The other lines of a recalled here-document: they go along when Enter is pressed */
+.t-queued { color: var(--faint); }
 .t-tip { color: var(--info); margin-bottom: 6px; }
 .t-busy { animation: t-pulse 1.2s ease-in-out infinite; }
 @keyframes t-pulse { 50% { opacity: 0.4; } }

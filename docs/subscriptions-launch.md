@@ -79,6 +79,13 @@ node scripts/stripe-subscription-setup.mjs --archive-legacy
 node scripts/stripe-subscription-setup.mjs --apply --archive-legacy
 ```
 
+Two things Stripe decides here, and what the script does about them:
+
+- **A product's default price can't be archived** ("This price cannot be archived because it is the default price of its product"). Where an old one-time price is the default, the script first makes the new $11/month price the product's default, then archives the old one.
+- **The Developer Path has no new price to take that place**, so its product is archived instead and its price stays as it is. An archived product can't be sold. Later runs print `ok ... stays` for that price.
+
+If Stripe refuses one price for another reason, the script prints a `FAILED ...` line that names the step (the archive, the default-price move or the product archive), lists the price under PROBLEMS and carries on with the rest. A rejected key, a rate limit, a lost connection or an error on Stripe's side is not about one price: the run ends there with `Stopped: ...`. Either way, running the command again is safe: it only does what is still left.
+
 The old $39 Pro price stays active until step 5 has moved everyone off it.
 
 ## 5. Move Pro subscribers from $39 to $199
@@ -97,7 +104,7 @@ If it says **Nobody to move**, you're done with this step. Otherwise:
    node scripts/migrate-pro-price.mjs --apply --notice-sent
    ```
 
-Subscriptions already set to end, and ones on a subscription schedule, are skipped and named in the output. When nobody is left on it, you can archive the $39 price in the Dashboard.
+Subscriptions already set to end, and ones on a subscription schedule, are skipped and named in the output. When nobody is left on it, you can archive the $39 price in the Dashboard (the script never does: that price is not one of its legacy prices). If Stripe says it is the product's default price, first make the $199 price the default (Product catalog → the Pro product → Edit product → Set as default price on the $199 price → Save product), then archive the $39 one.
 
 Done with the key: `unset STRIPE_SECRET_KEY` (or close the terminal).
 

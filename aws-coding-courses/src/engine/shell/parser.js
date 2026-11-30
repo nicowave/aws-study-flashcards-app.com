@@ -1,11 +1,11 @@
 // Tokenizer + parser for the practice shell's Bash subset: pipes, && || ;,
-// redirects, if/elif/else, case, for, while/until, { } groups, ( ) subshells,
-// functions and (( )) arithmetic. Words keep their raw quoting; the
+// redirects, here-documents, if/elif/else, case, for, while/until, { } groups,
+// ( ) subshells, functions and (( )) arithmetic. Words keep their raw quoting; the
 // interpreter expands them when the command runs.
 
 export class ParseError extends Error {}
 
-const OPS = ['&&', '||', ';;', '<<<', '>>', '&>', '|', ';', '&', '>', '<', '(', ')'];
+const OPS = ['&&', '||', ';;', '<<<', '<<-', '<<', '>>', '&>', '|', ';', '&', '>', '<', '(', ')'];
 const RESERVED = new Set(['if', 'then', 'elif', 'else', 'fi', 'for', 'in', 'do', 'done', 'while', 'until', 'case', 'esac', '{', '}', 'function', '!']);
 
 // Copies a balanced $( ... ) / $(( ... )) starting at src[i] === '(' and
@@ -40,8 +40,41 @@ export function tokenize(src) {
   let i = 0;
   let inTest = false; // inside [[ ... ]]: && || < > are plain words
   let atCommandStart = true;
+  // Here-documents whose lines have not been read yet: cmd <<EOF. The lines
+  // start after the line break that ends the command line.
+  const heredocs = [];
+
+  // Reads the lines of every waiting here-document, from src[i] on, up to the
+  // line that holds only its closing word. Returns the index after them.
+  const readHereDocs = (i) => {
+    for (const doc of heredocs) {
+      let body = '';
+      for (;;) {
+        if (i >= src.length) throw new ParseError(`unexpected end of input: the here-document needs a closing line with only ${doc.word}`);
+        let end = src.indexOf('\n', i);
+        if (end === -1) end = src.length;
+        let line = src.slice(i, end).replace(/\r$/, '');
+        // <<-EOF: tabs at the start of each line, the closing one included, are dropped
+        if (doc.strip) line = line.replace(/^\t+/, '');
+        i = Math.min(end + 1, src.length);
+        if (line === doc.word) break;
+        body += `${line}\n`;
+        if (end === src.length) throw new ParseError(`unexpected end of input: the here-document needs a closing line with only ${doc.word}`);
+      }
+      doc.body = body;
+    }
+    heredocs.length = 0;
+    return i;
+  };
 
   const push = (tok) => {
+    const prev = tokens[tokens.length - 1];
+    if (tok.t === 'word' && prev?.t === 'op' && (prev.v === '<<' || prev.v === '<<-')) {
+      // The closing word. Written with a quote or a backslash ('EOF', "EOF", \EOF),
+      // the lines are taken as they are: no $variables, no $(commands).
+      tok.heredoc = { word: tok.v.replace(/['"\\]/g, ''), expand: !/['"\\]/.test(tok.v), strip: prev.v === '<<-', body: '' };
+      heredocs.push(tok.heredoc);
+    }
     tokens.push(tok);
     if (tok.t === 'word') {
       if (tok.v === '[[') inTest = true;
@@ -54,7 +87,12 @@ export function tokenize(src) {
     const c = src[i];
     if (c === ' ' || c === '\t' || c === '\r') { i++; continue; }
     if (c === '\\' && src[i + 1] === '\n') { i += 2; continue; }
-    if (c === '\n') { push({ t: 'nl' }); i++; continue; }
+    if (c === '\n') {
+      i++;
+      if (heredocs.length) i = readHereDocs(i);
+      push({ t: 'nl' });
+      continue;
+    }
     if (c === '#') { while (i < src.length && src[i] !== '\n') i++; continue; }
 
     // (( arithmetic )) as a command
@@ -71,6 +109,11 @@ export function tokenize(src) {
       push({ t: 'word', v: ']]' });
       i += 2;
       continue;
+    }
+
+    // cmd <(other) and >(other): process substitution, which real Bash has and this shell doesn't
+    if (!inTest && (c === '<' || c === '>') && src[i + 1] === '(' && (i === 0 || ' \t\n;|&('.includes(src[i - 1]))) {
+      throw new ParseError(`syntax error: (practice shell) ${c}( ... ) is not available here. Put the output in a variable with $( ... ), or in a file, and use that`);
     }
 
     if (!inTest) {
@@ -130,6 +173,7 @@ export function tokenize(src) {
     }
     if (start !== -1 && i > start) push({ t: 'word', v: src.slice(start, i) });
   }
+  if (heredocs.length) throw new ParseError(`unexpected end of input: the here-document needs a closing line with only ${heredocs[0].word}`);
   return tokens;
 }
 
@@ -202,9 +246,9 @@ export function parse(src) {
     let op = tok.v;
     if (!tok.fd && op === '>' && isOp('&')) { pos++; op = '>&'; }
     const target = next();
-    // << EOF: say what is missing here, instead of pointing at a stray "<"
-    if (op === '<' && target?.t === 'op' && target.v === '<') throw new ParseError('syntax error: here-documents (<< EOF) are not part of this practice shell. Print the lines with echo, or pass one line with <<< "text"');
     if (!target || target.t !== 'word') throw new ParseError(`syntax error near unexpected token '${target?.v ?? 'newline'}'`);
+    // cmd <<EOF ... EOF: the lines up to the closing word are the command's input
+    if (op === '<<' || op === '<<-') return { op: '<<', fd, body: target.heredoc.body, expand: target.heredoc.expand };
     return { op, fd, target: target.v };
   }
 
@@ -382,4 +426,22 @@ export function isIncomplete(src) {
   } catch (err) {
     return /unexpected end of input|before the end|expected '(then|fi|do|done|\})'/.test(err.message) && !/near '/.test(err.message);
   }
+}
+
+// What arrow-up puts back in the terminal's one-line input for an earlier
+// command: { line, rest }. A command of several lines (if / for / while) is
+// joined into one line with ";". One with a here-document can't be: its
+// lines are text, not commands. Its first line goes in the input, to be edited,
+// and `rest` is sent along with it, as it was.
+export function recallEntry(entry) {
+  if (!entry.includes('\n')) return { line: entry, rest: '' };
+  let hereDoc;
+  try {
+    hereDoc = tokenize(entry).some((t) => t.heredoc);
+  } catch {
+    hereDoc = /<<-?\s*['"\\]?[A-Za-z_]/.test(entry);
+  }
+  if (!hereDoc) return { line: entry.split('\n').join('; ').replace(/(then|do|else);/g, '$1'), rest: '' };
+  const [line, ...rest] = entry.split('\n');
+  return { line, rest: rest.join('\n') };
 }
