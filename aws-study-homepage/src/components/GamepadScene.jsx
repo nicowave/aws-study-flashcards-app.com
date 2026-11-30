@@ -16,10 +16,12 @@ import './GamepadScene.css';
 // - prefers-reduced-motion: one still picture, no loop, no button (it follows the setting if it changes).
 // - Light on the processor: it moves every frame but draws at most 30 times a second, and only the texts: the light
 //   and its rays are painted once per size on a canvas of their own under the texts, and its slow "breathing" is a
-//   CSS transform the compositor animates (so a full-width box costs about what a small one does); each text is
+//   scale set on that canvas with each drawing (the compositor moves it; nothing is repainted). So the light's cost
+//   no longer grows with the box; the texts' canvas still does, within a pixel budget (MAX_PIXELS). Each text is
 //   measured once; no blurred shadows.
-// - Messages are drawn last, and code passing behind a message that can be read fades out, so nothing is ever
-//   printed across a message's letters (in the still picture too).
+// - Messages are drawn last, and code passing behind a message fades as much as the message can be read (by its size
+//   and how far it has faded in), smoothly by distance, so code never crosses a readable message's letters
+//   (in the still picture too).
 // - Starts only when a fifth of the box is on screen, and stops while less is or the tab is hidden; devicePixelRatio
 //   capped at 2 and followed when it changes (a window moved to another screen); every listener, observer and frame
 //   is removed on unmount.
@@ -67,13 +69,15 @@ const FONTS = { msg: `700 ${BASE_PX}px ${MSG_FONT}`, code: `500 ${BASE_PX}px ${C
 const DRAW_EVERY = 1000 / 30 - 1; // ms: at most 30 drawings a second, whatever the screen's refresh rate
 const LIGHT_PAD = 0.05; // the light's own canvas is this much larger on every side, so its "breathing" never shows an edge
 const LIGHT_DPR = 1; // the light is a soft gradient: one canvas pixel per CSS pixel is plenty, and a quarter of the memory at 2x
-const MAX_PIXELS = 3.2e6; // the most canvas pixels the texts get (2880 x 1110: a 1440 px wide band at 2x)
+const MAX_PIXELS = 4.4e6; // the most canvas pixels the texts get: a 1920 x 560 band at 2x (the 14 and 16 inch laptops' widths too)
 const ON_SCREEN = 0.2; // the share of the box that must be on screen for it to animate
-const READABLE = 0.45; // a message at least this share of its full size is "readable": code behind it fades
+const VEIL_FROM = 0.15; // code behind a message starts to fade once the message is this share of its full size...
+const VEIL_FULL = 0.35; // ...and fades all the way from this share (where its letters are about 10 px)
 const VEILED = 0.12; // how faint code gets behind a readable message
 const REDUCE = '(prefers-reduced-motion: reduce)';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)); // 0 to 1, gently at both ends
 
 // A fixed seed, so the still picture (and the first frame) is the same on every visit
 const seeded = (seed) => () => {
@@ -260,14 +264,24 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     paintLight(lightLayer.ctx, -pw, -ph, w + pw, h + ph);
   };
 
-  // The light "breathes": it grows and shrinks by 4% around its centre, which leaves the rays where they are
+  // The light "breathes": it grows and shrinks by 4% around its centre, which leaves the rays where they are.
+  // Its own canvas is only scaled (CSS sets the centre), with each drawing: at most 30 times a second, and never
+  // while the scene is paused, still, off screen or hidden.
+  let breathing = '';
   const drawLight = (t) => {
     const lx = w / 2;
     const ly = h * 0.17;
     const pw = w * LIGHT_PAD;
     const ph = h * LIGHT_PAD;
-    if (lightLayer?.own) return; // its own canvas, under this one
     const breathe = still ? 1 : 1 + 0.04 * Math.sin(t / 2600);
+    if (lightLayer?.own) {
+      const next = breathe === 1 ? '' : `scale(${breathe.toFixed(4)})`;
+      if (next !== breathing) {
+        breathing = next;
+        lightLayer.canvas.style.transform = next;
+      }
+      return;
+    }
     if (lightLayer) {
       ctx.drawImage(lightLayer.canvas, lx - (lx + pw) * breathe, ly - (ly + ph) * breathe, (w + 2 * pw) * breathe, (h + 2 * ph) * breathe);
       return;
@@ -325,16 +339,23 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
         half = maxHalf;
         if (px < 2.5) continue;
       }
-      items.push({ q, x: Math.max(half, Math.min(w - half, x)), y, px, half, alpha, readable: q.kind === 'msg' && scale >= READABLE });
+      items.push({ q, x: Math.max(half, Math.min(w - half, x)), y, px, half, alpha, scale });
     }
-    // Code behind a readable message fades as it nears it (by height, so a line rising through fades smoothly)
-    const shown = items.filter((it) => it.readable);
+    const msgAlpha = (it) => Math.min(1, it.alpha / m.dim) * (0.55 + 0.45 * m.dim);
+    // How much each message hides the code behind it: as much as it can be read, by its size and how far it has faded
+    // in. Both change a little each frame, so the code behind fades in and out smoothly.
+    const shown = items
+      .filter((it) => it.q.kind === 'msg')
+      .map((it) => ({ ...it, k: clamp(msgAlpha(it) / 0.5, 0, 1) * smooth((it.scale - VEIL_FROM) / (VEIL_FULL - VEIL_FROM)) }))
+      .filter((it) => it.k > 0);
+    // Code fades as it nears a message, by its distance from the message's box across or up and down (no hard edge)
     const veil = (it) => {
       let f = 1;
       for (const msg of shown) {
-        if (it.x + it.half < msg.x - msg.half || it.x - it.half > msg.x + msg.half) continue;
-        const gap = Math.abs(it.y - msg.y) - (msg.px * 0.6 + it.px * 0.5);
-        f = Math.min(f, clamp(VEILED + gap / (msg.px * 1.2), VEILED, 1));
+        const across = Math.abs(it.x - msg.x) - (msg.half + it.half);
+        const updown = Math.abs(it.y - msg.y) - (msg.px * 0.6 + it.px * 0.5);
+        const near = clamp(VEILED + Math.max(across, updown) / (msg.px * 1.2), VEILED, 1);
+        f = Math.min(f, 1 - msg.k * (1 - near));
       }
       return f;
     };
@@ -345,7 +366,7 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
         font = FONTS[q.kind];
         ctx.font = font;
       }
-      ctx.globalAlpha = q.kind === 'msg' ? Math.min(1, it.alpha / m.dim) * (0.55 + 0.45 * m.dim) : it.alpha * 0.8 * veil(it);
+      ctx.globalAlpha = q.kind === 'msg' ? msgAlpha(it) : it.alpha * 0.8 * veil(it);
       ctx.fillStyle = q.colour;
       ctx.shadowOffsetY = q.kind === 'msg' ? Math.round(dpr) : 0; // shadow offsets are in device pixels
       const s = it.px / BASE_PX;
@@ -382,7 +403,6 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
 
   // Start or stop the loop to match what is allowed right now
   const sync = () => {
-    box.classList.toggle('is-running', animating()); // the light's CSS breathing runs only while the scene does
     if (animating()) {
       if (!frame) {
         last = 0;
@@ -462,7 +482,6 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     },
     destroy() {
       alive = false;
-      box.classList.remove('is-running');
       if (frame) window.cancelAnimationFrame(frame);
       frame = 0;
       letGo();

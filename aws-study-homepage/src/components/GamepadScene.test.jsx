@@ -23,7 +23,7 @@ const fakeContext = () => {
     createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
   };
   c.setTransform = vi.fn((...m) => { c.transform = m; });
-  c.fillText = vi.fn((text) => { c.drawn.push({ text, transform: c.transform }); });
+  c.fillText = vi.fn((text) => { c.drawn.push({ text, transform: c.transform, font: c.font, alpha: c.globalAlpha }); });
   Object.defineProperty(c, 'shadowBlur', { get: () => c.blurs.at(-1) ?? 0, set: (v) => { c.blurs.push(v); } });
   return c;
 };
@@ -96,8 +96,18 @@ describe('GamepadScene', () => {
     HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(2560, 560));
     const { container } = render(<GamepadScene />);
     const canvas = container.querySelector('canvas.gamepad-scene-texts');
-    expect(canvas.width * canvas.height).toBeLessThanOrEqual(3.2e6 * 1.01);
+    expect(canvas.width * canvas.height).toBeLessThanOrEqual(4.4e6 * 1.01);
     expect(canvas.width).toBeGreaterThan(2560); // still sharper than 1x
+  });
+
+  it('gives a band up to 1920 px wide its full 2x, so the lettering stays crisp on the common laptop and desktop widths', () => {
+    vi.stubGlobal('devicePixelRatio', 2);
+    for (const [width, height] of [[1512, 576], [1728, 560], [1920, 560]]) {
+      HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(width, height));
+      const { container, unmount } = render(<GamepadScene />);
+      expect(container.querySelector('canvas.gamepad-scene-texts').width).toBe(width * 2);
+      unmount();
+    }
   });
 
   it('caps the canvas resolution at twice its size, however dense the screen', () => {
@@ -201,10 +211,31 @@ describe('GamepadScene', () => {
     expect([light.width, light.height]).toEqual([440, 330]); // (400 x 300) x 1.1, at 1x whatever the screen
     expect([texts.width, texts.height]).toEqual([800, 600]);
     const gradients = ctx.createRadialGradient.mock.calls.length;
-    for (let t = 1000; t < 3000; t += 34) runFrame(t);
+    runFrame(1000);
+    const early = light.style.transform;
+    for (let t = 1034; t < 3000; t += 34) runFrame(t);
     expect(ctx.createRadialGradient.mock.calls.length).toBe(gradients);
-    // Its CSS breathing runs only while the scene does
-    expect(container.firstChild).toHaveClass('is-running');
+    // It breathes by a scale set with each drawing (at most 30 a second), 4% either way at most
+    expect(early).toMatch(/^scale\(/);
+    expect(light.style.transform).not.toBe(early);
+    const scale = Number(/scale\(([\d.]+)\)/.exec(light.style.transform)[1]);
+    expect(Math.abs(scale - 1)).toBeLessThanOrEqual(0.04);
+  });
+
+  it('holds the light still while paused, and at its rest size in the still picture', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<GamepadScene />);
+    const light = container.querySelector('canvas.gamepad-scene-light');
+    for (let t = 1000; t < 2000; t += 34) runFrame(t);
+    await user.click(screen.getByRole('button', { name: 'Pause animation' }));
+    const held = light.style.transform;
+    for (let t = 2000; t < 4000; t += 34) runFrame(t); // nothing waits: the loop has stopped
+    expect(light.style.transform).toBe(held);
+
+    window.matchMedia.mockRestore();
+    mediaQueries(true);
+    const still = render(<GamepadScene />);
+    expect(still.container.querySelector('canvas.gamepad-scene-light').style.transform).toBe('');
   });
 
   it('draws the messages last, and code behind a message that can be read so faint it never crosses the letters', () => {
@@ -235,6 +266,48 @@ describe('GamepadScene', () => {
       }
     }
     expect(readableFrames).toBeGreaterThan(100);
+  });
+
+  it('fades code behind a message smoothly: no label jumps in brightness from one drawing to the next', () => {
+    HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(1440, 549));
+    ctx.measureText.mockImplementation((text) => ({ width: text.length * 18 }));
+    const frameTexts = [];
+    let current = null;
+    ctx.clearRect.mockImplementation(() => { current = []; frameTexts.push(current); });
+    ctx.fillText.mockImplementation((text) => { current?.push({ text, font: ctx.font, alpha: ctx.globalAlpha, x: ctx.transform[4], y: ctx.transform[5] }); });
+    render(<GamepadScene />);
+    for (let t = 0; t < 20000; t += 34) runFrame(t);
+    // Follow each line of code (longer than 3 letters, so it is told apart) from one drawing to the next
+    let followed = 0;
+    let worst = 0;
+    for (let i = 1; i < frameTexts.length; i++) {
+      const before = frameTexts[i - 1].filter((d) => !d.font.includes('Pixelify') && d.text.length > 3);
+      for (const now of frameTexts[i].filter((d) => !d.font.includes('Pixelify') && d.text.length > 3)) {
+        const same = before.filter((b) => b.text === now.text && Math.hypot(b.x - now.x, b.y - now.y) < 4);
+        if (same.length !== 1) continue;
+        followed += 1;
+        worst = Math.max(worst, Math.abs(same[0].alpha - now.alpha));
+      }
+    }
+    expect(followed).toBeGreaterThan(1000);
+    expect(worst).toBeLessThan(0.08);
+  });
+
+  it('keeps code faint across every message that can be read in the still picture, the mid-size ones too', () => {
+    window.matchMedia.mockRestore();
+    mediaQueries(true);
+    HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(1440, 549));
+    ctx.measureText.mockImplementation((text) => ({ width: text.length * 18 }));
+    render(<GamepadScene />);
+    const drawn = ctx.drawn.map((d) => ({ ...d, s: d.transform[0] }));
+    const boxOf = (d) => ({ l: d.transform[4] - (d.text.length * 18 * d.s) / 2, r: d.transform[4] + (d.text.length * 18 * d.s) / 2, t: d.transform[5] - 16 * d.s, b: d.transform[5] + 16 * d.s });
+    const full = 27 * 1.25 * 0.82;
+    const messages = drawn.filter((d) => d.font.includes('Pixelify') && d.s * 32 >= full * 0.35 && d.alpha >= 0.4).map(boxOf);
+    expect(messages.length).toBeGreaterThan(1);
+    for (const code of drawn.filter((d) => !d.font.includes('Pixelify'))) {
+      const c = boxOf(code);
+      if (messages.some((m) => c.r > m.l && c.l < m.r && c.b > m.t && c.t < m.b)) expect(code.alpha).toBeLessThanOrEqual(0.15);
+    }
   });
 
   it('starts only when a fifth of the box is on screen: a strip at the bottom of the window stays still', () => {
