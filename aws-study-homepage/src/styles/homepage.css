@@ -2599,6 +2599,76 @@
 
 
 /* ========================================
+   Hero layout: the text and the gamepad scene
+   ======================================== */
+/* Under 960 px the scene sits under the hero text, smaller. From 960 px it is the right-hand column, narrower
+   than the text, and the text turns left-aligned. The text comes first in reading order either way, and the
+   scene's box has a fixed shape (GamepadScene.css), so it never moves the text. */
+.hero-layout {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.hero-scene {
+  max-width: 440px;
+  margin: 48px auto 0;
+}
+
+@media (min-width: 960px) {
+  .hero {
+    padding: 72px 32px 96px;
+    text-align: left;
+  }
+
+  .hero-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.8fr);
+    align-items: center;
+    gap: 56px;
+  }
+
+  .hero-content {
+    max-width: none;
+    margin: 0;
+  }
+
+  .hero-subtitle {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .hero-actions,
+  .hero-rotator-controls,
+  .hero-rotator-tabs,
+  .hero-stats {
+    justify-content: flex-start;
+  }
+
+  .hero-stats .stat {
+    align-items: flex-start;
+  }
+
+  /* Signed in: the welcome panel's Level / XP row and course cards line up with the text above them */
+  .user-stats-row,
+  .user-cert-cards {
+    justify-content: flex-start;
+  }
+
+  .hero-scene {
+    width: 100%;
+    max-width: 460px;
+    margin: 0;
+    justify-self: end;
+  }
+
+  .hero-glow {
+    left: 34%;
+  }
+}
+
+/* ========================================
    GIS track page (/gis/)
    ======================================== */
 .gis-hero {

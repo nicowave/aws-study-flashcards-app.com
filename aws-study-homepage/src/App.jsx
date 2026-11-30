@@ -14,6 +14,7 @@ import ReadinessCheck from './components/ReadinessCheck';
 import NewsletterSignup from './components/NewsletterSignup';
 import RedeemCode from './components/RedeemCode';
 import HeroRotator from './components/HeroRotator';
+import GamepadScene from './components/GamepadScene';
 import GisPage from './components/GisPage';
 import { captureSource } from './services/leads';
 import {
@@ -348,30 +349,36 @@ const Hero = () => {
 
   return (
     <section className="hero">
-      <div className="hero-content">
-        {/* One headline per study track; the AWS one comes first and is the h1 */}
-        <HeroRotator />
-        {isAuthenticated && (
-          <div className="hero-welcome">
-            Welcome back, <strong>{user?.displayName || user?.email?.split('@')[0] || 'Learner'}</strong>! Ready to continue your AWS journey?
-            <UserStatsPanel userData={userData} />
+      {/* Two columns from 960 px: the text first (in reading order too), the gamepad scene beside it */}
+      <div className="hero-layout">
+        <div className="hero-content">
+          {/* One headline per study track; the AWS one comes first and is the h1 */}
+          <HeroRotator />
+          {isAuthenticated && (
+            <div className="hero-welcome">
+              Welcome back, <strong>{user?.displayName || user?.email?.split('@')[0] || 'Learner'}</strong>! Ready to continue your AWS journey?
+              <UserStatsPanel userData={userData} />
+            </div>
+          )}
+          <div className="hero-stats">
+            <div className="stat">
+              <span className="stat-value mono">4</span>
+              <span className="stat-label">Certifications Live</span>
+            </div>
+            <div className="stat-divider"></div>
+            <div className="stat">
+              <span className="stat-value mono">950+</span>
+              <span className="stat-label">Questions & Flashcards</span>
+            </div>
+            <div className="stat-divider"></div>
+            <div className="stat">
+              <span className="stat-value mono">4</span>
+              <span className="stat-label">Timed Exam Simulators</span>
+            </div>
           </div>
-        )}
-        <div className="hero-stats">
-          <div className="stat">
-            <span className="stat-value mono">4</span>
-            <span className="stat-label">Certifications Live</span>
-          </div>
-          <div className="stat-divider"></div>
-          <div className="stat">
-            <span className="stat-value mono">950+</span>
-            <span className="stat-label">Questions & Flashcards</span>
-          </div>
-          <div className="stat-divider"></div>
-          <div className="stat">
-            <span className="stat-value mono">4</span>
-            <span className="stat-label">Timed Exam Simulators</span>
-          </div>
+        </div>
+        <div className="hero-scene">
+          <GamepadScene />
         </div>
       </div>
       <div className="hero-glow"></div>

@@ -12,6 +12,9 @@ class FakeIntersectionObserver {
   takeRecords() { return []; }
 }
 globalThis.IntersectionObserver ??= FakeIntersectionObserver;
+// jsdom has no canvas: getContext answers null, as a browser that cannot draw would, instead of logging
+// "Not implemented" (the hero's GamepadScene then shows the gamepad without the canvas).
+HTMLCanvasElement.prototype.getContext = function getContext() { return null; };
 Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 window.scrollTo = () => {};
 window.matchMedia ??= (query) => ({

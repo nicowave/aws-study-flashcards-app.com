@@ -1,0 +1,99 @@
+/* The hero's gamepad scene (GamepadScene.jsx). A fixed aspect ratio keeps the layout still while it draws.
+   --scene-ratio and --pad-w let the page choose the box's shape and the gamepad's width. */
+.gamepad-scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--scene-ratio, 4 / 3);
+  background: #070b16;
+  border: 1px solid var(--border-default, #2a3859);
+  border-radius: var(--radius-lg, 12px);
+  overflow: hidden;
+  contain: paint;
+}
+
+.gamepad-scene canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gamepad-scene-pad {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  display: block;
+  width: var(--pad-w, 62%);
+  height: auto;
+  overflow: visible;
+  transform: translateX(-50%);
+}
+
+.gamepad-scene-pad text {
+  font-family: 'Pixelify Sans', 'IBM Plex Sans', sans-serif;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* A key goes down for 220 ms when a message leaves it: a small nudge, not a flash */
+.gamepad-key {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 80ms linear, filter 80ms linear;
+}
+
+.gamepad-key.is-pressed {
+  transform: translateY(2px);
+  filter: brightness(1.2);
+}
+
+/* Small and quiet: it must be findable, not compete with the headline. Top left, the one corner the gamepad never
+   reaches, at any width. */
+.gamepad-scene-toggle {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-secondary, #a3b1c6);
+  background: rgba(11, 18, 32, 0.78);
+  border: 1px solid var(--border-default, #2a3859);
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+}
+
+.gamepad-scene-toggle:hover {
+  color: var(--text-primary, #f2f5f9);
+  border-color: var(--accent-primary, #a78bfa);
+}
+
+/* Paused: the words and the icon already say so ("Play animation", a triangle); a faint cyan edge only backs them up */
+.gamepad-scene-toggle.is-paused {
+  color: var(--text-primary, #f2f5f9);
+  background: rgba(103, 232, 249, 0.06);
+  border-color: rgba(103, 232, 249, 0.45);
+}
+
+.gamepad-scene-toggle:focus-visible {
+  outline: 2px solid var(--brand-spark, #67e8f9);
+  outline-offset: 2px;
+}
+
+.gamepad-scene-glyph {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gamepad-key {
+    transition: none;
+  }
+}

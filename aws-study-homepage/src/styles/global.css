@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+/* Pixelify Sans 700: the gamepad scene's lettering only (GamepadScene). A browser downloads a face only when
+   something on the page uses it, and display=swap never holds text back. */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Pixelify+Sans:wght@700&display=swap');
 
 :root {
   /* Developer-focused Material Dark Theme */
