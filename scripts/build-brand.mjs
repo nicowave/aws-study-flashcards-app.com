@@ -196,7 +196,7 @@ export const ICONS = [
   { file: 'icon-512.png', size: 512, fill: 0.62, apps: [HUB] },
   { file: 'icon-maskable-512.png', size: 512, maskable: true, apps: [HUB] },
 ];
-const ICO_SIZES = [16, 32, 48]; // favicon.ico: each size its own drawing
+export const ICO_SIZES = [16, 32, 48]; // favicon.ico: each size its own drawing
 const iconFor = ({ size, fill, maskable }) => iconSvg(size, { fill, maskable });
 
 // An .ico file is a small table of contents followed by one PNG per size
