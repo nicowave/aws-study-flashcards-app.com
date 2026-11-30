@@ -60,6 +60,7 @@ function fakeStripe(state = {}) {
     return x
   }
   const merge = (x, p) => Object.assign(x, p, p.metadata ? { metadata: { ...x.metadata, ...p.metadata } } : {})
+  const invalid = (message) => Object.assign(new Error(message), { type: 'StripeInvalidRequestError' })
   const rec = (name, ...args) => calls.push({ name, args })
   return {
     s, calls,
@@ -73,7 +74,17 @@ function fakeStripe(state = {}) {
         s.products.push(x)
         return x
       },
-      update: async (id, p) => (rec('products.update', id, p), merge(find(s.products, id), p)),
+      update: async (id, p) => {
+        rec('products.update', id, p)
+        const product = find(s.products, id)
+        if (s.refuseProductUpdate?.includes(id) && (p.default_price !== undefined || p.active === false)) throw invalid(`Stripe refused to update ${id}.`)
+        // A default price has to be one of the product's own active prices
+        if (p.default_price !== undefined) {
+          const to = s.prices.find((x) => x.id === p.default_price)
+          if (!to || to.product !== id || to.active === false) throw invalid(`default_price ${p.default_price} is not an active price of ${id}`)
+        }
+        return merge(product, p)
+      },
     },
     prices: {
       list: async (p) => page(s.prices.filter((x) => x.product === p.product && (p.active === undefined || x.active === p.active)), p),
@@ -87,7 +98,21 @@ function fakeStripe(state = {}) {
         s.prices.push(x)
         return x
       },
-      update: async (id, p) => (rec('prices.update', id, p), merge(find(s.prices, id), p)),
+      update: async (id, p) => {
+        rec('prices.update', id, p)
+        const target = find(s.prices, id)
+        if (p.active === false) {
+          if (s.archiveError) throw s.archiveError
+          // Live Stripe, 29 Nov 2026, on the Developer Associate one-time price
+          // (a test may store the default expanded, as an object: it is the default all the same)
+          const dflt = s.products.find((x) => x.id === target.product)?.default_price
+          if ((typeof dflt === 'object' ? dflt?.id : dflt) === id) {
+            throw invalid('This price cannot be archived because it is the default price of its product.')
+          }
+          if (s.refuseArchive?.includes(id)) throw invalid(`Stripe refused to archive ${id}.`)
+        }
+        return merge(target, p)
+      },
     },
     billingPortal: {
       configurations: {
@@ -177,6 +202,9 @@ function liveLike() {
     price('price_dp', 'prod_dp', 5900, null, { plan: 'developer-path' }),
   ]
   prices.find((p) => p.id === 'price_ts_eur').currency = 'eur'
+  // Products made in the Dashboard have a default price; Stripe won't archive that one (see the fake)
+  const defaults = { prod_dva: 'price_dva_once', prod_bash: 'price_bash_once', prod_pro: 'price_pro_39', prod_dp: 'price_dp' }
+  for (const p of products) if (defaults[p.id]) p.default_price = defaults[p.id]
   return {
     products, prices, endpoints: [endpoint(), { id: 'we_other', url: 'https://example.com/hooks', enabled_events: ['invoice.paid'] }],
     portal: { id: 'bpc_1', features: { subscription_cancel: { enabled: true, mode: 'at_period_end' }, invoice_history: { enabled: true }, subscription_update: { enabled: false, products: [] } } },
@@ -254,7 +282,8 @@ test('apply on an empty account creates 9 products x 2 prices plus Pro, the port
 
 test('on the live-like account it reuses every product, adopts a hand-made price and leaves legacy prices alone', async () => {
   const stripe = fakeStripe(liveLike())
-  const { env, problems } = await setup({ stripe, apply: true, known: KNOWN, log: quiet })
+  const lines = []
+  const { env, problems } = await setup({ stripe, apply: true, known: KNOWN, log: (l) => lines.push(l) })
   assert.deepEqual(problems, [])
 
   // Only Tech Spanish is new.
@@ -286,6 +315,10 @@ test('on the live-like account it reuses every product, adopts a hand-made price
   // Without --archive-legacy nothing is archived.
   assert.ok(stripe.s.prices.every((p) => p.active))
   assert.ok(!stripe.calls.some((c) => c.name === 'prices.update' && c.args[1].active === false))
+  // The flag would archive the Developer Path product, not its default price: the line says so
+  const kept = lines.filter((l) => l.includes('keep  '))
+  assert.ok(kept.includes('  keep  price_dp (developer-path $59) still active; --archive-legacy archives its product prod_dp (the price is the default and stays)'), kept.join('\n'))
+  assert.ok(kept.includes('  keep  price_dva_once (developer-associate one-time $14.99) still active; --archive-legacy archives it'), kept.join('\n'))
 
   // The default portal already has no switching; it only gains address and tax ID updates. The
   // switch configuration is new. The other webhook endpoint is not touched.
@@ -298,22 +331,224 @@ test('on the live-like account it reuses every product, adopts a hand-made price
   assert.ok(stripe.s.endpoints[0].enabled_events.includes(WEBHOOK_EVENT))
 })
 
-test('--archive-legacy archives the one-time prices and the Developer Path price, never the $39 Pro price', async () => {
+test('--archive-legacy archives the one-time prices and takes the Developer Path off sale, never the $39 Pro price', async () => {
   const stripe = fakeStripe(liveLike())
-  await setup({ stripe, apply: true, archiveLegacy: true, known: KNOWN, log: quiet })
+  const { env, problems } = await setup({ stripe, apply: true, archiveLegacy: true, known: KNOWN, log: quiet })
+  assert.deepEqual(problems, [])
   const archived = stripe.calls.filter((c) => c.name === 'prices.update' && c.args[1].active === false).map((c) => c.args[0]).sort()
   assert.deepEqual(archived, [
-    'price_ai_once', 'price_bash_once', 'price_cp_once', 'price_dp', 'price_dva_once',
+    'price_ai_once', 'price_bash_once', 'price_cp_once', 'price_dva_once',
     'price_js_once', 'price_py_once', 'price_saa_once', 'price_ts_once',
   ])
+  assert.ok(archived.every((id) => stripe.s.prices.find((p) => p.id === id).active === false))
   assert.equal(stripe.s.prices.find((p) => p.id === 'price_pro_39').active, true)
+  assert.equal(stripe.s.products.find((p) => p.id === 'prod_pro').default_price, 'price_pro_39')
 
   // Plan mode with the flag only lists them.
   const plan = fakeStripe(liveLike())
   const lines = []
   await setup({ stripe: plan, archiveLegacy: true, known: KNOWN, log: (l) => lines.push(l) })
   assert.deepEqual(plan.writes(), [])
-  assert.match(lines.join('\n'), /WOULD archive price_dp \(developer-path \$59\)/)
+  const out = lines.join('\n')
+  assert.match(out, /WOULD archive price_cp_once \(cloud-practitioner one-time \$9\.99\)/)
+  assert.match(out, /WOULD make the new monthly price the default price of prod_dva \(it was price_dva_once/)
+  assert.match(out, /WOULD archive price_dva_once/)
+  assert.match(out, /WOULD archive product prod_dp "Developer Path Bundle"/)
+  assert.doesNotMatch(out, /WOULD archive price_dp/)
+})
+
+test('--archive-legacy: a legacy price that is its product\'s default price hands the default to the new monthly price first', async () => {
+  // Live, 29 Nov 2026: "This price cannot be archived because it is the default price of its product."
+  const stripe = fakeStripe(liveLike())
+  const { env, problems } = await setup({ stripe, apply: true, archiveLegacy: true, known: KNOWN, log: quiet })
+  assert.deepEqual(problems, [])
+  for (const [product, name, old] of [
+    ['prod_dva', 'STRIPE_PRICE_DEVELOPER_ASSOCIATE_MONTHLY', 'price_dva_once'],
+    ['prod_bash', 'STRIPE_PRICE_BASH_COURSE_MONTHLY', 'price_bash_once'],
+  ]) {
+    assert.equal(stripe.s.products.find((p) => p.id === product).default_price, env[name])
+    assert.equal(stripe.s.prices.find((p) => p.id === old).active, false)
+    // The default moves before the archive call, or Stripe refuses it
+    const names = stripe.calls.map((c) => `${c.name} ${c.args[0]} ${JSON.stringify(c.args[1] ?? {})}`)
+    const moved = names.findIndex((n) => n.startsWith(`products.update ${product} `) && n.includes('default_price'))
+    const gone = names.findIndex((n) => n.startsWith(`prices.update ${old} `) && n.includes('"active":false'))
+    assert.ok(moved >= 0 && moved < gone, `${product}: default moved (${moved}) before the archive (${gone})`)
+  }
+  // Products whose default is not a legacy price, or that have none, keep what they had
+  assert.equal(stripe.s.products.find((p) => p.id === 'prod_cp').default_price, undefined)
+  assert.ok(!stripe.calls.some((c) => c.name === 'products.update' && c.args[0] === 'prod_cp' && 'default_price' in c.args[1]))
+})
+
+test('--archive-legacy: the Developer Path has nothing to sell, so its product is archived and its default price stays', async () => {
+  const stripe = fakeStripe(liveLike())
+  const { problems } = await setup({ stripe, apply: true, archiveLegacy: true, known: KNOWN, log: quiet })
+  assert.deepEqual(problems, [])
+  const dp = stripe.s.products.find((p) => p.id === 'prod_dp')
+  assert.equal(dp.active, false)
+  assert.equal(dp.default_price, 'price_dp')
+  assert.equal(stripe.s.prices.find((p) => p.id === 'price_dp').active, true)
+  assert.ok(!stripe.calls.some((c) => c.name === 'prices.update' && c.args[0] === 'price_dp' && c.args[1].active === false))
+
+  // A Developer Path price that is not the default is archived like any other, and the product stays
+  const state = liveLike()
+  delete state.products.find((p) => p.id === 'prod_dp').default_price
+  const other = fakeStripe(state)
+  await setup({ stripe: other, apply: true, archiveLegacy: true, known: KNOWN, log: quiet })
+  assert.equal(other.s.prices.find((p) => p.id === 'price_dp').active, false)
+  assert.equal(other.s.products.find((p) => p.id === 'prod_dp').active, true)
+})
+
+test('--archive-legacy twice: the second run changes nothing and says why the Developer Path price is still active', async () => {
+  const stripe = fakeStripe(liveLike())
+  await setup({ stripe, apply: true, archiveLegacy: true, known: KNOWN, log: quiet })
+  const again = fakeStripe(stripe.s)
+  const lines = []
+  const second = await setup({ stripe: again, apply: true, archiveLegacy: true, known: KNOWN, log: (l) => lines.push(l) })
+  assert.deepEqual(again.writes(), [])
+  assert.equal(second.changes, 0)
+  assert.deepEqual(second.problems, [])
+  assert.match(lines.join('\n'), /ok +price_dp \(developer-path \$59\) stays: it is the default price of prod_dp, and that product is archived/)
+  // The archived Developer Path product is never switched back on
+  assert.equal(again.s.products.find((p) => p.id === 'prod_dp').active, false)
+
+  // A run without the flag says the same: it must not point at a flag that will never archive that price
+  for (const apply of [false, true]) {
+    const plain = fakeStripe(stripe.s)
+    const said = []
+    const third = await setup({ stripe: plain, apply, known: KNOWN, log: (l) => said.push(l) })
+    assert.deepEqual(plain.writes(), [])
+    assert.equal(third.changes, 0)
+    assert.match(said.join('\n'), /ok +price_dp \(developer-path \$59\) stays: it is the default price of prod_dp, and that product is archived/)
+    assert.doesNotMatch(said.join('\n'), /--archive-legacy archives/)
+  }
+})
+
+test('--archive-legacy: one price Stripe refuses is reported and the rest of the run still happens', async () => {
+  const stripe = fakeStripe({ ...liveLike(), refuseArchive: ['price_saa_once'] })
+  const lines = []
+  const { problems } = await setup({ stripe, apply: true, archiveLegacy: true, known: KNOWN, log: (l) => lines.push(l) })
+  assert.deepEqual(problems, ['price_saa_once (solutions-architect-associate one-time $14.99) was not archived: Stripe refused to archive price_saa_once.'])
+  assert.match(lines.join('\n'), /FAILED archive price_saa_once/)
+  assert.equal(stripe.s.prices.find((p) => p.id === 'price_saa_once').active, true)
+  // Everything after it in the list is still archived, and the portal and webhook steps still run
+  for (const id of ['price_dva_once', 'price_bash_once', 'price_py_once', 'price_js_once', 'price_ts_once']) {
+    assert.equal(stripe.s.prices.find((p) => p.id === id).active, false, id)
+  }
+  assert.equal(stripe.s.products.find((p) => p.id === 'prod_dp').active, false)
+  assert.equal(stripe.s.switchPortal.metadata.purpose, SWITCH_PORTAL_PURPOSE)
+  assert.ok(stripe.s.endpoints[0].enabled_events.includes(WEBHOOK_EVENT))
+})
+
+test('--archive-legacy: a key without the permission still stops the run', async () => {
+  const denied = Object.assign(new Error('The provided key does not have the required permissions.'), { type: 'StripePermissionError' })
+  const stripe = fakeStripe({ ...liveLike(), archiveError: denied })
+  await assert.rejects(setup({ stripe, apply: true, archiveLegacy: true, known: KNOWN, log: quiet }), /required permissions/)
+})
+
+test('--archive-legacy: a rejected key stops the run too', async () => {
+  const rejected = Object.assign(new Error('Invalid API Key provided: sk_live_****wxyz'), { type: 'StripeAuthenticationError' })
+  await assert.rejects(setup({ stripe: fakeStripe({ ...liveLike(), archiveError: rejected }), apply: true, archiveLegacy: true, known: KNOWN, log: quiet }), /Invalid API Key/)
+})
+
+test('--archive-legacy: a rate limit, a lost connection or an error on Stripe\'s side stops the run at the first price', async () => {
+  // None of these is about one price (stripe-node: 429 -> StripeRateLimitError, no answer ->
+  // StripeConnectionError, 5xx -> StripeAPIError), and the next price would only wait and fail again.
+  for (const type of ['StripeRateLimitError', 'StripeConnectionError', 'StripeAPIError']) {
+    const stripe = fakeStripe({ ...liveLike(), archiveError: Object.assign(new Error(`${type} from the pretend Stripe`), { type }) })
+    const lines = []
+    await assert.rejects(setup({ stripe, apply: true, archiveLegacy: true, known: KNOWN, log: (l) => lines.push(l) }), new RegExp(type))
+    assert.equal(stripe.calls.filter((c) => c.name === 'prices.update' && c.args[1].active === false).length, 1, type)
+    assert.doesNotMatch(lines.join('\n'), /FAILED/, type)
+    assert.ok(!stripe.calls.some((c) => c.name === 'webhookEndpoints.update'), type)
+  }
+})
+
+test('--archive-legacy: a failure message never shows anything that looks like a key', async () => {
+  const leak = Object.assign(new Error('Request made with sk_live_abcdEFGH1234 failed'), { type: 'StripeInvalidRequestError' })
+  const lines = []
+  const { problems } = await setup({ stripe: fakeStripe({ ...liveLike(), archiveError: leak }), apply: true, archiveLegacy: true, known: KNOWN, log: (l) => lines.push(l) })
+  assert.ok(![...problems, ...lines].some((l) => l.includes('sk_live_abcd')))
+  assert.match(problems[0], /\[redacted\]/)
+  assert.match(lines.find((l) => l.includes('FAILED')), /\[redacted\]/)
+})
+
+test('--archive-legacy: a default move Stripe refuses is reported as that step, and the run carries on', async () => {
+  const stripe = fakeStripe({ ...liveLike(), refuseProductUpdate: ['prod_dva'] })
+  const lines = []
+  const { env, problems } = await setup({ stripe, apply: true, archiveLegacy: true, known: KNOWN, log: (l) => lines.push(l) })
+  const to = env.STRIPE_PRICE_DEVELOPER_ASSOCIATE_MONTHLY
+  assert.deepEqual(problems, [`price_dva_once (developer-associate one-time $14.99) is still active: could not make ${to} the default price of prod_dva: Stripe refused to update prod_dva.`])
+  assert.ok(lines.includes(`  FAILED make ${to} the default price of prod_dva: Stripe refused to update prod_dva.`), lines.filter((l) => l.includes('FAILED')).join('\n'))
+  // The price is left alone: archiving it could only be refused
+  assert.equal(stripe.s.prices.find((p) => p.id === 'price_dva_once').active, true)
+  assert.ok(!stripe.calls.some((c) => c.name === 'prices.update' && c.args[0] === 'price_dva_once' && c.args[1].active === false))
+  assert.equal(stripe.s.products.find((p) => p.id === 'prod_dva').default_price, 'price_dva_once')
+  assert.equal(stripe.s.prices.find((p) => p.id === 'price_bash_once').active, false)
+  assert.equal(stripe.s.products.find((p) => p.id === 'prod_dp').active, false)
+  assert.ok(stripe.s.endpoints[0].enabled_events.includes(WEBHOOK_EVENT))
+})
+
+test('--archive-legacy: a Developer Path product Stripe won\'t archive is reported as that step, and the run carries on', async () => {
+  const stripe = fakeStripe({ ...liveLike(), refuseProductUpdate: ['prod_dp'] })
+  const lines = []
+  const { problems } = await setup({ stripe, apply: true, archiveLegacy: true, known: KNOWN, log: (l) => lines.push(l) })
+  assert.deepEqual(problems, ['price_dp (developer-path $59) is still active: could not archive product prod_dp: Stripe refused to update prod_dp.'])
+  assert.ok(lines.includes('  FAILED archive product prod_dp: Stripe refused to update prod_dp.'), lines.filter((l) => l.includes('FAILED')).join('\n'))
+  assert.equal(stripe.s.products.find((p) => p.id === 'prod_dp').active, true)
+  assert.equal(stripe.s.prices.find((p) => p.id === 'price_dp').active, true)
+  assert.equal(stripe.s.prices.find((p) => p.id === 'price_bash_once').active, false)
+  assert.ok(stripe.s.endpoints[0].enabled_events.includes(WEBHOOK_EVENT))
+})
+
+test('--archive-legacy: a stale tagged price that is a sold product\'s default hands the default over; the product stays on sale', async () => {
+  const state = liveLike()
+  state.prices.push(price('price_cp_stale', 'prod_cp', 900, 'month', { plan: 'cloud-practitioner', interval: 'month' }))
+  state.products.find((p) => p.id === 'prod_cp').default_price = 'price_cp_stale'
+  const stripe = fakeStripe(state)
+  const { env, problems } = await setup({ stripe, apply: true, archiveLegacy: true, known: KNOWN, log: quiet })
+  assert.deepEqual(problems, [])
+  const cp = stripe.s.products.find((p) => p.id === 'prod_cp')
+  assert.equal(cp.active, true)
+  assert.equal(cp.default_price, env.STRIPE_PRICE_CLOUD_PRACTITIONER_MONTHLY)
+  assert.equal(stripe.s.prices.find((p) => p.id === 'price_cp_stale').active, false)
+})
+
+test('--archive-legacy: a stale Pro price that is the Pro default hands the default to the $199 price; Pro stays on sale', async () => {
+  const proState = () => {
+    const state = liveLike()
+    state.prices.push(price('price_pro_old_run', 'prod_pro', 15000, 'year', { plan: 'all-access', interval: 'year' }))
+    state.products.find((p) => p.id === 'prod_pro').default_price = 'price_pro_old_run'
+    return state
+  }
+  const stripe = fakeStripe(proState())
+  const { env, problems } = await setup({ stripe, apply: true, archiveLegacy: true, known: KNOWN, log: quiet })
+  assert.deepEqual(problems, [])
+  const pro = stripe.s.products.find((p) => p.id === 'prod_pro')
+  assert.equal(pro.active, true)
+  assert.equal(pro.default_price, env.STRIPE_PRICE_ALL_ACCESS_YEARLY)
+  assert.equal(stripe.s.prices.find((p) => p.id === 'price_pro_old_run').active, false)
+  assert.equal(stripe.s.prices.find((p) => p.id === 'price_pro_39').active, true)
+
+  // The plan, made before the $199 price exists, names it for what it is: Pro has no monthly price
+  const plan = fakeStripe(proState())
+  const lines = []
+  await setup({ stripe: plan, archiveLegacy: true, known: KNOWN, log: (l) => lines.push(l) })
+  assert.deepEqual(plan.writes(), [])
+  assert.match(lines.join('\n'), /WOULD make the new yearly price the default price of prod_pro \(it was price_pro_old_run/)
+  assert.doesNotMatch(lines.join('\n'), /the new monthly price the default price of prod_pro/)
+})
+
+test('--archive-legacy: a default_price that came back expanded is handled the same', async () => {
+  const state = liveLike()
+  state.products.find((p) => p.id === 'prod_dva').default_price = { id: 'price_dva_once', object: 'price' }
+  state.products.find((p) => p.id === 'prod_dp').default_price = { id: 'price_dp', object: 'price' }
+  const stripe = fakeStripe(state)
+  const { env, problems } = await setup({ stripe, apply: true, archiveLegacy: true, known: KNOWN, log: quiet })
+  assert.deepEqual(problems, [])
+  assert.equal(stripe.s.products.find((p) => p.id === 'prod_dva').default_price, env.STRIPE_PRICE_DEVELOPER_ASSOCIATE_MONTHLY)
+  assert.equal(stripe.s.prices.find((p) => p.id === 'price_dva_once').active, false)
+  assert.equal(stripe.s.products.find((p) => p.id === 'prod_dp').active, false)
+  assert.equal(stripe.s.prices.find((p) => p.id === 'price_dp').active, true)
 })
 
 test('a stale tagged price (wrong amount from an earlier run) is replaced, and archived only with --archive-legacy', async () => {

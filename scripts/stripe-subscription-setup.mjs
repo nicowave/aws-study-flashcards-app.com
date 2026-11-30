@@ -10,6 +10,10 @@
  *   --apply            create/tag prices, configure the Customer Portal, add the webhook event
  *   --archive-legacy   also archive (active:false) the old one-time product prices and the Developer Path
  *                      price. Existing buyers keep their access: the backend reads PURCHASE# rows, not prices.
+ *                      Stripe won't archive a product's default price, so the default first moves to the
+ *                      price sold now (monthly; yearly for Pro); the Developer Path product, with nothing
+ *                      left to sell, is archived itself and keeps its price. One refused price doesn't
+ *                      stop the others.
  *   --write-env        put the STRIPE_PRICE_* lines into aws-backend/.env (replaces old values, no duplicates)
  *   --env-file <path>  a different .env (default aws-backend/.env)
  *   --test-mode        allow a test key (sandbox rehearsal). Without it only live keys run.
@@ -336,9 +340,11 @@ export async function setup({ stripe, apply = false, archiveLegacy = false, know
     env[envName(spec, 'year')] = year
     if (month && year) portalProducts.push({ product: product.id, prices: [month, year] })
     for (const pr of prices) {
-      if (pr.type === 'one_time') legacy.push({ price: pr, why: `${spec.plan} one-time ${dollars(pr.unit_amount ?? 0)}` })
+      // `replacement` is the price that becomes the product's default when a legacy price holds that place
+      const entry = { price: pr, product, sold: true, replacement: month }
+      if (pr.type === 'one_time') legacy.push({ ...entry, why: `${spec.plan} one-time ${dollars(pr.unit_amount ?? 0)}` })
       else if (pr.metadata?.plan === spec.plan && pr.metadata?.interval && pr.id !== month && pr.id !== year) {
-        legacy.push({ price: pr, why: `${spec.plan} stale ${dollars(pr.unit_amount ?? 0)}/${pr.recurring?.interval}` })
+        legacy.push({ ...entry, why: `${spec.plan} stale ${dollars(pr.unit_amount ?? 0)}/${pr.recurring?.interval}` })
       }
     }
   }
@@ -352,7 +358,7 @@ export async function setup({ stripe, apply = false, archiveLegacy = false, know
     env[proName] = await ensurePrice(PRO, pro, prices, 'year', PRO_YEARLY_CENTS)
     for (const pr of prices) {
       if (pr.metadata?.plan === PRO.plan && pr.metadata?.interval && pr.id !== env[proName]) {
-        legacy.push({ price: pr, why: `all-access stale ${dollars(pr.unit_amount ?? 0)}/${pr.recurring?.interval}` })
+        legacy.push({ price: pr, product: pro, sold: true, replacement: env[proName], why: `all-access stale ${dollars(pr.unit_amount ?? 0)}/${pr.recurring?.interval}` })
       }
     }
   } else {
@@ -365,15 +371,66 @@ export async function setup({ stripe, apply = false, archiveLegacy = false, know
   const dp = (await findProduct({ ...DEVELOPER_PATH, name: null }, ['STRIPE_PRICE_DEVELOPER_PATH']))?.product
   if (dp) {
     ok(`product ${dp.id} "${dp.name}"`)
-    for (const pr of await activePrices(dp)) legacy.push({ price: pr, why: `developer-path ${dollars(pr.unit_amount ?? 0)}` })
+    // Nothing is sold on this product any more, so there is no price to take a default's place
+    for (const pr of await activePrices(dp)) legacy.push({ price: pr, product: dp, sold: false, replacement: null, why: `developer-path ${dollars(pr.unit_amount ?? 0)}` })
   } else ok('no Developer Path product found')
 
   // 3. Archive legacy prices (only when asked)
+  // Stripe refuses to archive a price while it is its product's default price ("This price cannot be
+  // archived because it is the default price of its product", live account, 29 Nov 2026). So the
+  // default first moves to the price sold now (monthly; yearly for Pro). A product with nothing left
+  // to sell (Developer Path) is archived itself instead: an archived product can't be sold, whatever
+  // its price says.
+  const defaultPriceOf = (product) =>
+    (typeof product?.default_price === 'object' ? product.default_price?.id : product?.default_price) || null
+  // A rejected key, a rate limit, no connection or an error on Stripe's side is about the whole run
+  const RUN_WIDE = ['StripeAuthenticationError', 'StripePermissionError', 'StripeRateLimitError', 'StripeConnectionError', 'StripeAPIError']
   log('\nlegacy prices')
   if (!legacy.length) ok('none active')
-  for (const { price, why } of legacy) {
-    if (archiveLegacy) await change(`archive ${price.id} (${why})`, () => stripe.prices.update(price.id, { active: false }))
-    else log(`  keep  ${price.id} (${why}) still active; --archive-legacy archives it`)
+  for (const { price, why, product, sold, replacement } of legacy) {
+    // The default price of a product with nothing left to sell is never archived: its product is
+    const keptDefault = !sold && defaultPriceOf(product) === price.id
+    if (keptDefault && product.active === false) {
+      ok(`${price.id} (${why}) stays: it is the default price of ${product.id}, and that product is archived`)
+      continue
+    }
+    if (!archiveLegacy) {
+      log(keptDefault
+        ? `  keep  ${price.id} (${why}) still active; --archive-legacy archives its product ${product.id} (the price is the default and stays)`
+        : `  keep  ${price.id} (${why}) still active; --archive-legacy archives it`)
+      continue
+    }
+    // Names the call made ahead of (or in place of) the price's archive, so a failure says which one it was
+    let step = null
+    try {
+      if (keptDefault) {
+        step = `archive product ${product.id}`
+        await change(`archive product ${product.id} "${product.name}" (not sold any more; ${price.id} is its default price, which Stripe keeps active)`, () =>
+          stripe.products.update(product.id, { active: false }))
+        if (apply) product.active = false
+        continue
+      }
+      if (defaultPriceOf(product) === price.id) {
+        if (apply && !replacement) {
+          problems.push(`${price.id} (${why}) is the default price of ${product.id} and there is no new price to take its place`)
+          continue
+        }
+        // In plan mode the new price may not exist yet: name it by what it will be
+        step = `make ${replacement || (product === pro ? 'the new yearly price' : 'the new monthly price')} the default price of ${product.id}`
+        await change(`${step} (it was ${price.id}; Stripe won't archive a default price)`, () =>
+          stripe.products.update(product.id, { default_price: replacement }))
+        if (apply) product.default_price = replacement
+        step = null
+      }
+      await change(`archive ${price.id} (${why})`, () => stripe.prices.update(price.id, { active: false }))
+    } catch (err) {
+      // These would fail every call the same way: stop, as before
+      if (RUN_WIDE.includes(err?.type)) throw err
+      // Anything else is about this one price: report it and carry on with the others
+      const said = scrub(err?.message || err)
+      log(`  FAILED ${step || `archive ${price.id} (${why})`}: ${said}`)
+      problems.push(step ? `${price.id} (${why}) is still active: could not ${step}: ${said}` : `${price.id} (${why}) was not archived: ${said}`)
+    }
   }
 
   // 4. Customer Portal
