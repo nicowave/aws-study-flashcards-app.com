@@ -147,6 +147,16 @@
   overflow: hidden;
 }
 
+/* After the Level Up band (the first thing on the page) the hero needs less room above it, and its glow sits
+   lower: centred higher, it was cut off by the hero's top edge, a hard line across the page under the band */
+.levelup-band + .hero {
+  padding-top: 56px;
+}
+
+.levelup-band + .hero .hero-glow {
+  top: 40px;
+}
+
 .hero-glow {
   position: absolute;
   top: -200px;

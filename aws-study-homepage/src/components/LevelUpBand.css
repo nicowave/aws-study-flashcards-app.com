@@ -1,10 +1,11 @@
-/* The Level Up band under the hero (LevelUpBand.jsx): the logo, one line, and the gamepad scene.
+/* The Level Up band, first on the home page (LevelUpBand.jsx): the logo, one line, and the gamepad scene.
+   The hero follows it (homepage.css: .levelup-band + .hero).
    Phone: the scene is a small 4:3 box. From 640 px: a wider 16:9 box. From 960 px: the full width of the page,
    edge to edge, at most 560 px tall. Every box has a fixed shape (GamepadScene.css), so nothing moves while it
    draws or resizes. */
 .levelup-band {
   position: relative;
-  padding: 8px 0 88px;
+  padding: 32px 0 0;
   text-align: center;
 }
 
@@ -68,7 +69,7 @@
 
 @media (min-width: 960px) {
   .levelup-band {
-    padding: 16px 0 96px;
+    padding: 40px 0 0;
   }
 
   .levelup-band-title {
