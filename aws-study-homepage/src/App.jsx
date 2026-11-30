@@ -194,7 +194,7 @@ const Header = ({ onShowLogin, onNavigateSettings, onHome, onGis = false }) => {
         <a className="logo" href={BASE} onClick={onHome} aria-label="Level Up Study Hub home">
           {/* The Level Up Study Hub lockup. 28 px tall = one third of its 84-unit drawing, so its edges land on whole pixels.
               The animation lives in the SVG: the meter fills, then a spark sweeps across Study Hub, once per page load (WCAG 2.2.2: an img cannot be paused; still for reduced motion). */}
-          <img src="/brand/level-up-study-hub-horizontal-reverse-animated.svg?v=6" alt="" className="logo-lockup" width="268" height="28" />
+          <img src="/brand/level-up-study-hub-horizontal-reverse-animated.svg?v=7" alt="" className="logo-lockup" width="260" height="33" />
         </a>
         <nav className="nav">
           <a href={homeLink('#certifications', onGis)} className="nav-link">Certifications</a>
@@ -907,7 +907,7 @@ const Footer = () => (
     <div className="footer-content">
       <div className="footer-main">
         <a className="footer-brand" href={BASE} aria-label="Level Up Study Hub home">
-          <img src="/brand/level-up-study-hub-horizontal-reverse.svg?v=5" alt="" className="logo-lockup" width="268" height="28" />
+          <img src="/brand/level-up-study-hub-horizontal-reverse.svg?v=6" alt="" className="logo-lockup" width="260" height="33" />
         </a>
         <p className="footer-tagline">
           Game-based study tools for AWS certification exams

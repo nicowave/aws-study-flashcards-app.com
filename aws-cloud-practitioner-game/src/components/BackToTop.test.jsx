@@ -76,7 +76,7 @@ describe('BackToTop: the button', () => {
     // The icon is the Level Up mark, hidden from screen readers: the button has the name
     const icon = el.querySelector('svg');
     expect(icon.getAttribute('aria-hidden')).toBe('true');
-    expect([...icon.querySelectorAll('.lu-step')].map((p) => p.getAttribute('d'))).toEqual(MARK.steps.map((s) => s.d));
+    expect(icon.querySelectorAll('.lu-step')).toHaveLength(MARK.bands.length);
   });
 
   it('takes its name in another language', () => {

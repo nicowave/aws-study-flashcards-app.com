@@ -3,8 +3,6 @@
 .lu-logo {
   display: inline-flex;
   align-items: center;
-  /* The lockup leaves 36 of its 84 units between the mark and the lettering */
-  gap: calc(var(--lu-logo-h, 28px) * 0.4286);
   flex: none;
   line-height: 0;
   text-decoration: none;
@@ -19,12 +17,14 @@
 
 /* 'wide': on a phone the mark alone is the logo. Padding makes it easier to tap; the negative margin
    keeps it where it was. */
+.lu-logo--word-wide .lu-mark-alone { display: none; }
 @media (max-width: 560px) {
-  .lu-logo--word-wide .lu-word { display: none; }
+  .lu-logo--word-wide .lu-lockup { display: none; }
+  .lu-logo--word-wide .lu-mark-alone { display: block; }
   .lu-logo--word-wide { padding: 8px; margin: -8px; }
 }
 
-/* Pointing at the logo plays the level-up: the arm lights up step by step, bottom to top.
+/* Pointing at the logo plays the level-up: the colour bands light up one by one, from the foot to the tip.
    Only for a mouse, and never when the visitor asked for less motion. */
 @keyframes lu-climb {
   from { opacity: 0.25; }
@@ -32,9 +32,15 @@
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .lu-logo:hover .lu-step,
-  .back-to-top:hover .lu-step { animation: lu-climb 0.18s ease-out both; }
+  .back-to-top:hover .lu-step { animation: lu-climb 0.16s ease-out both; }
   .lu-logo:hover .lu-step-1,
-  .back-to-top:hover .lu-step-1 { animation-delay: 0.1s; }
+  .back-to-top:hover .lu-step-1 { animation-delay: 0.05s; }
   .lu-logo:hover .lu-step-2,
-  .back-to-top:hover .lu-step-2 { animation-delay: 0.2s; }
+  .back-to-top:hover .lu-step-2 { animation-delay: 0.1s; }
+  .lu-logo:hover .lu-step-3,
+  .back-to-top:hover .lu-step-3 { animation-delay: 0.15s; }
+  .lu-logo:hover .lu-step-4,
+  .back-to-top:hover .lu-step-4 { animation-delay: 0.2s; }
+  .lu-logo:hover .lu-step-5,
+  .back-to-top:hover .lu-step-5 { animation-delay: 0.25s; }
 }

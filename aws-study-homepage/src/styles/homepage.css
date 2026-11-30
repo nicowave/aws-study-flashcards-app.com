@@ -46,10 +46,11 @@
   outline-offset: 4px;
 }
 
-/* Level Up Study Hub lockup (header and footer). The drawing carries its own colours. */
+/* Level Up Study Hub lockup (header and footer). The drawing carries its own colours. Its letters are
+   28 px tall and the arrow rises above them; at its own size every pixel of the mark is a screen pixel. */
 .logo-lockup {
   display: block;
-  height: 28px;
+  height: 33px;
   width: auto;
 }
 
