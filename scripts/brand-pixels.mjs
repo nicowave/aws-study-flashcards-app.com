@@ -126,10 +126,13 @@ export const spriteSvg = ({ sprite, k }, attrs = '') => `<svg viewBox="0 0 ${spr
 
 // An icon: a dark square of px, the mark centred on whole pixels and `fill` of the square tall at most.
 // { maskable: true } keeps the whole drawing inside the centre circle (40% radius) that Android never crops.
-export const iconSvg = (px, { fill = 0.88, maskable = false } = {}) => {
+export const iconLayout = (px, { fill = 0.88, maskable = false } = {}) => {
   const big = SPRITES.big;
-  const { sprite: s, k } = maskable ? { sprite: big, k: Math.max(1, Math.floor((0.8 * px) / Math.hypot(big.w, big.h))) } : fit(px, { fill });
-  const x = Math.round((px - s.w * k) / 2), y = Math.round((px - s.h * k) / 2);
+  const { sprite, k } = maskable ? { sprite: big, k: Math.max(1, Math.floor((0.8 * px) / Math.hypot(big.w, big.h))) } : fit(px, { fill });
+  return { sprite, k, x: Math.round((px - sprite.w * k) / 2), y: Math.round((px - sprite.h * k) / 2) };
+};
+export const iconSvg = (px, options) => {
+  const { sprite: s, k, x, y } = iconLayout(px, options);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${px} ${px}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="${px}" height="${px}" fill="${INK}"/>`
     + `<svg x="${x}" y="${y}" width="${s.w * k}" height="${s.h * k}" viewBox="0 0 ${s.w} ${s.h}">${svgRects(s)}</svg></svg>\n`;
 };

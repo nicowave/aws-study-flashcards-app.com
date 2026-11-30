@@ -6,16 +6,92 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { inflateSync } from 'node:zlib';
 import {
-  ROOT, APPS, HUB, ICONS, LOCKUP, LOCKUP_ANIMATED, LOCKUP_LETTERS, BACK_TO_TOP_ICON, outOfDate, textFiles, markSvg,
-  faviconSvg, redrawLockup, redrawAnimatedLockup, artModule, staticBackToTop, lockupAt,
+  ROOT, APPS, HUB, ICONS, ICO_SIZES, LOCKUP, LOCKUP_ANIMATED, LOCKUP_LETTERS, BACK_TO_TOP_ICON, outOfDate, textFiles,
+  markSvg, faviconSvg, redrawLockup, redrawAnimatedLockup, artModule, staticBackToTop, lockupAt,
 } from './build-brand.mjs';
-import { BANDS, COLORS, ORDER, SPRITES, fit, lockupBox, rectsOf } from './brand-pixels.mjs';
+import { BANDS, COLORS, INK, ORDER, SPRITES, fit, iconLayout, lockupBox, rectsOf } from './brand-pixels.mjs';
 
 const read = (path) => readFileSync(join(ROOT, path), 'utf8');
 const bytes = (path) => readFileSync(join(ROOT, path));
 const BRAND = `${HUB}/public/brand`;
 const size = (svg) => /^<svg[^>]* width="(\d+)" height="(\d+)"/.exec(svg).slice(1).map(Number);
+// A lockup file, read back: the outer box, the nested mark and its pixels, and the lettering's own baseline
+// and capital height (from the outline of the L: "M126 <baseline>V<cap top>"). Nothing here asks
+// brand-pixels.mjs, so a mistake there shows up as a mismatch.
+const readLockup = (svg) => {
+  const [, W, H] = /^<svg[^>]* viewBox="([^"]+)" width="(\d+)" height="(\d+)"/.exec(svg).slice(1, 4).reduce((a, v, i) => (i ? [...a, Number(v)] : [v.split(' ').map(Number)]), []);
+  const view = /^<svg[^>]* viewBox="([^"]+)"/.exec(svg)[1].split(' ').map(Number);
+  const m = /<svg x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)" viewBox="0 0 (\d+) (\d+)" shape-rendering="crispEdges"[^>]*>([\s\S]*?)<\/svg>/.exec(svg);
+  const [x, y, w, h, sw, sh] = m.slice(1, 7).map(Number);
+  const fills = Object.fromEntries(Object.entries(COLORS).map(([ch, hex]) => [hex, ch]));
+  const rects = [...m[7].matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" fill="(#[0-9a-f]{6})"\/>/g)]
+    .map((r) => [...r.slice(1, 5).map(Number), fills[r[5]]]);
+  const [, baseline, capTop] = /<path fill="url\(#lu-hr\)" d="M126 ([\d.]+)V([\d.]+)/.exec(svg).map(Number);
+  return { W, H, view, x, y, w, h, sw, sh, rects, unit: w / sw, pxPerUnit: W / view[2], baseline, capTop, mark: m[7] };
+};
+// Checks a lockup the way an eye would: the mark starts at the drawing's corner, each of its pixels is a whole
+// number of screen pixels, its colour stands on the lettering's baseline, its U is about as tall as the capitals,
+// and the arm's shadow is 30 units from the L
+const assertLockup = (svg, label) => {
+  const L = readLockup(svg);
+  assert.deepEqual([L.x, L.y], L.view.slice(0, 2), `${label}: the mark starts at the corner of the drawing`);
+  assert.ok(Number.isInteger(L.W) && Number.isInteger(L.H), `${label}: whole-pixel box`);
+  const k = L.unit * L.pxPerUnit;
+  assert.ok(Math.abs(k - Math.round(k)) < 1e-6 && Math.round(k) >= 1, `${label}: ${k} screen px per pixel`);
+  assert.ok(Math.abs(L.unit * L.sh - L.h) < 1e-3, `${label}: square pixels`);
+  const colour = L.rects.filter((r) => r[4] !== 'z');
+  const foot = Math.max(...colour.map(([, y, , h]) => y + h));
+  assert.ok(Math.abs(L.y + foot * L.unit - L.baseline) < 1e-3, `${label}: the colour stands on the baseline`);
+  const leftArmTop = Math.min(...colour.filter(([x]) => x === 0).map(([, y]) => y));
+  const uPx = (foot - leftArmTop) * Math.round(k), capPx = (L.baseline - L.capTop) * L.pxPerUnit;
+  // The U comes in whole steps of the drawings, so "as tall" means within a fifth (at 70 px the closest is 44 for 37)
+  assert.ok(Math.abs(uPx - capPx) <= Math.max(1.5, capPx / 5), `${label}: the U (${uPx} px) is about as tall as the capitals (${capPx.toFixed(1)} px)`);
+  // The arm's shadow is the tall column right of the arm (the ledge under the arrowhead's wing reaches further)
+  const shadowRight = Math.max(...L.rects.filter(([, , w, h, ch]) => ch === 'z' && h > w).map(([x, , w]) => x + w));
+  assert.ok(Math.abs(126 - (L.x + shadowRight * L.unit) - 30) < 1e-3, `${label}: 30 units from the arm's shadow to the L`);
+  return L;
+};
+
+// A PNG, decoded: the 8-bit RGB or RGBA pictures Chromium writes (no interlacing). Returns [r, g, b] at x, y.
+const decodePng = (buf) => {
+  assert.equal(buf.readUInt32BE(0), 0x89504e47, 'a PNG');
+  let at = 8, width, height, type; const data = [];
+  while (at < buf.length) {
+    const len = buf.readUInt32BE(at), kind = buf.toString('latin1', at + 4, at + 8), body = buf.subarray(at + 8, at + 8 + len);
+    if (kind === 'IHDR') { width = body.readUInt32BE(0); height = body.readUInt32BE(4); type = body[9]; assert.equal(body[8], 8); assert.equal(body[12], 0); }
+    if (kind === 'IDAT') data.push(body);
+    at += 12 + len;
+  }
+  const bpp = { 2: 3, 6: 4 }[type]; assert.ok(bpp, `PNG colour type ${type}`);
+  const raw = inflateSync(Buffer.concat(data)), stride = width * bpp, out = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y++) {
+    const f = raw[y * (stride + 1)], src = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let i = 0; i < stride; i++) {
+      const a = i >= bpp ? out[y * stride + i - bpp] : 0, b = y ? out[(y - 1) * stride + i] : 0, c = i >= bpp && y ? out[(y - 1) * stride + i - bpp] : 0;
+      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      const pred = [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f];
+      out[y * stride + i] = (src[i] + pred) & 255;
+    }
+  }
+  return { width, height, at: (x, y) => [...out.subarray(y * stride + x * bpp, y * stride + x * bpp + 3)] };
+};
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+// Every pixel of an icon against the drawing: the ink ground, and the chosen drawing at its zoom and place
+const assertIcon = (png, size, options, label) => {
+  const img = decodePng(png), { sprite, k, x, y } = iconLayout(size, options);
+  assert.deepEqual([img.width, img.height], [size, size], label);
+  let wrong = 0, first;
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const sx = Math.floor((px - x) / k), sy = Math.floor((py - y) / k);
+    const ch = sx >= 0 && sy >= 0 && sx < sprite.w && sy < sprite.h ? sprite.pix[sy][sx] : '.';
+    const want = rgb(ch === '.' ? INK : COLORS[ch]), got = img.at(px, py);
+    if (got.some((v, i) => Math.abs(v - want[i]) > 2)) { wrong++; first ??= `${px},${py}: ${got} for ${want}`; }
+  }
+  assert.equal(wrong, 0, `${label}: ${wrong} pixels differ from the drawing (first at ${first}); redraw with --apply --icons`);
+  return { sprite, k, x, y };
+};
 // The arrowhead's rows, top first: [x, width]
 const arrowRows = (s) => s.pix.map((row) => row.replace(/[^c]/g, '.')).filter((row) => row.includes('c'))
   .map((row) => [row.indexOf('c'), row.lastIndexOf('c') + 1 - row.indexOf('c')]);
@@ -83,30 +159,40 @@ test('the mark file and the favicon are pixel art on whole pixels', () => {
 });
 
 test('the lockups: drawn for 28 px letters, the mark on the baseline, one of its pixels to a screen pixel', () => {
-  const box = lockupBox(LOCKUP_LETTERS);
   for (const path of [LOCKUP, LOCKUP_ANIMATED]) {
-    const svg = read(path);
-    assert.deepEqual(size(svg), [box.width, box.height], path);
-    assert.match(svg, new RegExp(`viewBox="${box.viewBox}"`), path);
-    const [, w, vb] = /<svg x="[^"]+" y="[^"]+" width="([\d.]+)" height="[\d.]+" viewBox="0 0 (\d+) \d+" shape-rendering="crispEdges"/.exec(svg);
-    const pxPerUnit = box.width / Number(box.viewBox.split(' ')[2]);
-    assert.ok(Math.abs((Number(w) / Number(vb)) * pxPerUnit - box.k) < 1e-3, `${path}: whole pixels`);
+    const L = assertLockup(read(path), path);
+    assert.ok(Math.abs(L.pxPerUnit * 84 - LOCKUP_LETTERS) < 1e-6, `${path}: letters ${LOCKUP_LETTERS} px tall`);
+    assert.equal(L.unit * L.pxPerUnit, 1, `${path}: one screen pixel per pixel at 28 px`);
     // The lettering is untouched
-    assert.match(svg, /<path fill="url\(#lu-hr\)" d="M126 /, path);
+    assert.match(read(path), /<path fill="url\(#lu-hr\)" d="M126 /, path);
   }
-  assert.equal(box.name, 's32');
-  assert.equal(box.k, 1);
 });
 
 test('the animated lockup lights the bands from the foot to the tip, flashes the arrowhead, then sweeps the lettering', () => {
   const svg = read(LOCKUP_ANIMATED);
-  const groups = [...svg.matchAll(/<g class="lu-k lu-b(\d)">(<rect [^>]*\/>)+<\/g>/g)];
+  const groups = [...svg.matchAll(/<g class="lu-k lu-b(\d)">((?:<rect [^>]*\/>)+)<\/g>/g)];
   assert.deepEqual(groups.map((m) => Number(m[1])), [0, 1, 2, 3, 4, 5]);
   groups.forEach((m, i) => assert.match(m[0], new RegExp(`fill="${COLORS[BANDS[i]]}"`)));
-  assert.match(svg, /<path class="lu-tip" d="M[^"]+" fill="#ffffff" opacity="0"\/>/);
+  // Each band has its own keyframes, starting later the higher it is; .lu-k gives band 0 its run and every
+  // other band is pointed at its own keyframes (or all six would light at once)
+  assert.match(svg, /\.lu-k\{animation:lu-c0 4s linear 1 both\}/);
+  const starts = BANDS.map((_, i) => {
+    if (i) assert.ok(svg.includes(`.lu-b${i}{animation-name:lu-c${i}}`), `band ${i} uses its own keyframes`);
+    const kf = new RegExp(`@keyframes lu-c${i}\\{0%(?:,(\\d+)%)?\\{opacity:\\.22\\}(\\d+)%,to\\{opacity:1\\}\\}`).exec(svg);
+    assert.ok(kf, `keyframes lu-c${i}`);
+    return Number(kf[1] || 0);
+  });
+  starts.forEach((t, i) => { if (i) assert.ok(t > starts[i - 1], 'each band lights after the one below it'); });
+  // The flash covers exactly the arrowhead: the pixels of the top band
+  const tip = /<path class="lu-tip" d="([^"]+)" fill="#ffffff" opacity="0"\/>/.exec(svg);
+  assert.ok(tip, 'the flash');
+  const flash = [...tip[1].matchAll(/M(\d+) (\d+)h(\d+)v(\d+)h-\d+z/g)].map((m) => m.slice(1).join(',')).sort();
+  const arrowhead = [...groups[5][2].matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g)].map((m) => m.slice(1).join(',')).sort();
+  assert.deepEqual(flash, arrowhead);
+  assert.match(svg, /\.lu-tip\{animation:lu-f 4s ease-out 1 both\}/);
   assert.match(svg, /@keyframes lu-sweep/);
-  assert.match(svg, /@keyframes lu-c5\{0%,20%\{opacity:\.22\}26%,to\{opacity:1\}\}/);
   assert.match(svg, /@media \(prefers-reduced-motion:reduce\)\{\.lu-band,\.lu-k,\.lu-tip\{animation:none\}\}/);
+  assertLockup(svg, LOCKUP_ANIMATED);
 });
 
 test('redrawing a lockup changes nothing the second time, and refuses a file without lettering', () => {
@@ -117,15 +203,19 @@ test('redrawing a lockup changes nothing the second time, and refuses a file wit
 });
 
 test('the share images get a lockup drawn for their own size, never a scaled copy', () => {
+  // build-share-images.mjs draws the brand line with lockupAt(), at 42 px (each site) and 70 px (the hub)
+  const script = read(`${HUB}/scripts/build-share-images.mjs`);
+  assert.match(script, /^import \{ lockupAt \} from '\.\.\/\.\.\/scripts\/build-brand\.mjs';$/m);
+  assert.match(script, /^const lockup = \(h\) => lockupAt\(h\);$/m);
+  assert.deepEqual([...script.matchAll(/\$\{lockup\((\d+)\)\}/g)].map((m) => Number(m[1])).sort(), [42, 70]);
+  assert.doesNotMatch(script, /level-up-study-hub-horizontal-reverse\.svg/); // no copy of the 28 px file, scaled
   for (const h of [42, 70]) {
-    const svg = lockupAt(h), box = lockupBox(h);
-    assert.deepEqual(size(svg), [box.width, box.height]);
-    assert.equal(box.name, 'big'); // the master drawing, on whole pixels (x1 at 42, x2 at 70)
+    const L = assertLockup(lockupAt(h), `lockupAt(${h})`);
+    assert.ok(Math.abs(L.pxPerUnit * 84 - h) < 1e-6, `lockupAt(${h}): letters ${h} px tall`);
   }
-  assert.match(read(`${HUB}/scripts/build-share-images.mjs`), /import \{ lockupAt \} from '..\/..\/scripts\/build-brand.mjs';/);
 });
 
-test('every app has the icon files, the same bytes as the hub (redraw with --apply --icons)', () => {
+test('every icon is the drawing, pixel for pixel, the same bytes in every app (redraw with --apply --icons)', () => {
   for (const app of APPS) {
     assert.ok(bytes(`${app}/public/favicon.ico`).equals(bytes(`${HUB}/public/favicon.ico`)), `${app}/public/favicon.ico`);
   }
@@ -133,16 +223,27 @@ test('every app has the icon files, the same bytes as the hub (redraw with --app
     for (const app of icon.apps) {
       const path = `${app}/public/${icon.file}`;
       assert.ok(bytes(path).equals(bytes(`${HUB}/public/${icon.file}`)), path);
-      // A PNG says its size in bytes 16 to 23
-      const png = bytes(path);
-      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [icon.size, icon.size], path);
     }
+    const path = `${HUB}/public/${icon.file}`;
+    const { sprite, k, x, y } = assertIcon(bytes(path), icon.size, { fill: icon.fill, maskable: icon.maskable }, path);
+    // Centred, inside its margin; the maskable one inside the circle Android never crops (40% of the side)
+    assert.ok(Math.abs(icon.size - 2 * x - sprite.w * k) <= 1 && Math.abs(icon.size - 2 * y - sprite.h * k) <= 1, `${path}: centred`);
+    if (icon.maskable) {
+      const far = Math.max(...sprite.pix.flatMap((row, sy) => [...row].map((ch, sx) => (ch === '.' ? 0
+        : Math.max(...[[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => Math.hypot(x + (sx + dx) * k - icon.size / 2, y + (sy + dy) * k - icon.size / 2)))))));
+      assert.ok(far <= 0.4 * icon.size, `${path}: ${far.toFixed(1)} px from the centre`);
+    } else assert.ok(sprite.h * k <= icon.fill * icon.size, `${path}: inside its margin`);
   }
-  // favicon.ico holds 16, 32 and 48 pixel pictures, each its own drawing
+  // favicon.ico: a table of contents, then one PNG per size, each its own drawing
   const ico = bytes(`${HUB}/public/favicon.ico`);
-  assert.equal(ico.readUInt16LE(4), 3);
-  assert.deepEqual([0, 1, 2].map((i) => ico.readUInt8(6 + 16 * i)), [16, 32, 48]);
-  assert.deepEqual([16, 32, 48].map((px) => fit(px, { fill: 0.88 }).name), ['s16', 's32', 'big']);
+  assert.equal(ico.readUInt16LE(4), ICO_SIZES.length);
+  ICO_SIZES.forEach((size, i) => {
+    const at = 6 + 16 * i;
+    assert.equal(ico.readUInt8(at), size);
+    const png = ico.subarray(ico.readUInt32LE(at + 12), ico.readUInt32LE(at + 12) + ico.readUInt32LE(at + 8));
+    assertIcon(png, size, {}, `favicon.ico ${size} px`);
+  });
+  assert.deepEqual(ICO_SIZES.map((px) => iconLayout(px).sprite), [SPRITES.s16, SPRITES.s32, SPRITES.big]);
 });
 
 test('every page links the icons with the same ?v= (icons are cached for a year, so a change needs a new one)', () => {
