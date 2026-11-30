@@ -29,7 +29,7 @@ const fakeContext = () => {
 };
 
 class FakeIntersectionObserver {
-  constructor(callback) { this.callback = callback; this.disconnect = vi.fn(); observers.intersection.push(this); }
+  constructor(callback, options) { this.callback = callback; this.options = options; this.disconnect = vi.fn(); observers.intersection.push(this); }
   observe() {}
   unobserve() {}
 }
@@ -84,16 +84,26 @@ describe('GamepadScene', () => {
   it('shows a gamepad with a short accessible name over a decorative canvas', () => {
     const { container } = render(<GamepadScene />);
     expect(screen.getByRole('img', { name: 'Retro game controller' })).toBeInTheDocument();
-    expect(container.querySelector('canvas')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('canvas.gamepad-scene-texts')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('canvas.gamepad-scene-light')).toHaveAttribute('aria-hidden', 'true');
     // The first frame is drawn at once: the light and some rising text
     expect(ctx.createRadialGradient).toHaveBeenCalled();
     expect(ctx.fillText).toHaveBeenCalled();
   });
 
+  it('keeps a full-width box on a large sharp screen within its pixel budget', () => {
+    vi.stubGlobal('devicePixelRatio', 2);
+    HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(2560, 560));
+    const { container } = render(<GamepadScene />);
+    const canvas = container.querySelector('canvas.gamepad-scene-texts');
+    expect(canvas.width * canvas.height).toBeLessThanOrEqual(3.2e6 * 1.01);
+    expect(canvas.width).toBeGreaterThan(2560); // still sharper than 1x
+  });
+
   it('caps the canvas resolution at twice its size, however dense the screen', () => {
     vi.stubGlobal('devicePixelRatio', 3);
     const { container } = render(<GamepadScene />);
-    const canvas = container.querySelector('canvas');
+    const canvas = container.querySelector('canvas.gamepad-scene-texts');
     expect(canvas.width).toBe(800);
     expect(canvas.height).toBe(600);
   });
@@ -136,10 +146,10 @@ describe('GamepadScene', () => {
     expect(draws).toBeLessThanOrEqual(6);
     expect(frames.filter(Boolean)).toHaveLength(1); // still running
 
-    // The texts drawn again are not measured again, and the light is copied from its own layer
+    // The texts drawn again are not measured again, and the light is not drawn again: it has a canvas of its own
     expect(ctx.measureText.mock.calls.length - measured).toBeLessThan(ctx.fillText.mock.calls.length - texts);
     expect(ctx.createRadialGradient.mock.calls.length).toBe(lights);
-    expect(ctx.drawImage).toHaveBeenCalled();
+    expect(ctx.drawImage).not.toHaveBeenCalled();
     // Crisp lettering: no blurred glow
     expect(ctx.blurs.every((b) => b === 0)).toBe(true);
   });
@@ -158,6 +168,83 @@ describe('GamepadScene', () => {
       expect(x - half).toBeGreaterThanOrEqual(0);
       expect(x + half).toBeLessThanOrEqual(200);
     }
+  });
+
+  it('in a wide box also tells what studying leads to, in longer lines; a narrow box keeps to the short messages', () => {
+    const results = (drawn) => drawn.map(({ text }) => text).filter((text) => /\.\.\. [A-Z ]+!$/.test(text));
+    const play = () => { for (let t = 0; t < 20000; t += 34) runFrame(t); };
+
+    HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(1200, 460));
+    const wide = render(<GamepadScene mode="lively" />);
+    play();
+    expect(results(ctx.drawn)).toContain('GDP analysis of 7 developing countries... DONE!');
+    expect(new Set(results(ctx.drawn)).size).toBeGreaterThan(3);
+    expect(ctx.drawn.some(({ text }) => text === 'Level Unlocked!')).toBe(true); // the short ones stay, in between
+    wide.unmount();
+
+    ctx = fakeContext();
+    HTMLCanvasElement.prototype.getContext.mockReturnValue(ctx);
+    HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(400, 300));
+    frames = [];
+    render(<GamepadScene mode="lively" />);
+    play();
+    expect(ctx.drawn.some(({ text }) => text === 'Level Unlocked!')).toBe(true);
+    expect(results(ctx.drawn)).toEqual([]);
+  });
+
+  it('paints the light once, on its own canvas under the texts, 10% larger than the box at one pixel per pixel', () => {
+    vi.stubGlobal('devicePixelRatio', 2);
+    const { container } = render(<GamepadScene />);
+    const [light, texts] = container.querySelectorAll('canvas');
+    expect(light).toHaveClass('gamepad-scene-light'); // first: under the texts
+    expect(texts).toHaveClass('gamepad-scene-texts');
+    expect([light.width, light.height]).toEqual([440, 330]); // (400 x 300) x 1.1, at 1x whatever the screen
+    expect([texts.width, texts.height]).toEqual([800, 600]);
+    const gradients = ctx.createRadialGradient.mock.calls.length;
+    for (let t = 1000; t < 3000; t += 34) runFrame(t);
+    expect(ctx.createRadialGradient.mock.calls.length).toBe(gradients);
+    // Its CSS breathing runs only while the scene does
+    expect(container.firstChild).toHaveClass('is-running');
+  });
+
+  it('draws the messages last, and code behind a message that can be read so faint it never crosses the letters', () => {
+    // A wide box, the busiest case: twice the code, fanned out wider, and the long lines
+    HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(1440, 549));
+    ctx.measureText.mockImplementation((text) => ({ width: text.length * 18 }));
+    const frameTexts = [];
+    let current = null;
+    ctx.clearRect.mockImplementation(() => { current = []; frameTexts.push(current); });
+    ctx.fillText.mockImplementation((text) => { current?.push({ text, font: ctx.font, alpha: ctx.globalAlpha, t: [...ctx.transform] }); });
+    render(<GamepadScene />);
+    for (let t = 0; t < 30000; t += 34) runFrame(t);
+
+    let readableFrames = 0;
+    for (const drawn of frameTexts) {
+      const isMsg = (d) => d.font.includes('Pixelify');
+      const firstMsg = drawn.findIndex(isMsg);
+      if (firstMsg === -1) continue;
+      expect(drawn.slice(firstMsg).every(isMsg)).toBe(true); // nothing after the first message but messages
+      // Each text's box on screen: its width is measured width x scale; its height about its size
+      const boxOf = (d) => { const s = d.t[0]; return { l: d.t[4] - (d.text.length * 18 * s) / 2, r: d.t[4] + (d.text.length * 18 * s) / 2, t: d.t[5] - 16 * s, b: d.t[5] + 16 * s, s }; };
+      const readable = drawn.filter((d) => isMsg(d) && d.t[0] * 32 >= 27 * 1.25 * 0.82 * 0.45 && d.alpha >= 0.5).map(boxOf);
+      if (readable.length) readableFrames += 1;
+      for (const code of drawn.filter((d) => !isMsg(d))) {
+        const c = boxOf(code);
+        const crosses = readable.some((m) => c.r > m.l && c.l < m.r && c.b > m.t && c.t < m.b);
+        if (crosses) expect(code.alpha).toBeLessThanOrEqual(0.12 * 0.8 * 0.6 + 1e-9);
+      }
+    }
+    expect(readableFrames).toBeGreaterThan(100);
+  });
+
+  it('starts only when a fifth of the box is on screen: a strip at the bottom of the window stays still', () => {
+    render(<GamepadScene />);
+    const [io] = observers.intersection;
+    expect(io.options).toEqual({ threshold: [0, 0.2] });
+    act(() => io.callback([{ isIntersecting: true, intersectionRatio: 0.05 }]));
+    expect(frames.filter(Boolean)).toHaveLength(0);
+    act(() => io.callback([{ isIntersecting: true, intersectionRatio: 0.3 }]));
+    expect(frames.filter(Boolean)).toHaveLength(1);
   });
 
   it('shows one still picture under reduced motion: no loop and no pause button', () => {
@@ -192,13 +279,13 @@ describe('GamepadScene', () => {
     HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(200, 150));
     ctx.clearRect.mockClear();
     act(() => observers.resize[0].callback([]));
-    expect(container.querySelector('canvas').width).toBe(200);
+    expect(container.querySelector('canvas.gamepad-scene-texts').width).toBe(200);
     expect(ctx.clearRect).toHaveBeenCalled();
   });
 
   it('follows a change of screen density, which leaves its box the same size', () => {
     const { container, unmount } = render(<GamepadScene />);
-    const canvas = container.querySelector('canvas');
+    const canvas = container.querySelector('canvas.gamepad-scene-texts');
     expect(canvas.width).toBe(400);
     const first = queries.find((q) => q.media === '(resolution: 1dppx)');
     expect(first.listeners).toHaveLength(1);

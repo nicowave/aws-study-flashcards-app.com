@@ -1,8 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import './GamepadScene.css';
 
-// The hero's picture: an original retro gamepad in the Level Up colours whose buttons carry code symbols,
-// with code, 0s and 1s, SQL and "level up" messages rising from it into a soft light.
+// The home page's Level Up band (LevelUpBand.jsx): an original retro gamepad in the Level Up colours whose
+// buttons carry code symbols, with code, 0s and 1s, SQL and "level up" messages rising from it into a soft light.
+// In a wide box the messages also tell what studying here leads to: work done, problems solved.
 //
 // Secondary to the headline, and gentle by design:
 // - Drawn on a canvas plus a small inline SVG, never an image, so the h1 stays the Largest Contentful Paint.
@@ -13,17 +14,42 @@ import './GamepadScene.css';
 // - WCAG 2.3.1: nothing flashes. The light only "breathes" over about 16 s; a key press lights one key for
 //   220 ms at most once every 3 s.
 // - prefers-reduced-motion: one still picture, no loop, no button (it follows the setting if it changes).
-// - Light on the processor: it moves every frame but draws at most 30 times a second; the light and its rays are
-//   drawn once per size into a canvas of their own; each text is measured once; no blurred shadows.
-// - Stops while it is off screen or the tab is hidden; devicePixelRatio capped at 2 and followed when it changes
-//   (a window moved to another screen); every listener, observer and frame is removed on unmount.
+// - Light on the processor: it moves every frame but draws at most 30 times a second, and only the texts: the light
+//   and its rays are painted once per size on a canvas of their own under the texts, and its slow "breathing" is a
+//   CSS transform the compositor animates (so a full-width box costs about what a small one does); each text is
+//   measured once; no blurred shadows.
+// - Messages are drawn last, and code passing behind a message that can be read fades out, so nothing is ever
+//   printed across a message's letters (in the still picture too).
+// - Starts only when a fifth of the box is on screen, and stops while less is or the tab is hidden; devicePixelRatio
+//   capped at 2 and followed when it changes (a window moved to another screen); every listener, observer and frame
+//   is removed on unmount.
 // - jsdom (tests) has no canvas: getContext answers null and the scene shows the gamepad only.
 
 const MESSAGES = ['Level Unlocked!', 'Level Up', '+1000 Points', 'Automate redundant process COMPLETE!', 'You just got Promoted!', 'GENIUS Mode Unlocked!', 'Bug squashed!', 'Deploy successful'];
+// A wide box has room for longer lines: what studying here is for, the work it levels up. Data analysis and
+// modern answers to old problems, for companies and international organizations. Written as game achievements
+// ("... DONE!"), never as a named customer's result. Between them, the short messages above, in their order.
+const RESULTS = [
+  'GDP analysis of 7 developing countries... DONE!',
+  'Monthly report: 6 hours to 6 minutes... AUTOMATED!',
+  'Paper forms to an online app... SHIPPED!',
+  'Supply chain forecast for 40 warehouses... DONE!',
+  'Drought risk map for 12 regions... DONE!',
+  'Fraud alerts in real time... LIVE!',
+  'Census data for 3 million homes... CLEANED!',
+  'Legacy database to the cloud... MIGRATED!',
+  'Vaccine delivery routes in 5 countries... MAPPED!',
+  'Energy use down 18% in 30 buildings... DONE!',
+  'Hospital wait times dashboard... LIVE!',
+  'Data Analyst to Cloud Engineer... LEVEL UP!',
+];
+const WIDE_MESSAGES = RESULTS.flatMap((line, i) => [line, MESSAGES[i % MESSAGES.length]]);
+const WIDE_PX = 640; // from this box width, the longer lines join in
 const CODE = ['SELECT * FROM skills', 'WHERE level > 1', 'INSERT INTO resume', 'UPDATE career SET level = level + 1', 'JOIN certifications', 'ORDER BY xp DESC', 'COMMIT;', 'GROUP BY domain', 'aws s3 sync', 'git push', 'npm run build', 'if (ready) deploy()', 'chmod +x', '200 OK'];
 const COLOURS = ['#fde047', '#67e8f9', '#f472b6', '#a78bfa', '#4ade80', '#f2f5f9'];
 const KEYS = ['a', 'b', 'run', 'sql', 'pad'];
 const PRESS_MS = 220;
+const MSG_HOLD = 0.14; // the share of a message's life it spends still above the pad (about 1.3 s)
 
 // calm: a third fewer bits, messages half as often, everything a little smaller and dimmer.
 // light: how bright the white-cyan core of the light is. In calm mode it stays below the headline and the buttons,
@@ -40,6 +66,11 @@ const BASE_PX = 32;
 const FONTS = { msg: `700 ${BASE_PX}px ${MSG_FONT}`, code: `500 ${BASE_PX}px ${CODE_FONT}`, bit: `500 ${BASE_PX}px ${CODE_FONT}` };
 const DRAW_EVERY = 1000 / 30 - 1; // ms: at most 30 drawings a second, whatever the screen's refresh rate
 const LIGHT_PAD = 0.05; // the light's own canvas is this much larger on every side, so its "breathing" never shows an edge
+const LIGHT_DPR = 1; // the light is a soft gradient: one canvas pixel per CSS pixel is plenty, and a quarter of the memory at 2x
+const MAX_PIXELS = 3.2e6; // the most canvas pixels the texts get (2880 x 1110: a 1440 px wide band at 2x)
+const ON_SCREEN = 0.2; // the share of the box that must be on screen for it to animate
+const READABLE = 0.45; // a message at least this share of its full size is "readable": code behind it fades
+const VEILED = 0.12; // how faint code gets behind a readable message
 const REDUCE = '(prefers-reduced-motion: reduce)';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -69,7 +100,7 @@ const useReducedMotion = () => {
 
 // The canvas side, outside React: it runs every frame and touches no state.
 // Positions are kept as fractions of the box, so a resize only rescales them.
-export function createScene({ box, canvas, pad, mode = 'calm', still = false, paused = false }) {
+export function createScene({ box, canvas, light, pad, mode = 'calm', still = false, paused = false }) {
   let ctx = null;
   try {
     ctx = canvas?.getContext ? canvas.getContext('2d') : null;
@@ -86,12 +117,16 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
   let w = 0;
   let h = 0;
   let dpr = 1;
+  let wide = 1; // how much wider than 4:3 the box is (1 to 2): a wide box fans the code out further and gets more of it
+  let more = 1; // how much more code a wide box gets: half as much again at most, as each text costs a little to draw
   let padTop = 0.6; // where code leaves the pad: just under its top edge, so it rises from behind it
   let padEdge = 0.56; // the pad's top edge: messages start just above it, whole and readable
   let parts = [];
   let last = 0;
   let drawnAt = -1e9;
-  let lightLayer = null; // { canvas, ctx } holding the light; false where none can be made (then it is drawn each time)
+  // { canvas, ctx, own } holding the light: `light` (a canvas under this one, own: true) when the page gives one,
+  // else a hidden canvas copied in each frame; false where none can be made (then it is drawn each time)
+  let lightLayer = null;
   let sinceBit = 0;
   let sinceMsg = m.msgEvery * 0.7;
   let nextMsg = 0;
@@ -106,12 +141,15 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     const b = box.getBoundingClientRect();
     w = b.width;
     h = b.height;
+    wide = h ? clamp(w / (h * (4 / 3)), 1, 2) : 1;
+    more = 1 + (wide - 1) * 0.5;
     const p = pad?.getBoundingClientRect();
     if (p && h) {
       padEdge = (p.top - b.top) / h;
       padTop = (p.top - b.top + p.height * 0.08) / h;
     }
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // At most 2x, and at most MAX_PIXELS in all: a full-width box on a large sharp screen gets a little less than 2x
+    dpr = Math.min(window.devicePixelRatio || 1, 2, w * h ? Math.sqrt(MAX_PIXELS / (w * h)) : 2);
     canvas.width = Math.max(1, Math.round(w * dpr));
     canvas.height = Math.max(1, Math.round(h * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -138,7 +176,8 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     let text;
     let colour;
     if (kind === 'msg') {
-      text = MESSAGES[nextMsg % MESSAGES.length];
+      const pool = w >= WIDE_PX ? WIDE_MESSAGES : MESSAGES;
+      text = pool[nextMsg % pool.length];
       colour = COLOURS[nextMsg % COLOURS.length];
       if (!quiet && animating()) press(nextMsg);
       nextMsg += 1;
@@ -151,7 +190,8 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     }
     parts.push({
       kind, text, colour, p,
-      x0: 0.5 + (rand() * 2 - 1) * 0.24, rise: rand() * 0.04,
+      // Messages leave from above the pad; code and bits fan out wider in a wide box
+      x0: 0.5 + (rand() * 2 - 1) * (kind === 'msg' ? 0.24 / wide : 0.24 * (1 + (wide - 1) * 0.5)), rise: rand() * 0.04,
       x1: 0.5 + (rand() * 2 - 1) * 0.03, y1: 0.17 + rand() * 0.03,
       sway: (rand() * 2 - 1) * 0.06, phase: rand() * 6.28,
       life: kind === 'msg' ? 9000 : 6500 + rand() * 3500,
@@ -162,8 +202,9 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
   const fill = () => {
     parts = [];
     nextMsg = 0;
-    for (let i = 0; i < m.msgs; i++) spawn('msg', 0.08 + i * (0.9 / m.msgs), true);
-    for (let j = 0; j < m.bits; j++) spawn(rand() < 0.3 ? 'code' : 'bit', rand() * 0.95, true);
+    const msgs = m.msgs + (wide >= 1.5 ? 1 : 0);
+    for (let i = 0; i < msgs; i++) spawn('msg', 0.08 + i * (0.9 / msgs), true);
+    for (let j = 0; j < Math.round(m.bits * more); j++) spawn(rand() < 0.3 ? 'code' : 'bit', rand() * 0.95, true);
   };
 
   // The light and its rays on c, in box units, centred at (w / 2, 0.17 h) and filling x0..x1, y0..y1
@@ -176,8 +217,14 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     g.addColorStop(0.2, `rgba(56,189,248,${0.3 * m.dim})`);
     g.addColorStop(0.45, `rgba(139,92,246,${0.14 * m.dim})`);
     g.addColorStop(1, 'rgba(7,11,22,0)');
+    // In a wide box the light spreads sideways as much as the box does (an ellipse), so the sides are not left dark
+    c.save();
+    c.translate(lx, ly);
+    c.scale(wide, 1);
+    c.translate(-lx, -ly);
     c.fillStyle = g;
-    c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    c.fillRect(lx + (x0 - lx) / wide, y0, (x1 - x0) / wide, y1 - y0);
+    c.restore();
     // Faint rays from the light to the floor (and on past it, under the margin): the depth the code flies into
     c.strokeStyle = `rgba(103,232,249,${0.07 * m.dim})`;
     c.lineWidth = 1;
@@ -190,13 +237,15 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     }
   };
 
-  // Drawn once per size, into a canvas of its own with a margin, so a frame only copies it
+  // Painted once per size, onto a canvas of its own with a margin. The page's light canvas (under the texts, as
+  // large as the box plus the margin, made to breathe by CSS) is never touched again until the size changes; without
+  // one, a hidden canvas is copied in each frame.
   const paintLightLayer = () => {
     if (lightLayer === null) {
       try {
-        const c = document.createElement('canvas');
+        const c = light || document.createElement('canvas');
         const lc = c.getContext('2d');
-        lightLayer = lc ? { canvas: c, ctx: lc } : false;
+        lightLayer = lc ? { canvas: c, ctx: lc, own: Boolean(light) } : false;
       } catch {
         lightLayer = false;
       }
@@ -204,9 +253,10 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     if (!lightLayer || !w || !h) return;
     const pw = w * LIGHT_PAD;
     const ph = h * LIGHT_PAD;
-    lightLayer.canvas.width = Math.max(1, Math.round((w + 2 * pw) * dpr));
-    lightLayer.canvas.height = Math.max(1, Math.round((h + 2 * ph) * dpr));
-    lightLayer.ctx.setTransform(dpr, 0, 0, dpr, pw * dpr, ph * dpr);
+    const d = lightLayer.own ? LIGHT_DPR : dpr;
+    lightLayer.canvas.width = Math.max(1, Math.round((w + 2 * pw) * d));
+    lightLayer.canvas.height = Math.max(1, Math.round((h + 2 * ph) * d));
+    lightLayer.ctx.setTransform(d, 0, 0, d, pw * d, ph * d);
     paintLight(lightLayer.ctx, -pw, -ph, w + pw, h + ph);
   };
 
@@ -216,6 +266,7 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     const ly = h * 0.17;
     const pw = w * LIGHT_PAD;
     const ph = h * LIGHT_PAD;
+    if (lightLayer?.own) return; // its own canvas, under this one
     const breathe = still ? 1 : 1 + 0.04 * Math.sin(t / 2600);
     if (lightLayer) {
       ctx.drawImage(lightLayer.canvas, lx - (lx + pw) * breathe, ly - (ly + ph) * breathe, (w + 2 * pw) * breathe, (h + 2 * ph) * breathe);
@@ -237,7 +288,6 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     const unit = clamp(w / 900, 0.62, 1.25) * m.size;
     const msgUnit = Math.max(unit, 0.6); // in a small box the messages stay readable as they leave the pad
     const maxHalf = w / 2 - 8; // half the widest a text may be: the box less 8 px on each side
-    parts.sort((a, b) => b.p - a.p);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     // A crisp one-pixel shadow under the messages instead of a glow: sharper lettering, and cheap to draw
@@ -245,8 +295,14 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     ctx.shadowOffsetX = 0;
     ctx.shadowColor = '#0b1220';
     let font = '';
+    parts.sort((a, b) => b.p - a.p);
+    // Where everything goes this frame, before anything is drawn
+    const items = [];
     for (const q of parts) {
-      const e = 1 - (1 - q.p) ** 2.2; // quick off the pad, slow into the distance
+      // A message first holds above the pad, whole and readable, then rises; code rises at once.
+      // Quick off the pad, slow into the distance.
+      const go = q.kind === 'msg' ? Math.max(0, (q.p - MSG_HOLD) / (1 - MSG_HOLD)) : q.p;
+      const e = 1 - (1 - go) ** 2.2;
       const y0 = q.kind === 'msg' ? padEdge - 0.04 : padTop + q.rise;
       const x = (q.x0 + (q.x1 - q.x0) * e + Math.sin(q.phase + q.p * 5) * q.sway * (1 - e)) * w;
       const y = (y0 + (q.y1 - y0) * e) * h;
@@ -254,12 +310,14 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
       const alpha = Math.min(1, q.p * 10) * (1 - q.p) ** 0.7 * m.dim;
       let px = (q.kind === 'msg' ? 27 * msgUnit : (q.kind === 'code' ? 15 : 14) * unit) * scale;
       if (px < 2.5 || alpha < 0.02) continue;
-      if (FONTS[q.kind] !== font) {
-        font = FONTS[q.kind];
-        ctx.font = font;
-      }
       // Width per pixel of size, measured once (and again when the real font arrives: onFonts)
-      if (q.w1 == null) q.w1 = ctx.measureText(q.text).width / BASE_PX;
+      if (q.w1 == null) {
+        if (FONTS[q.kind] !== font) {
+          font = FONTS[q.kind];
+          ctx.font = font;
+        }
+        q.w1 = ctx.measureText(q.text).width / BASE_PX;
+      }
       let half = (q.w1 * px) / 2 + 4;
       if (half > maxHalf && q.w1 > 0) {
         // Too wide for a small box (a long message on a narrow phone): drawn smaller, so it is never cut off
@@ -267,12 +325,31 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
         half = maxHalf;
         if (px < 2.5) continue;
       }
-      ctx.globalAlpha = q.kind === 'msg' ? Math.min(1, alpha / m.dim) * (0.55 + 0.45 * m.dim) : alpha * 0.8;
+      items.push({ q, x: Math.max(half, Math.min(w - half, x)), y, px, half, alpha, readable: q.kind === 'msg' && scale >= READABLE });
+    }
+    // Code behind a readable message fades as it nears it (by height, so a line rising through fades smoothly)
+    const shown = items.filter((it) => it.readable);
+    const veil = (it) => {
+      let f = 1;
+      for (const msg of shown) {
+        if (it.x + it.half < msg.x - msg.half || it.x - it.half > msg.x + msg.half) continue;
+        const gap = Math.abs(it.y - msg.y) - (msg.px * 0.6 + it.px * 0.5);
+        f = Math.min(f, clamp(VEILED + gap / (msg.px * 1.2), VEILED, 1));
+      }
+      return f;
+    };
+    // Code and bits first, then the messages over them
+    for (const it of [...items.filter((i) => i.q.kind !== 'msg'), ...items.filter((i) => i.q.kind === 'msg')]) {
+      const { q } = it;
+      if (FONTS[q.kind] !== font) {
+        font = FONTS[q.kind];
+        ctx.font = font;
+      }
+      ctx.globalAlpha = q.kind === 'msg' ? Math.min(1, it.alpha / m.dim) * (0.55 + 0.45 * m.dim) : it.alpha * 0.8 * veil(it);
       ctx.fillStyle = q.colour;
       ctx.shadowOffsetY = q.kind === 'msg' ? Math.round(dpr) : 0; // shadow offsets are in device pixels
-      const s = px / BASE_PX;
-      const cx = Math.max(half, Math.min(w - half, x));
-      ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * cx, dpr * y);
+      const s = it.px / BASE_PX;
+      ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * it.x, dpr * it.y);
       ctx.fillText(q.text, 0, 0);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -288,7 +365,7 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     last = t;
     sinceBit += dt;
     sinceMsg += dt;
-    if (sinceBit > m.bitEvery) { sinceBit = 0; spawn(rand() < 0.3 ? 'code' : 'bit'); }
+    if (sinceBit > m.bitEvery / more) { sinceBit = 0; spawn(rand() < 0.3 ? 'code' : 'bit'); }
     if (sinceMsg > m.msgEvery) { sinceMsg = 0; spawn('msg'); }
     for (let i = parts.length - 1; i >= 0; i--) {
       parts[i].p += dt / parts[i].life;
@@ -305,6 +382,7 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
 
   // Start or stop the loop to match what is allowed right now
   const sync = () => {
+    box.classList.toggle('is-running', animating()); // the light's CSS breathing runs only while the scene does
     if (animating()) {
       if (!frame) {
         last = 0;
@@ -350,9 +428,10 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     intersectionObserver = new IntersectionObserver((entries) => {
       const entry = entries[entries.length - 1];
       if (!entry) return;
-      onScreen = entry.isIntersecting;
+      // A strip at the bottom of the window is only a still picture; it moves once a fifth of it is in view
+      onScreen = entry.isIntersecting && (entry.intersectionRatio ?? 1) >= ON_SCREEN;
       sync();
-    });
+    }, { threshold: [0, ON_SCREEN] });
     intersectionObserver.observe(box);
   }
 
@@ -383,6 +462,7 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     },
     destroy() {
       alive = false;
+      box.classList.remove('is-running');
       if (frame) window.cancelAnimationFrame(frame);
       frame = 0;
       letGo();
@@ -473,13 +553,14 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
   const gradientId = `gamepad-run-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
+  const lightRef = useRef(null);
   const padRef = useRef(null);
   const sceneRef = useRef(null);
   const pausedRef = useRef(paused);
 
   useEffect(() => {
     const scene = createScene({
-      box: boxRef.current, canvas: canvasRef.current, pad: padRef.current, mode, still: reduced, paused: pausedRef.current,
+      box: boxRef.current, canvas: canvasRef.current, light: lightRef.current, pad: padRef.current, mode, still: reduced, paused: pausedRef.current,
     });
     sceneRef.current = scene;
     return () => {
@@ -495,7 +576,8 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
 
   return (
     <div ref={boxRef} className={`gamepad-scene${reduced ? ' is-still' : ''}${className ? ` ${className}` : ''}`}>
-      <canvas ref={canvasRef} aria-hidden="true" />
+      <canvas ref={lightRef} className="gamepad-scene-light" aria-hidden="true" />
+      <canvas ref={canvasRef} className="gamepad-scene-texts" aria-hidden="true" />
       <Gamepad ref={padRef} gradientId={gradientId} />
       {/* Says what a press will do, in words and icon, like the headline rotator's Pause / Play beside it.
           No aria-pressed: with a label that changes, "Play animation, pressed" would contradict itself. */}
