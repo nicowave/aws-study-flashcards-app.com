@@ -38,7 +38,8 @@ const pyAttempt = async (step, code) => {
   }
   const [file, ...others] = step.files;
   const sources = { [file.path]: code, ...Object.fromEntries(others.map((f) => [f.path, f.starter ?? ''])) };
-  const result = await py.run({ path: file.path, files: sources, probe: step.probe, invoke: file.invoke });
+  // A file with a command line runs it, as the page's Run button does
+  const result = await py.run({ path: file.path, command: file.command, files: sources, probe: step.probe, invoke: file.invoke });
   return { result, verdict: pyCheck(step, result, 'run', sources) };
 };
 

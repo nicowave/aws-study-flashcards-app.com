@@ -10,6 +10,7 @@ import uploadPipeline from './tutorials/04-upload-pipeline';
 import ticketSummaries from './tutorials/05-ticket-summaries';
 import testsAndLogs from './tutorials/06-tests-and-logs';
 import queueBetweenJobs from './tutorials/07-queue-between-jobs';
+import toolYourTeamCanInstall from './tutorials/08-a-tool-your-team-can-install';
 
 const course = {
   ...meta,
@@ -17,7 +18,7 @@ const course = {
   accent: '#7db6e4',
   eyebrow: 'Coding course · Python',
   headline: 'Turn the jobs you do by hand into Python that runs itself.',
-  lede: 'Python for AWS teaches the language AWS automation runs on, through jobs IT teams really get asked to do: a weekly spreadsheet report, a hunt for what\'s on the AWS bill, certificate alerts, an upload pipeline built on Lambda and DynamoDB, ticket summaries written by a foundation model on Amazon Bedrock, tests that catch bugs before they ship, and a queue that keeps work safe when something downstream fails. No programming background needed.',
+  lede: 'Python for AWS teaches the language AWS automation runs on, through jobs IT teams really get asked to do: a weekly spreadsheet report, a hunt for what\'s on the AWS bill, certificate alerts, an upload pipeline built on Lambda and DynamoDB, ticket summaries written by a foundation model on Amazon Bedrock, tests that catch bugs before they ship, a queue that keeps work safe when something downstream fails, and finally one installable command that puts all of it in your team\'s hands. No programming background needed.',
   heroNote: 'Start here and Tutorial 1 are free. Nothing to install to begin: real Python runs in your browser, with a pretend AWS account to practice on.',
   heroTerminal: `$ python weekly_report.py
 Tickets: 48 (3 duplicates removed)
@@ -45,8 +46,9 @@ OK HD-2106: medium, Security`,
     'Handle the errors real code meets: timeouts, missing keys, AWS error codes, throttling, duplicates and bad input',
     'Write automated tests with `unittest`, test code that calls AWS without AWS by using mocks, and write logs you can search in **CloudWatch Logs**',
     'Put an **Amazon SQS** queue between two jobs: messages with a fixed shape (dataclasses and type hints), a Lambda function that reports which messages of a batch failed, and a dead-letter queue for the ones that will never succeed',
+    'Turn your scripts into one tool a colleague can install: modules and packages, a command line with subcommands and `--help` (argparse), settings from flags, environment variables and a config file, `pyproject.toml`, virtual environments, and the same package on **Lambda**',
   ],
-  pricingLede: 'All seven tutorials with every practice task, quiz, flashcard deck and real-AWS project. Pay monthly or yearly and cancel anytime. Also included in Pro, with every other course and certification game.',
+  pricingLede: 'All eight tutorials with every practice task, quiz, flashcard deck and real-AWS project. Pay monthly or yearly and cancel anytime. Also included in Pro, with every other course and certification game.',
   faq: [
     { q: 'Do I need to know how to code?', a: 'No. If you\'re comfortable with computers (IT support, sysadmin, help desk, a technical hobby), you\'re ready. Tutorial 1 starts from your very first line of Python. The [Bash course](https://bash.aws-study-flashcards-app.com) helps but isn\'t required.' },
     { q: 'Is it real Python?', a: 'Yes: Python 3.13, running in your browser through Pyodide. The only pretend parts are the AWS account and the internet it talks to, so you can practice without a bill or a real website going down. In Tutorial 5 that includes a stand-in for the AI model; its Build step uses a real one.' },
@@ -57,12 +59,15 @@ OK HD-2106: medium, Security`,
     pricingFaq(),
     { q: 'Is this an official AWS course?', a: 'No. Level Up Study Hub is an independent study site by Nico Tek Solutions. AWS is a trademark of Amazon.com, Inc.' },
   ],
-  afterCourse: `**Next steps:**
-- Put the six programs on your résumé as a "Python and AWS automation" project, linking to your GitHub, where the tests run on every push.
+  afterCourse: `**That's the whole course:** seven scripts that only ran for you are now one tested tool, ops, that anyone on your team can install.
+
+**Next steps:**
+- Put ops on your résumé as a "Python and AWS automation" project, linking to your GitHub, where anyone can install it with one line and its tests run on every push.
+- Keep it growing: every new chore at work is a new subcommand, with its tests, instead of a new script.
 - Practice for the exam with the [Developer Associate study game](https://developer.aws-study-flashcards-app.com).
 - Continue with [JavaScript for AWS](https://js.aws-study-flashcards-app.com): web pages, and Lambda functions behind a real sign-in.`,
   siblings: siblingsOf(meta.id),
-  tutorials: [startHere, spreadsheetReport, awsBill, uptimeAlerts, uploadPipeline, ticketSummaries, testsAndLogs, queueBetweenJobs],
+  tutorials: [startHere, spreadsheetReport, awsBill, uptimeAlerts, uploadPipeline, ticketSummaries, testsAndLogs, queueBetweenJobs, toolYourTeamCanInstall],
 };
 
 export default course;

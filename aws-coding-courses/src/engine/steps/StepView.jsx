@@ -105,8 +105,19 @@ const PythonPracticeArea = forwardRef(({ step, storageId, done, onDone }, ref) =
     run: (code) => { if (busy) return; consoleRef.current?.echoCell(code); runCell(code); },
   }), [busy, runCell]);
 
+  // A file with a `command` runs that command line (edited above the code), as a terminal would
+  // (an empty line runs the step's own command; "Reset the practice account" puts every line back)
+  const startCommands = useCallback(() => Object.fromEntries((step.files || []).filter((f) => f.command).map((f) => [f.path, f.command])), [step]);
+  const [commands, setCommands] = useState(startCommands);
+
   const runFile = (f) => {
     if (busy) return;
+    const command = f.command ? ((commands[f.path] ?? '').trim() || f.command) : '';
+    if (command) {
+      consoleRef.current?.echoCommand(command);
+      execute({ path: f.path, command, files: { ...texts.current }, probe: step.probe }, 'run');
+      return;
+    }
     // A function fed by a queue has no sample event: each test takes the next batch off the practice queue
     const tested = f.invoke?.sqs ? `the next batch from ${f.invoke.sqs.queue}` : 'the sample event';
     consoleRef.current?.echoCommand(f.invoke ? `test ${f.path} with ${tested}` : `python ${f.path}`);
@@ -120,11 +131,13 @@ const PythonPracticeArea = forwardRef(({ step, storageId, done, onDone }, ref) =
       <TaskBox step={step} passed={passed} feedback={feedback} onRun={(c) => { if (!busy) { consoleRef.current?.echoCell(c); runCell(c); } }} />
       {(step.files || []).map((f) => (
         <Editor key={`${f.path}-${resets}`} file={f} storageId={storageId} onChange={writers[f.path]}
-          onRun={() => runFile(f)} runLabel={f.runLabel || (f.invoke ? 'Test with the sample event' : `Run ${f.path}`)} />
+          onRun={() => runFile(f)} runLabel={f.runLabel || (f.command ? 'Run' : f.invoke ? 'Test with the sample event' : `Run ${f.path}`)}
+          command={f.command ? commands[f.path] ?? '' : undefined}
+          onCommand={(text) => setCommands((now) => ({ ...now, [f.path]: text }))} />
       ))}
       <PyConsole key={resets} ref={consoleRef} onSubmit={runCell} busy={busy} status={status} />
       <div className="practice-tools">
-        <button type="button" className="link-btn" onClick={() => { setResets(resets + 1); setFeedback(null); }}>Reset the practice account</button>
+        <button type="button" className="link-btn" onClick={() => { setResets(resets + 1); setCommands(startCommands()); setFeedback(null); }}>Reset the practice account</button>
       </div>
     </div>
   );

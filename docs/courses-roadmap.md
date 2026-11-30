@@ -137,7 +137,7 @@ Rules behind the order: the biggest gap against comparable courses first (testin
 | 8 | JavaScript 7: Design the data | JavaScript | DynamoDB `Query` + index | [ ] |
 | 9 | Bash 7: First day on a new server | Bash | server mode: permissions, `sudo`, accounts, `sed -i`, `find`, `xargs`, here-documents, a pretend systemd | [~] pull request pending. **Owner:** nothing in it was run on a live Amazon Linux 2023 server (see "Found along the way") |
 | 10 | TypeScript 6: Events and queues, typed | TypeScript | pretend `sqs` (JS), CDK queue | [ ] |
-| 11 | Python 8: Your own tool, packaged | Python | arguments for a run | [ ] |
+| 11 | Python 8: A tool your team can install | Python | a `$` command line for runs (`python FILE`, `python -m`, console scripts, `NAME=value`), environment reset per account | [~] this pull request |
 | 12 | Bash 8: Watch the logs from your desk | Bash | pretend `aws logs`, `trap` | [ ] |
 | 13 | JavaScript 8: The weekly digest | JavaScript | scheduled event | [ ] |
 | 14 | React for AWS: trial of the `react` practice runtime, then the outline for the owner | React (new) | JSX + React in the web runtime | [ ] moves up if the owner wants React before the tutorials above |
