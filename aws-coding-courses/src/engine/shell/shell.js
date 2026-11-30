@@ -8,10 +8,13 @@ import { COMMANDS, BUILTINS, setParser } from './commands';
 import { FakeAws } from './fakeAws';
 import { Accounts } from './accounts';
 import { FakeSystemd } from './systemd';
+import { SIGNALS } from './signals';
 
 class ExitSignal { constructor(code) { this.code = code; } }
 class ReturnSignal { constructor(code) { this.code = code; } }
 class LoopSignal { constructor(kind, depth) { this.kind = kind; this.depth = depth; } }
+// A signal that ends a process (kill, Ctrl+C) because nothing traps it
+class KillSignal { constructor(signal, pid) { this.signal = signal; this.pid = pid; } }
 export class ShellError extends Error {
   constructor(message, code = 1) { super(message); this.code = code; }
 }
@@ -91,6 +94,17 @@ export class Shell {
     this.localStack = [];
     this.running = 0;
     this.systemd = new FakeSystemd(this, scenario.system);
+    // trap: what to run on EXIT or on a signal ('' = ignore it), for the process running now
+    this.traps = {};
+    // $$ of the process running now: the terminal is 4242, and each script or bash -c gets the next number
+    this.pid = 4242;
+    this.pids = [4242];
+    this.lastPid = 4300;
+    this.processRoot = false;
+    // For checks: a Ctrl+C (or kill) that arrives when a command is about to run.
+    // shell.interrupt = { when: (words, shell) => boolean, signal: 'INT' }. It fires once.
+    this.interrupt = null;
+    this.tempCount = 0;
   }
 
   // For checks: a second shell in the same state (disk, accounts, pretend
@@ -164,6 +178,7 @@ export class Shell {
     };
     this.steps = 0;
     this.topErr = io.err;
+    this.topIo = io;
     // Each command line starts as the login user, with the groups they have
     // now, and (in server mode) with permissions enforced until it ends
     const enforcing = this.fs.enforcing;
@@ -186,6 +201,7 @@ export class Shell {
 
   handleTopLevel(e, io) {
     if (e instanceof ExitSignal) return e.code;
+    if (e instanceof KillSignal) return 128 + SIGNALS[e.signal];
     if (e instanceof ReturnSignal) return e.code;
     if (e instanceof LoopSignal) return 0;
     if (e instanceof ParseError) { io.err(`bash: ${e.message}\n`); return 2; }
@@ -235,7 +251,7 @@ export class Shell {
       case 'for': status = this.withRedirects(node, io, (rio) => this.execFor(node, rio)); break;
       case 'while': status = this.withRedirects(node, io, (rio) => this.execWhile(node, rio)); break;
       case 'group': status = this.withRedirects(node, io, (rio) => this.execList(node.body, rio)); break;
-      case 'subshell': status = this.withRedirects(node, io, (rio) => this.subshell(() => this.execList(node.body, rio))); break;
+      case 'subshell': status = this.withRedirects(node, io, (rio) => this.subshell(() => this.execList(node.body, rio), rio)); break;
       case 'arith': {
         const v = evaluate(this.expandString(node.expr, { arith: true }), this.varAccess());
         status = v === 0 ? 1 : 0;
@@ -344,7 +360,7 @@ export class Shell {
       let captured = '';
       const pio = { stdin: input, tty: last && io.tty, out: last ? io.out : (s) => { captured += s; }, err: io.err };
       // Each side of a pipe runs in its own subshell, like real Bash
-      const run = () => this.subshell(() => this.exec(cmd, pio));
+      const run = () => this.subshell(() => this.exec(cmd, pio), pio);
       statuses.push(node.cmds.length > 1 ? this.inCondition(run) : this.exec(cmd, pio));
       input = captured;
     });
@@ -353,25 +369,104 @@ export class Shell {
     return node.negate ? +(status === 0) : status;
   }
 
-  // Runs fn with a copy of the shell's variables and directory, then restores them
-  subshell(fn) {
+  // Runs fn with a copy of the shell's variables and directory, then restores them.
+  // Like a real subshell it starts without its parent's traps (a signal the parent
+  // ignores stays ignored), and runs its own EXIT trap when it ends.
+  subshell(fn, io = this.topIo) {
     const arrays = Object.fromEntries(Object.entries(this.arrays).map(([k, v]) => [k, [...v]]));
-    const saved = { vars: { ...this.vars }, exported: new Set(this.exported), arrays, cwd: this.fs.cwd, functions: { ...this.functions }, options: { ...this.options }, positional: [...this.positional] };
+    const saved = {
+      vars: { ...this.vars }, exported: new Set(this.exported), arrays, cwd: this.fs.cwd, functions: { ...this.functions }, options: { ...this.options }, positional: [...this.positional],
+      traps: this.traps, pid: this.pid, pids: this.pids, processRoot: this.processRoot,
+    };
+    this.traps = Object.fromEntries(Object.entries(this.traps).filter(([, action]) => action === ''));
+    this.processRoot = false;
+    let pending = null;
     try {
-      return fn();
-    } catch (e) {
-      if (e instanceof ExitSignal) return e.code;
-      throw e;
+      let status;
+      let killed = false;
+      try {
+        status = fn();
+      } catch (e) {
+        if (e instanceof ExitSignal) status = e.code;
+        else if (e instanceof KillSignal && !this.processRoot && e.pid === saved.pid) {
+          // A signal for the process this subshell belongs to (Ctrl+C reaches both):
+          // the subshell ends, then the process deals with it, below
+          pending = e;
+          return 128 + SIGNALS[e.signal];
+        } else if (e instanceof KillSignal && this.processRoot && e.pid === this.pid) {
+          // Ended by a signal: the EXIT trap still runs (never after KILL), and the
+          // process ends with 128 + the signal's number whatever the trap does
+          status = 128 + SIGNALS[e.signal];
+          killed = true;
+          if (e.signal === 'KILL') return status;
+        } else {
+          if (this.traps.EXIT && this.processRoot && !(e instanceof KillSignal)) this.runExitTrap(this.status, io);
+          throw e;
+        }
+      }
+      const after = this.runExitTrap(status, io);
+      return killed ? status : after;
     } finally {
-      Object.assign(this, { vars: saved.vars, exported: saved.exported, arrays: saved.arrays, functions: saved.functions, options: saved.options, positional: saved.positional });
+      Object.assign(this, {
+        vars: saved.vars, exported: saved.exported, arrays: saved.arrays, functions: saved.functions, options: saved.options, positional: saved.positional,
+        traps: saved.traps, pid: saved.pid, pids: saved.pids, processRoot: saved.processRoot,
+      });
       this.fs.cwd = saved.cwd;
+      // Back in the process: its own trap runs now, or it ends too
+      if (pending) this.signal(pending.signal, pending.pid, this.topIo);
     }
   }
+
+  // The EXIT trap, as the process ends with `status`. $? is that status while it
+  // runs. The process keeps the status unless the trap calls exit, or a command
+  // in it fails under set -e (then that command's code).
+  runExitTrap(status, io = this.topIo) {
+    const action = this.traps.EXIT;
+    delete this.traps.EXIT;
+    if (!action) return status;
+    this.status = status;
+    try {
+      this.execList(parse(action), io);
+      return status;
+    } catch (e) {
+      if (e instanceof ExitSignal) return e.code;
+      if (e instanceof KillSignal) return 128 + SIGNALS[e.signal];
+      if (e instanceof ParseError) { io.err(`bash: exit trap: ${e.message}\n`); return status; }
+      throw e;
+    }
+  }
+
+  // A signal for process `pid` (kill, or a Ctrl+C from a check). A trapped
+  // signal runs its trap here, and the script carries on after it unless the
+  // trap exits. An ignored one ('') does nothing. Otherwise the process ends
+  // (KillSignal). The terminal itself, like an interactive Bash, is not ended
+  // by INT, TERM or QUIT.
+  signal(name, pid = this.pid, io = this.topIo) {
+    if (pid !== this.pid) throw new KillSignal(name, pid);
+    const action = this.traps[name];
+    if (name !== 'KILL' && name !== 'STOP') {
+      if (action === '') return;
+      if (action !== undefined) {
+        const saved = this.status;
+        this.execList(parse(action), io);
+        this.status = saved;
+        return;
+      }
+    }
+    if (this.pids.length === 1) {
+      if (['INT', 'TERM', 'QUIT'].includes(name)) return;
+      throw new ShellError(`kill: (practice shell) SIG${name} would close this terminal. It stays open here.`, 1);
+    }
+    throw new KillSignal(name, pid);
+  }
+
+  // Is there a process with this number: the terminal, or a script running now?
+  hasPid(pid) { return this.pids.includes(pid); }
 
   // Runs fn as a new program would run (./script.sh, bash -c '...'): it starts
   // with the exported variables only, and without this shell's functions,
   // arrays and `set` options. Nothing it changes comes back.
-  childProcess(fn) {
+  childProcess(fn, io = this.topIo) {
     const locals = this.localStack;
     const optState = this.optState;
     this.optState = null; // a new program reads its own options from the start
@@ -382,8 +477,12 @@ export class Shell {
         this.functions = {};
         this.options = { errexit: false, nounset: false, pipefail: false, xtrace: false };
         this.localStack = [];
+        // A new process: its own $$ (traps were already left behind by the subshell)
+        this.pid = ++this.lastPid;
+        this.pids = [...this.pids, this.pid];
+        this.processRoot = true;
         return fn();
-      });
+      }, io);
     } finally {
       this.localStack = locals;
       this.optState = optState;
@@ -554,6 +653,14 @@ export class Shell {
 
   invoke(words, io) {
     const [name, ...args] = words;
+    // A Ctrl+C a check asked for: the command it lands on is cut short (exit 128 + 2),
+    // and the signal reaches the script, as it does when you press Ctrl+C
+    if (this.interrupt && this.interrupt.when(words, this)) {
+      const { signal = 'INT' } = this.interrupt;
+      this.interrupt = null;
+      this.signal(signal, this.pid, io);
+      return 128 + SIGNALS[signal];
+    }
     if (this.functions[name]) return this.callFunction(name, args, io);
     if (name.includes('/')) return this.runScriptFile(name, args, io, { needsExec: true });
     const found = this.locate(name);
@@ -643,7 +750,7 @@ export class Shell {
     if (source) return run();
     // A script runs in a child process: its variables and cd don't leak out,
     // and it only receives the variables that were exported
-    return this.childProcess(run);
+    return this.childProcess(run, io);
   }
 
   // ------------------------------------------------------------------
@@ -763,7 +870,7 @@ export class Shell {
       case '#': return String(this.positional.length);
       case '@': return this.positional.join(' ');
       case '*': return this.positional.join(this.joiner());
-      case '$': return '4242';
+      case '$': return String(this.pid);
       case '!': return '4243';
       case 'RANDOM': return String(Math.floor(Math.random() * 32768));
       // Bash sets these itself in every shell: the number of whoever is running it (0 for root, so under sudo)
@@ -1101,13 +1208,16 @@ export class Shell {
     let captured = '';
     const io = { stdin: '', out: (s) => { captured += s; }, err: (s) => this.topErr?.(s) };
     this.lastSubstStatus = this.subshell(() => {
+      // Bash 5.2 (not in POSIX mode, no inherit_errexit) runs a command
+      // substitution with set -e switched off
+      this.options.errexit = false;
       try {
         return this.execList(parse(src), io);
       } catch (e) {
         if (e instanceof ParseError) throw new ShellError(`command substitution: ${e.message}`, 2);
         throw e;
       }
-    });
+    }, io);
     this.status = this.lastSubstStatus;
     return captured.replace(/\n+$/, '');
   }

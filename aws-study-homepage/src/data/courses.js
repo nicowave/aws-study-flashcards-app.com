@@ -3,7 +3,7 @@
 // id in the token's `certs`); prices come from src/data/prices.js.
 export const COURSES = [
   { id: 'bash', title: 'Bash for AWS', url: 'https://bash.levelupstudyhub.com', mark: '$_', color: '#89d185',
-    blurb: 'Health checks, log digging, backups to Amazon S3, one-command deploys for one website or many, a report that finds forgotten Amazon EC2 servers in every Region and switches the dev ones off at night, and a setup script that turns a new server into a running service.', tutorials: 7, hours: 23 },
+    blurb: 'Health checks, log digging, backups to Amazon S3, one-command deploys for one website or many, a report that finds forgotten Amazon EC2 servers in every Region and switches the dev ones off at night, a setup script that turns a new server into a running service, and an error report from Amazon CloudWatch Logs that cleans up after itself.', tutorials: 8, hours: 27 },
   { id: 'python', title: 'Python for AWS', url: 'https://python.levelupstudyhub.com', mark: '>>>', color: '#7db6e4',
     blurb: 'Spreadsheet reports, the AWS bill, certificate alerts, an upload pipeline with Lambda and DynamoDB, ticket summaries with Amazon Bedrock, tests that catch bugs before they ship, an Amazon SQS queue between two jobs, and one command your team can install.', tutorials: 8, hours: 35 },
   { id: 'javascript', title: 'JavaScript for AWS', url: 'https://js.levelupstudyhub.com', mark: 'JS', color: '#eed65a',

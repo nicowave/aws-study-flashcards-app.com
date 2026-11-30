@@ -906,12 +906,22 @@ cd ~/aws-study-projects/javascript/flashcards
 
 2. **Save the three files** into it: copy \`app.js\` from the last step's editor, and \`index.html\` and \`style.css\` from the same editor tabs (or use the download buttons below). Any text editor works; [Visual Studio Code](https://code.visualstudio.com) is free and the most popular one for JavaScript.
 
-3. **Open it.** Double-click \`index.html\`, or from the terminal:
+3. **Open it.** Double-click \`index.html\`, or open it from the terminal. On a Mac:
 
 \`\`\`sh
-open index.html        # Mac
-xdg-open index.html    # Linux
-explorer.exe index.html    # Windows Subsystem for Linux
+open index.html
+\`\`\`
+
+On Linux:
+
+\`\`\`sh
+xdg-open index.html
+\`\`\`
+
+In the Windows Subsystem for Linux:
+
+\`\`\`sh
+explorer.exe index.html
 \`\`\`
 
 Nothing to install: the browser is the whole runtime. To see the console, right-click the page, choose **Inspect**, and open the **Console** tab. Your \`console.log\` lines show up there, and you can type JavaScript into it just like on this site.

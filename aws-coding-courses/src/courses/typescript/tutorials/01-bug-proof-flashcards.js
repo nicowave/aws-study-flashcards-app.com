@@ -677,8 +677,15 @@ After \`if (isStringArray(x))\`, TypeScript treats \`x\` as \`string[]\`. The co
 
 1. **Install Node.js 22** (it brings \`npm\`, which installs TypeScript). The simplest way on Mac, Linux and the Windows Subsystem for Linux is **nvm**, the Node version manager:
 
+On a Mac only, first make sure the file the installer writes to exists:
+
 \`\`\`sh
-touch ~/.zshrc   # Mac only: the installer needs this file to exist
+touch ~/.zshrc
+\`\`\`
+
+Then, on every system:
+
+\`\`\`sh
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
 \`\`\`
 

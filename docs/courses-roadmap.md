@@ -118,6 +118,15 @@ Nothing is written yet, and the outline below is a first proposal, not a plan th
 - **Code:** a course folder, site id and plan wired the way Tech Spanish was (backend lists, `deploy.sh`, hub card as "coming soon").
 - **Owner:** the name (`react.`), the site (`create-course-site.mjs`), Stripe prices, `cdk deploy`, deploys.
 
+**Feasibility trial, 2026-11-30** (a throwaway prototype, not merged): feasible, about 1.5 to 2.5 weeks of engine work.
+
+- **Approach:** extend the `web` runtime. The TypeScript compiler already in the engine compiles `.jsx`/`.tsx` to CommonJS; a small loader in the page runs each file as a classic script; React 19 is one IIFE file built from npm with esbuild and hosted on our sites. The loop guard, the probe, `practice.*`, the pretend `fetch`, storage and `courses.test.js` work unchanged, in Chromium and in jsdom.
+- **Rejected:** React 18's UMD builds (18.3.1 is its last release), Preact (learners would see another library's errors), an ES-module page (needs the same build work, and jsdom in the tests cannot run modules).
+- **Measured:** the existing 1,523 tests stay green with the prototype in place; a check takes 0.6 to 0.8 s (an effect-cleanup check about 4 s by design); the development build of React adds 207 KB gzipped; learners who only took JavaScript would download the TypeScript compiler (1.6 MB gzipped) the first time.
+- **Engine tasks:** runtime build script and hosting (small); compiler React mode and types (small); page builder, loader and error mapping (medium); refuse to run a page with JSX syntax errors (small); runtime naming and shape checks (small); page console (small); tests and CLAUDE.md (medium); course scaffolding like Tech Spanish's (medium).
+- **Unverified:** CDN availability (blocked in that session), timings on a real network and device, how Firefox, Safari and CloudFront show cross-origin errors.
+- **Outline as proposed:** 1. the flashcard page as components (free); 2. data from an API (effects, loading, errors, cleanup); 3. sign-in with Cognito and protected pages, calling Tutorial 4's API; 4. ship it (Amplify Hosting, or S3 + CloudFront with a pipeline). Out on purpose: Next.js, server rendering, Redux and similar, React Native.
+
 ## Priority order
 
 One tutorial per pull request, top to bottom. If December runs out, what is above the line reached is done and the rest carries into January. Twelve tutorials is more than four weeks will hold at three passes each (author, independent tester, fact-checking reviewer); **a realistic reach is the first six to eight.**
@@ -138,7 +147,7 @@ Rules behind the order: the biggest gap against comparable courses first (testin
 | 9 | Bash 7: First day on a new server | Bash | server mode: permissions, `sudo`, accounts, `sed -i`, `find`, `xargs`, here-documents, a pretend systemd | [x] 2026-11-29 (#111, other session). **Owner:** nothing in it was run on a live Amazon Linux 2023 server (see "Found along the way") |
 | 10 | TypeScript 6: Events and queues, typed | TypeScript | pretend `sqs` (JS), CDK queue | [ ] |
 | 11 | Python 8: A tool your team can install | Python | a `$` command line for runs (`python FILE`, `python -m`, console scripts, `NAME=value`), environment reset per account | [~] this pull request |
-| 12 | Bash 8: Watch the logs from your desk | Bash | pretend `aws logs`, `trap` | [ ] |
+| 12 | Bash 8: Logs from your desk, and scripts that clean up | Bash | pretend `aws logs` and `aws cloudwatch`, `trap` and signals, `mktemp`, `kill` | [x] 2026-11-30 (#119) |
 | 13 | JavaScript 8: The weekly digest | JavaScript | scheduled event | [ ] |
 | 14 | React for AWS: trial of the `react` practice runtime, then the outline for the owner | React (new) | JSX + React in the web runtime | [ ] moves up if the owner wants React before the tutorials above |
 
@@ -168,17 +177,18 @@ Each tutorial's pull request also carries, or says why not:
 Small things seen while writing or testing, each too small or too far from the tutorial at hand to fix there.
 
 - [x] Python 3, "The alerting Lambda function": could only pass on a first run. Fixed 2026-11-28 (#103).
-- [ ] The editor's line numbers drift on phones in every course (`.editor-gutter` is missing from the small-screen rule in `aws-coding-courses/src/styles`). From the other session.
+- [x] The editor's line numbers drift on phones in every course (`.editor-gutter` is missing from the small-screen rule in `aws-coding-courses/src/styles`). From the other session. Fixed 2026-11-30, this pull request: the gutter now shrinks with the code at 600px and under (seen in Chromium at 390px in all four courses; 1280px unchanged).
 - [ ] "Build it" steps outside Bash 4 and 5 may still describe the old CloudFront console and Secrets Manager's former 30-day free trial. From the other session; not yet checked tutorial by tutorial.
 - [ ] Lambda's `nodejs22.x` runtime is due to be deprecated on 30 May 2027; JavaScript 3 to 5 use it. From the other session; date not re-read here.
 - [ ] No "Build it" step of Bash 5, Python 5, Python 6 or JavaScript 5 has been run on a real AWS account. **Owner**, or anyone with an account.
 - [ ] Bash 7: `setup.sh` and its "Build it" step were not run on a real EC2 instance. In this session the script ran with real GNU tools in a scratch folder (the account commands, `chown` and `systemctl` replaced by stand-ins), and its `start.sh` served a page with a real `python3`. The pretend `systemctl`'s messages come from the systemd 252 source and manual, not from a live Amazon Linux 2023. **Owner**, or anyone with an account: launch it once as user data and read `/var/log/cloud-init-output.log`.
 - [ ] Practice shell, seen while building Bash 7 and left alone: `ls -1` takes `-1` for a file name, dates in `ls -l` come from the real clock and not the scenario's `now`, and `type useradd` says `/usr/bin/useradd` (a real server: `/usr/sbin`).
-- [ ] JavaScript 2 (`02-status-dashboard.js`) still says a Lambda function can run "up to 15 minutes"; today's limits page says 30. Python 3 and 4 were corrected with Python 7.
-- [ ] Start here's Free Tier sentence predates AWS's move to credits in July 2025. From the other session; every course shows it.
-- [ ] Trailing `# …` comments inside copy-paste shell blocks: plain zsh (macOS's default shell) has interactive comments off, so a comment with an apostrophe makes a pasted block hang at `quote>`, and other comments become extra arguments. TypeScript 5 has none; TypeScript 3 (`03-deploy-with-code.js`) and 4 (`04-typed-api.js`) still have some, and the other courses were not checked.
+- [x] JavaScript 2 (`02-status-dashboard.js`) still says a Lambda function can run "up to 15 minutes"; today's limits page says 30. Python 3 and 4 were corrected with Python 7. Fixed 2026-11-30, this pull request, with the old answer named; the practice CDK's limit too.
+- [x] Start here's Free Tier sentence predates AWS's move to credits in July 2025. From the other session; every course shows it. Fixed 2026-11-30, this pull request: credits, the Free and Paid plans, and that enabling IAM Identity Center moves a Free plan account to the Paid plan. Step 1 now sends learners to "Sign up for AWS (advanced)".
+- [ ] AWS also offers "Sign up for AWS (new)" (no root user, an organization and IAM Identity Center set up for you, a Region you can't change). Start here's steps 2 and 4 and the Region choices in "Build it" steps don't fit it, so Start here points to the advanced sign-up. **Owner**: decide whether the courses should support the new sign-up. Also decide whether to keep recommending IAM Identity Center for Free plan accounts, since enabling it moves them to the Paid plan.
+- [x] Trailing `# …` comments inside copy-paste shell blocks: plain zsh (macOS's default shell) has interactive comments off, so a comment with an apostrophe makes a pasted block hang at `quote>`, and other comments become extra arguments. TypeScript 5 has none; TypeScript 3 (`03-deploy-with-code.js`) and 4 (`04-typed-api.js`) still have some, and the other courses were not checked. Fixed 2026-11-30 (#120): the 19 lines in Bash 6 and 7, Python 5 and 6, JavaScript 1 and TypeScript 1 to 4 are prose or separate boxes now, and `src/courses/shellBlocks.test.js` fails on any comment in a copy-paste shell box of any course.
 - [ ] Practice typings: one `Assert` interface covers `node:assert` and `node:assert/strict`, so loose `equal` is typed as an assertion (real `@types/node` types it as returning `void`). Splitting them touches every JavaScript and TypeScript course.
-- [ ] Check messages are shown as plain text, so the backticks every course writes in them appear literally. A `TaskBox` change for all courses.
+- [x] Check messages are shown as plain text, so the backticks every course writes in them appear literally. A `TaskBox` change for all courses. Fixed 2026-11-30, this pull request: text between single backticks shows as code, the rest stays plain text.
 - [ ] The three phone-width fixes in #102 change CSS every course shares; only the Python site was looked at.
 
 ## Not courses, kept here so nothing is lost
