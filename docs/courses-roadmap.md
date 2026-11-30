@@ -118,6 +118,15 @@ Nothing is written yet, and the outline below is a first proposal, not a plan th
 - **Code:** a course folder, site id and plan wired the way Tech Spanish was (backend lists, `deploy.sh`, hub card as "coming soon").
 - **Owner:** the name (`react.`), the site (`create-course-site.mjs`), Stripe prices, `cdk deploy`, deploys.
 
+**Feasibility trial, 2026-11-30** (a throwaway prototype, not merged): feasible, about 1.5 to 2.5 weeks of engine work.
+
+- **Approach:** extend the `web` runtime. The TypeScript compiler already in the engine compiles `.jsx`/`.tsx` to CommonJS; a small loader in the page runs each file as a classic script; React 19 is one IIFE file built from npm with esbuild and hosted on our sites. The loop guard, the probe, `practice.*`, the pretend `fetch`, storage and `courses.test.js` work unchanged, in Chromium and in jsdom.
+- **Rejected:** React 18's UMD builds (18.3.1 is its last release), Preact (learners would see another library's errors), an ES-module page (needs the same build work, and jsdom in the tests cannot run modules).
+- **Measured:** the existing 1,523 tests stay green with the prototype in place; a check takes 0.6 to 0.8 s (an effect-cleanup check about 4 s by design); the development build of React adds 207 KB gzipped; learners who only took JavaScript would download the TypeScript compiler (1.6 MB gzipped) the first time.
+- **Engine tasks:** runtime build script and hosting (small); compiler React mode and types (small); page builder, loader and error mapping (medium); refuse to run a page with JSX syntax errors (small); runtime naming and shape checks (small); page console (small); tests and CLAUDE.md (medium); course scaffolding like Tech Spanish's (medium).
+- **Unverified:** CDN availability (blocked in that session), timings on a real network and device, how Firefox, Safari and CloudFront show cross-origin errors.
+- **Outline as proposed:** 1. the flashcard page as components (free); 2. data from an API (effects, loading, errors, cleanup); 3. sign-in with Cognito and protected pages, calling Tutorial 4's API; 4. ship it (Amplify Hosting, or S3 + CloudFront with a pipeline). Out on purpose: Next.js, server rendering, Redux and similar, React Native.
+
 ## Priority order
 
 One tutorial per pull request, top to bottom. If December runs out, what is above the line reached is done and the rest carries into January. Twelve tutorials is more than four weeks will hold at three passes each (author, independent tester, fact-checking reviewer); **a realistic reach is the first six to eight.**
@@ -138,7 +147,7 @@ Rules behind the order: the biggest gap against comparable courses first (testin
 | 9 | Bash 7: First day on a new server | Bash | server mode: permissions, `sudo`, accounts, `sed -i`, `find`, `xargs`, here-documents, a pretend systemd | [x] 2026-11-29 (#111, other session). **Owner:** nothing in it was run on a live Amazon Linux 2023 server (see "Found along the way") |
 | 10 | TypeScript 6: Events and queues, typed | TypeScript | pretend `sqs` (JS), CDK queue | [ ] |
 | 11 | Python 8: Your own tool, packaged | Python | arguments for a run | [ ] |
-| 12 | Bash 8: Watch the logs from your desk | Bash | pretend `aws logs`, `trap` | [ ] |
+| 12 | Bash 8: Logs from your desk, and scripts that clean up | Bash | pretend `aws logs` and `aws cloudwatch`, `trap` and signals, `mktemp`, `kill` | [~] this pull request |
 | 13 | JavaScript 8: The weekly digest | JavaScript | scheduled event | [ ] |
 | 14 | React for AWS: trial of the `react` practice runtime, then the outline for the owner | React (new) | JSX + React in the web runtime | [ ] moves up if the owner wants React before the tutorials above |
 

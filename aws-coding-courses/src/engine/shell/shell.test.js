@@ -2542,3 +2542,232 @@ describe('found by the reviewers of Bash 7', () => {
     });
   });
 });
+
+// trap, kill and mktemp: every expected output here was first measured with
+// Bash 5.2.21 and GNU coreutils 9.4 (mktemp), on Linux
+describe('trap, signals and mktemp (Bash 8)', () => {
+  const s = () => sh({ now: '2026-11-30T15:00:00Z' });
+
+  it('the EXIT trap runs after the last line, exit, a set -e stop, and keeps the exit status', () => {
+    const shell = s();
+    expect(shell.run('bash -c \'set -e; trap "echo trap sees \\$?" EXIT; echo a; false; echo never\'; echo "status=$?"').stdout).toBe('a\ntrap sees 1\nstatus=1\n');
+    expect(shell.run('bash -c \'trap "echo cleanup" EXIT; exit 3\'; echo "status=$?"').stdout).toBe('cleanup\nstatus=3\n');
+    expect(shell.run('bash -c \'trap "echo cleanup; exit 0" EXIT; exit 3\'; echo "status=$?"').stdout).toBe('cleanup\nstatus=0\n');
+    expect(shell.run('bash -c \'trap "rc=\\$?; echo rc=\\$rc" EXIT; ( exit 7 )\'; echo "status=$?"').stdout).toBe('rc=7\nstatus=7\n');
+    expect(shell.run('bash -c \'trap "echo one" EXIT; trap "echo two" EXIT\'').stdout).toBe('two\n');
+    expect(shell.run('bash -c \'cleanup() { echo cleaning; }; trap cleanup EXIT; echo body\'').stdout).toBe('body\ncleaning\n');
+  });
+
+  it('set -e is on inside the trap: a failing command there sets the exit status', () => {
+    expect(s().run('bash -c \'set -e; trap "echo t1; false; echo t2" EXIT; echo body\'; echo "status=$?"').stdout).toBe('body\nt1\nstatus=1\n');
+  });
+
+  it('a subshell starts without its parent\'s traps and runs its own', () => {
+    expect(s().run('bash -c \'trap "echo outer" EXIT; ( echo in sub ); echo back\'').stdout).toBe('in sub\nback\nouter\n');
+    expect(s().run('bash -c \'( trap "echo sub exit" EXIT; echo in sub ); echo back\'').stdout).toBe('in sub\nsub exit\nback\n');
+  });
+
+  it('INT and TERM: trapped, they run the trap; untrapped, the EXIT trap runs and the code is 128 + n; KILL skips it', () => {
+    const shell = s();
+    expect(shell.run('bash -c \'trap "echo cleanup" EXIT; trap "echo got INT; exit 130" INT; kill -INT $$; echo after\'; echo "status=$?"').stdout).toBe('got INT\ncleanup\nstatus=130\n');
+    expect(shell.run('bash -c \'trap "echo cleanup" EXIT; kill -INT $$; echo after\'; echo "status=$?"').stdout).toBe('cleanup\nstatus=130\n');
+    expect(shell.run('bash -c \'trap "echo cleanup" EXIT; kill -TERM $$; echo after\'; echo "status=$?"').stdout).toBe('cleanup\nstatus=143\n');
+    expect(shell.run('bash -c \'trap "echo cleanup" EXIT; kill $$; echo after\'; echo "status=$?"').stdout).toBe('cleanup\nstatus=143\n');
+    expect(shell.run('bash -c \'trap "echo cleanup" EXIT; kill -9 $$; echo after\'; echo "status=$?"').stdout).toBe('status=137\n');
+    expect(shell.run('bash -c \'trap "echo caught" INT; kill -INT $$; echo carried on\'; echo "status=$?"').stdout).toBe('caught\ncarried on\nstatus=0\n');
+    expect(shell.run('bash -c \'trap "" TERM; kill -TERM $$; echo still here\'').stdout).toBe('still here\n');
+  });
+
+  it('trap -p, trap -, invalid names, and kill\'s messages', () => {
+    const r = s().run('bash -c \'tmp=/tmp/nothing; trap "echo hi" INT TERM HUP; trap "rm -f \\"\\$tmp\\"; echo done" EXIT; trap; echo ---; trap -p INT; trap "" QUIT; trap -p QUIT; trap - INT; trap -p INT; echo "rc=$?"; trap x FOO; echo "rc=$?"; kill -INT 999999; echo "rc=$?"\'');
+    expect(r.stdout).toBe("trap -- 'rm -f \"$tmp\"; echo done' EXIT\ntrap -- 'echo hi' SIGHUP\ntrap -- 'echo hi' SIGINT\ntrap -- 'echo hi' SIGTERM\n---\ntrap -- 'echo hi' SIGINT\ntrap -- '' SIGQUIT\nrc=0\nrc=1\nrc=1\ndone\n");
+    expect(r.stderr).toBe('bash: trap: FOO: invalid signal specification\nbash: kill: (999999) - No such process\n');
+    expect(s().run('kill').stderr).toBe('kill: usage: kill [-s sigspec | -n signum | -sigspec] pid | jobspec ... or kill -l [sigspec]\n');
+    expect(s().run('kill -l 130').stdout).toBe('INT\n');
+    expect(s().run('trap "echo x" ERR').stderr).toContain('(practice shell)');
+  });
+
+  it('the terminal itself is not ended by INT or TERM, and each script has its own $$', () => {
+    const shell = s();
+    expect(shell.run('kill -TERM $$; kill -INT $$; echo still here; echo $$').stdout).toBe('still here\n4242\n');
+    const pids = shell.run('bash -c \'echo $$\'; bash -c \'echo $$\'').stdout.trim().split('\n');
+    expect(pids[0]).not.toBe('4242');
+    expect(pids[0]).not.toBe(pids[1]);
+  });
+
+  it('a check can press Ctrl+C as a command starts: the command ends with 130 and the script gets INT, also inside $( )', () => {
+    const shell = sh({ files: { 'job.sh': { content: 'trap \'echo "Interrupted" >&2; exit 130\' INT\ntrap \'echo cleanup\' EXIT\nx=$(sleep 5; echo done)\necho "never: $x"\n', mode: 0o755 } } });
+    shell.interrupt = { signal: 'INT', when: (words) => words[0] === 'sleep' };
+    const r = shell.run('./job.sh');
+    expect([r.stdout, r.stderr, r.status]).toEqual(['cleanup\n', 'Interrupted\n', 130]);
+    expect(shell.interrupt).toBe(null);
+  });
+
+  it('$( ) runs with set -e off (Bash 5.2 without inherit_errexit)', () => {
+    expect(s().run('bash -c \'set -e; x=$(false; echo hi); echo "[$x]"\'; echo "rc=$?"').stdout).toBe('[hi]\nrc=0\n');
+  });
+
+  it('mktemp: a new private file or folder, templates, and its errors', () => {
+    const shell = s();
+    const file = shell.run('mktemp').stdout.trim();
+    expect(file).toMatch(/^\/tmp\/tmp\.[A-Za-z0-9]{10}$/);
+    expect(shell.fs.stat(file).mode).toBe('600');
+    const dir = shell.run('mktemp -d').stdout.trim();
+    expect(shell.fs.stat(dir)).toMatchObject({ type: 'dir', mode: '700' });
+    expect(shell.run('mktemp report.XXXXXX').stdout).toMatch(/^report\.[A-Za-z0-9]{6}\n$/);
+    expect(shell.run('mktemp').stdout.trim()).not.toBe(file);
+    const r = shell.run('mktemp foo');
+    expect([r.stderr, r.status]).toEqual(["mktemp: too few X's in template 'foo'\n", 1]);
+    expect(shell.run('export TMPDIR=/home/learner; mktemp').stdout).toMatch(/^\/home\/learner\/tmp\./);
+    expect(shell.run('mktemp -p /nope x.XXX').stderr).toBe("mktemp: failed to create file via template '/nope/x.XXX': No such file or directory\n");
+  });
+});
+
+describe('pretend AWS: CloudWatch Logs and metrics (Bash 8)', () => {
+  const LOGS = {
+    '/app/web': { created: '2026-11-02T10:00:00Z', streams: {
+      'web-1': [['2026-11-30T13:50:00Z', 'INFO GET / 200'], ['2026-11-30T14:12:03.120Z', 'ERROR database timeout'], ['2026-11-30T14:40:00Z', 'INFO retrying after a database error']],
+      'web-2': [['2026-11-30T14:20:00Z', 'ERROR database timeout'], ['2026-11-30T14:55:00Z', 'ERROR "card not found" id=42']],
+    } },
+    '/aws/lambda/fn': { streams: { s: [['2026-11-30T14:30:00Z', '{"level":"ERROR","msg":"refused","code":554}'], ['2026-11-30T14:31:00Z', '{"level":"WARN","msg":"ERROR 421, retrying","code":421}'], ['2026-11-30T14:32:00Z', 'START RequestId: x Version: $LATEST']] } },
+  };
+  const s = () => sh({ now: '2026-11-30T15:00:00Z', aws: { logs: structuredClone(LOGS) } });
+
+  it('describe-log-groups and describe-log-streams', () => {
+    const shell = s();
+    expect(out(shell, 'aws logs describe-log-groups --query "logGroups[].logGroupName" --output text')).toBe('/app/web\t/aws/lambda/fn\n'.replace('/app/web\t/aws/lambda/fn', '/app/web\t/aws/lambda/fn'.split('\t').sort().join('\t')));
+    const g = JSON.parse(out(shell, 'aws logs describe-log-groups --log-group-name-prefix /app')).logGroups[0];
+    expect(g).toMatchObject({ logGroupName: '/app/web', creationTime: Date.parse('2026-11-02T10:00:00Z'), metricFilterCount: 0, arn: 'arn:aws:logs:us-east-1:123456789012:log-group:/app/web:*', logGroupArn: 'arn:aws:logs:us-east-1:123456789012:log-group:/app/web' });
+    expect(g.retentionInDays).toBeUndefined();
+    expect(out(shell, 'aws logs describe-log-streams --log-group-name /app/web --order-by LastEventTime --descending --query "logStreams[].logStreamName" --output text')).toBe('web-2\tweb-1\n');
+    expect(out(shell, 'aws logs describe-log-streams --log-group-name /app/web --query "logStreams[].logStreamName" --output text')).toBe('web-1\tweb-2\n');
+  });
+
+  it('tail: ten minutes by default, the three formats, --since', () => {
+    const shell = s();
+    expect(out(shell, 'aws logs tail /app/web')).toBe('2026-11-30T14:55:00.000000+00:00 web-2 ERROR "card not found" id=42\n');
+    expect(out(shell, 'aws logs tail /app/web --since 1h --format short --filter-pattern ERROR')).toBe('2026-11-30T14:12:03 ERROR database timeout\n2026-11-30T14:20:00 ERROR database timeout\n2026-11-30T14:55:00 ERROR "card not found" id=42\n');
+    expect(out(shell, 'aws logs tail /app/web --since 2026-11-30T14:12:00Z')).toContain('2026-11-30T14:12:03.120000+00:00 web-1 ERROR database timeout\n');
+    expect(out(shell, `aws logs tail /aws/lambda/fn --since 1h --format json --filter-pattern '{ $.code = 554 }'`)).toBe('2026-11-30T14:30:00+00:00 s \n{\n    "level": "ERROR",\n    "msg": "refused",\n    "code": 554\n}\n');
+    const r = shell.run('aws logs tail /app/web --since 5h30m');
+    expect([r.status, r.stderr]).toEqual([252, expect.stringContaining('(practice shell)')]);
+  });
+
+  it('filter patterns: case sensitive terms, ?, -, phrases, regex and JSON', () => {
+    const shell = s();
+    const msgs = (pattern, group = '/app/web') => out(shell, `aws logs filter-log-events --log-group-name ${group} --filter-pattern '${pattern}' --query "events[].[message]" --output text`).trim().split('\n').filter(Boolean);
+    expect(msgs('ERROR')).toHaveLength(3);
+    expect(msgs('error')).toEqual(['INFO retrying after a database error']);
+    expect(msgs('ERROR database')).toEqual(['ERROR database timeout', 'ERROR database timeout']);
+    expect(msgs('ERROR -database')).toEqual(['ERROR "card not found" id=42']);
+    expect(msgs('?INFO ?card')).toHaveLength(3);
+    expect(msgs('?INFO ?card GET')).toEqual(['INFO GET / 200']);
+    expect(msgs('"card not found"')).toEqual(['ERROR "card not found" id=42']);
+    expect(msgs('%time.ut%')).toHaveLength(2);
+    expect(msgs('" "')).toHaveLength(5);
+    expect(msgs('ERROR', '/aws/lambda/fn')).toHaveLength(2);
+    expect(msgs('{ $.level = "ERROR" }', '/aws/lambda/fn')).toHaveLength(1);
+    expect(msgs('{ $.code >= 400 && $.level != "ERROR" }', '/aws/lambda/fn')).toEqual(['{"level":"WARN","msg":"ERROR 421, retrying","code":421}']);
+    expect(msgs('{ $.msg = "ref*" || $.code = 421 }', '/aws/lambda/fn')).toHaveLength(2);
+    expect(msgs('{ $.missing NOT EXISTS }', '/aws/lambda/fn')).toHaveLength(2);
+    expect(shell.run(`aws logs filter-log-events --log-group-name /app/web --filter-pattern '[ip, user]'`).status).toBe(252);
+  });
+
+  it('filter-log-events: milliseconds only, pages with NextToken, errors from the service', () => {
+    const shell = s();
+    const r = shell.run('aws logs filter-log-events --log-group-name /app/web --start-time 2026-11-30');
+    expect([r.status, r.stderr]).toEqual([252, expect.stringContaining('milliseconds')]);
+    expect(out(shell, `aws logs filter-log-events --log-group-name /app/web --start-time ${Date.parse('2026-11-30T14:15:00Z')} --end-time ${Date.parse('2026-11-30T14:50:00Z')} --query "events[].[message]" --output text`)).toBe('ERROR database timeout\nINFO retrying after a database error\n');
+    const page = JSON.parse(out(shell, 'aws logs filter-log-events --log-group-name /app/web --max-items 2'));
+    expect(page.events).toHaveLength(2);
+    expect(atob(page.NextToken)).toBe('{"nextToken": null, "boto_truncate_amount": 2}');
+    expect(JSON.parse(out(shell, `aws logs filter-log-events --log-group-name /app/web --starting-token ${page.NextToken}`)).events.map((e) => e.message)[0]).toBe('ERROR database timeout');
+    const missing = shell.run('aws logs filter-log-events --log-group-name /nope');
+    expect([missing.status, missing.stderr]).toEqual([254, '\naws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the FilterLogEvents operation: The specified resource does not exist.\n']);
+    expect(shell.run('aws logs filter-log-events --log-group-name /app/web --nope').status).toBe(252);
+  });
+
+  it('create, write, keep and delete a log group of your own', () => {
+    const shell = s();
+    expect(shell.run('aws logs create-log-group --log-group-name /me/practice && aws logs create-log-stream --log-group-name /me/practice --log-stream-name run-1').status).toBe(0);
+    expect(shell.run('aws logs create-log-group --log-group-name /me/practice').stderr).toContain('(ResourceAlreadyExistsException)');
+    expect(shell.run('aws logs create-log-group --log-group-name aws/mine').stderr).toContain('(InvalidParameterException)');
+    const now = Date.parse('2026-11-30T15:00:00Z');
+    const put = JSON.parse(out(shell, `aws logs put-log-events --log-group-name /me/practice --log-stream-name run-1 --log-events "timestamp=${now / 1000},message=seconds" "timestamp=${now},message=ERROR one"`));
+    expect(put.rejectedLogEventsInfo).toEqual({ tooOldLogEventEndIndex: 1 });
+    expect(shell.aws.eventsOf('/me/practice').map((e) => e.message)).toEqual(['ERROR one']);
+    expect(shell.run(`aws logs put-log-events --log-group-name /me/practice --log-stream-name run-1 --log-events "timestamp=${now},message=b" "timestamp=${now - 5},message=a"`).status).toBe(254);
+    expect(shell.run('aws logs put-retention-policy --log-group-name /me/practice --retention-in-days 10').status).toBe(254);
+    shell.run('aws logs put-retention-policy --log-group-name /me/practice --retention-in-days 7');
+    expect(shell.aws.logGroupOf('/me/practice').retention).toBe(7);
+    expect(shell.run('aws logs delete-log-group --log-group-name /me/practice; aws logs delete-log-group --log-group-name /me/practice').status).toBe(254);
+  });
+
+  it('cloudwatch: put-metric-data, list-metrics, get-metric-statistics, alarms', () => {
+    const shell = s();
+    expect(shell.run('aws cloudwatch put-metric-data --namespace StudyCards --metric-name Errors --dimensions App=studyapp --unit Count --value 4').status).toBe(0);
+    shell.run('aws cloudwatch put-metric-data --namespace StudyCards --metric-name Errors --dimensions App=studyapp --unit Count --value 3');
+    expect(JSON.parse(out(shell, 'aws cloudwatch list-metrics --namespace StudyCards')).Metrics).toEqual([{ Namespace: 'StudyCards', MetricName: 'Errors', Dimensions: [{ Name: 'App', Value: 'studyapp' }] }]);
+    const stats = JSON.parse(out(shell, 'aws cloudwatch get-metric-statistics --namespace StudyCards --metric-name Errors --dimensions Name=App,Value=studyapp --statistics Sum Maximum SampleCount --period 3600 --start-time 2026-11-30T14:00:00Z --end-time 2026-11-30T16:00:00Z'));
+    expect(stats).toEqual({ Label: 'Errors', Datapoints: [{ Timestamp: '2026-11-30T15:00:00+00:00', Sum: 7, Maximum: 4, SampleCount: 2, Unit: 'Count' }] });
+    // Another set of dimensions is another metric
+    expect(JSON.parse(out(shell, 'aws cloudwatch get-metric-statistics --namespace StudyCards --metric-name Errors --statistics Sum --period 3600 --start-time 2026-11-30T14:00:00Z --end-time 2026-11-30T16:00:00Z')).Datapoints).toEqual([]);
+    expect(shell.run('aws cloudwatch put-metric-data --namespace AWS/EC2 --metric-name X --value 1').status).toBe(252);
+    expect(shell.run('aws cloudwatch put-metric-data --namespace StudyCards --metric-name Errors --value 1 --unit count').status).toBe(252);
+    shell.run('aws cloudwatch put-metric-alarm --alarm-name e --namespace StudyCards --metric-name Errors --dimensions Name=App,Value=studyapp --statistic Sum --period 300 --evaluation-periods 1 --threshold 0 --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching');
+    expect(out(shell, 'aws cloudwatch describe-alarms --alarm-names e --query "MetricAlarms[].[AlarmName, StateValue, TreatMissingData]" --output text')).toBe('e\tINSUFFICIENT_DATA\tnotBreaching\n');
+    shell.run('aws cloudwatch delete-alarms --alarm-names e nope');
+    expect(out(shell, 'aws cloudwatch describe-alarms --query "length(MetricAlarms)"')).toBe('0\n');
+  });
+});
+
+// Found by the tester of Bash 8. Expected outputs measured with Bash 5.2.21 and
+// GNU coreutils 9.4 on Linux; the CloudWatch Logs rules are the user guide's and
+// the API reference's, read on 2026-11-30.
+describe('found by the tester of Bash 8', () => {
+  const LOGS = { '/app/web': { streams: { 'web-1': [['2026-11-30T14:00:00Z', 'ERROR (db) timeout'], ['2026-11-30T14:10:00Z', 'ERROR deck gone']] } } };
+  const s = () => sh({ now: '2026-11-30T15:00:00Z', aws: { logs: structuredClone(LOGS) } });
+
+  it('an empty name is no file: rm and rmdir leave the current folder alone', () => {
+    const shell = s();
+    shell.run('mkdir -p /tmp/work/sub && cd /tmp/work');
+    let r = shell.run('rm -f ""; echo "rc=$?"; x=; rm -rf "$x"; echo "rc=$?"');
+    expect([r.stdout, r.stderr]).toEqual(['rc=0\nrc=0\n', '']);
+    r = shell.run('rm ""; echo "rc=$?"; rmdir ""; echo "rc=$?"');
+    expect([r.stdout, r.stderr]).toEqual(['rc=1\nrc=1\n', "rm: cannot remove '': No such file or directory\nrmdir: failed to remove '': No such file or directory\n"]);
+    expect(shell.fs.isDir('/tmp/work/sub')).toBe(true);
+    r = shell.run('x=; rm -rf "$x/"; echo "rc=$?"');
+    expect([r.stdout, r.stderr]).toEqual(['rc=1\n', "rm: it is dangerous to operate recursively on '/'\nrm: use --no-preserve-root to override this failsafe\n"]);
+  });
+
+  it('kill -0 sends nothing and only says whether the process is there', () => {
+    const r = s().run('kill -0 $$; echo "rc=$?"; kill -s 0 $$; echo "rc=$?"; kill -0 999999; echo "rc=$?"');
+    expect([r.stdout, r.stderr]).toEqual(['rc=0\nrc=0\nrc=1\n', 'bash: kill: (999999) - No such process\n']);
+  });
+
+  it('date: %N is nanoseconds, %3N milliseconds (GNU date)', () => {
+    expect(s().run('date -u -d @1796050800 +%s%3N; date -u -d @1796050800 +%N').stdout).toBe('1796050800000\n000000000\n');
+  });
+
+  it('a regex in a filter pattern: no ( ) and only the symbols the user guide lists', () => {
+    const shell = s();
+    expect(shell.run('aws logs filter-log-events --log-group-name /app/web --filter-pattern "%deck|db%" --query "events[].[message]" --output text').stdout).toBe('ERROR (db) timeout\nERROR deck gone\n');
+    const r = shell.run('aws logs filter-log-events --log-group-name /app/web --filter-pattern "%\\(db\\)%"');
+    expect([r.status, r.stderr]).toEqual([expect.any(Number), expect.stringContaining("( can't be used in a filter pattern's regular expression")]);
+    expect(r.status).not.toBe(0);
+    expect(shell.run('aws logs filter-log-events --log-group-name /app/web --filter-pattern "%\\x28db\\x29%" --query "events[].[message]" --output text').stdout).toBe('ERROR (db) timeout\n');
+  });
+
+  it('tail --since with no unit says what the real CLI would do with it', () => {
+    expect(s().run('aws logs tail /app/web --since 2').stderr).toContain('seconds since 1970');
+  });
+
+  it('put-log-events: the events kept by one call can\'t be more than 24 hours apart', () => {
+    const shell = s();
+    shell.run('aws logs create-log-stream --log-group-name /app/web --log-stream-name t');
+    const now = Date.parse('2026-11-30T15:00:00Z');
+    const r = shell.run(`aws logs put-log-events --log-group-name /app/web --log-stream-name t --log-events timestamp=${now - 26 * 36e5},message=a timestamp=${now},message=b`);
+    expect([r.status, r.stderr]).toEqual([254, expect.stringContaining('(InvalidParameterException)')]);
+    expect(shell.run(`aws logs put-log-events --log-group-name /app/web --log-stream-name t --log-events timestamp=1796050,message=old timestamp=${now},message=b`).stdout).toContain('"tooOldLogEventEndIndex": 1');
+  });
+});
