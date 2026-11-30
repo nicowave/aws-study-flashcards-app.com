@@ -84,6 +84,14 @@ describe('the console', () => {
     const r = await py.cell({ source: 'total + 1' });
     expect(r.stdout).toBe('42\n');
   });
+
+  it('forgets environment variables set in the console when the step is reset', async () => {
+    await py.reset({ env: { KEEP_ME: 'yes' } });
+    await py.cell({ source: 'import os\nos.environ["OPS_DAYS"] = "30"' });
+    await py.reset({ env: { OTHER: '1' } });
+    const r = await py.cell({ source: 'import os\nprint(os.environ.get("OPS_DAYS"), os.environ.get("KEEP_ME"), os.environ.get("OTHER"))' });
+    expect(r.stdout).toBe('None None 1\n');
+  });
 });
 
 const ACCOUNT = {
@@ -1180,5 +1188,169 @@ def lambda_handler(event, context):
     const r = await py.cell({ source: 'logger.warning("in the console")\nlogger.handlers' });
     expect(r.stderr).toBe('in the console\n');
     expect(r.stdout).toBe('[]\n');
+  });
+});
+
+describe('command lines (a file\'s "command")', () => {
+  const PKG = {
+    'ops/__init__.py': '',
+    'ops/__main__.py': 'import sys\nfrom ops.cli import main\nsys.exit(main())\n',
+    'ops/cli.py': `import argparse
+import logging
+import os
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="ops")
+    parser.add_argument("-v", "--verbose", action="store_true")
+    sub = parser.add_subparsers(dest="command", required=True)
+    bill = sub.add_parser("bill")
+    bill.add_argument("--days", type=int, default=90)
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.WARNING, format="%(levelname)s %(message)s")
+    logging.getLogger("ops").debug("days=%s", args.days)
+    print(f"bill {args.days} {os.environ.get('OPS_REGION', '-')}")
+    return 0 if args.days < 1000 else 3
+`,
+  };
+  const PYPROJECT = '[project]\nname = "ops-tool"\nversion = "1.0.0"\n\n[project.scripts]\nops = "ops.cli:main"\n';
+  const cmd = async (command, files = PKG) => {
+    await py.reset({ files });
+    return py.run({ path: 'ops/cli.py', command, files: {} });
+  };
+
+  it('runs python -m PACKAGE with the arguments, the way a terminal does', async () => {
+    const r = await cmd('python -m ops bill --days 30');
+    expect(r).toMatchObject({ stdout: 'bill 30 -\n', exitCode: 0, error: null });
+  });
+
+  it('shows argparse\'s usage error and exit status 2, with no traceback', async () => {
+    const r = await cmd('python -m ops bill --days thirty');
+    expect(r.stderr).toMatch(/^usage: ops bill \[-h\] \[--days DAYS\]\nops bill: error: argument --days: invalid int value: 'thirty'\n$/);
+    expect(r.exitCode).toBe(2);
+    expect(r.error).toBeNull();
+    expect(r.transcript.at(-1)).toEqual({ stream: 'info', text: '(exit status 2)\n' });
+  });
+
+  it('prints --help to standard output and exits 0', async () => {
+    const r = await cmd('python -m ops --help');
+    expect(r.stdout).toMatch(/^usage: ops \[-h\] \[-v\] \{bill\} \.\.\./);
+    expect(r).toMatchObject({ stderr: '', exitCode: 0 });
+    expect(r.transcript.some((c) => c.stream === 'info')).toBe(false);
+  });
+
+  it('puts the module\'s file in sys.argv[0], as Python 3.13 does (argparse then says __main__.py)', async () => {
+    const r = await cmd('python -m ops', { ...PKG, 'ops/__main__.py': 'import sys\nprint(sys.argv)\n' });
+    expect(r.stdout).toBe("['/home/learner/ops/__main__.py']\n");
+  });
+
+  it('sets NAME=value words as environment variables for that run only', async () => {
+    let r = await cmd('OPS_REGION=eu-west-1 python -m ops bill');
+    expect(r.stdout).toBe('bill 90 eu-west-1\n');
+    r = await py.run({ path: 'ops/cli.py', command: 'python -m ops bill', files: {} });
+    expect(r.stdout).toBe('bill 90 -\n');
+  });
+
+  it('sends logging to standard error, like a new Python process', async () => {
+    const r = await cmd('python -m ops -v bill');
+    expect(r.stderr).toBe('DEBUG days=90\n');
+    expect(r.stdout).toBe('bill 90 -\n');
+  });
+
+  it('runs python FILE.py with arguments, and returns main()\'s exit code', async () => {
+    const r = await cmd('python args.py one "two words"', { 'args.py': 'import sys\nprint(sys.argv)\nsys.exit(4)\n' });
+    expect(r.stdout).toBe("['args.py', 'one', 'two words']\n");
+    expect(r.exitCode).toBe(4);
+  });
+
+  it('drops a # comment at the end of the line, as bash does, but keeps a # inside a word', async () => {
+    const r = await cmd('python args.py one a#b # the rest is a comment', { 'args.py': 'import sys\nprint(sys.argv)\n' });
+    expect(r.stdout).toBe("['args.py', 'one', 'a#b']\n");
+  });
+
+  it('says "No module named" for a module that isn\'t there, like python -m', async () => {
+    const r = await cmd('python -m ops.report');
+    expect(r.stderr).toBe('python: No module named ops.report\n');
+    expect(r.exitCode).toBe(1);
+  });
+
+  it('runs a console script from pyproject.toml\'s [project.scripts], as an editable install would', async () => {
+    let r = await cmd('ops bill --days 5000', { ...PKG, 'pyproject.toml': PYPROJECT });
+    expect(r).toMatchObject({ stdout: 'bill 5000 -\n', exitCode: 3, error: null });
+    r = await cmd('ops --help', { ...PKG, 'pyproject.toml': PYPROJECT });
+    expect(r.stdout).toMatch(/^usage: ops /);
+  });
+
+  it('says "command not found" when pyproject.toml has no such script, and why', async () => {
+    let r = await cmd('ops --help');
+    expect(r.stderr).toBe('ops: command not found\n');
+    expect(r.exitCode).toBe(127);
+    expect(r.transcript.find((c) => c.stream === 'tip').text).toContain('no pyproject.toml');
+    r = await cmd('ops --help', { ...PKG, 'pyproject.toml': '[project]\nname = "ops-tool"\nversion = "1.0.0"\n' });
+    expect(r.transcript.find((c) => c.stream === 'tip').text).toContain('[project.scripts]');
+    r = await cmd('ops --help', { ...PKG, 'pyproject.toml': '[project\nname = 1' });
+    expect(r.transcript.find((c) => c.stream === 'tip').text).toContain('not valid TOML');
+  });
+
+  it('refuses an entry point pip would refuse', async () => {
+    const r = await cmd('ops', { ...PKG, 'pyproject.toml': PYPROJECT.replace('ops.cli:main', 'ops/cli.py:main') });
+    expect(r.stderr).toContain('pip would refuse the entry point "ops/cli.py:main"');
+    expect(r.exitCode).toBe(1);
+  });
+
+  it('reports an error in the learner\'s code with its own file and line', async () => {
+    const r = await cmd('ops bill', { ...PKG, 'pyproject.toml': PYPROJECT, 'ops/cli.py': 'def main():\n    return 1 / 0\n' });
+    expect(r.error).toMatchObject({ type: 'ZeroDivisionError', line: 2 });
+    expect(r.stderr).toContain('File "ops/cli.py", line 2, in main');
+  });
+
+  it('gives python -m\'s own messages for a file name and for a package with no __main__.py', async () => {
+    let r = await cmd('python -m ops.cli.py');
+    expect(r.stderr).toBe("python: Error while finding module specification for 'ops.cli.py' (ModuleNotFoundError: __path__ attribute not found on 'ops.cli' while trying to find 'ops.cli.py'). Try using 'ops.cli' instead of 'ops.cli.py' as the module name.\n");
+    expect(r.exitCode).toBe(1);
+    expect(r.transcript.at(-1)).toEqual({ stream: 'info', text: '(exit status 1)\n' });
+    const { 'ops/__main__.py': _, ...noMain } = PKG;
+    r = await cmd('python -m ops', noMain);
+    expect(r.stderr).toBe("python: No module named ops.__main__; 'ops' is a package and cannot be directly executed\n");
+    expect(r.transcript.find((c) => c.stream === 'tip').text).toContain('__main__.py');
+  });
+
+  it('points pip, pytest and shell commands at the right place instead of at pyproject.toml', async () => {
+    const tips = {};
+    for (const name of ['pip', 'pytest', 'echo']) {
+      const r = await cmd(`${name} x`, { ...PKG, 'pyproject.toml': PYPROJECT });
+      expect([name, r.stderr, r.exitCode]).toEqual([name, `${name}: command not found\n`, 127]);
+      tips[name] = r.transcript.find((c) => c.stream === 'tip').text;
+      expect(r.transcript.at(-1)).toEqual({ stream: 'info', text: '(exit status 127)\n' });
+    }
+    expect(tips.pip).toContain('pip install -e .');
+    expect(tips.pytest).toContain('python -m unittest -v');
+    expect(tips.echo).toContain('only runs Python');
+  });
+
+  it('runs one program only: no pipes or redirections', async () => {
+    const r = await cmd('python -m ops bill | head');
+    expect(r.stderr).toContain('no pipes');
+    expect(r.stdout).toBe('');
+  });
+
+  it('runs the step\'s probe after the command', async () => {
+    await py.reset({ files: PKG });
+    const r = await py.run({ path: 'ops/cli.py', command: 'python -m ops bill', files: {}, probe: 'import ops.cli\nRESULT = ops.cli.main(["bill", "--days", "7"])' });
+    expect(r.probe).toEqual({ value: 0 });
+    expect(r.stdout).toBe('bill 90 -\n');
+  });
+});
+
+describe('python FILE.py on the command line', () => {
+  it('puts the script\'s folder first on sys.path, so a file inside a package can\'t import the package', async () => {
+    await py.reset({ files: { 'ops/__init__.py': '', 'ops/cleaning.py': 'X = 1\n', 'ops/report.py': 'from ops.cleaning import X\nprint(X)\n' } });
+    let r = await py.run({ path: 'ops/report.py', command: 'python ops/report.py', files: {} });
+    expect(r.error).toMatchObject({ type: 'ModuleNotFoundError', message: "No module named 'ops'" });
+    expect(r.transcript.find((c) => c.stream === 'tip').text).toContain('python -m ops.report');
+    r = await py.run({ path: 'ops/report.py', command: 'python -m ops.report', files: {} });
+    expect(r).toMatchObject({ stdout: '1\n', error: null });
+    r = await py.cell({ source: 'import ops.cleaning\nops.cleaning.X' });
+    expect(r.stdout).toBe('1\n');
   });
 });

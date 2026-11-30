@@ -13,7 +13,9 @@ export const savedFile = (storageId, file) => {
   }
 };
 
-const Editor = ({ file, storageId, onChange, onRun, runLabel }) => {
+// command / onCommand: a command line above the code (Python files with a
+// `command`), edited like a terminal line; Enter or Run runs it.
+const Editor = ({ file, storageId, onChange, onRun, runLabel, command, onCommand }) => {
   const [text, setText] = useState(() => savedFile(storageId, file));
   const area = useRef(null);
   const gutter = useRef(null);
@@ -48,7 +50,10 @@ const Editor = ({ file, storageId, onChange, onRun, runLabel }) => {
   };
 
   const reset = () => {
-    if (window.confirm('Start this file over? Your changes will be replaced with the starting version.')) setText(file.starter ?? '');
+    if (window.confirm('Start this file over? Your changes will be replaced with the starting version.')) {
+      setText(file.starter ?? '');
+      if (command !== undefined) onCommand?.(file.command);
+    }
   };
 
   const lineCount = text.split('\n').length;
@@ -61,6 +66,21 @@ const Editor = ({ file, storageId, onChange, onRun, runLabel }) => {
           <button type="button" className="code-btn run-code" onClick={onRun} title="Ctrl or ⌘ + Enter">▶ {runLabel}</button>
         </span>
       </div>
+      {command !== undefined && (
+        <label className="editor-command">
+          <span className="t-prompt" aria-hidden="true">$ </span>
+          <input
+            type="text"
+            value={command}
+            onChange={(e) => onCommand?.(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onRun?.(); } }}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoComplete="off"
+            aria-label={`Command line for ${file.path}`}
+          />
+        </label>
+      )}
       <div className="editor-body">
         <div className="editor-gutter" ref={gutter} aria-hidden="true">
           {Array.from({ length: lineCount }, (_, i) => <div key={i}>{i + 1}</div>)}

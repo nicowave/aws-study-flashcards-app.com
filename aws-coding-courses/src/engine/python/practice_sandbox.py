@@ -11,6 +11,7 @@ import json
 import linecache
 import logging
 import os
+import shlex
 import shutil
 import sys
 import traceback
@@ -33,6 +34,9 @@ _size = [0]
 _main = types.ModuleType('__main__')
 _repl = _main.__dict__
 _env_keys = set()
+# The environment as the worker started: a reset puts it back, so a variable set in
+# one step's console (os.environ["OPS_DAYS"] = "30") doesn't leak into the next step
+_BASE_ENV = dict(os.environ)
 
 
 class _Stream(io.TextIOBase):
@@ -152,12 +156,22 @@ def _tip_for(e):
     return None
 
 
+def _tip_for_error(e):
+    # "python ops/report.py": the package is right here, but the search path starts in ops/
+    if isinstance(e, ModuleNotFoundError) and e.name and '.' not in e.name and HOME not in sys.path and (
+            os.path.isdir(os.path.join(HOME, e.name)) or os.path.isfile(os.path.join(HOME, e.name + '.py'))):
+        return (f'{e.name} is in the folder you are in, but "python FOLDER/FILE.py" puts the file\'s own folder first on '
+                'the search path, not that one. Run the file as a module from here: python -m with dots and no .py, '
+                'like python -m ops.report.')
+    return _tip_for(e)
+
+
 def _report(e):
     te = traceback.TracebackException.from_exception(e)
     _trim(te)
     text = ''.join(te.format()).replace(HOME + '/', '')
     _say('err', text)
-    tip = _tip_for(e)
+    tip = _tip_for_error(e)
     if tip:
         _say('tip', f'Tip: {tip}')
     line = None
@@ -409,7 +423,7 @@ def _invoke(ns, invoke):
     return out
 
 
-def run_file(path, probe=None, invoke=None):
+def run_file(path, probe=None, invoke=None, argv=None, script_folder=False):
     _begin()
     _forget_user_modules()
     full = os.path.join(HOME, path)
@@ -425,7 +439,7 @@ def run_file(path, probe=None, invoke=None):
     module = types.ModuleType(module_name)
     ns = module.__dict__
     ns.update({'__file__': full, '__builtins__': builtins})
-    sys.argv = [path]
+    sys.argv = [path, *(argv or [])]
     try:
         code = compile(source, path, 'exec')
     except SyntaxError as e:
@@ -434,12 +448,19 @@ def run_file(path, probe=None, invoke=None):
         _LambdaLogHandler.request_id = ''
         logging.getLogger().addHandler(_LambdaLogHandler())
     sys.modules[module_name] = module  # unittest.main() loads the tests from sys.modules['__main__']
+    # "python ops/report.py": Python puts the script's own folder first on sys.path, not the
+    # folder you are in, so that script can't import the ops package, as on a real computer
+    folder = os.path.dirname(full) if script_folder else HOME
+    saved_path = list(sys.path)
+    if folder != HOME:
+        sys.path[:] = [folder] + [p for p in saved_path if p not in (HOME, '', '.')]
     try:
         error, exit_code = _execute(code, ns)
         result = {'error': error, 'exitCode': exit_code}
         if invoke and error is None:
             result['invoke'] = _invoke(ns, invoke)
     finally:
+        sys.path[:] = saved_path
         sys.modules.pop(module_name, None)
         sys.modules['__main__'] = _main
     _repl.clear()
@@ -451,6 +472,190 @@ def run_file(path, probe=None, invoke=None):
     for h in [h for h in root.handlers if isinstance(h, _LambdaLogHandler)]:
         root.removeHandler(h)
     return result
+
+
+# A command line typed above an editor, run the way a terminal would run it:
+#   python file.py ARGS | python -m module ARGS | NAME ARGS
+# NAME is a console script of the folder's own pyproject.toml ([project.scripts]),
+# as if "pip install -e ." had run. NAME=value words in front set environment
+# variables for this run only. No pipes, redirections or several commands.
+_SHELL_ONLY = ('|', '>', '<', ';', '&&', '||', '&', '$(', '`')
+
+
+def _console_scripts():
+    """{name: 'module:attr'} from pyproject.toml, or (None, why) when there is none to use."""
+    import tomllib
+    try:
+        with open(os.path.join(HOME, 'pyproject.toml'), 'rb') as f:
+            data = tomllib.load(f)
+    except FileNotFoundError:
+        return None, 'There is no pyproject.toml in this folder, so nothing is installed.'
+    except tomllib.TOMLDecodeError as e:
+        return None, f'pip would stop here: pyproject.toml is not valid TOML ({e}).'
+    scripts = (data.get('project') or {}).get('scripts')
+    if not isinstance(scripts, dict):
+        return {}, None
+    return scripts, None
+
+
+# Programs a learner may type out of habit, which no pyproject.toml here makes
+_TERMINAL_ONLY = {'cd', 'ls', 'echo', 'cat', 'source', 'sudo', 'aws', 'git', 'mkdir', 'rm', 'cp', 'mv', 'touch', 'export',
+                  'deactivate', 'pipx', 'uv', 'poetry', 'zip', 'unzip', 'which', 'pwd', 'clear', 'exit', 'env', 'set'}
+
+
+def _not_found(name, why):
+    _say('err', f'{name}: command not found')
+    result = _tip_not_found(name, why)
+    _say('info', '(exit status 127)')
+    return result
+
+
+def _tip_not_found(name, why):
+    if name in ('pip', 'pip3'):
+        _say('tip', 'Tip: the practice command line has no pip. It acts as if "pip install -e ." had already run in this '
+                    'folder, so type the command itself (like "ops --help"). pip runs in your own terminal, in the Build step.')
+        return {'error': None, 'exitCode': 127}
+    if name == 'pytest':
+        _say('tip', 'Tip: the practice command line has no pytest. "python -m unittest -v" runs the same tests here.')
+        return {'error': None, 'exitCode': 127}
+    if name in _TERMINAL_ONLY:
+        _say('tip', 'Tip: the practice command line only runs Python: "python FILE.py ...", "python -m MODULE ..." '
+                    'and the commands in this folder\'s pyproject.toml. Use your own terminal for the rest.')
+        return {'error': None, 'exitCode': 127}
+    _say('tip', 'Tip: ' + (why or f'pyproject.toml has no "{name}" under [project.scripts], so installing this folder '
+                                  f'would not create that command. A line like {name} = "package.module:function" does.'))
+    return {'error': None, 'exitCode': 127}
+
+
+def _strip_comment(command):
+    """Like bash: a # at the start of a word, outside quotes, starts a comment to the end of the line."""
+    quote, i = None, 0
+    while i < len(command):
+        c = command[i]
+        if c == '\\' and quote != "'":
+            i += 2  # the next character is escaped
+            continue
+        if quote:
+            if c == quote:
+                quote = None
+        elif c in '\'"':
+            quote = c
+        elif c == '#' and (i == 0 or command[i - 1] in ' \t'):
+            return command[:i]
+        i += 1
+    return command
+
+
+def run_command(command, probe=None):
+    try:
+        words = shlex.split(_strip_comment(command))
+    except ValueError:
+        _begin()
+        _say('err', 'The command line has a quote that is never closed.')
+        return {'error': None, 'exitCode': 2, 'probe': _probe(probe, _repl)}
+    env = {}
+    while words and '=' in words[0] and words[0].split('=', 1)[0].isidentifier():
+        key, value = words.pop(0).split('=', 1)
+        env[key] = value
+    if any(w in _SHELL_ONLY or w.startswith(_SHELL_ONLY) for w in words):
+        _begin()
+        _say('err', 'The practice command line runs one program: no pipes (|), redirections (>), ; or &&.')
+        return {'error': None, 'exitCode': 2, 'probe': _probe(probe, _repl)}
+    saved = {k: os.environ.get(k) for k in env}
+    os.environ.update(env)
+    try:
+        result = _run_words(words, None)
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    # The probe runs after the command, in the environment the terminal has again
+    result['probe'] = _probe(probe, result.pop('_ns', _repl))
+    return result
+
+
+def _run_words(words, probe):
+    if not words:
+        _begin()
+        return {'error': None, 'exitCode': 0, 'probe': _probe(probe, _repl)}
+    program, args = words[0], words[1:]
+    if program in ('python', 'python3'):
+        if args and args[0] == '-m' and len(args) > 1:
+            return _run_module(args[1], args[2:], probe)
+        if args and not args[0].startswith('-'):
+            result = run_file(args[0], probe, argv=args[1:], script_folder=True)
+            if result.get('exitCode'):
+                _say('info', f"(exit status {result['exitCode']})")
+            return result
+        _begin()
+        _say('err', 'The practice command line runs "python FILE.py ..." or "python -m MODULE ...". '
+                    'For Python typed line by line, use the console below.')
+        return {'error': None, 'exitCode': 2, 'probe': _probe(probe, _repl)}
+    _begin()
+    _forget_user_modules()
+    scripts, why = _console_scripts()
+    target = (scripts or {}).get(program)
+    if not isinstance(target, str):
+        result = _not_found(program, why)
+        result['probe'] = _probe(probe, _repl)
+        return result
+    module_name, colon, attr = (part.strip() for part in target.partition(':'))
+    dotted = lambda text: bool(text) and all(p.isidentifier() for p in text.split('.'))
+    if not (colon and dotted(module_name) and dotted(attr)):
+        _say('err', f'pip would refuse the entry point "{target}": it must be "module:function", like "ops.cli:main" '
+                    '(dots between folder and file, a colon before the function, no .py and no brackets).')
+        _say('info', '(exit status 1)')
+        return {'error': None, 'exitCode': 1, 'probe': _probe(probe, _repl)}
+    # What pip writes for a console script: import the object, call it with no arguments, exit with what it returns
+    path = os.path.join(HOME, '.venv', 'bin', program)
+    first = attr.split('.')[0]
+    code = f'import sys\nfrom {module_name} import {first}\nsys.exit({attr}())\n'
+    linecache.cache[path] = (len(code), None, code.splitlines(True), path)
+    result = _run_main(compile(code, path, 'exec'), [program, *args], probe)
+    return result
+
+
+def _run_module(name, args, probe):
+    _begin()
+    _forget_user_modules()
+    import runpy
+    try:
+        # What python -m itself does first, with its own messages ("No module named ...", "... is a package
+        # and cannot be directly executed", "Try using 'ops.report' instead of 'ops.report.py' ...")
+        runpy._get_module_details(name, runpy._Error)
+    except runpy._Error as e:
+        _say('err', f'python: {e}')
+        if 'cannot be directly executed' in str(e):
+            _say('tip', 'Tip: python -m runs a package only when it has a __main__.py, the file python -m runs.')
+        else:
+            _say('tip', 'Tip: -m takes a module name, not a file: no .py, and dots between a folder and the file in it '
+                        '(python -m ops.report for ops/report.py). It is looked for from the folder you are in.')
+        _say('info', '(exit status 1)')
+        return {'error': None, 'exitCode': 1, 'probe': _probe(probe, _repl)}
+    except Exception:  # noqa: BLE001
+        pass  # an error inside the package's own code: running it below shows it with its traceback
+    code = compile(f'import runpy as _runpy\n_runpy.run_module({name!r}, run_name="__main__", alter_sys=True)\n',
+                   '<python -m>', 'exec')
+    # While the module is being found, sys.argv[0] is "-m"; runpy then puts the module's file there
+    return _run_main(code, ['-m', *args], probe)
+
+
+def _run_main(code, argv, probe):
+    _reset_logging()
+    module = types.ModuleType('__main__')
+    ns = module.__dict__
+    ns['__builtins__'] = builtins
+    sys.argv = list(argv)
+    sys.modules['__main__'] = module
+    try:
+        error, exit_code = _execute(code, ns)
+    finally:
+        sys.modules['__main__'] = _main
+    if exit_code:
+        _say('info', f'(exit status {exit_code})')
+    return {'error': error, 'exitCode': exit_code, 'probe': _probe(probe, ns), '_ns': ns}
 
 
 def run_cell(source, probe=None):
@@ -488,6 +693,9 @@ def reset(scenario):
     for k in _env_keys:
         os.environ.pop(k, None)
     _env_keys.clear()
+    for k in [k for k in os.environ if k not in _BASE_ENV]:
+        del os.environ[k]
+    os.environ.update(_BASE_ENV)
     for k, v in (scenario.get('env') or {}).items():
         os.environ[k] = str(v)
         _env_keys.add(k)
@@ -512,7 +720,9 @@ def handle(raw):
         reset(req.get('scenario'))
         return json.dumps({'ok': True})
     _write_files(req.get('files'))
-    if op == 'run':
+    if op == 'run' and req.get('command'):
+        result = run_command(req['command'], req.get('probe'))
+    elif op == 'run':
         result = run_file(req['path'], req.get('probe'), req.get('invoke'))
     elif op == 'cell':
         result = run_cell(req['source'], req.get('probe'))
