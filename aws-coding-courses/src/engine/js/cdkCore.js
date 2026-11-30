@@ -34,6 +34,43 @@ const resolve = (v) => {
   return v;
 };
 
+// MD5, for logical IDs: the real CDK names a resource after its construct path
+// plus the first 8 hex digits of the path's MD5, and so does this one.
+const md5 = (text) => {
+  const bytes = new TextEncoder().encode(text);
+  const words = new Uint32Array((((bytes.length + 8) >> 6) + 1) * 16);
+  bytes.forEach((b, i) => { words[i >> 2] |= b << ((i % 4) * 8); });
+  words[bytes.length >> 2] |= 0x80 << ((bytes.length % 4) * 8);
+  words[words.length - 2] = bytes.length * 8;
+  const S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+  const K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) >>> 0);
+  let [a0, b0, c0, d0] = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
+  for (let chunk = 0; chunk < words.length; chunk += 16) {
+    let [a, b, c, d] = [a0, b0, c0, d0];
+    for (let i = 0; i < 64; i++) {
+      let f;
+      let g;
+      if (i < 16) { f = (b & c) | (~b & d); g = i; } else if (i < 32) { f = (d & b) | (~d & c); g = (5 * i + 1) % 16; } else if (i < 48) { f = b ^ c ^ d; g = (3 * i + 5) % 16; } else { f = c ^ (b | ~d); g = (7 * i) % 16; }
+      const sum = (a + f + K[i] + words[chunk + g]) >>> 0;
+      const shift = S[(i >> 4) * 4 + (i % 4)];
+      [a, d, c] = [d, c, b];
+      b = (b + ((sum << shift) | (sum >>> (32 - shift)))) >>> 0;
+    }
+    [a0, b0, c0, d0] = [(a0 + a) >>> 0, (b0 + b) >>> 0, (c0 + c) >>> 0, (d0 + d) >>> 0];
+  }
+  return [a0, b0, c0, d0].map((n) => [0, 8, 16, 24].map((s) => ((n >>> s) & 0xff).toString(16).padStart(2, '0')).join('')).join('');
+};
+
+// As aws-cdk-lib names resources: 'Default' parts are skipped, 'Resource' is left out of the readable part
+const alnum = (s) => s.replace(/[^A-Za-z0-9]/g, '');
+const makeUniqueId = (components) => {
+  const parts = components.filter((c) => c !== 'Default');
+  if (parts.length === 1) return alnum(parts[0]);
+  const human = [];
+  for (const c of parts) if (!human.length || !human[human.length - 1].endsWith(c)) human.push(c);
+  return human.filter((c) => c !== 'Resource').map(alnum).join('').slice(0, 240) + md5(parts.join('/')).slice(0, 8).toUpperCase();
+};
+
 const hash = (text) => {
   let h = 2166136261;
   for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -88,6 +125,9 @@ export class App extends Construct {
   synth() {
     const stacks = this.node.children.filter((c) => c instanceof Stack);
     const out = { stacks: stacks.map((s) => ({ stackName: s.stackName, id: s.node.id, template: s.template() })) };
+    // As the real cloud assembly finds a stack (its messages, word for word)
+    out.getStackByName = (name) => out.stacks.find((s) => s.stackName === name) || (() => { throw new Error(`Unable to find stack with stack name "${name}"`); })();
+    out.getStackArtifact = (id) => out.stacks.find((s) => s.id === id) || (() => { throw new Error(`Unable to find artifact with id "${id}"`); })();
     SYNTHS.push(out);
     return out;
   }
@@ -102,26 +142,46 @@ export class Stack extends Construct {
     this.account = props.env?.account || token({ Ref: 'AWS::AccountId' });
     this.region = props.env?.region || token({ Ref: 'AWS::Region' });
     this.resources = {};
+    this.finishers = []; // run just before a template is read (settings that can still change until then)
     this.outputs = {};
+    this.urlSuffix = token({ Ref: 'AWS::URLSuffix' });
+    this.partition = token({ Ref: 'AWS::Partition' });
     this.tags = { ...(props.tags || {}) };
   }
 
   static of(construct) { return construct.stack; }
 
-  logicalId(construct, suffix = '') {
-    const parts = construct.node.path.split('/').slice(1);
-    const human = parts.join('').replace(/[^A-Za-z0-9]/g, '') + suffix;
-    return `${human}${hash(construct.node.path + suffix)}`;
+  // The construct's path inside the stack, plus the parts below it that the real
+  // construct adds (an L2 construct keeps its CloudFormation resource as 'Resource')
+  logicalId(construct, below = ['Resource']) {
+    const inStack = construct.node.path.split('/').slice(this.node.path.split('/').length);
+    return makeUniqueId([...inStack, ...below]);
   }
 
-  addResource(construct, type, properties, { suffix = '', dependsOn, deletion } = {}) {
-    const id = this.logicalId(construct, suffix);
-    this.resources[id] = { Type: type, Properties: properties, ...(dependsOn ? { DependsOn: dependsOn } : {}), ...(deletion ? { DeletionPolicy: deletion, UpdateReplacePolicy: deletion } : {}) };
+  addResource(construct, type, properties, { path, dependsOn, deletion } = {}) {
+    const id = this.logicalId(construct, path);
+    // RETAIN_ON_UPDATE_OR_DELETE keeps the old resource on a replacement too, which CloudFormation calls Retain there
+    const replaced = deletion === 'RetainExceptOnCreate' ? 'Retain' : deletion;
+    this.resources[id] = { Type: type, Properties: properties, ...(dependsOn ? { DependsOn: dependsOn } : {}), ...(deletion ? { UpdateReplacePolicy: replaced, DeletionPolicy: deletion } : {}) };
     return id;
   }
 
+  // applyRemovalPolicy() on a construct: both attributes, as the removalPolicy prop sets them
+  setRemoval(id, deletion) {
+    const r = this.resources[id];
+    r.UpdateReplacePolicy = deletion === 'RetainExceptOnCreate' ? 'Retain' : deletion;
+    r.DeletionPolicy = deletion;
+  }
+
   template() {
+    for (const finish of this.finishers) finish();
     const t = { Resources: resolve(this.resources) };
+    for (const r of Object.values(t.Resources)) {
+      if (!r.Properties) continue;
+      // Like the real CDK: properties in alphabetical order, and a resource with no settings has no Properties
+      r.Properties = Object.fromEntries(Object.entries(r.Properties).sort(([a], [b]) => (a < b ? -1 : 1)));
+      if (!Object.keys(r.Properties).length) delete r.Properties;
+    }
     if (Object.keys(this.outputs).length) t.Outputs = resolve(this.outputs);
     return t;
   }
@@ -133,7 +193,7 @@ export class CfnOutput extends Construct {
   constructor(scope, id, props) {
     super(scope, id);
     if (!props || props.value === undefined) throw new Error(`CfnOutput '${id}' needs a value`);
-    this.stack.outputs[id] = { Value: props.value, ...(props.description ? { Description: props.description } : {}), ...(props.exportName ? { Export: { Name: props.exportName } } : {}) };
+    this.stack.outputs[id] = { ...(props.description ? { Description: props.description } : {}), Value: props.value, ...(props.exportName ? { Export: { Name: props.exportName } } : {}) };
   }
 }
 
@@ -154,10 +214,11 @@ export class PolicyStatement {
     this.effect = props.effect || 'Allow';
     this.actions = [...(props.actions || [])];
     this.resources = [...(props.resources || [])];
+    this.listResources = false; // a table's grants keep their one ARN in a list, as the real CDK writes them
   }
 
   toJSON() {
-    return { Effect: this.effect, Action: this.actions.length === 1 ? this.actions[0] : this.actions, Resource: this.resources.length === 1 ? this.resources[0] : this.resources };
+    return { Action: this.actions.length === 1 ? this.actions[0] : this.actions, Effect: this.effect, Resource: this.resources.length === 1 && !this.listResources ? this.resources[0] : this.resources };
   }
 }
 
@@ -169,9 +230,10 @@ export class Role extends Construct {
   constructor(scope, id, props = {}) {
     super(scope, id);
     this.statements = [];
+    this.dependents = []; // resources that must wait for this role's policy (a function's DependsOn)
     this.managed = [...(props.managedPolicies || [])];
     this.logicalId = this.stack.addResource(this, 'AWS::IAM::Role', {
-      AssumeRolePolicyDocument: { Version: '2012-10-17', Statement: [{ Action: 'sts:AssumeRole', Effect: 'Allow', Principal: { Service: props.assumedBy?.service || 'lambda.amazonaws.com' } }] },
+      AssumeRolePolicyDocument: { Statement: [{ Action: 'sts:AssumeRole', Effect: 'Allow', Principal: { Service: props.assumedBy?.service || 'lambda.amazonaws.com' } }], Version: '2012-10-17' },
       ManagedPolicyArns: this.managed,
     });
     this.roleArn = token({ 'Fn::GetAtt': [this.logicalId, 'Arn'] });
@@ -179,31 +241,57 @@ export class Role extends Construct {
 
   addToPolicy(statement) {
     this.statements.push(statement);
-    const policyId = this.stack.logicalId(this, 'DefaultPolicy');
+    const policyId = this.stack.logicalId(this, ['DefaultPolicy', 'Resource']);
+    for (const id of this.dependents) {
+      const depends = this.stack.resources[id].DependsOn;
+      if (!depends.includes(policyId)) depends.unshift(policyId);
+    }
+    if (!(policyId in this.stack.resources)) {
+      // The policy is part of the role, so the template lists it right after the role, as the real CDK does
+      const entries = Object.entries(this.stack.resources);
+      const at = entries.findIndex(([id]) => id === this.logicalId) + 1;
+      entries.splice(at, 0, [policyId, null]);
+      this.stack.resources = Object.fromEntries(entries);
+    }
     this.stack.resources[policyId] = {
       Type: 'AWS::IAM::Policy',
-      Properties: { PolicyDocument: { Version: '2012-10-17', Statement: this.statements.map((s) => s.toJSON()) }, PolicyName: policyId, Roles: [{ Ref: this.logicalId }] },
+      Properties: { PolicyDocument: { Statement: this.statements.map((s) => s.toJSON()), Version: '2012-10-17' }, PolicyName: policyId, Roles: [{ Ref: this.logicalId }] },
     };
   }
 }
 
 export class ManagedPolicy {
   static fromAwsManagedPolicyName(name) {
-    return `arn:aws:iam::aws:policy/${name}`;
+    return { 'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, `:iam::aws:policy/${name}`]] };
   }
 }
 
-const grant = (grantee, actions, resources) => {
+const grant = (grantee, actions, resources, { list = false } = {}) => {
   if (!grantee || typeof grantee.addToRolePolicy !== 'function') throw new TypeError('grant…() needs something with a role, like a lambda.Function');
-  grantee.addToRolePolicy(new PolicyStatement({ actions, resources }));
+  const statement = new PolicyStatement({ actions, resources });
+  statement.listResources = list;
+  grantee.addToRolePolicy(statement);
 };
 
 // ---------------------------------------------------------------------------
 // S3
 // ---------------------------------------------------------------------------
 
-export const BlockPublicAccess = { BLOCK_ALL: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true } };
-export const BucketEncryption = { S3_MANAGED: 'AES256', KMS_MANAGED: 'aws:kms', UNENCRYPTED: undefined };
+export class BlockPublicAccess {
+  constructor(options = {}) {
+    // The template lists the settings that were given, as the real construct writes them
+    const names = { blockPublicAcls: 'BlockPublicAcls', blockPublicPolicy: 'BlockPublicPolicy', ignorePublicAcls: 'IgnorePublicAcls', restrictPublicBuckets: 'RestrictPublicBuckets' };
+    for (const [key, name] of Object.entries(names)) if (options[key] !== undefined) this[name] = !!options[key];
+  }
+}
+BlockPublicAccess.BLOCK_ALL = new BlockPublicAccess({ blockPublicAcls: true, blockPublicPolicy: true, ignorePublicAcls: true, restrictPublicBuckets: true });
+BlockPublicAccess.BLOCK_ACLS = new BlockPublicAccess({ blockPublicAcls: true, ignorePublicAcls: true });
+BlockPublicAccess.BLOCK_ACLS_ONLY = new BlockPublicAccess({ blockPublicAcls: true, blockPublicPolicy: false, ignorePublicAcls: true, restrictPublicBuckets: false });
+export const BucketEncryption = { S3_MANAGED: 'AES256', KMS_MANAGED: 'aws:kms', UNENCRYPTED: 'none' };
+
+const S3_READ = ['s3:GetObject*', 's3:GetBucket*', 's3:List*'];
+const S3_PUT = ['s3:PutObject', 's3:PutObjectLegalHold', 's3:PutObjectRetention', 's3:PutObjectTagging', 's3:PutObjectVersionTagging', 's3:Abort*'];
+const S3_WRITE = ['s3:DeleteObject*', ...S3_PUT];
 
 export class Bucket extends Construct {
   constructor(scope, id, props = {}) {
@@ -211,11 +299,17 @@ export class Bucket extends Construct {
     if (props.autoDeleteObjects && props.removalPolicy !== RemovalPolicy.DESTROY) {
       throw new Error("Cannot use 'autoDeleteObjects' property on a bucket without setting removal policy to 'DESTROY'.");
     }
+    // The real construct's two checks on public reading (its messages, word for word)
+    if (props.publicReadAccess && (!props.blockPublicAccess || props.blockPublicAccess.BlockPublicPolicy !== false)) {
+      throw new Error(props.blockPublicAccess?.BlockPublicPolicy
+        ? "Cannot grant public access when 'blockPublicPolicy' is enabled"
+        : "Cannot use 'publicReadAccess' property on a bucket without allowing bucket-level public access through 'blockPublicAccess' property.");
+    }
     this.logicalId = this.stack.addResource(this, 'AWS::S3::Bucket', {
       BucketName: props.bucketName,
       VersioningConfiguration: props.versioned ? { Status: 'Enabled' } : undefined,
-      PublicAccessBlockConfiguration: props.blockPublicAccess,
-      BucketEncryption: props.encryption ? { ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: props.encryption } }] } : undefined,
+      PublicAccessBlockConfiguration: props.blockPublicAccess ? { ...props.blockPublicAccess } : undefined,
+      BucketEncryption: props.encryption && props.encryption !== 'none' ? { ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: props.encryption } }] } : undefined,
       WebsiteConfiguration: props.websiteIndexDocument ? { IndexDocument: props.websiteIndexDocument } : undefined,
       Tags: props.autoDeleteObjects ? [{ Key: 'aws-cdk:auto-delete-objects', Value: 'true' }] : undefined,
     }, { deletion: props.removalPolicy || 'Retain' });
@@ -223,13 +317,29 @@ export class Bucket extends Construct {
     this.bucketArn = token({ 'Fn::GetAtt': [this.logicalId, 'Arn'] });
     this.bucketDomainName = token({ 'Fn::GetAtt': [this.logicalId, 'DomainName'] });
     this.bucketRegionalDomainName = token({ 'Fn::GetAtt': [this.logicalId, 'RegionalDomainName'] });
+    this.policyStatements = [];
+    this.applyRemovalPolicy = (policy) => this.stack.setRemoval(this.logicalId, policy);
+    if (props.enforceSSL) {
+      this.addToResourcePolicy({ Action: 's3:*', Condition: { Bool: { 'aws:SecureTransport': 'false' } }, Effect: 'Deny', Principal: { AWS: '*' }, Resource: [this.bucketArn, this.arnForObjects('*')] });
+    }
+    if (props.publicReadAccess) {
+      this.addToResourcePolicy({ Action: 's3:GetObject', Effect: 'Allow', Principal: { AWS: '*' }, Resource: this.arnForObjects('*') });
+    }
+  }
+
+  // The bucket policy (AWS::S3::BucketPolicy), made with the first statement
+  addToResourcePolicy(statement) {
+    this.policyStatements.push(statement);
+    const id = this.stack.logicalId(this, ['Policy', 'Resource']);
+    this.stack.resources[id] = { Type: 'AWS::S3::BucketPolicy', Properties: { Bucket: { Ref: this.logicalId }, PolicyDocument: { Statement: this.policyStatements, Version: '2012-10-17' } } };
   }
 
   arnForObjects(pattern) { return `${this.bucketArn}/${pattern}`; }
-  grantRead(grantee) { grant(grantee, ['s3:GetObject*', 's3:GetBucket*', 's3:List*'], [this.bucketArn, this.arnForObjects('*')]); }
-  grantWrite(grantee) { grant(grantee, ['s3:DeleteObject*', 's3:PutObject', 's3:Abort*'], [this.bucketArn, this.arnForObjects('*')]); }
-  grantPut(grantee) { grant(grantee, ['s3:PutObject', 's3:Abort*'], [this.arnForObjects('*')]); }
-  grantReadWrite(grantee) { this.grantRead(grantee); this.grantWrite(grantee); }
+  // The actions are what aws-cdk-lib 2.278 writes (grantReadWrite: one statement with both lists)
+  grantRead(grantee) { grant(grantee, S3_READ, [this.bucketArn, this.arnForObjects('*')]); }
+  grantWrite(grantee) { grant(grantee, S3_WRITE, [this.bucketArn, this.arnForObjects('*')]); }
+  grantPut(grantee) { grant(grantee, S3_PUT, [this.arnForObjects('*')]); }
+  grantReadWrite(grantee) { grant(grantee, [...S3_READ, ...S3_WRITE], [this.bucketArn, this.arnForObjects('*')]); }
 }
 
 // ---------------------------------------------------------------------------
@@ -258,13 +368,24 @@ export class Table extends Construct {
     this.tableArn = token({ 'Fn::GetAtt': [this.logicalId, 'Arn'] });
   }
 
-  grantReadData(grantee) { grant(grantee, ['dynamodb:BatchGetItem', 'dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:Scan', 'dynamodb:ConditionCheckItem', 'dynamodb:DescribeTable'], [this.tableArn]); }
-  grantWriteData(grantee) { grant(grantee, ['dynamodb:BatchWriteItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:DescribeTable'], [this.tableArn]); }
+  applyRemovalPolicy(policy) { this.stack.setRemoval(this.logicalId, policy); }
+
+  // The actions, their order and the second statement are what aws-cdk-lib 2.278 writes
+  grant(grantee, ...actions) { grant(grantee, actions, [this.tableArn], { list: true }); }
+  grantReadData(grantee) {
+    this.grant(grantee, ...READ_DATA, 'dynamodb:DescribeTable');
+    this.grant(grantee, ...STREAM_READ);
+  }
+  grantWriteData(grantee) { this.grant(grantee, ...WRITE_DATA, 'dynamodb:DescribeTable'); }
   grantReadWriteData(grantee) {
-    grant(grantee, ['dynamodb:BatchGetItem', 'dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:Scan', 'dynamodb:ConditionCheckItem',
-      'dynamodb:BatchWriteItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:DescribeTable'], [this.tableArn]);
+    this.grant(grantee, ...READ_DATA, ...WRITE_DATA, 'dynamodb:DescribeTable');
+    this.grant(grantee, ...STREAM_READ);
   }
 }
+
+const READ_DATA = ['dynamodb:BatchGetItem', 'dynamodb:Query', 'dynamodb:GetItem', 'dynamodb:Scan', 'dynamodb:ConditionCheckItem'];
+const WRITE_DATA = ['dynamodb:BatchWriteItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem'];
+const STREAM_READ = ['dynamodb:GetRecords', 'dynamodb:GetShardIterator'];
 
 // ---------------------------------------------------------------------------
 // Lambda
@@ -296,16 +417,19 @@ export class Function extends Construct {
     if (props.timeout && props.timeout.toSeconds() > 1800) throw new Error(`Function '${id}': timeout can't be more than 30 minutes`);
     this.role = new Role(this, 'ServiceRole', { managedPolicies: [ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSLambdaBasicExecutionRole')] });
     this.environment = { ...(props.environment || {}) };
-    this.logicalId = this.stack.addResource(this, 'AWS::Lambda::Function', {
+    const properties = {
       FunctionName: props.functionName,
       Runtime: props.runtime.name,
       Handler: props.handler,
-      Code: props.code.inline ? { ZipFile: props.code.inline } : { S3Bucket: { 'Fn::Sub': 'cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}' }, S3Key: `${hash(props.code.asset)}.zip`, 'aws:asset:path': props.code.asset },
+      Code: props.code.inline ? { ZipFile: props.code.inline } : { S3Bucket: { 'Fn::Sub': 'cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}' }, S3Key: `${hash(props.code.asset)}.zip` },
       Role: this.role.roleArn,
-      Timeout: props.timeout ? props.timeout.toSeconds() : 3,
+      Timeout: props.timeout ? props.timeout.toSeconds() : undefined, // left out, Lambda's own default applies (3 seconds)
       MemorySize: props.memorySize,
-      Environment: { Variables: this.environment },
-    }, { dependsOn: [this.role.logicalId] });
+    };
+    this.logicalId = this.stack.addResource(this, 'AWS::Lambda::Function', properties, { dependsOn: [this.role.logicalId] });
+    this.role.dependents.push(this.logicalId);
+    // addEnvironment() can still add variables; a function without any has no Environment
+    this.stack.finishers.push(() => { properties.Environment = Object.keys(this.environment).length ? { Variables: this.environment } : undefined; });
     this.functionName = token({ Ref: this.logicalId });
     this.functionArn = token({ 'Fn::GetAtt': [this.logicalId, 'Arn'] });
   }
@@ -354,11 +478,13 @@ export class HttpApi extends Construct {
       ProtocolType: 'HTTP',
       CorsConfiguration: cors ? { AllowOrigins: cors.allowOrigins, AllowMethods: cors.allowMethods, AllowHeaders: cors.allowHeaders, MaxAge: cors.maxAge?.toSeconds() } : undefined,
     });
-    this.stack.addResource(this, 'AWS::ApiGatewayV2::Stage', { ApiId: { Ref: this.logicalId }, StageName: '$default', AutoDeploy: true }, { suffix: 'DefaultStage' });
+    this.stack.addResource(this, 'AWS::ApiGatewayV2::Stage', { ApiId: { Ref: this.logicalId }, StageName: '$default', AutoDeploy: true }, { path: ['DefaultStage', 'Resource'] });
     this.apiId = token({ Ref: this.logicalId });
     this.apiEndpoint = token({ 'Fn::GetAtt': [this.logicalId, 'ApiEndpoint'] });
-    this.url = `${this.apiEndpoint}/`;
+    this.url = `https://${this.apiId}.execute-api.${this.stack.region}.${this.stack.urlSuffix}/`;
     this.routes = [];
+    this.integrations = new Map(); // one Integration resource per integration, shared by its routes
+    this.authorizers = new Map(); // and one Authorizer per authorizer
     this.defaultAuthorizer = props.defaultAuthorizer;
   }
 
@@ -367,28 +493,38 @@ export class HttpApi extends Construct {
     if (!options.integration) throw new Error('addRoutes() needs an integration, like new HttpLambdaIntegration(...)');
     const methods = options.methods || [HttpMethod.ANY];
     const integration = options.integration;
-    const integrationId = this.stack.addResource(this, 'AWS::ApiGatewayV2::Integration', {
-      ApiId: { Ref: this.logicalId }, IntegrationType: 'AWS_PROXY', IntegrationUri: integration.handler.functionArn, PayloadFormatVersion: '2.0',
-    }, { suffix: `${integration.id}Integration` });
-    this.stack.addResource(this, 'AWS::Lambda::Permission', {
-      Action: 'lambda:InvokeFunction', FunctionName: integration.handler.functionArn, Principal: 'apigateway.amazonaws.com',
-    }, { suffix: `${integration.id}Permission` });
     const authorizer = options.authorizer || this.defaultAuthorizer;
-    let authorizerId;
-    if (authorizer) {
-      authorizerId = this.stack.addResource(this, 'AWS::ApiGatewayV2::Authorizer', {
-        ApiId: { Ref: this.logicalId }, AuthorizerType: 'JWT', Name: authorizer.id, IdentitySource: ['$request.header.Authorization'],
-        JwtConfiguration: { Audience: authorizer.clients.map((c) => c.userPoolClientId), Issuer: `https://cognito-idp.\${AWS::Region}.amazonaws.com/${authorizer.userPool.userPoolId}` },
-      }, { suffix: `${authorizer.id}Authorizer` });
-    }
     for (const method of methods) {
       const key = `${method} ${options.path}`;
       if (this.routes.includes(key)) throw new Error(`Route '${key}' already exists`);
       this.routes.push(key);
+      // Construct ids like the real CDK's: the route GET--progress--{deckId}, with the integration below the first route that uses it
+      const route = `${method}${options.path.replace(/\//g, '--')}`;
+      if (!this.integrations.has(integration)) {
+        this.integrations.set(integration, this.stack.addResource(this, 'AWS::ApiGatewayV2::Integration', {
+          ApiId: { Ref: this.logicalId }, IntegrationType: 'AWS_PROXY', IntegrationUri: integration.handler.functionArn, PayloadFormatVersion: '2.0',
+        }, { path: [route, integration.id, 'Resource'] }));
+      }
+      this.stack.addResource(this, 'AWS::Lambda::Permission', {
+        Action: 'lambda:InvokeFunction', FunctionName: integration.handler.functionArn, Principal: 'apigateway.amazonaws.com',
+        SourceArn: `arn:${this.stack.partition}:execute-api:${this.stack.region}:${this.stack.account}:${this.apiId}/*/*${options.path}`,
+      }, { path: [route, `${integration.id}-Permission`] });
+      const newAuthorizer = authorizer && !this.authorizers.has(authorizer);
+      if (newAuthorizer) this.authorizers.set(authorizer, this.stack.logicalId(this, [authorizer.id, 'Resource']));
       this.stack.addResource(this, 'AWS::ApiGatewayV2::Route', {
-        ApiId: { Ref: this.logicalId }, RouteKey: key, Target: { 'Fn::Join': ['', ['integrations/', { Ref: integrationId }]] },
-        ...(authorizerId ? { AuthorizationType: 'JWT', AuthorizerId: { Ref: authorizerId } } : {}),
-      }, { suffix: `${method}${options.path.replace(/[^A-Za-z0-9]/g, '')}Route` });
+        ApiId: { Ref: this.logicalId },
+        // A route without an authorizer says so: NONE means anyone on the internet may call it
+        ...(authorizer ? { AuthorizationType: 'JWT', AuthorizerId: { Ref: this.authorizers.get(authorizer) } } : { AuthorizationType: 'NONE' }),
+        RouteKey: key, Target: { 'Fn::Join': ['', ['integrations/', { Ref: this.integrations.get(integration) }]] },
+      }, { path: [route, 'Resource'] });
+      // (after the first route that uses it, where the real CDK's template has it)
+      if (newAuthorizer) {
+        this.stack.addResource(this, 'AWS::ApiGatewayV2::Authorizer', {
+          ApiId: { Ref: this.logicalId }, AuthorizerType: 'JWT', IdentitySource: ['$request.header.Authorization'],
+          JwtConfiguration: { Audience: authorizer.clients.map((c) => c.userPoolClientId), Issuer: `https://cognito-idp.${this.stack.region}.amazonaws.com/${authorizer.userPool.userPoolId}` },
+          Name: authorizer.id,
+        }, { path: [authorizer.id, 'Resource'] });
+      }
     }
     return this;
   }
@@ -407,6 +543,12 @@ export class UserPoolClient extends Construct {
       UserPoolId: props.userPool.userPoolId,
       GenerateSecret: !!props.generateSecret,
       ExplicitAuthFlows: [flows.userPassword && 'ALLOW_USER_PASSWORD_AUTH', flows.userSrp && 'ALLOW_USER_SRP_AUTH', 'ALLOW_REFRESH_TOKEN_AUTH'].filter(Boolean),
+      // The real construct's OAuth defaults
+      AllowedOAuthFlows: ['implicit', 'code'],
+      AllowedOAuthFlowsUserPoolClient: true,
+      AllowedOAuthScopes: ['profile', 'phone', 'email', 'openid', 'aws.cognito.signin.user.admin'],
+      CallbackURLs: ['https://example.com'],
+      SupportedIdentityProviders: ['COGNITO'],
     });
     this.userPoolClientId = token({ Ref: this.logicalId });
   }
@@ -421,10 +563,18 @@ export class UserPool extends Construct {
       UsernameAttributes: props.signInAliases?.email ? ['email'] : undefined,
       AutoVerifiedAttributes: props.autoVerify?.email ? ['email'] : undefined,
       Policies: props.passwordPolicy ? { PasswordPolicy: { MinimumLength: props.passwordPolicy.minLength || 8 } } : undefined,
+      // The real construct's defaults
+      AccountRecoverySetting: { RecoveryMechanisms: [{ Name: 'verified_phone_number', Priority: 1 }, { Name: 'verified_email', Priority: 2 }] },
+      EmailVerificationMessage: 'The verification code to your new account is {####}',
+      EmailVerificationSubject: 'Verify your new account',
+      SmsVerificationMessage: 'The verification code to your new account is {####}',
+      VerificationMessageTemplate: { DefaultEmailOption: 'CONFIRM_WITH_CODE', EmailMessage: 'The verification code to your new account is {####}', EmailSubject: 'Verify your new account', SmsMessage: 'The verification code to your new account is {####}' },
     }, { deletion: props.removalPolicy || 'Retain' });
     this.userPoolId = token({ Ref: this.logicalId });
     this.userPoolArn = token({ 'Fn::GetAtt': [this.logicalId, 'Arn'] });
   }
+
+  applyRemovalPolicy(policy) { this.stack.setRemoval(this.logicalId, policy); }
 
   addClient(id, props = {}) { return new UserPoolClient(this, id, { ...props, userPool: this }); }
 }
@@ -450,7 +600,7 @@ export class Distribution extends Construct {
     const bucket = props.defaultBehavior.origin.bucket;
     const oac = this.stack.addResource(this, 'AWS::CloudFront::OriginAccessControl', {
       OriginAccessControlConfig: { Name: `${id}OAC`, OriginAccessControlOriginType: 's3', SigningBehavior: 'always', SigningProtocol: 'sigv4' },
-    }, { suffix: 'OriginAccessControl' });
+    }, { path: ['Origin1', 'S3OriginAccessControl', 'Resource'] });
     this.logicalId = this.stack.addResource(this, 'AWS::CloudFront::Distribution', {
       DistributionConfig: {
         Enabled: true,
@@ -478,9 +628,457 @@ export class BucketDeployment extends Construct {
       DestinationBucketName: props.destinationBucket.bucketName,
       DistributionId: props.distribution?.distributionId,
       DistributionPaths: props.distributionPaths,
-    });
+    }, { path: ['CustomResource', 'Default'] });
   }
 }
+
+// ---------------------------------------------------------------------------
+// aws-cdk-lib/assertions: Template, Match
+//
+// The matching rules, and the text of a failed assertion, follow the real
+// library (aws-cdk-lib 2.278, Apache-2.0) line for line, so a test written
+// here passes or fails the same way under `npm test` on the learner's own
+// computer and says the same thing when it fails:
+//  - hasResourceProperties() and hasResource() match objects partially, at
+//    every depth; a list must have the same length, in the same order;
+//  - inside Match.arrayWith(), Match.exact() and Match.objectEquals() a
+//    plain object must match exactly;
+//  - a failure prints the closest resources, with !! on the lines that differ.
+// What the subset leaves out says so by name (Capture, Annotations, …).
+// ---------------------------------------------------------------------------
+
+class AssertionError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'AssertionError';
+  }
+}
+
+const typeName = (v) => (Array.isArray(v) ? 'array' : typeof v);
+
+export class Matcher {
+  static isMatcher(x) { return !!x && x instanceof Matcher; }
+}
+
+class MatchResult {
+  constructor(target) {
+    this.target = target;
+    this.failuresHere = new Map();
+    this.inner = new Map();
+    this.failCount = 0;
+    this.failCost = 0;
+  }
+
+  recordFailure({ matcher, path, message, cost = 1 }) {
+    const key = path.join('.');
+    if (!this.failuresHere.has(key)) this.failuresHere.set(key, []);
+    this.failuresHere.get(key).push({ matcher, path, message });
+    this.failCount += 1;
+    this.failCost += cost;
+    this.failed = true;
+    return this;
+  }
+
+  hasFailed() { return !!this.failed; }
+
+  compose(id, inner) {
+    if (inner.hasFailed()) {
+      this.failed = true;
+      this.failCount += inner.failCount;
+      this.failCost += inner.failCost;
+      this.inner.set(id, inner);
+    }
+    return this;
+  }
+
+  toHumanStrings() {
+    const failures = [];
+    const recurse = (x, prefix) => {
+      for (const fail of [...x.failuresHere.values()].flat()) failures.push({ ...fail, path: [...prefix, ...fail.path] });
+      for (const [key, inner] of x.inner.entries()) recurse(inner, [...prefix, key]);
+    };
+    recurse(this, []);
+    return failures.map((r) => `${r.message}${r.path.length ? ` at /${r.path.join('/')}` : ''} (using ${r.matcher.name} matcher)`);
+  }
+
+  // The value that was looked at, as JSON, with a "!! what was wrong" line above each part that didn't match
+  renderMismatch() {
+    if (!this.hasFailed()) return '<match>';
+    const parts = [];
+    const indents = [];
+    const jsonify = (x) => JSON.stringify(x) ?? 'undefined';
+    const abridged = (x) => {
+      if (Array.isArray(x)) {
+        if (x.length === 0) return '[]';
+        if (x.length === 1) return `[ ${abridged(x[0])} ]`;
+        return x.length === 2 && x.every((e) => ['number', 'boolean', 'string'].includes(typeof e)) ? `[ ${x.map(abridged).join(', ')} ]` : '[ ... ]';
+      }
+      if (x && typeof x === 'object') {
+        const keys = Object.keys(x);
+        if (keys.length === 0) return '{}';
+        return keys.length === 1 ? `{ ${JSON.stringify(keys[0])}: ${abridged(x[keys[0]])} }` : '{ ... }';
+      }
+      return jsonify(x);
+    };
+    const emit = (x) => parts.push(x.replace(/\n/g, `\n${indents.join('')}`));
+    const emitFailures = (r, path, scrap) => {
+      for (const fail of r.failuresHere.get(path) ?? []) emit(`!! ${fail.message}\n`);
+      scrap?.delete(path);
+    };
+    const recurse = (r) => {
+      const remaining = new Set([...r.failuresHere.keys()].filter((x) => x !== ''));
+      const emitRemaining = () => {
+        if (remaining.size > 0) emit('\n');
+        for (const key of remaining) emitFailures(r, key);
+      };
+      const comparing = (inner, actual) => {
+        if (inner.target !== actual) { emit(abridged(actual)); emit(' <*> '); }
+        recurse(inner);
+      };
+      if (Array.isArray(r.target)) {
+        indents.push('  ');
+        emit('[\n');
+        r.target.forEach((item, i) => {
+          if (i > 0) emit(',\n');
+          emitFailures(r, `${i}`, remaining);
+          const inner = r.inner.get(`${i}`);
+          if (inner) { emitFailures(inner, ''); comparing(inner, item); } else emit(abridged(item));
+        });
+        emitRemaining();
+        indents.pop();
+        emit('\n]');
+        return;
+      }
+      if (r.target && typeof r.target === 'object') {
+        indents.push('  ');
+        emit('{\n');
+        [...new Set([...Object.keys(r.target), ...remaining])].sort().forEach((key, n) => {
+          if (n > 0) emit(',\n');
+          emitFailures(r, key, remaining);
+          const inner = r.inner.get(key);
+          if (inner) emitFailures(inner, '');
+          emit(`${jsonify(key)}: `);
+          if (inner) comparing(inner, r.target[key]); else emit(abridged(r.target[key]));
+        });
+        emitRemaining();
+        indents.pop();
+        emit('\n}');
+        return;
+      }
+      emitRemaining();
+      emit(jsonify(r.target));
+    };
+    emitFailures(this, '');
+    recurse(this);
+    return parts.join('').trimEnd().replace(/^(\s+)!!/gm, (_, spaces) => `!!${spaces.substring(0, spaces.length - 2)}`);
+  }
+}
+
+class AbsentMatch extends Matcher {
+  constructor() { super(); this.name = 'absent'; }
+  test(actual) {
+    const result = new MatchResult(actual);
+    if (actual !== undefined) result.recordFailure({ matcher: this, path: [], message: `Received ${actual}, but key should be absent` });
+    return result;
+  }
+}
+
+class LiteralMatch extends Matcher {
+  constructor(name, pattern, { partialObjects = false } = {}) {
+    super();
+    Object.assign(this, { name, pattern, partialObjects });
+    if (Matcher.isMatcher(pattern)) throw new AssertionError('LiteralMatch cannot directly contain another matcher. Remove the top-level matcher or nest it more deeply.');
+  }
+
+  test(actual) {
+    if (Array.isArray(this.pattern)) return new ArrayMatch(this.name, this.pattern, { subsequence: false, partialObjects: this.partialObjects }).test(actual);
+    if (typeof this.pattern === 'object') return new ObjectMatch(this.name, this.pattern, { partial: this.partialObjects }).test(actual);
+    const result = new MatchResult(actual);
+    if (typeof this.pattern !== typeof actual) return result.recordFailure({ matcher: this, path: [], message: `Expected type ${typeof this.pattern} but received ${typeName(actual)}` });
+    if (actual !== this.pattern) result.recordFailure({ matcher: this, path: [], message: `Expected ${this.pattern} but received ${actual}` });
+    return result;
+  }
+}
+
+const matcherFor = (name, pattern, partialObjects) => (Matcher.isMatcher(pattern) ? pattern : new LiteralMatch(name, pattern, { partialObjects }));
+const byCost = (keyOf) => (a, b) => {
+  const [ak, bk] = [keyOf(a), keyOf(b)];
+  for (let i = 0; i < ak.length; i++) {
+    const diff = typeof ak[i] === 'number' ? ak[i] - bk[i] : ak[i].localeCompare(bk[i]);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+};
+
+class ArrayMatch extends Matcher {
+  constructor(name, pattern, { subsequence = true, partialObjects = false } = {}) {
+    super();
+    Object.assign(this, { name, pattern, subsequence, partialObjects });
+  }
+
+  test(actual) {
+    if (!Array.isArray(actual)) return new MatchResult(actual).recordFailure({ matcher: this, path: [], message: `Expected type array but received ${typeName(actual)}` });
+    return this.subsequence ? this.testSubsequence(actual) : this.testFullArray(actual);
+  }
+
+  testFullArray(actual) {
+    const result = new MatchResult(actual);
+    let i = 0;
+    for (; i < this.pattern.length && i < actual.length; i++) result.compose(`${i}`, matcherFor(this.name, this.pattern[i], this.partialObjects).test(actual[i]));
+    if (i < this.pattern.length) result.recordFailure({ matcher: this, message: `Not enough elements in array (expecting ${this.pattern.length}, got ${actual.length})`, path: [`${i}`] });
+    if (i < actual.length) result.recordFailure({ matcher: this, message: `Too many elements in array (expecting ${this.pattern.length}, got ${actual.length})`, path: [`${i}`] });
+    return result;
+  }
+
+  // The pattern's elements must all be found, in order, with anything in between
+  testSubsequence(actual) {
+    const result = new MatchResult(actual);
+    let patternIdx = 0;
+    let actualIdx = 0;
+    const tried = new Map(); // pattern index -> [[actual index, result]]
+    while (patternIdx < this.pattern.length && actualIdx < actual.length) {
+      const matcher = matcherFor(this.name, this.pattern[patternIdx], this.partialObjects);
+      if (matcher.name === 'absent' || matcher.name === 'anyValue') throw new AssertionError(`The Matcher ${matcher.name}() cannot be nested within arrayWith()`);
+      const inner = matcher.test(actual[actualIdx]);
+      if (!tried.has(patternIdx)) tried.set(patternIdx, []);
+      tried.get(patternIdx).push([actualIdx, inner]);
+      actualIdx += 1;
+      if (!inner.hasFailed()) {
+        result.compose(`${actualIdx}`, inner);
+        patternIdx += 1;
+      }
+    }
+    if (patternIdx < this.pattern.length) {
+      for (let done = 0; done < patternIdx; done++) {
+        const found = (tried.get(done) || []).find(([, r]) => !r.hasFailed());
+        if (found) result.compose(`${found[0]}`, new MatchResult(actual[found[0]]).recordFailure({ matcher: this, message: `arrayWith pattern ${done} matched here`, path: [], cost: 0 }));
+      }
+      const failed = [...(tried.get(patternIdx) || [])].sort(byCost(([i, r]) => [r.failCost, i]));
+      if (failed.length > 0) {
+        const [index, inner] = failed[0];
+        result.recordFailure({ matcher: this, message: `Could not match arrayWith pattern ${patternIdx}. This is the closest match`, path: [`${index}`], cost: 0 });
+        result.compose(`${index}`, inner);
+      } else {
+        result.recordFailure({ matcher: this, message: `Could not match arrayWith pattern ${patternIdx}. No more elements to try`, path: [`${actual.length}`] });
+      }
+    }
+    return result;
+  }
+}
+
+class ObjectMatch extends Matcher {
+  constructor(name, pattern, { partial = true } = {}) {
+    super();
+    Object.assign(this, { name, pattern, partial });
+  }
+
+  test(actual) {
+    if (typeof actual !== 'object' || Array.isArray(actual)) return new MatchResult(actual).recordFailure({ matcher: this, path: [], message: `Expected type object but received ${typeName(actual)}` });
+    const result = new MatchResult(actual);
+    if (!this.partial) {
+      for (const key of Object.keys(actual)) if (!(key in this.pattern)) result.recordFailure({ matcher: this, path: [key], message: `Unexpected key ${key}` });
+    }
+    for (const [key, value] of Object.entries(this.pattern)) {
+      if (!(key in actual) && !(value instanceof AbsentMatch)) {
+        result.recordFailure({ matcher: this, path: [key], message: `Missing key '${key}'` });
+      } else {
+        result.compose(key, matcherFor(this.name, value, this.partial).test(actual[key]));
+      }
+    }
+    return result;
+  }
+}
+
+class NotMatch extends Matcher {
+  constructor(pattern) { super(); this.name = 'not'; this.pattern = pattern; }
+  test(actual) {
+    const inner = matcherFor(this.name, this.pattern, false).test(actual);
+    const result = new MatchResult(actual);
+    if (inner.failCount === 0) result.recordFailure({ matcher: this, path: [], message: `Found unexpected match: ${JSON.stringify(actual, undefined, 2)}` });
+    return result;
+  }
+}
+
+class AnyMatch extends Matcher {
+  constructor() { super(); this.name = 'anyValue'; }
+  test(actual) {
+    const result = new MatchResult(actual);
+    if (actual == null) result.recordFailure({ matcher: this, path: [], message: 'Expected a value but found none' });
+    return result;
+  }
+}
+
+class StringLikeRegexpMatch extends Matcher {
+  constructor(pattern) { super(); this.name = 'stringLikeRegexp'; this.pattern = pattern; }
+  test(actual) {
+    const result = new MatchResult(actual);
+    if (typeof actual !== 'string') result.recordFailure({ matcher: this, path: [], message: `Expected a string, but got '${typeof actual}'` });
+    if (!new RegExp(this.pattern, 'gm').test(actual)) result.recordFailure({ matcher: this, path: [], message: `String '${actual}' did not match pattern '${this.pattern}'` });
+    return result;
+  }
+}
+
+// A name the practice CDK doesn't have explains itself instead of "x is not a function"
+const notIncluded = (what, has) => { throw new Error(`The practice CDK's ${what} isn't included. It has: ${has}.`); };
+const explaining = (target, label, has) => new Proxy(target, {
+  get(t, k, receiver) {
+    if (typeof k !== 'string' || k in t || ['then', 'toJSON', 'inspect', 'constructor', 'prototype', 'name', 'length', 'caller', 'arguments'].includes(k)) return Reflect.get(t, k, receiver);
+    return () => notIncluded(`${label}.${k}()`, has);
+  },
+});
+
+const MATCH_HAS = 'Match.objectLike, objectEquals, arrayWith, arrayEquals, exact, absent, anyValue, stringLikeRegexp and not';
+const TEMPLATE_HAS = 'Template.fromStack, fromJSON and fromString, and on a template: toJSON, resourceCountIs, resourcePropertiesCountIs, hasResourceProperties, hasResource, allResources, allResourcesProperties, findResources, getResourceId, hasOutput, findOutputs and templateMatches';
+
+export const Match = explaining({
+  absent: () => new AbsentMatch(),
+  anyValue: () => new AnyMatch(),
+  arrayWith: (pattern) => new ArrayMatch('arrayWith', pattern),
+  arrayEquals: (pattern) => new ArrayMatch('arrayEquals', pattern, { subsequence: false }),
+  exact: (pattern) => new LiteralMatch('exact', pattern, { partialObjects: false }),
+  objectLike: (pattern) => new ObjectMatch('objectLike', pattern),
+  objectEquals: (pattern) => new ObjectMatch('objectEquals', pattern, { partial: false }),
+  not: (pattern) => new NotMatch(pattern),
+  stringLikeRegexp: (pattern) => new StringLikeRegexpMatch(pattern),
+}, 'Match', MATCH_HAS);
+
+// Every entry of one template section against a pattern: the ones that match, or the three closest
+const matchSection = (section, props) => {
+  const matcher = Matcher.isMatcher(props) ? props : new ObjectMatch('objectLike', props);
+  const matches = {};
+  const failures = [];
+  for (const [id, entry] of Object.entries(section)) {
+    const result = matcher.test(entry);
+    if (result.hasFailed()) failures.push([id, result]); else matches[id] = entry;
+  }
+  const analyzedCount = Object.keys(section).length;
+  if (Object.keys(matches).length > 0) return { match: true, matches, analyzedCount, analyzed: section };
+  failures.sort(byCost(([id, result]) => [result.failCost, id]));
+  return { match: false, closest: failures.slice(0, 3), analyzedCount, analyzed: section };
+};
+
+const sectionFailure = (qualifier, result) => {
+  const closest = result.closest.length === 0
+    ? 'No matches found'
+    : [`The ${result.closest.length} closest matches:`, ...result.closest.map(([id, r]) => `${id} :: ${r.renderMismatch()}`)].join('\n');
+  return `Template has ${result.analyzedCount} ${qualifier}${result.analyzedCount > 0 ? ', but none match as expected' : ''}.\n${closest}`;
+};
+
+const mismatches = (analyzed, matches = {}) => ['The following resources do not match the given definition:', ...Object.keys(analyzed).filter((id) => !(id in matches)).map((id) => `\t${id}`)].join('\n');
+
+const everyPath = (construct, out = []) => {
+  for (const child of construct.node.children) { out.push(child.node.path); everyPath(child, out); }
+  return out;
+};
+
+export class Template {
+  constructor(template) {
+    if (!template || typeof template !== 'object') throw new TypeError('A template is an object, like { Resources: { … } }');
+    this.template = template;
+    return explaining(this, 'template', TEMPLATE_HAS);
+  }
+
+  static fromStack(stack) {
+    if (!(stack instanceof Stack)) throw new TypeError('Template.fromStack() needs a Stack: const template = Template.fromStack(stack);');
+    // The first template taken from an app synthesizes the whole app, and the real CDK
+    // refuses constructs added after that. Tests learn to build everything first.
+    let app = stack;
+    while (app.node.scope) app = app.node.scope;
+    const paths = everyPath(app);
+    if (app.synthesizedPaths) {
+      const added = paths.filter((path) => !app.synthesizedPaths.includes(path));
+      if (added.length) {
+        const error = new Error(`Synthesis has been called multiple times and the construct tree was modified after the first synthesis (+${added[0]}) This is not allowed. Remove multple synth() calls and do not modify the construct tree after the first synth().`);
+        error.name = 'ConstructTreeModifiedAfterSynth';
+        throw error;
+      }
+    } else app.synthesizedPaths = paths;
+    return new Template(JSON.parse(JSON.stringify(stack.template())));
+  }
+
+  static fromJSON(template) { return new Template(template); }
+  static fromString(text) { return new Template(JSON.parse(text)); }
+
+  toJSON() { return this.template; }
+
+  resources(type, properties) {
+    const section = Object.fromEntries(Object.entries(this.template.Resources ?? {}).filter(([, r]) => r.Type === type));
+    if (!properties) return section;
+    // …Properties() assertions treat a resource without Properties as one with none
+    for (const [id, r] of Object.entries(section)) if (!Object.hasOwn(r, 'Properties')) section[id] = { ...r, Properties: {} };
+    return section;
+  }
+
+  resourceCountIs(type, count) {
+    const counted = Object.keys(this.resources(type)).length;
+    if (counted !== count) throw new AssertionError(`Expected ${count} resources of type ${type} but found ${counted}`);
+  }
+
+  resourcePropertiesCountIs(type, props, count) {
+    const result = matchSection(this.resources(type, !(props instanceof AbsentMatch)), new ObjectMatch('objectLike', { Properties: props }));
+    const counted = result.match ? Object.keys(result.matches).length : 0;
+    if (counted !== count) throw new AssertionError(`Expected ${count} resources of type ${type} but found ${counted}`);
+  }
+
+  hasResource(type, props) {
+    const result = matchSection(this.resources(type), props);
+    if (!result.match) throw new AssertionError(sectionFailure(`resources with type ${type}`, result));
+  }
+
+  hasResourceProperties(type, props) {
+    const result = matchSection(this.resources(type, !(props instanceof AbsentMatch)), new ObjectMatch('objectLike', { Properties: props }));
+    if (!result.match) throw new AssertionError(sectionFailure(`resources with type ${type}`, result));
+  }
+
+  allResources(type, props, section = this.resources(type)) {
+    const result = matchSection(section, props);
+    const matched = result.match ? Object.keys(result.matches).length : 0;
+    if (!result.match) throw new AssertionError(`Template has ${result.analyzedCount} resource(s) with type ${type}, but none match as expected.\n${mismatches(result.analyzed)}`);
+    if (result.analyzedCount > matched) throw new AssertionError(`Template has ${result.analyzedCount} resource(s) with type ${type}, but only ${matched} match as expected.\n${mismatches(result.analyzed, result.matches)}`);
+  }
+
+  allResourcesProperties(type, props) {
+    this.allResources(type, new ObjectMatch('objectLike', { Properties: props }), this.resources(type, !(props instanceof AbsentMatch)));
+  }
+
+  findResources(type, props = {}) {
+    const result = matchSection(this.resources(type), props);
+    return result.match ? result.matches : {};
+  }
+
+  getResourceId(type, props = {}) {
+    const result = matchSection(this.resources(type), props);
+    if (!result.match) throw new AssertionError(sectionFailure(`resources with type ${type}`, result));
+    const ids = Object.keys(result.matches);
+    if (ids.length !== 1) throw new AssertionError(`Template has ${ids.length} matches, expected only one.\n  ${JSON.stringify(result.matches, undefined, 2).split('\n').join('\n  ')}`);
+    return ids[0];
+  }
+
+  outputs(logicalId) {
+    return Object.fromEntries(Object.entries(this.template.Outputs ?? {}).filter(([id]) => logicalId === '*' || id === logicalId));
+  }
+
+  hasOutput(logicalId, props) {
+    const result = matchSection(this.outputs(logicalId), props);
+    if (!result.match) throw new AssertionError(sectionFailure(`outputs named ${logicalId}`, result));
+  }
+
+  findOutputs(logicalId, props = {}) {
+    const result = matchSection(this.outputs(logicalId), props);
+    return result.match ? result.matches : {};
+  }
+
+  templateMatches(expected) {
+    const result = (Matcher.isMatcher(expected) ? expected : new ObjectMatch('objectLike', expected)).test(this.template);
+    if (result.hasFailed()) throw new AssertionError(['Template did not match as expected. The following mismatches were found:', ...result.toHumanStrings().map((line) => `\t${line}`)].join('\n'));
+  }
+}
+
+// Parts of the real module the practice one leaves out: importing them works, using them explains
+export class Capture {
+  constructor() { notIncluded('Capture', `${TEMPLATE_HAS}. To read a value out of a template, use findResources() or getResourceId()`); }
+}
+export const Annotations = explaining({}, 'Annotations', TEMPLATE_HAS);
 
 // For the practice runner: every template synthesized during a run
 export const practice = {

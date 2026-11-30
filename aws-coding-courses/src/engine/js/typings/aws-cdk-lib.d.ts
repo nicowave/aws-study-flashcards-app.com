@@ -22,7 +22,12 @@ declare module 'aws-cdk-lib' {
   export enum RemovalPolicy { DESTROY = 'Delete', RETAIN = 'Retain', SNAPSHOT = 'Snapshot', RETAIN_ON_UPDATE_OR_DELETE = 'RetainExceptOnCreate' }
   export interface Environment { account?: string; region?: string; }
   export interface StackProps { env?: Environment; stackName?: string; description?: string; tags?: Record<string, string>; }
-  export interface StageSynthesis { stacks: { stackName: string; id: string; template: CloudFormationTemplate }[]; }
+  export interface SynthesizedStack { stackName: string; id: string; template: CloudFormationTemplate }
+  export interface StageSynthesis {
+    stacks: SynthesizedStack[];
+    getStackByName(stackName: string): SynthesizedStack;
+    getStackArtifact(id: string): SynthesizedStack;
+  }
   export interface CloudFormationTemplate {
     Resources: Record<string, { Type: string; Properties?: Record<string, any>; DependsOn?: string[]; DeletionPolicy?: string }>;
     Outputs?: Record<string, { Value: any; Description?: string }>;
@@ -59,6 +64,54 @@ declare module 'aws-cdk-lib' {
   export * as aws_cloudfront from 'aws-cdk-lib/aws-cloudfront';
   export * as aws_cloudfront_origins from 'aws-cdk-lib/aws-cloudfront-origins';
   export * as aws_s3_deployment from 'aws-cdk-lib/aws-s3-deployment';
+  export * as assertions from 'aws-cdk-lib/assertions';
+}
+
+// The core classes on their own, as projects made by `cdk init` import them
+declare module 'aws-cdk-lib/core' {
+  export { App, Stack, StackProps, Stage, Duration, RemovalPolicy, CfnOutput, CfnOutputProps, Environment, Tags } from 'aws-cdk-lib';
+}
+
+// aws-cdk-lib/assertions: tests on a synthesized template, typed like the real module
+declare module 'aws-cdk-lib/assertions' {
+  import { Stack } from 'aws-cdk-lib';
+  export abstract class Matcher {
+    static isMatcher(x: any): x is Matcher;
+    abstract readonly name: string;
+  }
+  export abstract class Match {
+    static absent(): Matcher;
+    static anyValue(): Matcher;
+    static arrayWith(pattern: any[]): Matcher;
+    static arrayEquals(pattern: any[]): Matcher;
+    static exact(pattern: any): Matcher;
+    static objectLike(pattern: { [key: string]: any }): Matcher;
+    static objectEquals(pattern: { [key: string]: any }): Matcher;
+    static not(pattern: any): Matcher;
+    static stringLikeRegexp(pattern: string): Matcher;
+  }
+  /** Not in the practice CDK: using it says so */
+  export class Capture extends Matcher {
+    constructor(pattern?: any);
+    readonly name: string;
+  }
+  export class Template {
+    static fromStack(stack: Stack): Template;
+    static fromJSON(template: { [key: string]: any }): Template;
+    static fromString(template: string): Template;
+    toJSON(): { [key: string]: any };
+    resourceCountIs(type: string, count: number): void;
+    resourcePropertiesCountIs(type: string, props: any, count: number): void;
+    hasResource(type: string, props: any): void;
+    hasResourceProperties(type: string, props: any): void;
+    allResources(type: string, props: any): void;
+    allResourcesProperties(type: string, props: any): void;
+    findResources(type: string, props?: any): { [key: string]: { [key: string]: any } };
+    getResourceId(type: string, props?: any): string;
+    hasOutput(logicalId: string, props: any): void;
+    findOutputs(logicalId: string, props?: any): { [key: string]: { [key: string]: any } };
+    templateMatches(expected: any): void;
+  }
 }
 
 declare module 'aws-cdk-lib/aws-iam' {
@@ -68,9 +121,10 @@ declare module 'aws-cdk-lib/aws-iam' {
   export class PolicyStatement { constructor(props?: PolicyStatementProps); }
   export interface IGrantable { addToRolePolicy(statement: PolicyStatement): void; }
   export class ServicePrincipal { constructor(service: string); }
-  export class ManagedPolicy { static fromAwsManagedPolicyName(name: string): string; }
+  export interface IManagedPolicy { readonly __managedPolicy: true; }
+  export class ManagedPolicy { static fromAwsManagedPolicyName(name: string): IManagedPolicy; }
   export class Role extends Construct {
-    constructor(scope: Construct, id: string, props: { assumedBy: ServicePrincipal; managedPolicies?: string[] });
+    constructor(scope: Construct, id: string, props: { assumedBy: ServicePrincipal; managedPolicies?: IManagedPolicy[] });
     readonly roleArn: string;
     addToPolicy(statement: PolicyStatement): void;
   }
@@ -80,7 +134,14 @@ declare module 'aws-cdk-lib/aws-s3' {
   import { Construct } from 'constructs';
   import { RemovalPolicy } from 'aws-cdk-lib';
   import { IGrantable } from 'aws-cdk-lib/aws-iam';
-  export class BlockPublicAccess { static readonly BLOCK_ALL: BlockPublicAccess; private __brand: 'BlockPublicAccess'; }
+  export interface BlockPublicAccessOptions { blockPublicAcls?: boolean; blockPublicPolicy?: boolean; ignorePublicAcls?: boolean; restrictPublicBuckets?: boolean; }
+  export class BlockPublicAccess {
+    constructor(options: BlockPublicAccessOptions);
+    static readonly BLOCK_ALL: BlockPublicAccess;
+    static readonly BLOCK_ACLS: BlockPublicAccess;
+    static readonly BLOCK_ACLS_ONLY: BlockPublicAccess;
+    private __brand: 'BlockPublicAccess';
+  }
   export enum BucketEncryption { S3_MANAGED = 'AES256', KMS_MANAGED = 'aws:kms', UNENCRYPTED = 'none' }
   export interface BucketProps {
     bucketName?: string;
@@ -88,11 +149,14 @@ declare module 'aws-cdk-lib/aws-s3' {
     removalPolicy?: RemovalPolicy;
     autoDeleteObjects?: boolean;
     blockPublicAccess?: BlockPublicAccess;
+    publicReadAccess?: boolean;
+    enforceSSL?: boolean;
     encryption?: BucketEncryption;
     websiteIndexDocument?: string;
   }
   export class Bucket extends Construct {
     constructor(scope: Construct, id: string, props?: BucketProps);
+    applyRemovalPolicy(policy: RemovalPolicy): void;
     readonly bucketName: string;
     readonly bucketArn: string;
     readonly bucketDomainName: string;
@@ -125,8 +189,10 @@ declare module 'aws-cdk-lib/aws-dynamodb' {
   }
   export class Table extends Construct {
     constructor(scope: Construct, id: string, props: TableProps);
+    applyRemovalPolicy(policy: RemovalPolicy): void;
     readonly tableName: string;
     readonly tableArn: string;
+    grant(grantee: IGrantable, ...actions: string[]): void;
     grantReadData(grantee: IGrantable): void;
     grantWriteData(grantee: IGrantable): void;
     grantReadWriteData(grantee: IGrantable): void;
@@ -234,6 +300,7 @@ declare module 'aws-cdk-lib/aws-cognito' {
   }
   export class UserPool extends Construct {
     constructor(scope: Construct, id: string, props?: UserPoolProps);
+    applyRemovalPolicy(policy: RemovalPolicy): void;
     readonly userPoolId: string;
     readonly userPoolArn: string;
     addClient(id: string, options?: UserPoolClientOptions): UserPoolClient;
