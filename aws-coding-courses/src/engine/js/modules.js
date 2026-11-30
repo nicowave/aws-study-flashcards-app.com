@@ -138,8 +138,11 @@ const IMPORT_RE = /(\bimport\s*(?:[\w*{}\s,$]+?\s*from\s*)?|\bimport\s*\(\s*|\be
 
 // The values a module gets from the practice runner. Kept on the first line
 // so line numbers in errors still match the editor.
+// A file that declares its own top-level Date keeps it (the prelude's would clash with it)
+const DECLARES_DATE = /^[ \t]*(?:export[ \t]+)?(?:const|let|var|class|(?:async[ \t]+)?function\*?)[ \t]+Date\b/m;
 const prelude = (source) => {
   const names = ['console', 'fetch', 'setTimeout', 'clearTimeout'];
+  if (!DECLARES_DATE.test(source)) names.push('Date'); // the practice clock (runner.js)
   if (!/\bimport\b[^;]*\bprocess\b[^;]*from\s*['"](node:)?process['"]/.test(source)) names.push('process');
   return `const { ${names.join(', ')} } = globalThis.__practice;`;
 };

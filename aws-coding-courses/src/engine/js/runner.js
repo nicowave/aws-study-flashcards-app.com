@@ -4,7 +4,7 @@
 // variables between lines. Shared by the browser worker and the Node tests.
 //
 // Requests and results are plain objects:
-//   reset({ scenario })               scenario: { aws, web, env }
+//   reset({ scenario })               scenario: { aws, web, env, clock }
 //   run({ path, files, lineMaps, probe, invoke })
 //   cell({ source, files })
 // A file that registers tests with node:test has them run after it loads, as
@@ -67,6 +67,46 @@ class MiniBuffer extends Uint8Array {
 if (typeof globalThis.Buffer === 'undefined') globalThis.Buffer = MiniBuffer;
 export { MiniBuffer };
 
+// The practice clock (scenario.clock, an ISO time): the learner's code sees a
+// Date that starts at that time when a run starts and runs on from there, so
+// "last week" means the same week every time the lesson is opened. It is the
+// real Date class behind a proxy: instanceof, Date.UTC, Date.parse and
+// new Date(value) are untouched; only new Date() and Date.now() move.
+const RealDate = Date;
+export const practiceDate = (now) => new Proxy(RealDate, {
+  construct: (target, args, newTarget) => Reflect.construct(target, args.length ? args : [now()], newTarget),
+  apply: () => new RealDate(now()).toString(), // Date() without new: a string, as in JavaScript
+  get: (target, key, receiver) => (key === 'now' ? now : Reflect.get(target, key, receiver)),
+});
+
+// What EventBridge Scheduler and a scheduled rule (legacy) hand a Lambda function.
+// Scheduler (EventBridge Scheduler User Guide, "Adding context attributes", and the
+// Lambda Developer Guide, "Invoke a Lambda function on a schedule", read 2026-11-30):
+// the schedule's Input as JSON, with <aws.scheduler.scheduled-time> and the other
+// context attributes filled in, or an empty event {} when no input is set.
+// A scheduled rule (EventBridge User Guide, "Scheduled Event") sends its own envelope.
+const isoSeconds = (ms) => new RealDate(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+const hex16 = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+export const scheduledEventFor = ({ input, at, attempt = 1, name = 'weekly-digest', group = 'default', rule = false, executionId } = {}, { now = RealDate.now(), region = 'us-east-1', account = '111122223333' } = {}) => {
+  // A schedule fires on the minute (60-second precision): the scheduled time has no seconds
+  const time = isoSeconds(at !== undefined ? RealDate.parse(at) : Math.floor(now / 60000) * 60000);
+  if (rule) {
+    return {
+      version: '0', id: globalThis.crypto.randomUUID(), 'detail-type': 'Scheduled Event', source: 'aws.events', account, time, region,
+      resources: [`arn:aws:events:${region}:${account}:rule/${name}`], detail: {},
+    };
+  }
+  if (input === undefined || input === null) return {};
+  const values = {
+    '<aws.scheduler.scheduled-time>': time,
+    '<aws.scheduler.schedule-arn>': `arn:aws:scheduler:${region}:${account}:schedule/${group}/${name}`,
+    '<aws.scheduler.execution-id>': executionId || hex16(),
+    '<aws.scheduler.attempt-number>': String(attempt),
+  };
+  const text = Object.entries(values).reduce((t, [k, v]) => t.split(k).join(v), typeof input === 'string' ? input : JSON.stringify(input));
+  return JSON.parse(text); // a Lambda target's input must be well-formed JSON
+};
+
 export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore */ url) } = {}) => {
   let sdk = null;
   let cdk = null;
@@ -80,6 +120,16 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
   let pendingTimers = 0;
   let epoch = 0; // which run started a timer: one left over from an earlier run must not count in this one
   let activity = 0;
+  // The practice clock: null for the real time, else where a run's clock started
+  let clockAt = null;
+  let clockBase = 0;
+  const now = () => (clockAt === null ? RealDate.now() : clockAt + (RealDate.now() - clockBase));
+  const setClock = (iso) => {
+    const at = iso === undefined || iso === null ? NaN : RealDate.parse(iso);
+    clockAt = Number.isNaN(at) ? null : at;
+    clockBase = RealDate.now();
+  };
+  const PracticeDate = practiceDate(now);
   // One presigner signs URLs (the SDK's getSignedUrl) and checks requests to them (the pretend fetch)
   const presigner = makePresigner();
 
@@ -144,7 +194,7 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
       p.finally(() => { if (mine === epoch) pendingTimers -= 1; activity += 1; }).catch(() => {});
       return p;
     };
-    globalThis.__practice = { console: makeConsole(), fetch: trackedFetch, process: proc, ...timerApi() };
+    globalThis.__practice = { console: makeConsole(), fetch: trackedFetch, process: proc, Date: PracticeDate, ...timerApi() };
     return globalThis.__practice;
   };
 
@@ -251,7 +301,7 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
   const newScope = () => {
     const base = Object.create(null);
     const p = globalThis.__practice || install();
-    Object.assign(base, { console: p.console, fetch: p.fetch, process: proc });
+    Object.assign(base, { console: p.console, fetch: p.fetch, process: proc, Date: PracticeDate });
     return base;
   };
 
@@ -285,6 +335,9 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
     setSite: (url, entry) => { (scenario.web = scenario.web || {})[url] = entry; },
     context: lambdaContext,
     apiEvent,
+    // EventBridge Scheduler's event ({ input, at, attempt, name, rule }), and the practice clock
+    scheduledEvent: (opts) => scheduledEventFor(opts, { now: now(), region: scenario.aws?.region || 'us-east-1', account: scenario.aws?.account || '111122223333' }),
+    clock: (iso) => { if (iso !== undefined) setClock(iso); return new RealDate(now()).toISOString(); },
     runTests: testVariant,
     cdk: () => snapshot().cdk,
     output: () => transcript.map((c) => c.text).join(''),
@@ -420,7 +473,14 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
       const n = batch.messages.length;
       say('info', `Lambda took ${n} message${n === 1 ? '' : 's'} from ${source.queue} (batch size ${size}) and invokes the function with them:`);
     }
-    const event = JSON.parse(JSON.stringify(batch ? batch.event : invoke.event ?? {}));
+    // invoke.schedule = { input, at, attempt, name, rule }: the event EventBridge Scheduler sends (scheduledEventFor)
+    let event;
+    if (invoke.schedule) {
+      const s = invoke.schedule;
+      event = scheduledEventFor(s, { now: now(), region: scenario.aws?.region || 'us-east-1', account: scenario.aws?.account || '111122223333' });
+      const what = s.rule ? `The scheduled rule ${s.name || 'weekly-digest'} sends the function a Scheduled Event` : `EventBridge Scheduler runs the schedule ${s.name || 'weekly-digest'} and invokes the function (asynchronously) with ${s.input === undefined || s.input === null ? 'an empty event, because the schedule has no input' : 'the schedule\'s input'}`;
+      say('info', `${what}:\n${JSON.stringify(event)}`);
+    } else event = JSON.parse(JSON.stringify(batch ? batch.event : invoke.event ?? {}));
     say('info', `START RequestId: ${ctx.awsRequestId} Version: $LATEST`);
     const started = performance.now();
     const out = {};
@@ -472,6 +532,7 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
       sdk.reset(scenario.aws || {});
       cdk.practice.reset();
       webLog = [];
+      setClock(scenario.clock);
       for (const k of Object.keys(proc.env)) delete proc.env[k];
       Object.assign(proc.env, { AWS_REGION: scenario.aws?.region || 'us-east-1', AWS_LAMBDA_FUNCTION_NAME: 'practice-function', ...(scenario.env || {}) });
       install();
@@ -485,6 +546,7 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
       begin();
       lastFiles = files;
       lineMaps = maps;
+      setClock(scenario.clock); // every run starts at the practice time
       install();
       cdk.practice.reset();
       nodeTest.end();
@@ -532,7 +594,7 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
       if (!scope) scope = newScope();
       if (Object.keys(files || {}).length) lastFiles = files; // so errors and a step's check can name them
       const p = globalThis.__practice;
-      Object.assign(scope, { console: p.console, fetch: p.fetch });
+      Object.assign(scope, { console: p.console, fetch: p.fetch, Date: PracticeDate });
       const proxy = new Proxy(scope, {
         has: (t, k) => typeof k === 'string' && !['__scope', '__import', 'arguments'].includes(k),
         get: (t, k) => {
