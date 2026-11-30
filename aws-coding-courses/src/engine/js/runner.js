@@ -209,7 +209,10 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
       globalThis.__practiceSdk = sdk; // what '@aws-sdk/…' imports resolve to (modules.js)
       sdk.usePresigner(presigner);
     }
-    cdk = cdk || await importModule(CDK_URL);
+    if (!cdk) {
+      cdk = await importModule(CDK_URL);
+      globalThis.__practiceCdk = cdk; // what 'aws-cdk-lib…' and 'constructs' imports resolve to (modules.js)
+    }
   };
 
   const begin = () => {

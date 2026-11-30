@@ -478,6 +478,195 @@ new Table(stack, 'T', { partitionKey: { name: 'id', type: AttributeType.STRING }
   });
 });
 
+// aws-cdk-lib/assertions (cdkCore.js): the matching rules, the failure
+// messages and the templates of the real library. The expected IDs and texts
+// below were copied from aws-cdk-lib 2.278.0 run offline on the same stacks.
+describe('aws-cdk-lib/assertions', () => {
+  const STACK = `import { App, Stack, StackProps, RemovalPolicy, CfnOutput, Duration } from 'aws-cdk-lib';
+import { Construct } from 'constructs';
+import * as s3 from 'aws-cdk-lib/aws-s3';
+import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
+import { HttpApi, HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
+import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
+import { HttpUserPoolAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
+import * as cognito from 'aws-cdk-lib/aws-cognito';
+
+export interface StudyProps extends StackProps { stage: 'dev' | 'prod'; }
+export class Study extends Stack {
+  constructor(scope: Construct, id: string, props: StudyProps) {
+    super(scope, id, props);
+    const removalPolicy = props.stage === 'prod' ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY;
+    new s3.Bucket(this, 'Exports', { blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL, encryption: s3.BucketEncryption.S3_MANAGED, removalPolicy });
+    const table = new dynamodb.Table(this, 'Progress', {
+      partitionKey: { name: 'userId', type: dynamodb.AttributeType.STRING },
+      sortKey: { name: 'deckId', type: dynamodb.AttributeType.STRING },
+      billingMode: dynamodb.BillingMode.PAY_PER_REQUEST, removalPolicy,
+    });
+    const fn = new lambda.Function(this, 'ProgressFunction', {
+      runtime: lambda.Runtime.NODEJS_22_X, handler: 'index.handler', code: lambda.Code.fromAsset('lambda'),
+      timeout: Duration.seconds(10), environment: { TABLE_NAME: table.tableName, STAGE: props.stage },
+    });
+    table.grantReadWriteData(fn);
+    const pool = new cognito.UserPool(this, 'Users', { selfSignUpEnabled: true, signInAliases: { email: true }, autoVerify: { email: true }, removalPolicy });
+    const client = pool.addClient('WebClient', { generateSecret: false, authFlows: { userPassword: true, userSrp: true } });
+    const authorizer = new HttpUserPoolAuthorizer('StudyAuth', pool, { userPoolClients: [client] });
+    const api = new HttpApi(this, 'StudyApi');
+    const integration = new HttpLambdaIntegration('Progress', fn);
+    api.addRoutes({ path: '/progress', methods: [HttpMethod.GET], integration, authorizer });
+    api.addRoutes({ path: '/progress/{deckId}', methods: [HttpMethod.GET, HttpMethod.PUT], integration });
+    new CfnOutput(this, 'ApiUrl', { value: api.url! });
+  }
+}
+`;
+  const TESTS = `import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { App } from 'aws-cdk-lib';
+import { Template, Match } from 'aws-cdk-lib/assertions';
+import { Study } from './study.js';
+
+const templateFor = (stage: 'dev' | 'prod') => Template.fromStack(new Study(new App(), 'Study', { stage }));
+const prod = templateFor('prod');
+const tableId: string = prod.getResourceId('AWS::DynamoDB::Table');
+
+describe('passing', () => {
+  test('counts', () => { prod.resourceCountIs('AWS::S3::Bucket', 1); });
+  test('partial objects', () => { prod.hasResourceProperties('AWS::S3::Bucket', { PublicAccessBlockConfiguration: { BlockPublicPolicy: true } }); });
+  test('exact lists', () => {
+    prod.hasResourceProperties('AWS::DynamoDB::Table', { KeySchema: [{ AttributeName: 'userId', KeyType: 'HASH' }, { AttributeName: 'deckId', KeyType: 'RANGE' }] });
+  });
+  test('attributes', () => { prod.hasResource('AWS::DynamoDB::Table', { DeletionPolicy: 'Retain', UpdateReplacePolicy: 'Retain' }); });
+  test('matchers', () => {
+    prod.hasResourceProperties('AWS::DynamoDB::Table', { BillingMode: Match.stringLikeRegexp('^PAY'), ProvisionedThroughput: Match.absent(), KeySchema: Match.arrayWith([{ AttributeName: 'deckId', KeyType: 'RANGE' }]) });
+    prod.hasResourceProperties('AWS::Lambda::Function', { Environment: { Variables: Match.objectEquals({ TABLE_NAME: { Ref: tableId }, STAGE: 'prod' }) } });
+    prod.hasResourceProperties('AWS::IAM::Policy', { PolicyDocument: { Statement: Match.not(Match.arrayWith([Match.objectLike({ Resource: '*' })])) } });
+    prod.hasOutput('ApiUrl', { Value: Match.anyValue() });
+  });
+  test('reading the template', () => {
+    const routes = prod.findResources('AWS::ApiGatewayV2::Route');
+    assert.deepEqual(Object.values(routes).map((r) => r.Properties.AuthorizationType), ['JWT', 'NONE', 'NONE']);
+    assert.equal(Object.keys(prod.findOutputs('*')).length, 1);
+    assert.deepEqual(prod.toJSON().Resources[tableId].DeletionPolicy, 'Retain');
+  });
+});
+
+describe('failing', () => {
+  test('a list must match exactly', () => {
+    prod.hasResourceProperties('AWS::DynamoDB::Table', { KeySchema: [{ AttributeName: 'userId', KeyType: 'HASH' }] });
+  });
+  test('dev deletes', () => { templateFor('dev').hasResource('AWS::DynamoDB::Table', { DeletionPolicy: 'Retain' }); });
+  test('every route', () => { prod.allResourcesProperties('AWS::ApiGatewayV2::Route', { AuthorizationType: 'JWT' }); });
+  test('a count', () => { prod.resourceCountIs('AWS::SQS::Queue', 1); });
+});
+`;
+
+  it('runs a TypeScript test file on a stack, with no type errors, and fails the way the real library does', async () => {
+    const res = await run(TESTS, { path: 'study.test.ts', extra: { 'study.ts': STACK } });
+    expect(res.diagnostics).toEqual([]);
+    expect(res.error).toBeNull();
+    const byName = Object.fromEntries(res.tests.map((t) => [t.name, t]));
+    for (const name of ['counts', 'partial objects', 'exact lists', 'attributes', 'matchers', 'reading the template']) expect(byName[name].ok, `${name}: ${byName[name].error?.message}`).toBe(true);
+    for (const name of ['a list must match exactly', 'dev deletes', 'every route', 'a count']) expect(byName[name].ok).toBe(false);
+    // The real library's messages, word for word
+    expect(res.stdout).toContain(`AssertionError: Template has 1 resources with type AWS::DynamoDB::Table, but none match as expected.
+  The 1 closest matches:
+  Progress46A8DAB4 :: {`);
+    expect(res.stdout).toContain('  !!     Too many elements in array (expecting 1, got 2)');
+    expect(res.stdout).toContain('  !! Expected Retain but received Delete\n    "DeletionPolicy": "Delete",');
+    expect(res.stdout).toContain('Template has 3 resource(s) with type AWS::ApiGatewayV2::Route, but only 1 match as expected.');
+    expect(res.stdout).toContain('Expected 1 resources of type AWS::SQS::Queue but found 0');
+    // No template printed: a test synthesizes without app.synth()
+    expect(res.stdout).not.toContain('Synthesized stack');
+  });
+
+  it('names resources the way the real CDK does', async () => {
+    const res = await run(`${STACK}
+import { Template } from 'aws-cdk-lib/assertions';
+const t = Template.fromStack(new Study(new App(), 'Study', { stage: 'prod' })).toJSON();
+console.log(Object.keys(t.Resources).join(' '));`, { path: 'study.ts' });
+    expect(res.diagnostics).toEqual([]);
+    expect(res.stdout.trim().split(' ')).toEqual([
+      'Exports25637AFB', 'Progress46A8DAB4', 'ProgressFunctionServiceRoleBB04EF5C', 'ProgressFunctionServiceRoleDefaultPolicy4B8AF569',
+      'ProgressFunctionF8A41D43', 'Users0A0EEA89', 'UsersWebClient8EE36D42', 'StudyApi232DD4D6', 'StudyApiDefaultStage820BBF87',
+      'StudyApiGETprogressProgress2AE14BF9', 'StudyApiGETprogressProgressPermission1B1E59FC', 'StudyApiGETprogressE4DB37F8', 'StudyApiStudyAuth7B4F7B41',
+      'StudyApiGETprogressdeckIdProgressPermission13294ABB', 'StudyApiGETprogressdeckIdA7C3F272', 'StudyApiPUTprogressdeckIdProgressPermissionE702E90D', 'StudyApiPUTprogressdeckIdBA3394EA',
+    ]);
+  });
+
+  it('writes the policies, public access blocks and removal policies the real CDK writes', async () => {
+    const res = await run(`import { App, Stack, RemovalPolicy } from 'aws-cdk-lib';
+import * as s3 from 'aws-cdk-lib/aws-s3';
+import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
+import { Template } from 'aws-cdk-lib/assertions';
+const stack = new Stack(new App(), 'S');
+new s3.Bucket(stack, 'Plain');
+new s3.Bucket(stack, 'AclsOnly', { blockPublicAccess: s3.BlockPublicAccess.BLOCK_ACLS_ONLY, removalPolicy: RemovalPolicy.DESTROY });
+new s3.Bucket(stack, 'Custom', { blockPublicAccess: new s3.BlockPublicAccess({ blockPublicAcls: true, ignorePublicAcls: true }), removalPolicy: RemovalPolicy.RETAIN_ON_UPDATE_OR_DELETE });
+const t = new dynamodb.Table(stack, 'T', { partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING } });
+const fn = new lambda.Function(stack, 'F', { runtime: lambda.Runtime.NODEJS_22_X, handler: 'index.handler', code: lambda.Code.fromInline('x') });
+t.grantReadData(fn);
+t.grant(fn, 'dynamodb:PutItem');
+console.log(JSON.stringify(Template.fromStack(stack).toJSON().Resources));`, { path: 'app.ts' });
+    expect(res.diagnostics).toEqual([]);
+    const r = JSON.parse(res.stdout);
+    expect(Object.keys(r)).toEqual(['Plain295EB121', 'AclsOnlyF3B1EBF0', 'Custom8166710A', 'TD925BC7E', 'FServiceRole3AC82EE1', 'FServiceRoleDefaultPolicy17A19BFA', 'FC4345940']);
+    expect(r.Plain295EB121).toEqual({ Type: 'AWS::S3::Bucket', UpdateReplacePolicy: 'Retain', DeletionPolicy: 'Retain' });
+    expect(r.AclsOnlyF3B1EBF0).toMatchObject({
+      Properties: { PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: false, IgnorePublicAcls: true, RestrictPublicBuckets: false } },
+      UpdateReplacePolicy: 'Delete', DeletionPolicy: 'Delete',
+    });
+    expect(r.Custom8166710A).toEqual({ Type: 'AWS::S3::Bucket', Properties: { PublicAccessBlockConfiguration: { BlockPublicAcls: true, IgnorePublicAcls: true } }, UpdateReplacePolicy: 'Retain', DeletionPolicy: 'RetainExceptOnCreate' });
+    const policy = Object.values(r).find((x) => x.Type === 'AWS::IAM::Policy').Properties.PolicyDocument;
+    const arn = [{ 'Fn::GetAtt': ['TD925BC7E', 'Arn'] }];
+    expect(policy).toEqual({
+      Statement: [
+        { Action: ['dynamodb:BatchGetItem', 'dynamodb:Query', 'dynamodb:GetItem', 'dynamodb:Scan', 'dynamodb:ConditionCheckItem', 'dynamodb:DescribeTable'], Effect: 'Allow', Resource: arn },
+        { Action: ['dynamodb:GetRecords', 'dynamodb:GetShardIterator'], Effect: 'Allow', Resource: arn },
+        { Action: 'dynamodb:PutItem', Effect: 'Allow', Resource: arn },
+      ],
+      Version: '2012-10-17',
+    });
+  });
+
+  it('refuses what the real library refuses, and names what the practice one leaves out', async () => {
+    const res = await run(`import { App, Stack } from 'aws-cdk-lib';
+import * as s3 from 'aws-cdk-lib/aws-s3';
+import { Template, Match, Capture } from 'aws-cdk-lib/assertions';
+const app = new App();
+const stack = new Stack(app, 'S');
+new s3.Bucket(stack, 'B');
+const template = Template.fromStack(stack);
+const errors: string[] = [];
+const refuse = (fn: () => unknown) => { try { fn(); errors.push('no error'); } catch (e) { errors.push(String((e as Error).message).split('\\n')[0]); } };
+refuse(() => Template.fromJSON({ Resources: { A: { Type: 'X::Y', Properties: { L: [1] } } } }).hasResourceProperties('X::Y', { L: Match.arrayWith([Match.anyValue()]) }));
+refuse(() => { new s3.Bucket(stack, 'Late'); Template.fromStack(stack); });
+refuse(() => new Capture());
+refuse(() => (Match as any).serializedJson({}));
+refuse(() => new s3.Bucket(new Stack(new App(), 'P'), 'Open', { publicReadAccess: true }));
+console.log(JSON.stringify(errors));`, { path: 'app.ts' });
+    expect(res.diagnostics).toEqual([]);
+    const errors = JSON.parse(res.stdout);
+    expect(errors[0]).toBe('The Matcher anyValue() cannot be nested within arrayWith()');
+    expect(errors[1]).toBe('Synthesis has been called multiple times and the construct tree was modified after the first synthesis (+S/Late) This is not allowed. Remove multple synth() calls and do not modify the construct tree after the first synth().');
+    expect(errors[2]).toMatch(/Capture isn't included/);
+    expect(errors[3]).toMatch(/Match\.serializedJson\(\) isn't included/);
+    expect(errors[4]).toBe("Cannot use 'publicReadAccess' property on a bucket without allowing bucket-level public access through 'blockPublicAccess' property.");
+  });
+
+  it('lets a check run the tests against another copy of a file (practice.runTests)', async () => {
+    const res = await run(TESTS, {
+      path: 'study.test.ts',
+      extra: { 'study.ts': STACK, 'copies/all-jwt.ts': STACK.replace('methods: [HttpMethod.GET, HttpMethod.PUT], integration });', 'methods: [HttpMethod.GET, HttpMethod.PUT], integration, authorizer });') },
+      probe: `const r = await practice.runTests({ path: 'study.test.ts', files: { 'study.ts': "export * from './copies/all-jwt.js';" } });
+return r.tests.filter((t) => !t.ok).map((t) => t.name);`,
+    });
+    expect(res.diagnostics).toEqual([]);
+    // With every route behind the authorizer, 'every route' passes and 'reading the template' fails
+    expect(res.probe.value).toEqual(['reading the template', 'a list must match exactly', 'dev deletes', 'a count']);
+  });
+});
+
 // node:test and node:assert (nodeTest.js): the same answers and the same
 // printed shape as `node --test --test-reporter=spec` on Node.js 22.
 describe('node:test and node:assert', () => {

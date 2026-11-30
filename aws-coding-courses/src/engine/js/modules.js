@@ -10,7 +10,6 @@ export const dataUrl = (source) => `data:text/javascript;charset=utf-8,${encodeU
 const SDK = dataUrl(sdkSource);
 const CDK = dataUrl(cdkSource);
 
-const reexport = (from, names) => dataUrl(`export { ${names.join(', ')} } from ${JSON.stringify(from)};`);
 
 // The SDK packages take their names from the one SDK module the runner has
 // loaded (globalThis.__practiceSdk) instead of importing its URL: a learner's
@@ -20,6 +19,13 @@ const reexport = (from, names) => dataUrl(`export { ${names.join(', ')} } from $
 // tab's memory within a hundred runs.
 const SDK_GLOBAL = 'globalThis.__practiceSdk';
 const fromSdk = (names) => dataUrl(`const m = ${SDK_GLOBAL}; ${names.map((n) => { const [name, alias] = n.split(' as '); return `export const ${alias || name} = m.${name};`; }).join(' ')}`);
+
+// The same for the CDK: a learner's file that imported seven aws-cdk-lib/…
+// packages carried seven copies of the whole CDK in its imports, some 1.5 MB
+// per file, and took over a second to load. Tests that build the stack once
+// per planted mistake (TypeScript 5) load it a dozen times per check.
+const CDK_GLOBAL = 'globalThis.__practiceCdk';
+const fromCdk = (names) => dataUrl(`const m = ${CDK_GLOBAL}; ${names.map((n) => `export const ${n} = m.${n};`).join(' ')}`);
 
 const ERRORS = ['ServiceException'];
 const CDK_NAMESPACES = {
@@ -35,11 +41,13 @@ const CDK_NAMESPACES = {
   aws_cloudfront: ['Distribution', 'ViewerProtocolPolicy'],
   aws_cloudfront_origins: ['S3BucketOrigin'],
   aws_s3_deployment: ['BucketDeployment', 'Source'],
+  assertions: ['Template', 'Match', 'Matcher', 'Capture', 'Annotations'], // aws-cdk-lib/assertions
 };
 const subpath = (ns) => `aws-cdk-lib/${ns.replace(/_/g, '-')}`; // aws_s3 -> aws-cdk-lib/aws-s3
-const cdkSubpaths = Object.fromEntries(Object.entries(CDK_NAMESPACES).map(([ns, names]) => [subpath(ns), reexport(CDK, names)]));
+const cdkSubpaths = Object.fromEntries(Object.entries(CDK_NAMESPACES).map(([ns, names]) => [subpath(ns), fromCdk(names)]));
+const CDK_CORE = ['App', 'Stack', 'Stage', 'Duration', 'RemovalPolicy', 'CfnOutput', 'Tags'];
 const cdkRoot = dataUrl([
-  `export { App, Stack, Stage, Duration, RemovalPolicy, CfnOutput, Tags } from ${JSON.stringify(CDK)};`,
+  `export { ${CDK_CORE.join(', ')} } from ${JSON.stringify(fromCdk(CDK_CORE))};`,
   ...Object.keys(CDK_NAMESPACES).map((ns) => `export * as ${ns} from ${JSON.stringify(cdkSubpaths[subpath(ns)])};`),
 ].join('\n'));
 
@@ -71,7 +79,8 @@ export const PACKAGES = {
   '@aws-sdk/client-ec2': fromSdk(['EC2Client', 'DescribeInstancesCommand', 'paginateDescribeInstances', 'ServiceException as EC2ServiceException', ...ERRORS]),
   'aws-cdk-lib': cdkRoot,
   ...cdkSubpaths,
-  constructs: reexport(CDK, ['Construct']),
+  'aws-cdk-lib/core': fromCdk(CDK_CORE), // as cdk init's projects import them
+  constructs: fromCdk(['Construct']),
   'node:process': processShim,
   process: processShim,
   'node:crypto': cryptoShim,
