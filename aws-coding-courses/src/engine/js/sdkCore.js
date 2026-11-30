@@ -1000,6 +1000,13 @@ export const presignedStore = {
 // SES (v2)
 // ---------------------------------------------------------------------------
 
+// In the sandbox, mail goes only to verified identities and to the mailbox simulator
+// (success@, bounce@, ooto@, complaint@, suppressionlist@simulator.amazonses.com, with +labels),
+// which "you can use even if your account is in the Amazon SES sandbox" (SES Developer Guide,
+// "Sending test emails in Amazon SES with the simulator", read 2026-11-30). It is never a sender.
+const SIMULATOR = /^(success|bounce|ooto|complaint|suppressionlist)(\+[^@]*)?@simulator\.amazonses\.com$/i;
+const recipientOk = (address) => SIMULATOR.test(address) || emailIdentityOk(address);
+
 const emailIdentityOk = (address) => {
   const ses = STATE.ses || {};
   const verified = ses.verified || [];
@@ -1020,7 +1027,7 @@ export const SendEmailCommand = makeCommand('SendEmailCommand', 'sesv2', (input)
   if (simple && !simple.Body?.Text?.Data && !simple.Body?.Html?.Data) fail('sesv2', 'BadRequestException', 'Missing required parameter Body');
   const from = bareAddress(input.FromEmailAddress);
   const sandbox = (STATE.ses || {}).sandbox !== false;
-  const unverified = [from, ...(sandbox ? to.map(bareAddress) : [])].filter((a) => !emailIdentityOk(a));
+  const unverified = [from].filter((a) => !emailIdentityOk(a)).concat(sandbox ? to.map(bareAddress).filter((a) => !recipientOk(a)) : []);
   if (unverified.length) {
     fail('sesv2', 'MessageRejected', `Email address is not verified. The following identities failed the check in region ${STATE.region.toUpperCase()}: ${unverified.join(', ')}`);
   }

@@ -3,7 +3,7 @@
   "language": "JavaScript",
   "title": "JavaScript for AWS",
   "pageTitle": "JavaScript for AWS — build web apps and Lambda functions on AWS",
-  "description": "Learn JavaScript by building what teams really ask for: a flashcard page, a live status dashboard, a serverless contact form, a study tracker with sign-in, direct photo uploads, automated tests for your API and a DynamoDB design built around your app's questions, on Lambda, API Gateway, DynamoDB, Cognito and S3. Practice in your browser, then build it on your own AWS account.",
+  "description": "Learn JavaScript by building what teams really ask for: a flashcard page, a live status dashboard, a serverless contact form, a study tracker with sign-in, direct photo uploads, automated tests for your API, a DynamoDB design built around your app's questions and a scheduled weekly email digest, on Lambda, API Gateway, DynamoDB, Cognito, S3, SES and EventBridge Scheduler. Practice in your browser, then build it on your own AWS account.",
   "url": "https://js.levelupstudyhub.com",
-  "hours": 34
+  "hours": 40
 }
