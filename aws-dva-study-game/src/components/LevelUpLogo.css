@@ -1,0 +1,40 @@
+/* The Level Up Study Hub logo link. Shared: the same file in every app (see LevelUpLogo.jsx).
+   It brings its own colours, because the apps do not share theme variables. */
+.lu-logo {
+  display: inline-flex;
+  align-items: center;
+  /* The lockup leaves 36 of its 84 units between the mark and the lettering */
+  gap: calc(var(--lu-logo-h, 28px) * 0.4286);
+  flex: none;
+  line-height: 0;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.lu-logo svg { display: block; flex: none; }
+.lu-logo:focus-visible { outline: 3px solid #67e8f9; outline-offset: 4px; }
+
+/* On a light page: a dark plate, so the white lettering and the cyan arrowhead keep their contrast */
+.lu-logo--on-light { background: #0b1220; padding: 8px 12px; border-radius: 8px; }
+.lu-logo--on-light:focus-visible { outline-color: #1b6fb8; outline-offset: 2px; }
+
+/* 'wide': on a phone the mark alone is the logo. Padding makes it easier to tap; the negative margin
+   keeps it where it was. */
+@media (max-width: 560px) {
+  .lu-logo--word-wide .lu-word { display: none; }
+  .lu-logo--word-wide { padding: 8px; margin: -8px; }
+}
+
+/* Pointing at the logo plays the level-up: the arm lights up step by step, bottom to top.
+   Only for a mouse, and never when the visitor asked for less motion. */
+@keyframes lu-climb {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lu-logo:hover .lu-step,
+  .back-to-top:hover .lu-step { animation: lu-climb 0.18s ease-out both; }
+  .lu-logo:hover .lu-step-1,
+  .back-to-top:hover .lu-step-1 { animation-delay: 0.1s; }
+  .lu-logo:hover .lu-step-2,
+  .back-to-top:hover .lu-step-2 { animation-delay: 0.2s; }
+}

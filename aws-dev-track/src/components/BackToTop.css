@@ -1,0 +1,50 @@
+/* "Back to top", fixed at the bottom right. Shared: the same file in every app (see BackToTop.jsx).
+   It brings its own colours, because the apps do not share theme variables: a dark plate with a
+   bright edge reads on the dark sites and on Dev Track's light one. */
+.back-to-top {
+  position: fixed;
+  /* Phones with a notch or a home bar: keep clear of them. A page with its own bar at the bottom
+     can lift the button over it: :root { --back-to-top-lift: 64px; } */
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--back-to-top-lift, 0px));
+  /* Above the page and its sticky headers, below every dialog and overlay (those start at 999) */
+  z-index: 900;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #0b1220;
+  border: 2px solid #38bdf8;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: back-to-top-in 0.18s ease-out;
+}
+.back-to-top svg { display: block; }
+.back-to-top:hover { border-color: #67e8f9; background: #121a2c; }
+.back-to-top:active { transform: translateY(1px); }
+/* Two rings, light inside dark, so the focus shows on a dark page and on a light one */
+.back-to-top:focus-visible { outline: 3px solid #67e8f9; outline-offset: 2px; box-shadow: 0 0 0 7px #0b1220; }
+
+@keyframes back-to-top-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (min-width: 900px) {
+  .back-to-top {
+    right: calc(24px + env(safe-area-inset-right, 0px));
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--back-to-top-lift, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back-to-top { animation: none; }
+  .back-to-top:active { transform: none; }
+}
+
+@media print {
+  .back-to-top { display: none; }
+}

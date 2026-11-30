@@ -8,10 +8,8 @@ import { getAllDecks, getAllCards, getExamTrapCards } from './data/devTrackCards
 import StudyGuide from './features/StudyGuide.jsx'
 import QuizGame from './features/QuizGame.jsx'
 import PracticeExam from './features/PracticeExam.jsx'
-import { onThisName } from './config/auth.config.js'
-
-// Written with the old name; onThisName() keeps a visitor on the name they opened (and its sign-in)
-const HUB_URL = 'https://aws-study-flashcards-app.com'
+import LevelUpLogo from './components/LevelUpLogo.jsx'
+import BackToTop from './components/BackToTop.jsx'
 
 function Flashcards() {
   const decks = getAllDecks()
@@ -122,12 +120,15 @@ export default function App() {
     <div className="shell">
       <div className="topbar">
         <div><h1>Dev Track: protocols and backend</h1><p className="lead" style={{ margin: 0 }}>Hands-on labs for the stuff behind every cloud API and IoT fleet.</p></div>
-        <div className="brand"><a href={onThisName(HUB_URL)}>Level Up Study Hub</a></div>
+        {/* The logo goes to the Study Hub home page, on the name the page was opened on (LevelUpLogo uses onThisName).
+            This page is light and the logo's lettering is white, so it sits on a dark plate. */}
+        <div className="brand"><LevelUpLogo height={20} onLight /></div>
       </div>
       <nav className="tabs" aria-label="Sections">
         {TABS.map(([id, label]) => <button key={id} onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}>{label}</button>)}
       </nav>
       <Active />
+      <BackToTop />
     </div>
   )
 }

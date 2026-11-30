@@ -26,7 +26,7 @@ describe('App: shell and tabs', () => {
   it('shows the title and links back to the Study Hub on the name the page was opened on', () => {
     setup();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dev Track');
-    const hub = screen.getByRole('link', { name: 'Level Up Study Hub' });
+    const hub = screen.getByRole('link', { name: 'Level Up Study Hub home' });
     // Through onThisName: a visitor on levelupstudyhub.com stays there and keeps that name's sign-in
     expect(new URL(hub.getAttribute('href')).hostname).toBe('levelupstudyhub.com');
   });

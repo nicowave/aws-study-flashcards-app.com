@@ -42,5 +42,6 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: { output: { manualChunks: { vendor: ['react', 'react-dom'] } } },
   },
-  test: { include: ['src/**/*.test.js'] },
+  // .test.jsx: the component tests shared with the other apps; each asks for jsdom itself (// @vitest-environment jsdom)
+  test: { include: ['src/**/*.test.js', 'src/**/*.test.jsx'] },
 });
