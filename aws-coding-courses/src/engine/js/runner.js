@@ -29,13 +29,20 @@ class ExitSignal {
 const tipFor = (text) => TIPS.find(([re]) => re.test(text))?.[1];
 
 // Node.js on Lambda has Buffer; a browser worker doesn't. Enough of it for
-// request bodies: Buffer.from(text, 'base64' | 'utf8'), .toString('utf8' | 'base64').
+// request bodies and page tokens: Buffer.from(text, 'base64' | 'base64url' | 'utf8'),
+// .toString('utf8' | 'base64' | 'base64url'). As in Node, both base64 forms
+// read either alphabet, and base64url is written without padding.
+const fromBase64 = (text) => {
+  const clean = text.split('=')[0].replace(/-/g, '+').replace(/_/g, '/').replace(/[^A-Za-z0-9+/]/g, ''); // Node stops at padding
+  const usable = clean.slice(0, clean.length - (clean.length % 4 === 1 ? 1 : 0));
+  return Uint8Array.from(atob(usable + '='.repeat((4 - (usable.length % 4)) % 4)), (c) => c.charCodeAt(0));
+};
 class MiniBuffer extends Uint8Array {
   static from(value, encoding = 'utf8') {
     let bytes;
     if (typeof value === 'string') {
-      bytes = encoding === 'base64'
-        ? Uint8Array.from(atob(value.replace(/[^A-Za-z0-9+/=]/g, '')), (c) => c.charCodeAt(0))
+      bytes = encoding === 'base64' || encoding === 'base64url'
+        ? fromBase64(value)
         : new TextEncoder().encode(value);
     } else bytes = Uint8Array.from(value);
     const buf = new MiniBuffer(bytes.length);
@@ -48,15 +55,17 @@ class MiniBuffer extends Uint8Array {
   static isBuffer(value) { return value instanceof MiniBuffer; }
 
   toString(encoding = 'utf8') {
-    if (encoding === 'base64') {
+    if (encoding === 'base64' || encoding === 'base64url') {
       let binary = '';
       for (let i = 0; i < this.length; i += 0x8000) binary += String.fromCharCode(...this.subarray(i, i + 0x8000));
-      return btoa(binary);
+      const b64 = btoa(binary);
+      return encoding === 'base64' ? b64 : b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
     return new TextDecoder().decode(this);
   }
 }
 if (typeof globalThis.Buffer === 'undefined') globalThis.Buffer = MiniBuffer;
+export { MiniBuffer };
 
 export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore */ url) } = {}) => {
   let sdk = null;

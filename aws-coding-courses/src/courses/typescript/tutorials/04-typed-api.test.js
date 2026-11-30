@@ -260,7 +260,9 @@ run('repository', [
   ['mistake: a Scan with a filter', /read the whole table with a Scan/, () => ({ 'repository.ts': edit(P(),
     ['import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand }', 'import { DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand }'],
     [P_QUERY, "    const out = await this.db.send(new ScanCommand({ TableName: this.table }));\n    return ((out.Items ?? []) as Item[]).filter((item) => item[name] === value);\n"]) })],
-  ['mistake: listBy asks for the wrong attribute', /TODO 3|failed/, () => ({ 'repository.ts': swap(P(), "ExpressionAttributeNames: { '#key': name },", "ExpressionAttributeNames: { '#key': 'deckId' },") })],
+  // DynamoDB itself refuses a Query on the sort key alone (ValidationException: Query condition
+  // missed key schema element: userId): the run stops with that error, so the check stays quiet
+  ['mistake: listBy asks for the wrong attribute', 'NULL', () => ({ 'repository.ts': swap(P(), "ExpressionAttributeNames: { '#key': name },", "ExpressionAttributeNames: { '#key': 'deckId' },") })],
   ['mistake: null for a missing item', /should return undefined when no item has that key/, () => ({ 'repository.ts': swap(P(), '    return out.Item as Item | undefined;', '    return (out.Item ?? null) as Item | undefined;') })],
   ['mistake: put() without await', /Without the await, put\(\) says it is done before anything is saved/, () => ({ 'repository.ts': swap(P(), '    await this.db.send(new PutCommand(', '    this.db.send(new PutCommand(') })],
   ['mistake: listBy always asks for userId', /listBy\('deckId', 'aws-basics'\) on the Decks table|Decks table \(its key is just deckId\), failed/, () => ({ 'repository.ts': swap(P(), "ExpressionAttributeNames: { '#key': name },", "ExpressionAttributeNames: { '#key': 'userId' },") })],
@@ -644,4 +646,11 @@ describe('typed-api: the code in the lesson text runs', () => {
       expect(Object.keys(expected)).toContain(s.id);
     });
   }
+});
+
+describe('typed-api: a Query on the sort key alone', () => {
+  it('stops with the error DynamoDB gives, which the lesson text promises', async () => {
+    const { result } = await press('repository', { 'repository.ts': swap(solutionOf('repository', 'repository.ts'), "ExpressionAttributeNames: { '#key': name },", "ExpressionAttributeNames: { '#key': 'deckId' },") });
+    expect(result.stderr).toContain('ValidationException: Query condition missed key schema element: userId');
+  });
 });

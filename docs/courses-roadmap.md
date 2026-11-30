@@ -133,8 +133,8 @@ Rules behind the order: the biggest gap against comparable courses first (testin
 | 4 | Bash 6: Server fleet report, and lights out | Bash | pretend `aws ec2`, full JMESPath for `--query`, `getopts`, `date -v` | [x] 2026-11-29 (#107). **Owner:** run the finished `fleet.sh -n stop` on the Mac (Bash 3.2 was audited by reading only) |
 | 5 | Tech Spanish pre-launch read | Tech Spanish | none | [x] 2026-11-28 (#100) |
 | 6 | Python 7: A queue between two jobs | Python | pretend `sqs` on the practice clock, queue-fed `invoke` | [x] 2026-11-29 (#108) |
-| 7 | TypeScript 5: Test the stack before it ships | TypeScript | pretend `aws-cdk-lib/assertions`; CDK templates and logical IDs matched to aws-cdk-lib 2.278.0 | [~] this pull request |
-| 8 | JavaScript 7: Design the data | JavaScript | DynamoDB `Query` + index | [ ] |
+| 7 | TypeScript 5: Test the stack before it ships | TypeScript | pretend `aws-cdk-lib/assertions`; CDK templates and logical IDs matched to aws-cdk-lib 2.278.0 | [x] 2026-11-30 (#116) |
+| 8 | JavaScript 7: One table, many questions | JavaScript | DynamoDB Query/Scan with GSIs, Limit and 1 MB before the filter, paginators, read cost per call | [~] #117 |
 | 9 | Bash 7: First day on a new server | Bash | server mode: permissions, `sudo`, accounts, `sed -i`, `find`, `xargs`, here-documents, a pretend systemd | [x] 2026-11-29 (#111, other session). **Owner:** nothing in it was run on a live Amazon Linux 2023 server (see "Found along the way") |
 | 10 | TypeScript 6: Events and queues, typed | TypeScript | pretend `sqs` (JS), CDK queue | [ ] |
 | 11 | Python 8: Your own tool, packaged | Python | arguments for a run | [ ] |
