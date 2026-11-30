@@ -13,7 +13,7 @@ Checked against `main` on 2026-11-28 (commit `69c1172`).
 
 | Course | Tutorials on `main` | Hours shown | Live | In flight (other session) |
 |---|---|---|---|---|
-| Bash for AWS | 6 (+ Start here) | 18 | yes | none |
+| Bash for AWS | 7 (+ Start here) | 23 | yes | none |
 | Python for AWS | 7 (+ Start here) | 30 | yes | none |
 | JavaScript for AWS | 6 (+ Start here) | 29 | yes | none |
 | TypeScript for AWS | 4 (+ Start here) | 21 | yes | none |
@@ -43,8 +43,8 @@ Comparable courses also cover, and this one does not yet: arrays, `case` and opt
 | # | Tutorial | Why | Practice-engine needs |
 |---|---|---|---|
 | 5 | Deploy many sites, and tell the truth | Done 2026-11-28 | Added: commands found through `PATH`, indexed arrays, `case`, exported variables, Bash 5.2's `set -e` rules |
-| 6 | **The server fleet report**: list EC2 instances, find the untagged and the forgotten, stop the dev ones at night | EC2 is the service every AWS job touches and the course has none; teaches arrays, `case`, `getopts` and `--query` | Pretend `aws ec2 describe-instances / stop-instances / create-tags`; the tiny `--query` reader may need filters (`[?…]`). Must run on Bash 3.2 (the Mac): no associative arrays |
-| 7 | **First day on a new server**: a setup script that is safe to run twice (users, permissions, a config file edited in place, a service started) | Permissions, `sed`, `find`/`xargs` and here-documents are the biggest gap against any general Bash course; "safe to run twice" is what makes a script a tool | `chmod`/`chown` with visible modes in `ls -l`, `sed -i`, `find`, `xargs`, a pretend `systemctl`; likely the largest engine job on this list |
+| 6 | The server fleet report: list EC2 instances, find the untagged and the forgotten, stop the dev ones at night | Done 2026-11-29 | Added: a pretend `aws ec2` (`describe-instances`, `stop-instances`, `start-instances`, `terminate-instances`, `create-tags`, `wait`), real JMESPath for `--query`, `getopts`, `date -v`. The scripts run on Bash 3.2 (the Mac): no associative arrays |
+| 7 | **First day on a new server**: a setup script that is safe to run twice (users, permissions, a config file edited in place, a service started) | Written 2026-11-29 (pull request pending) | Added: server mode (`scenario.system`: root-owned folders, enforced permissions, a real `sudo`, accounts in `/etc/passwd`), `chmod`/`chown` with owners in `ls -l`, `sed -i`, `find -perm`, `xargs -0 -r`, here-documents, a pretend systemd (`systemctl`, `journalctl`); from its review: `chgrp`, `cmp`, `diff`, `mkdir -m`, `ls -R`, brace expansion, `$EUID`, `$(< file)`, `[[ ]]` that compares quoted text literally |
 | 8 | **Watch the logs from your desk**: search CloudWatch Logs, send your own metric, clean up after yourself with `trap` | Closes the loop from tutorial 2 (logs on a disk) to where logs live on AWS; `trap` and temp files finish the "safe scripts" thread | Pretend `aws logs filter-log-events / tail`, `aws cloudwatch put-metric-data`; `trap`, `mktemp` |
 
 ### Python for AWS — finished at 8 tutorials
@@ -130,12 +130,12 @@ Rules behind the order: the biggest gap against comparable courses first (testin
 | 1 | Python 6: Test it before it ships | Python | `unittest.main()`, clean logging per run, Lambda-style log lines | [x] 2026-11-28 (#102) |
 | 2 | ~~TypeScript 5: Never trust input~~ | TypeScript | none | dropped (proposed): TypeScript 4 covers it; see the TypeScript section |
 | 3 | JavaScript 6: Automated tests for your API | JavaScript | `node:test`, `node:assert`, `result.tests`, `practice.runTests` | [x] 2026-11-29 (#106) |
-| 4 | Bash 6: Server fleet report, and lights out | Bash | pretend `aws ec2`, full JMESPath for `--query`, `getopts`, `date -v` | [~] #107. **Owner:** run the finished `fleet.sh -n stop` on the Mac (Bash 3.2 was audited by reading only) |
+| 4 | Bash 6: Server fleet report, and lights out | Bash | pretend `aws ec2`, full JMESPath for `--query`, `getopts`, `date -v` | [x] 2026-11-29 (#107). **Owner:** run the finished `fleet.sh -n stop` on the Mac (Bash 3.2 was audited by reading only) |
 | 5 | Tech Spanish pre-launch read | Tech Spanish | none | [x] 2026-11-28 (#100) |
 | 6 | Python 7: A queue between two jobs | Python | pretend `sqs` on the practice clock, queue-fed `invoke` | [x] 2026-11-29 (#108) |
 | 7 | TypeScript 5: Test the stack | TypeScript | CDK assertions (`node:test` is in since #106) | [ ] next |
 | 8 | JavaScript 7: Design the data | JavaScript | DynamoDB `Query` + index | [ ] |
-| 9 | Bash 7: First day on a new server | Bash | permissions, `sed`, `find`, `xargs` | [ ] |
+| 9 | Bash 7: First day on a new server | Bash | server mode: permissions, `sudo`, accounts, `sed -i`, `find`, `xargs`, here-documents, a pretend systemd | [~] pull request pending. **Owner:** nothing in it was run on a live Amazon Linux 2023 server (see "Found along the way") |
 | 10 | TypeScript 6: Events and queues, typed | TypeScript | pretend `sqs` (JS), CDK queue | [ ] |
 | 11 | Python 8: Your own tool, packaged | Python | arguments for a run | [ ] |
 | 12 | Bash 8: Watch the logs from your desk | Bash | pretend `aws logs`, `trap` | [ ] |
@@ -172,6 +172,8 @@ Small things seen while writing or testing, each too small or too far from the t
 - [ ] "Build it" steps outside Bash 4 and 5 may still describe the old CloudFront console and Secrets Manager's former 30-day free trial. From the other session; not yet checked tutorial by tutorial.
 - [ ] Lambda's `nodejs22.x` runtime is due to be deprecated on 30 May 2027; JavaScript 3 to 5 use it. From the other session; date not re-read here.
 - [ ] No "Build it" step of Bash 5, Python 5, Python 6 or JavaScript 5 has been run on a real AWS account. **Owner**, or anyone with an account.
+- [ ] Bash 7: `setup.sh` and its "Build it" step were not run on a real EC2 instance. In this session the script ran with real GNU tools in a scratch folder (the account commands, `chown` and `systemctl` replaced by stand-ins), and its `start.sh` served a page with a real `python3`. The pretend `systemctl`'s messages come from the systemd 252 source and manual, not from a live Amazon Linux 2023. **Owner**, or anyone with an account: launch it once as user data and read `/var/log/cloud-init-output.log`.
+- [ ] Practice shell, seen while building Bash 7 and left alone: `ls -1` takes `-1` for a file name, dates in `ls -l` come from the real clock and not the scenario's `now`, and `type useradd` says `/usr/bin/useradd` (a real server: `/usr/sbin`).
 - [ ] JavaScript 2 (`02-status-dashboard.js`) still says a Lambda function can run "up to 15 minutes"; today's limits page says 30. Python 3 and 4 were corrected with Python 7.
 - [ ] Start here's Free Tier sentence predates AWS's move to credits in July 2025. From the other session; every course shows it.
 - [ ] Check messages are shown as plain text, so the backticks every course writes in them appear literally. A `TaskBox` change for all courses.
@@ -192,3 +194,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-11-28: TypeScript 4 ("A typed API, end to end") written, tested and reviewed in the other session and sent as its own pull request; TypeScript 5 no longer waits for it once that merges. Read its scope first: it already teaches `unknown`, type guards, `Pick`, `Omit`, `Partial` and `Record`, so TypeScript 5 needs a different centre.
 - 2026-11-28: Python 6 (#102) and the Python 3 fix (#103) merged. JavaScript 6 opened. TypeScript 4 is in #105 (other session); it already teaches much of what TypeScript 5 was going to, so TypeScript 5 is re-scoped once #105 can be read on `main`.
 - 2026-11-29: Python 7 (#108), TypeScript 4 (#105) and JavaScript 6 (#106) merged. Bash 6 is in #107. TypeScript re-scoped to six tutorials (proposed). Rule for agents after one request reached a real AWS endpoint with a made-up key: never create a real AWS client in a session, even with fake keys.
+- 2026-11-29: Bash 6 (#107) merged. Bash 7 ("First day on a new server") written, tested and reviewed, pull request pending. The practice shell got a server mode for it: enforced permissions, a real `sudo`, accounts, here-documents and a pretend systemd. The review added what correct answers in other styles needed (`$EUID`, `[[ ]]` with quoted text, `cmp`, `diff`, `chgrp`, brace expansion) and made the practice tools refuse what the real ones refuse (`find -exec` without its ending, `cp -r` and `tar` on files the learner may not read). AWS facts read that day: user data (root, first boot only, 16 KB, its log file), Session Manager, the Amazon Linux 2023 defaults. Its Build step has not been run on a real account.

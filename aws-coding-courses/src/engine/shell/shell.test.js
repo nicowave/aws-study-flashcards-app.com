@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Shell } from './shell';
-import { isIncomplete } from './parser';
+import { isIncomplete, recallEntry } from './parser';
 
 const LOG = [
   '10.0.0.1 - - [29/Oct/2026:02:14:01 +0000] "GET / HTTP/1.1" 200 512',
@@ -394,12 +394,6 @@ describe('more Bash, second pass', () => {
     const s = sh();
     expect(out(s, 'line="shop shop-site-prod E1 E2"; read -r name bucket ids <<< "$line"; echo "$name $bucket [$ids]"')).toBe('shop shop-site-prod [E1 E2]\n');
     expect(out(s, 'while read -r w; do echo "w=$w"; done <<< "x"; grep -c o <<< "foo"')).toBe('w=x\n1\n');
-  });
-
-  it('says that here-documents are missing, instead of pointing at a stray <', () => {
-    const r = sh().run('cat << EOF\nhello\nEOF');
-    expect(r.status).toBe(2);
-    expect(r.stderr).toContain('here-documents (<< EOF) are not part of this practice shell');
   });
 
   it('a variable in front of a builtin lasts for that command only', () => {
@@ -1005,5 +999,1546 @@ describe('for (( )) loops', () => {
     expect(out(s, 'for ((i=5; i>0; i-=2))\ndo\n  if [ "$i" -eq 3 ]; then continue; fi\n  echo $i\ndone')).toBe('5\n1\n');
     expect(out(s, 'for ((i=0; ; i++)); do [ "$i" -ge 2 ] && break; echo $i; done')).toBe('0\n1\n');
     expect(s.run('for ((i=0; i<3)); do echo x; done').stderr).toContain('needs three parts');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Bash 7, "First day on a new server": here-documents, owners and modes,
+// accounts, a real sudo, permissions that are enforced, sed -i, find -perm,
+// xargs -0 and a pretend systemd
+// ---------------------------------------------------------------------------
+
+// A server (the `system` key): root owns the system folders and permissions count
+const server = (scenario = {}) => new Shell({ now: '2026-11-30T09:00:00Z', hostname: 'studyapp-web-1', system: {}, ...scenario });
+const mode = (s, path) => s.fs.stat(path).mode;
+
+describe('here-documents', () => {
+  it('the lines up to the closing word are the input, with $variables and $(commands) filled in', () => {
+    const s = sh();
+    expect(out(s, 'name=studyapp\ncat <<EOF\nUser=$name\nHome=${HOME}\nToday=$(date +%F)\nEOF')).toBe('User=studyapp\nHome=/home/learner\nToday=2026-10-29\n');
+    expect(out(s, 'cat <<EOF\nEOF')).toBe('');
+  });
+
+  it('a quoted closing word keeps every line as typed', () => {
+    const s = sh();
+    expect(out(s, "x=1\ncat <<'EOF'\ncost: $x $(date)\nEOF")).toBe('cost: $x $(date)\n');
+    expect(out(s, 'x=1\ncat <<"EOF"\n$x\nEOF')).toBe('$x\n');
+    expect(out(s, 'x=1\ncat <<\\EOF\n$x\nEOF')).toBe('$x\n');
+  });
+
+  it('\\$ \\` and \\\\ give the character itself, and quotes stay', () => {
+    const s = sh();
+    expect(out(s, 'b=2\ncat <<EOF\na\\$b \\\\ \\` \'q\' "$b"\nEOF')).toBe('a$b \\ ` \'q\' "2"\n');
+  });
+
+  it('<<- drops the tabs in front of the lines and of the closing word, not the spaces', () => {
+    const s = sh();
+    expect(out(s, 'x=1\nif true; then\n\tcat <<-EOF\n\ttab $x\n\t  two spaces\n\tEOF\nfi\necho after')).toBe('tab 1\n  two spaces\nafter\n');
+  });
+
+  it('writes a file through cat > file and through tee', () => {
+    const s = sh();
+    s.run('APP=studyapp\ncat > unit.txt <<EOF\n[Service]\nUser=$APP\nEOF');
+    expect(s.fs.read('unit.txt')).toBe('[Service]\nUser=studyapp\n');
+    expect(out(s, 'tee copy.txt > /dev/null <<EOF\none\nEOF\ncat copy.txt')).toBe('one\n');
+  });
+
+  it('feeds a loop, a pipeline and a function', () => {
+    const s = sh();
+    expect(out(s, 'while read -r name port; do echo "$name on $port"; done <<EOF\nweb 80\napi 8080\nEOF')).toBe('web on 80\napi on 8080\n');
+    expect(out(s, 'cat <<EOF | grep -c a\nalpha\nbeta\nxyz\nEOF')).toBe('2\n');
+    expect(out(s, 'unit_text() {\n  cat <<EOF\nPort=$1\nEOF\n}\nunit_text 8080\n[ "$(unit_text 1)" = "Port=1" ] && echo same')).toBe('Port=8080\nsame\n');
+  });
+
+  it('two here-documents on one line are read in order, and the script goes on after them', () => {
+    const s = sh();
+    expect(out(s, 'cat <<A; cat <<B\none\nA\ntwo\nB\necho end')).toBe('one\ntwo\nend\n');
+  });
+
+  it('an apostrophe inside "$( )", and a ${ or ` that is never closed, are plain text', () => {
+    const s = sh();
+    expect(out(s, 'cat <<EOF\nmade by $(echo "the team\'s script") (don\'t edit)\nEOF')).toBe("made by the team's script (don't edit)\n");
+    expect(out(s, 'echo "$(echo "it\'s (fine)")"')).toBe("it's (fine)\n");
+    expect(out(s, 'cat <<EOF\nprice: ${ and a ` tick\nEOF')).toBe('price: ${ and a ` tick\n');
+  });
+
+  it('a closing word with spaces around it does not close', () => {
+    const s = sh();
+    expect(out(s, 'cat <<EOF\n EOF\nEOF \nEOF')).toBe(' EOF\nEOF \n');
+  });
+
+  it('the terminal waits for the closing line', () => {
+    expect(isIncomplete('cat <<EOF')).toBe(true);
+    expect(isIncomplete('cat <<EOF\nhello')).toBe(true);
+    expect(isIncomplete('cat <<EOF\nhello\nEOF')).toBe(false);
+    expect(isIncomplete("cat <<'END'\nhello\n  END")).toBe(true);
+  });
+
+  it('a script that never closes its here-document does not run: exit status 2', () => {
+    const s = sh({ files: { 'broken.sh': { content: 'echo before\ncat <<EOF\nhello\n', mode: 0o755 } } });
+    const r = s.run('./broken.sh');
+    expect(r.status).toBe(2);
+    expect(r.stdout).toBe('');
+    expect(r.stderr).toContain('the here-document needs a closing line with only EOF');
+  });
+});
+
+describe('owners and groups in ls -l', () => {
+  it('on a server, root owns the system folders and the learner their home', () => {
+    const s = server({ files: { 'notes.txt': 'hi\n', '/etc/studyapp/app.conf': 'PORT=3000\n' } });
+    expect(out(s, 'ls -ld /etc /tmp /home/learner')).toMatch(/^drwxr-xr-x 1 root +root .* \/etc\ndrwxrwxrwt 1 root +root .* \/tmp\ndrwx------ 1 learner learner .* \/home\/learner\n$/);
+    expect(out(s, 'ls -l notes.txt')).toMatch(/^-rw-r--r-- 1 learner learner 3 /);
+    expect(out(s, 'ls -l /etc/studyapp')).toMatch(/\n-rw-r--r-- 1 root root 10 .* app\.conf\n$/);
+  });
+
+  it('a scenario can say who owns a file or a folder, and what its mode is', () => {
+    const s = server({
+      system: { users: [{ name: 'studyapp', system: true }] },
+      files: {
+        '/etc/studyapp/app.env': { content: 'DB_PASSWORD=x\n', mode: 0o640, owner: 'root', group: 'studyapp' },
+        '/var/log/studyapp': { dir: true, mode: 0o750, owner: 'studyapp', group: 'studyapp' },
+        '/opt/empty': null,
+      },
+    });
+    expect(s.fs.stat('/etc/studyapp/app.env')).toEqual({ type: 'file', mode: '640', owner: 'root', group: 'studyapp', size: 14 });
+    expect(s.fs.stat('/var/log/studyapp')).toMatchObject({ type: 'dir', mode: '750', owner: 'studyapp', group: 'studyapp' });
+    expect(s.fs.stat('/opt/empty')).toMatchObject({ type: 'dir', mode: '755', owner: 'root', group: 'root' });
+    expect(s.fs.stat('/tmp').mode).toBe('1777');
+    expect(s.fs.stat('/nope')).toBe(null);
+  });
+
+  it('what is made under sudo belongs to root, and the columns line up', () => {
+    const s = server();
+    s.run('touch mine.txt; sudo touch roots.txt; sudo mkdir made');
+    const rows = out(s, 'ls -l').split('\n');
+    expect(rows[1]).toMatch(/^drwxr-xr-x 1 root {4}root {4}4096 .* made$/);
+    expect(rows[2]).toMatch(/^-rw-r--r-- 1 learner learner {4}0 .* mine\.txt$/);
+    expect(rows[3]).toMatch(/^-rw-r--r-- 1 root {4}root {7}0 .* roots\.txt$/);
+  });
+
+  it('cp gives the copy to whoever copied; mv keeps the owner', () => {
+    const s = server({ files: { '/etc/motd': 'welcome\n' } });
+    s.run('cp /etc/motd mine; sudo mv /etc/motd /home/learner/moved');
+    expect(s.fs.stat('mine').owner).toBe('learner');
+    expect(s.fs.stat('moved').owner).toBe('root');
+  });
+});
+
+describe('chmod', () => {
+  const file = (m = 0o644) => sh({ files: { f: { content: 'x', mode: m }, 'd/inner/g': 'y' } });
+
+  it('a number sets the whole mode', () => {
+    const s = file();
+    s.run('chmod 640 f');
+    expect(mode(s, 'f')).toBe('640');
+    expect(out(s, 'ls -l f')).toMatch(/^-rw-r----- /);
+    s.run('chmod 0750 f');
+    expect(mode(s, 'f')).toBe('750');
+  });
+
+  it('letters change only the classes named: = no longer wipes the rest', () => {
+    const s = file();
+    s.run('chmod o= f');
+    expect(mode(s, 'f')).toBe('640');
+    s.run('chmod u=rwx,g=rx,o= f');
+    expect(mode(s, 'f')).toBe('750');
+    s.run('chmod g-x,o+r f');
+    expect(mode(s, 'f')).toBe('744');
+    s.run('chmod a-x f');
+    expect(mode(s, 'f')).toBe('644');
+    s.run('chmod go-rwx f');
+    expect(mode(s, 'f')).toBe('600');
+  });
+
+  it('with no class letter the umask holds back w for group and others', () => {
+    const s = file(0o444);
+    s.run('chmod +w f');
+    expect(mode(s, 'f')).toBe('644');
+    s.run('chmod +x f');
+    expect(mode(s, 'f')).toBe('755');
+    s.run('chmod =r f');
+    expect(mode(s, 'f')).toBe('444');
+  });
+
+  it('X means x for folders, and for files that can already be run', () => {
+    const s = file(0o640);
+    s.run('chmod 644 d; chmod a+X f d');
+    expect(mode(s, 'f')).toBe('640');
+    expect(mode(s, 'd')).toBe('755');
+    s.run('chmod 740 f; chmod a+X f');
+    expect(mode(s, 'f')).toBe('751');
+  });
+
+  it('-R goes through everything underneath', () => {
+    const s = file();
+    expect(s.run('chmod -R 640 d').status).toBe(0);
+    expect([mode(s, 'd'), mode(s, 'd/inner'), mode(s, 'd/inner/g')]).toEqual(['640', '640', '640']);
+    s.run('chmod -R u=rwX,g=rX,o= d');
+    expect([mode(s, 'd'), mode(s, 'd/inner'), mode(s, 'd/inner/g')]).toEqual(['750', '750', '640']);
+  });
+
+  it('the sticky bit shows as t', () => {
+    const s = file();
+    s.run('mkdir shared; chmod 1777 shared');
+    expect(out(s, 'ls -ld shared')).toMatch(/^drwxrwxrwt /);
+    s.run('chmod o-x shared');
+    expect(out(s, 'ls -ld shared')).toMatch(/^drwxrwxrwT /);
+  });
+
+  it('a mode that is not one: exit status 1', () => {
+    const r = file().run('chmod abc f');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toBe("chmod: invalid mode: 'abc'\nTry 'chmod --help' for more information.\n");
+    expect(file().run('chmod 99 f').stderr).toContain("chmod: invalid mode: '99'");
+  });
+
+  it('a missing file name: exit status 1', () => {
+    const s = file();
+    const r = s.run('chmod 640');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toBe("chmod: missing operand after '640'\nTry 'chmod --help' for more information.\n");
+    expect(s.run('chmod').stderr).toContain('chmod: missing operand\n');
+  });
+
+  it('a file that is not there is reported, and the others are still changed', () => {
+    const s = file();
+    const r = s.run('chmod 600 nope f');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toBe("chmod: cannot access 'nope': No such file or directory\n");
+    expect(mode(s, 'f')).toBe('600');
+  });
+
+  it('only the owner, or root, may change a mode', () => {
+    const s = server({ files: { '/etc/app.conf': 'PORT=1\n' } });
+    const r = s.run('chmod 600 /etc/app.conf');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toBe("chmod: changing permissions of '/etc/app.conf': Operation not permitted\n");
+    expect(mode(s, '/etc/app.conf')).toBe('644');
+    expect(s.run('sudo chmod 600 /etc/app.conf').status).toBe(0);
+    expect(mode(s, '/etc/app.conf')).toBe('600');
+  });
+});
+
+describe('chown', () => {
+  const box = () => server({
+    system: { users: [{ name: 'studyapp', system: true }], groups: [{ name: 'ops' }] },
+    files: { '/opt/app/bin/start.sh': 'x', '/opt/app/readme': 'y' },
+  });
+  const owner = (s, path) => `${s.fs.stat(path).owner}:${s.fs.stat(path).group}`;
+
+  it('user, user:group, user: (the login group) and :group', () => {
+    const s = box();
+    s.run('sudo chown studyapp /opt/app/readme');
+    expect(owner(s, '/opt/app/readme')).toBe('studyapp:root');
+    s.run('sudo chown root:ops /opt/app/readme');
+    expect(owner(s, '/opt/app/readme')).toBe('root:ops');
+    s.run('sudo chown studyapp: /opt/app/readme');
+    expect(owner(s, '/opt/app/readme')).toBe('studyapp:studyapp');
+    s.run('sudo chown :ops /opt/app/readme');
+    expect(owner(s, '/opt/app/readme')).toBe('studyapp:ops');
+  });
+
+  it('-R hands over a whole tree', () => {
+    const s = box();
+    expect(s.run('sudo chown -R root:studyapp /opt/app').status).toBe(0);
+    expect(['/opt/app', '/opt/app/bin', '/opt/app/bin/start.sh', '/opt/app/readme'].map((p) => owner(s, p))).toEqual(Array(4).fill('root:studyapp'));
+  });
+
+  it('an account or group that does not exist: exit status 1', () => {
+    const s = box();
+    expect(s.run('sudo chown nobodyhere /opt/app/readme')).toMatchObject({ status: 1, stderr: "chown: invalid user: 'nobodyhere'\n" });
+    expect(s.run('sudo chown root:nogroup /opt/app/readme')).toMatchObject({ status: 1, stderr: "chown: invalid group: 'root:nogroup'\n" });
+    expect(s.run('sudo chown :nogroup /opt/app/readme').stderr).toBe("chown: invalid group: ':nogroup'\n");
+  });
+
+  it('a missing file, and a missing file name', () => {
+    const s = box();
+    expect(s.run('sudo chown root /opt/nope')).toMatchObject({ status: 1, stderr: "chown: cannot access '/opt/nope': No such file or directory\n" });
+    expect(s.run('sudo chown root')).toMatchObject({ status: 1, stderr: "chown: missing operand after 'root'\nTry 'chown --help' for more information.\n" });
+  });
+
+  it('giving a file away takes root', () => {
+    const s = box();
+    s.run('touch mine.txt');
+    expect(s.run('chown studyapp mine.txt')).toMatchObject({ status: 1, stderr: "chown: changing ownership of 'mine.txt': Operation not permitted\n" });
+    expect(s.run('chown root:studyapp /opt/app/readme').status).toBe(1);
+    expect(owner(s, 'mine.txt')).toBe('learner:learner');
+    // Your own file, to a group you are in: allowed
+    expect(s.run('chown :wheel mine.txt').status).toBe(0);
+    expect(owner(s, 'mine.txt')).toBe('learner:wheel');
+  });
+});
+
+describe('accounts: id, getent, groupadd, useradd, usermod', () => {
+  it('id: the whole line, one number, one name', () => {
+    const s = server();
+    expect(out(s, 'id')).toBe('uid=1000(learner) gid=1000(learner) groups=1000(learner),10(wheel)\n');
+    expect(out(s, 'id -u; id -un; id -g; id -gn; id -Gn')).toBe('1000\nlearner\n1000\nlearner\nlearner wheel\n');
+    expect(out(s, 'id root; id -u root')).toBe('uid=0(root) gid=0(root) groups=0(root)\n0\n');
+  });
+
+  it('id for an account that is not there: exit status 1', () => {
+    const r = server().run('id studyapp');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toBe("id: 'studyapp': no such user\n");
+  });
+
+  it('getent prints the line of an account, and answers 2 with no output when there is none', () => {
+    const s = server();
+    expect(out(s, 'getent passwd root')).toBe('root:x:0:0:root:/root:/bin/bash\n');
+    expect(out(s, 'getent group wheel')).toBe('wheel:x:10:learner\n');
+    expect(s.run('getent group studyapp')).toMatchObject({ status: 2, stdout: '', stderr: '' });
+    expect(s.run('getent passwd studyapp')).toMatchObject({ status: 2, stdout: '' });
+    expect(out(s, 'getent passwd | wc -l')).toBe('3\n');
+    expect(s.run('getent')).toMatchObject({ status: 1 });
+    expect(s.run('getent hosts x').stderr).toContain('Unknown database: hosts');
+  });
+
+  it('groupadd: a system group gets a number below 1000', () => {
+    const s = server();
+    expect(s.run('sudo groupadd --system studyapp').status).toBe(0);
+    expect(s.accounts.group('studyapp')).toEqual({ name: 'studyapp', gid: 999, members: [] });
+    expect(out(s, 'getent group studyapp')).toBe('studyapp:x:999:\n');
+    s.run('sudo groupadd team');
+    expect(s.accounts.group('team').gid).toBe(1001);
+  });
+
+  it('groupadd a second time fails with 9, unless -f', () => {
+    const s = server();
+    s.run('sudo groupadd -r studyapp');
+    expect(s.run('sudo groupadd -r studyapp')).toMatchObject({ status: 9, stderr: "groupadd: group 'studyapp' already exists\n" });
+    expect(s.run('sudo groupadd -f studyapp')).toMatchObject({ status: 0, stderr: '' });
+  });
+
+  it('useradd with a group, a home folder and a shell', () => {
+    const s = server();
+    s.run('sudo groupadd --system studyapp');
+    expect(s.run('sudo useradd --system --gid studyapp --home-dir /opt/studyapp --shell /sbin/nologin studyapp').status).toBe(0);
+    expect(s.accounts.user('studyapp')).toEqual({ name: 'studyapp', uid: 999, gid: 999, group: 'studyapp', groups: ['studyapp'], home: '/opt/studyapp', shell: '/sbin/nologin', comment: '' });
+    expect(out(s, 'grep studyapp /etc/passwd')).toBe('studyapp:x:999:999::/opt/studyapp:/sbin/nologin\n');
+    expect(out(s, 'id studyapp')).toBe('uid=999(studyapp) gid=999(studyapp) groups=999(studyapp)\n');
+    // --system does not make the home folder
+    expect(s.fs.exists('/opt/studyapp')).toBe(false);
+  });
+
+  it('useradd without -g makes a group of the same name; -m makes the home folder', () => {
+    const s = server();
+    s.run('sudo useradd -m -c "Maria Lopez" maria');
+    expect(s.accounts.user('maria')).toMatchObject({ uid: 1001, group: 'maria', home: '/home/maria', shell: '/bin/bash', comment: 'Maria Lopez' });
+    expect(s.accounts.group('maria').gid).toBe(1001);
+    expect(s.fs.stat('/home/maria')).toMatchObject({ type: 'dir', mode: '700', owner: 'maria', group: 'maria' });
+  });
+
+  it('useradd a second time fails with 9', () => {
+    const s = server();
+    s.run('sudo useradd -r studyapp');
+    expect(s.run('sudo useradd -r studyapp')).toMatchObject({ status: 9, stderr: "useradd: user 'studyapp' already exists\n" });
+  });
+
+  it('useradd with a group that does not exist fails with 6, and makes nothing', () => {
+    const s = server();
+    expect(s.run('sudo useradd -g studyapp studyapp')).toMatchObject({ status: 6, stderr: "useradd: group 'studyapp' does not exist\n" });
+    expect(s.accounts.user('studyapp')).toBe(null);
+  });
+
+  it('useradd when only the group exists wants -g', () => {
+    const s = server({ system: { groups: [{ name: 'studyapp', system: true }] } });
+    expect(s.run('sudo useradd -r studyapp')).toMatchObject({ status: 9, stderr: 'useradd: group studyapp exists - if you want to add this user to that group, use -g.\n' });
+    expect(s.run('sudo useradd -r -g studyapp studyapp').status).toBe(0);
+  });
+
+  it('the account commands take root', () => {
+    const s = server();
+    expect(s.run('useradd studyapp')).toMatchObject({ status: 1, stderr: 'useradd: Permission denied.\nuseradd: cannot lock /etc/passwd; try again later.\n' });
+    expect(s.run('groupadd studyapp')).toMatchObject({ status: 10, stderr: 'groupadd: Permission denied.\ngroupadd: cannot lock /etc/group; try again later.\n' });
+    expect(s.accounts.group('studyapp')).toBe(null);
+  });
+
+  it('usermod -aG adds a group and is safe to run twice; the next command line has it', () => {
+    const s = server({ system: { groups: [{ name: 'studyapp', system: true }] }, files: { '/etc/studyapp.env': { content: 'x\n', mode: 0o640, group: 'studyapp' } } });
+    expect(s.run('cat /etc/studyapp.env').status).toBe(1);
+    expect(s.run('sudo usermod -aG studyapp learner; sudo usermod -aG studyapp learner').status).toBe(0);
+    expect(s.accounts.group('studyapp').members).toEqual(['learner']);
+    expect(out(s, 'id -Gn; cat /etc/studyapp.env')).toBe('learner wheel studyapp\nx\n');
+    expect(s.run('sudo usermod -aG nogroup learner')).toMatchObject({ status: 6, stderr: "usermod: group 'nogroup' does not exist\n" });
+    expect(s.run('sudo usermod -aG studyapp ghost')).toMatchObject({ status: 6, stderr: "usermod: user 'ghost' does not exist\n" });
+  });
+
+  it('a scenario can start with accounts in place', () => {
+    const s = server({ system: { users: [{ name: 'studyapp', group: 'studyapp', home: '/opt/studyapp', shell: '/sbin/nologin', system: true }], groups: [{ name: 'studyapp', system: true, members: [] }] } });
+    expect(s.accounts.user('studyapp')).toMatchObject({ uid: 999, gid: 999, shell: '/sbin/nologin' });
+    expect(s.accounts.user('ghost')).toBe(null);
+  });
+});
+
+describe('sudo', () => {
+  it('runs one command as root', () => {
+    const s = server();
+    expect(out(s, 'id -u; sudo id -u; id -u')).toBe('1000\n0\n1000\n');
+    expect(out(s, 'whoami; sudo whoami')).toBe('learner\nroot\n');
+    expect(out(s, 'sudo id')).toBe('uid=0(root) gid=0(root) groups=0(root)\n');
+  });
+
+  it('the command sees USER as root and SUDO_USER as the one who asked', () => {
+    const s = server({ files: { 'who.sh': { content: 'echo "$USER $LOGNAME ${SUDO_USER:-none} $(id -u)"\n', mode: 0o755 } } });
+    expect(out(s, './who.sh; sudo ./who.sh; echo "$USER ${SUDO_USER:-none}"')).toBe('learner learner none 1000\nroot root learner 0\nlearner none\n');
+  });
+
+  it('a whole script runs as root, so it can check for that first', () => {
+    const script = 'if [ "$(id -u)" -ne 0 ]; then echo "run me with sudo" >&2; exit 1; fi\nmkdir -p /opt/studyapp\necho done\n';
+    const s = server({ files: { 'setup.sh': { content: script, mode: 0o755 } } });
+    expect(s.run('./setup.sh')).toMatchObject({ status: 1, stderr: 'run me with sudo\n' });
+    expect(s.run('sudo ./setup.sh')).toMatchObject({ status: 0, stdout: 'done\n' });
+    expect(s.fs.stat('/opt/studyapp').owner).toBe('root');
+  });
+
+  it('-u runs it as another account', () => {
+    const s = server({ system: { users: [{ name: 'studyapp', system: true }] }, files: { '/etc/app.env': { content: 'k\n', mode: 0o640, group: 'studyapp' } } });
+    expect(out(s, 'sudo -u studyapp whoami; sudo -u studyapp cat /etc/app.env')).toBe('studyapp\nk\n');
+    expect(s.run('sudo -u studyapp test -w /etc/app.env').status).toBe(1);
+    expect(s.run('sudo -u ghost whoami')).toMatchObject({ status: 1, stderr: 'sudo: unknown user ghost\n' });
+    expect(s.run('sudo -u studyapp sudo whoami')).toMatchObject({ status: 1, stderr: 'studyapp is not in the sudoers file.\n' });
+  });
+
+  it('the redirect is opened by your own shell: sudo echo > file fails, | sudo tee works', () => {
+    const s = server();
+    const r = s.run('sudo echo PORT=8080 > /etc/app.conf');
+    expect(r).toMatchObject({ status: 1, stderr: 'bash: /etc/app.conf: Permission denied\n' });
+    expect(s.fs.exists('/etc/app.conf')).toBe(false);
+    expect(s.run('echo PORT=8080 | sudo tee /etc/app.conf > /dev/null').status).toBe(0);
+    expect(s.fs.read('/etc/app.conf')).toBe('PORT=8080\n');
+    expect(s.fs.stat('/etc/app.conf').owner).toBe('root');
+    s.run('echo LOG=info | sudo tee -a /etc/app.conf > /dev/null');
+    expect(s.fs.read('/etc/app.conf')).toBe('PORT=8080\nLOG=info\n');
+  });
+
+  it('a here-document into sudo tee writes a root-owned file', () => {
+    const s = server();
+    s.run('APP=studyapp\nsudo tee /etc/systemd/system/$APP.service > /dev/null <<EOF\n[Service]\nUser=$APP\nEOF');
+    expect(s.fs.read('/etc/systemd/system/studyapp.service')).toBe('[Service]\nUser=studyapp\n');
+    expect(s.run('sudo cat > /etc/systemd/system/other.service <<EOF\nx\nEOF').stderr).toBe('bash: /etc/systemd/system/other.service: Permission denied\n');
+  });
+
+  it('starts programs, not parts of the shell, and one command at a time', () => {
+    const s = server();
+    expect(s.run('sudo cd /root')).toMatchObject({ status: 1, stderr: 'sudo: cd: command not found\n' });
+    expect(s.run('sudo nosuchprogram')).toMatchObject({ status: 1, stderr: 'sudo: nosuchprogram: command not found\n' });
+    expect(s.run('sudo -i').stderr).toContain('(practice shell) one command at a time');
+    expect(s.run('su -').stderr).toContain('(practice shell) one command at a time');
+    expect(s.run('sudo').status).toBe(1);
+  });
+});
+
+describe('permissions are enforced on a server', () => {
+  const box = () => server({
+    system: { users: [{ name: 'studyapp', system: true }] },
+    files: {
+      '/etc/studyapp/app.conf': 'PORT=3000\n',
+      '/etc/studyapp/app.env': { content: 'DB_PASSWORD=x\n', mode: 0o640, group: 'studyapp' },
+      '/opt/closed/inside.txt': 'hidden\n',
+      '/opt/closed': { dir: true, mode: 0o700 },
+      '/opt/norun/tool.sh': { content: 'echo ran\n', mode: 0o644 },
+      'mine.sh': { content: 'echo mine\n', mode: 0o644 },
+    },
+  });
+
+  it('reading: the "others" bits decide for someone who is neither owner nor in the group', () => {
+    const s = box();
+    expect(out(s, 'cat /etc/studyapp/app.conf')).toBe('PORT=3000\n');
+    expect(s.run('cat /etc/studyapp/app.env')).toMatchObject({ status: 1, stderr: 'cat: /etc/studyapp/app.env: Permission denied\n' });
+    expect(s.run('grep x /etc/studyapp/app.env')).toMatchObject({ status: 2, stderr: 'grep: /etc/studyapp/app.env: Permission denied\n' });
+    expect(out(s, 'sudo cat /etc/studyapp/app.env')).toBe('DB_PASSWORD=x\n');
+  });
+
+  it('a member of the file\'s group gets the group bits', () => {
+    const s = box();
+    expect(out(s, 'sudo -u studyapp cat /etc/studyapp/app.env')).toBe('DB_PASSWORD=x\n');
+    expect(s.run('sudo -u studyapp tee /etc/studyapp/app.env < /dev/null')).toMatchObject({ status: 1, stderr: 'tee: /etc/studyapp/app.env: Permission denied\n' });
+  });
+
+  it('writing a file, and making one, need w', () => {
+    const s = box();
+    expect(s.run('echo PORT=1 >> /etc/studyapp/app.conf')).toMatchObject({ status: 1, stderr: 'bash: /etc/studyapp/app.conf: Permission denied\n' });
+    expect(s.run('touch /etc/studyapp/new')).toMatchObject({ status: 1, stderr: "touch: cannot touch '/etc/studyapp/new': Permission denied\n" });
+    expect(s.run('cp mine.sh /opt/')).toMatchObject({ status: 1, stderr: "cp: cannot create regular file '/opt/': Permission denied\n" });
+    expect(s.fs.read('/etc/studyapp/app.conf')).toBe('PORT=3000\n');
+    expect(s.run('echo ok > /tmp/scratch.txt').status).toBe(0);
+  });
+
+  it('mkdir names the folder it could not make', () => {
+    const s = box();
+    expect(s.run('mkdir /opt/studyapp')).toMatchObject({ status: 1, stderr: "mkdir: cannot create directory '/opt/studyapp': Permission denied\n" });
+    expect(s.run('mkdir -p /opt/studyapp/bin')).toMatchObject({ status: 1, stderr: "mkdir: cannot create directory '/opt/studyapp': Permission denied\n" });
+    expect(s.run('sudo mkdir -p /opt/studyapp/bin').status).toBe(0);
+  });
+
+  it('removing a file takes w on its folder', () => {
+    const s = box();
+    expect(s.run('rm /etc/studyapp/app.conf')).toMatchObject({ status: 1, stderr: "rm: cannot remove '/etc/studyapp/app.conf': Permission denied\n" });
+    expect(s.run('rm -f /etc/studyapp/app.conf').status).toBe(1);
+    expect(s.run('mv /etc/studyapp/app.conf /tmp/')).toMatchObject({ status: 1, stderr: "mv: cannot move '/etc/studyapp/app.conf' to '/tmp/': Permission denied\n" });
+    expect(s.fs.exists('/etc/studyapp/app.conf')).toBe(true);
+  });
+
+  it('in /tmp (sticky) you remove only your own files', () => {
+    const s = box();
+    s.run('sudo touch /tmp/roots; touch /tmp/mine');
+    expect(s.run('rm /tmp/roots').stderr).toBe("rm: cannot remove '/tmp/roots': Permission denied\n");
+    expect(s.run('rm /tmp/mine').status).toBe(0);
+  });
+
+  it('a folder without x can not be entered, listed, or passed through', () => {
+    const s = box();
+    expect(s.run('cd /opt/closed')).toMatchObject({ status: 1, stderr: 'bash: cd: /opt/closed: Permission denied\n' });
+    expect(s.run('ls /opt/closed')).toMatchObject({ status: 2, stderr: "ls: cannot open directory '/opt/closed': Permission denied\n" });
+    expect(s.run('cat /opt/closed/inside.txt')).toMatchObject({ status: 1, stderr: 'cat: /opt/closed/inside.txt: Permission denied\n' });
+    expect(s.run('ls -l /opt/closed/inside.txt')).toMatchObject({ status: 2, stderr: "ls: cannot access '/opt/closed/inside.txt': Permission denied\n" });
+    expect(out(s, 'sudo ls /opt/closed')).toBe('inside.txt\n');
+    // Folders at 640 (a chmod -R 640): r without x is not enough to reach what is inside
+    s.run('sudo chmod 644 /opt/norun');
+    expect(s.run('cat /opt/norun/tool.sh').stderr).toBe('cat: /opt/norun/tool.sh: Permission denied\n');
+  });
+
+  it('running a file takes x: 126', () => {
+    const s = box();
+    expect(s.run('./mine.sh')).toMatchObject({ status: 126, stderr: 'bash: ./mine.sh: Permission denied\n' });
+    expect(s.run('/opt/norun/tool.sh').status).toBe(126);
+    // root can run a file only if somebody may, and sudo has its own words for that
+    expect(s.run('sudo /opt/norun/tool.sh')).toMatchObject({ status: 1, stderr: 'sudo: /opt/norun/tool.sh: command not found\n' });
+    expect(s.run('sudo bash -c /opt/norun/tool.sh')).toMatchObject({ status: 126, stderr: 'bash: /opt/norun/tool.sh: Permission denied\n' });
+    s.run('sudo chmod 750 /opt/norun/tool.sh');
+    expect(s.run('/opt/norun/tool.sh').status).toBe(126);
+    expect(out(s, 'sudo /opt/norun/tool.sh')).toBe('ran\n');
+    s.run('sudo chmod 755 /opt/norun/tool.sh');
+    expect(out(s, '/opt/norun/tool.sh')).toBe('ran\n');
+  });
+
+  it('test -r, -w and -x answer for whoever asks', () => {
+    const s = box();
+    const ask = (who, flag, path) => s.run(`${who}test ${flag} ${path}`).status === 0;
+    expect([ask('', '-r', '/etc/studyapp/app.env'), ask('sudo -u studyapp ', '-r', '/etc/studyapp/app.env'), ask('sudo ', '-w', '/etc/studyapp/app.env')]).toEqual([false, true, true]);
+    expect([ask('', '-w', '/etc/studyapp/app.conf'), ask('', '-w', 'mine.sh'), ask('', '-x', 'mine.sh'), ask('', '-x', '/etc/studyapp')]).toEqual([false, true, false, true]);
+    expect(out(s, '[ -w /etc/studyapp/app.conf ] || echo "need sudo"')).toBe('need sudo\n');
+  });
+
+  it('input from /dev/null is empty input', () => {
+    const s = box();
+    expect(s.run('cat < /dev/null; wc -l < /dev/null')).toMatchObject({ status: 0, stdout: '0\n', stderr: '' });
+  });
+
+  it('a redirect that can not be opened fails that one command with 1, and the next one runs', () => {
+    const s = box();
+    const r = s.run('echo x > /etc/nope.conf; echo "status=$?"; cat < /etc/missing; echo "then=$?"');
+    expect(r.stdout).toBe('status=1\nthen=1\n');
+    expect(r.stderr).toBe('bash: /etc/nope.conf: Permission denied\nbash: /etc/missing: No such file or directory\n');
+    // ... and under set -e the script stops there
+    s.fs.load({ 'strict.sh': { content: 'set -e\necho x > /etc/nope.conf\necho never\n', mode: 0o755 } });
+    expect(s.run('./strict.sh')).toMatchObject({ status: 1, stdout: '' });
+  });
+
+  it('shell.can answers for any account, and checks are never refused', () => {
+    const s = box();
+    expect(s.can('studyapp', '/etc/studyapp/app.env', 'r')).toBe(true);
+    expect(s.can('learner', '/etc/studyapp/app.env', 'r')).toBe(false);
+    expect(s.can('studyapp', '/etc/studyapp/app.env', 'w')).toBe(false);
+    expect(s.can('root', '/etc/studyapp/app.env', 'w')).toBe(true);
+    expect(s.can('root', '/opt/norun/tool.sh', 'x')).toBe(false);
+    expect(s.can('learner', '/opt/closed/inside.txt', 'r')).toBe(false);
+    expect(s.can('learner', '/nope', 'r')).toBe(false);
+    expect(s.can('ghost', '/etc', 'r')).toBe(false);
+    // A check reads and writes the disk directly, whoever owns it
+    expect(s.fs.read('/etc/studyapp/app.env')).toBe('DB_PASSWORD=x\n');
+    expect(s.fs.read('/opt/closed/inside.txt')).toBe('hidden\n');
+    s.fs.write('/etc/studyapp/app.conf', 'PORT=1\n');
+    expect(s.fs.walk('/opt/closed').length).toBe(2);
+  });
+
+  it('a scenario without `system` is as it always was', () => {
+    const s = sh({ files: { '/etc/app.conf': 'PORT=1\n', 'run.sh': { content: 'echo ok\n', mode: 0o755 } } });
+    expect(out(s, 'id')).toBe('uid=1000(learner) gid=1000(learner) groups=1000(learner)\n');
+    expect(out(s, 'ls -ld /etc')).toMatch(/^drwxr-xr-x 1 learner learner /);
+    expect(out(s, 'ls -l /etc/app.conf')).toMatch(/^-rw-r--r-- 1 learner learner 7 /);
+    expect(s.run('echo LOG=1 >> /etc/app.conf; mkdir /opt; touch /var/log/app.log; rm /etc/app.conf').status).toBe(0);
+    expect(out(s, './run.sh; whoami; ls /etc')).toBe('ok\nlearner\n');
+    expect(s.fs.exists('/etc/passwd')).toBe(false);
+  });
+});
+
+describe('sed: in place, several -e, files it can not read', () => {
+  const CONF = '# Study app settings\nPORT=3000\nTIMEOUT_MS=30000\n#LOG_LEVEL=debug\n';
+  const box = (extra = {}) => server({ files: { 'app.conf': CONF, '/etc/studyapp/app.conf': { content: CONF, mode: 0o640 }, ...extra } });
+
+  it('without -i the file stays as it is', () => {
+    const s = box();
+    expect(out(s, "sed 's/^PORT=.*/PORT=8080/' app.conf")).toBe(CONF.replace('PORT=3000', 'PORT=8080'));
+    expect(s.fs.read('app.conf')).toBe(CONF);
+  });
+
+  it('-i changes the file and prints nothing', () => {
+    const s = box();
+    expect(s.run("sed -i 's/^PORT=.*/PORT=8080/' app.conf")).toMatchObject({ status: 0, stdout: '', stderr: '' });
+    expect(s.fs.read('app.conf')).toBe(CONF.replace('PORT=3000', 'PORT=8080'));
+    // A line that is not there: nothing changes, nothing is said, exit status 0
+    expect(s.run("sed -i 's/^ENV=.*/ENV=production/' app.conf")).toMatchObject({ status: 0, stderr: '' });
+    s.run("sed -i -E 's/^#? ?LOG_LEVEL=.*/LOG_LEVEL=info/' app.conf");
+    expect(s.fs.read('app.conf')).toContain('\nLOG_LEVEL=info\n');
+  });
+
+  it('-i.bak and --in-place=.bak keep a copy of the old file', () => {
+    const s = box();
+    s.run("sed -i.bak 's/3000/8080/' app.conf");
+    expect(s.fs.read('app.conf.bak')).toBe(CONF);
+    expect(s.fs.read('app.conf')).toContain('PORT=8080');
+    s.run("sed --in-place=.orig '/^#/d' app.conf");
+    expect(s.fs.read('app.conf.orig')).toContain('# Study app settings');
+    expect(s.fs.read('app.conf')).not.toContain('#');
+    // The letters after -i are the suffix: -in is "in place, backup named ...n", not -i -n
+    s.run("sed -in 's/8080/1/' app.conf");
+    expect(s.fs.exists('app.confn')).toBe(true);
+  });
+
+  it('every -e is applied, in order', () => {
+    const s = box();
+    expect(out(s, "sed -e 's/PORT/P/' -e 's/P=3000/P=1/' -n -e '/^P=/p' app.conf")).toBe('P=1\n');
+    expect(out(s, "echo abc | sed --expression='s/a/1/' --expression 's/b/2/'")).toBe('12c\n');
+  });
+
+  it('a file that is not there: exit status 2, and the other files are still done', () => {
+    const s = box();
+    const r = s.run("sed -n '/PORT/p' nope.conf app.conf");
+    expect(r).toMatchObject({ status: 2, stdout: 'PORT=3000\n', stderr: "sed: can't read nope.conf: No such file or directory\n" });
+    expect(s.run("sed -i 's/a/b/' nope.conf")).toMatchObject({ status: 2, stderr: "sed: can't read nope.conf: No such file or directory\n" });
+  });
+
+  it('-i with no file: exit status 4', () => {
+    expect(box().run("sed -i 's/a/b/'")).toMatchObject({ status: 4, stderr: 'sed: no input files\n' });
+  });
+
+  it('a substitution sed can not read is refused with exit code 1, and no file is changed', () => {
+    const s = box();
+    // The third / ends the replacement, and "var/log/studyapp/" is not a flag (measured on GNU sed 4.9)
+    const slash = s.run("sed -i 's/^PORT=.*/PORT=/var/log/studyapp/' app.conf");
+    expect(slash).toMatchObject({ status: 1, stdout: '', stderr: "sed: -e expression #1, char 18: unknown option to `s'\n" });
+    expect(s.fs.read('/home/learner/app.conf')).toBe(CONF);
+    expect(s.run("sed 's/a/b/x' app.conf")).toMatchObject({ status: 1, stderr: "sed: -e expression #1, char 7: unknown option to `s'\n" });
+    expect(s.run("sed 's/a/b' app.conf")).toMatchObject({ status: 1, stderr: "sed: -e expression #1, char 5: unterminated `s' command\n" });
+    expect(s.run("sed '/a/s/b/y/z' app.conf").stderr).toBe("sed: -e expression #1, char 10: unknown option to `s'\n");
+    // Another separator, a slash escaped, and the flags that exist still work
+    expect(out(s, "echo 'LOG_DIR=/tmp' | sed 's|^LOG_DIR=.*|LOG_DIR=/var/log/app|'")).toBe('LOG_DIR=/var/log/app\n');
+    expect(out(s, "echo 'a/b a/b' | sed 's/a\\/b/X/g'")).toBe('X X\n');
+    expect(out(s, "echo 'AbC abc' | sed 's/b/x/gI'")).toBe('AxC axc\n');
+    expect(out(s, "echo hi | sed -n 's/hi/ho/p'")).toBe('ho\n');
+  });
+
+  it("the Mac's sed -i '' is read as a script, the way GNU sed reads it, with a hint", () => {
+    const s = box();
+    const r = s.run("sed -i '' 's/3000/8080/' app.conf");
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain("sed: can't read s/3000/8080/: No such file or directory\n");
+    expect(r.stderr).toContain('(practice shell)');
+    expect(s.fs.read('app.conf')).toBe(CONF);
+  });
+
+  it('in place needs to write in the folder: without sudo, exit status 4', () => {
+    const s = box({ '/etc/studyapp/open.conf': 'PORT=3000\n' });
+    const r = s.run("sed -i 's/3000/8080/' /etc/studyapp/open.conf");
+    expect(r.status).toBe(4);
+    expect(r.stderr).toMatch(/^sed: couldn't open temporary file \/etc\/studyapp\/sed[A-Za-z0-9]{6}: Permission denied\n$/);
+    expect(s.run("sed 's/3000/8080/' /etc/studyapp/app.conf")).toMatchObject({ status: 2, stderr: "sed: can't read /etc/studyapp/app.conf: Permission denied\n" });
+  });
+
+  it('the file keeps its mode and its owner', () => {
+    const s = box();
+    expect(s.run("sudo sed -i.bak 's/^PORT=.*/PORT=8080/' /etc/studyapp/app.conf").status).toBe(0);
+    expect(s.fs.read('/etc/studyapp/app.conf')).toContain('PORT=8080');
+    expect(s.fs.stat('/etc/studyapp/app.conf')).toMatchObject({ mode: '640', owner: 'root', group: 'root' });
+    expect(s.fs.stat('/etc/studyapp/app.conf.bak')).toMatchObject({ mode: '640', owner: 'root' });
+  });
+
+  it('an option it does not know, and no script at all: exit status 1', () => {
+    const s = box();
+    expect(s.run('sed -x app.conf')).toMatchObject({ status: 1 });
+    expect(s.run('sed -x app.conf').stderr).toContain("sed: invalid option -- 'x'\nUsage: sed [OPTION]...");
+    expect(s.run('sed').status).toBe(1);
+    expect(s.run("sed 's/a/b/' /etc").stderr).toBe('sed: read error on /etc: Is a directory\n');
+  });
+});
+
+describe('find: -perm, -user, -group, -print0, exit codes', () => {
+  const box = () => server({
+    system: { users: [{ name: 'studyapp', system: true }] },
+    files: {
+      '/opt/studyapp/bin/start.sh': { content: 'x', mode: 0o644 },
+      '/opt/studyapp/bin/rotate logs.sh': { content: 'x', mode: 0o666 },
+      '/opt/studyapp/public/index.html': { content: 'x', mode: 0o644, owner: 'studyapp', group: 'studyapp' },
+      '/opt/studyapp/public/cards.json': { content: 'x', mode: 0o666 },
+      '/opt/studyapp': { dir: true, mode: 0o777 },
+    },
+  });
+
+  it('-perm MODE: exactly that mode', () => {
+    const s = box();
+    expect(out(s, 'find /opt/studyapp -type f -perm 666')).toBe('/opt/studyapp/bin/rotate logs.sh\n/opt/studyapp/public/cards.json\n');
+    expect(out(s, 'find /opt/studyapp -perm 777')).toBe('/opt/studyapp\n');
+    expect(out(s, 'find /opt/studyapp -type f ! -perm 644')).toBe('/opt/studyapp/bin/rotate logs.sh\n/opt/studyapp/public/cards.json\n');
+  });
+
+  it('-perm -MODE: at least these bits', () => {
+    const s = box();
+    // Anything "others" can write to
+    expect(out(s, 'find /opt/studyapp -perm -002')).toBe('/opt/studyapp\n/opt/studyapp/bin/rotate logs.sh\n/opt/studyapp/public/cards.json\n');
+    expect(out(s, 'find /opt/studyapp -type f -perm -600 | wc -l')).toBe('4\n');
+  });
+
+  it('a mode that is not a number', () => {
+    const s = box();
+    expect(s.run('find /opt/studyapp -perm abc')).toMatchObject({ status: 1, stderr: "find: invalid mode 'abc'\n" });
+    expect(s.run('find /opt/studyapp -perm /222').stderr).toContain('(practice shell)');
+  });
+
+  it('-user and -group', () => {
+    const s = box();
+    expect(out(s, 'find /opt/studyapp -user studyapp')).toBe('/opt/studyapp/public/index.html\n');
+    expect(out(s, 'find /opt/studyapp -type f -group root | wc -l')).toBe('3\n');
+    expect(out(s, 'find /opt/studyapp -type f ! -user root')).toBe('/opt/studyapp/public/index.html\n');
+    expect(s.run('find /opt/studyapp -user ghost')).toMatchObject({ status: 1, stderr: "find: 'ghost' is not the name of a known user\n" });
+    expect(s.run('find /opt/studyapp -group ghosts')).toMatchObject({ status: 1, stderr: "find: 'ghosts' is not the name of an existing group\n" });
+  });
+
+  it('-print0 ends each name with a NUL, so a space in a name survives xargs -0', () => {
+    const s = box();
+    expect(out(s, "find /opt/studyapp -name '*.sh' -print0")).toBe('/opt/studyapp/bin/rotate logs.sh\0/opt/studyapp/bin/start.sh\0');
+    expect(s.run("sudo find /opt/studyapp -type f -name '*.sh' -print0 | sudo xargs -0 chmod 750").status).toBe(0);
+    expect([mode(s, '/opt/studyapp/bin/start.sh'), mode(s, '/opt/studyapp/bin/rotate logs.sh')]).toEqual(['750', '750']);
+  });
+
+  it('without -print0, xargs cuts the name with a space in two', () => {
+    const s = box();
+    const r = s.run("sudo find /opt/studyapp -type f -name '*.sh' | sudo xargs chmod 750");
+    expect(r.status).toBe(123);
+    expect(r.stderr).toBe("chmod: cannot access '/opt/studyapp/bin/rotate': No such file or directory\nchmod: cannot access 'logs.sh': No such file or directory\n");
+    expect([mode(s, '/opt/studyapp/bin/start.sh'), mode(s, '/opt/studyapp/bin/rotate logs.sh')]).toEqual(['750', '666']);
+  });
+
+  it('-exec … {} + runs the command once with every name; \; once per name', () => {
+    const s = box();
+    expect(out(s, 'find /opt/studyapp/bin -type f -exec echo RUN {} +')).toBe('RUN /opt/studyapp/bin/rotate logs.sh /opt/studyapp/bin/start.sh\n');
+    expect(out(s, 'find /opt/studyapp/bin -type f -exec echo RUN {} \\;')).toBe('RUN /opt/studyapp/bin/rotate logs.sh\nRUN /opt/studyapp/bin/start.sh\n');
+    s.run('sudo find /opt/studyapp -type d -exec chmod 750 {} +; sudo find /opt/studyapp -type f -exec chmod 640 {} +');
+    expect(s.fs.walk('/opt/studyapp').map(({ node }) => (node.mode & 0o777).toString(8))).toEqual(['750', '750', '640', '640', '750', '640', '640']);
+  });
+
+  it('exit status: a failing -exec … \; does not count, a failing -exec … + does', () => {
+    const s = box();
+    expect(s.run('find /opt/studyapp/bin -type f -exec false {} \\;').status).toBe(0);
+    expect(s.run('find /opt/studyapp/bin -type f -exec false {} +').status).toBe(1);
+    expect(s.run('find /opt/studyapp/bin -type f -exec true {} +').status).toBe(0);
+    // chmod without sudo: every file is refused, find itself ends with 1
+    expect(s.run('find /opt/studyapp/bin -type f -exec chmod 640 {} +').status).toBe(1);
+  });
+
+  it('exit status: a start folder that is not there is 1, and the others are still searched', () => {
+    const s = box();
+    const r = s.run("find /opt/nope /opt/studyapp/bin -name 'start*'");
+    expect(r).toMatchObject({ status: 1, stdout: '/opt/studyapp/bin/start.sh\n', stderr: "find: '/opt/nope': No such file or directory\n" });
+    expect(s.run('find /opt/studyapp -bogus')).toMatchObject({ status: 1, stderr: "find: unknown predicate `-bogus'\n" });
+  });
+
+  it('a folder it may not open is reported, exit status 1', () => {
+    const s = box();
+    s.run('sudo chmod 700 /opt/studyapp/bin');
+    const r = s.run('find /opt/studyapp -type f');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toBe("find: '/opt/studyapp/bin': Permission denied\n");
+    expect(r.stdout).toBe('/opt/studyapp/public/cards.json\n/opt/studyapp/public/index.html\n');
+  });
+});
+
+describe('xargs', () => {
+  const box = () => sh({ files: { 'a b.txt': '1', 'c.txt': '2' } });
+
+  it('-0 splits on NUL only', () => {
+    const s = box();
+    expect(out(s, "printf 'a b.txt\\0c.txt\\0' | xargs -0 cat")).toBe('12');
+    expect(out(s, "printf 'a b.txt\\0c.txt\\0' | xargs --null cat")).toBe('12');
+    expect(out(s, "printf 'one two\\0three\\0' | xargs -0 -n 1 echo N")).toBe('N one two\nN three\n');
+  });
+
+  it('-n and --max-args: so many names per run', () => {
+    const s = box();
+    expect(out(s, 'echo a b c | xargs -n 2 echo got')).toBe('got a b\ngot c\n');
+    expect(out(s, 'echo a b | xargs --max-args 1 echo got')).toBe('got a\ngot b\n');
+    expect(out(s, 'echo a b | xargs -n1 echo')).toBe('a\nb\n');
+  });
+
+  it('-I puts each line where the placeholder is; with -0, each NUL-ended name', () => {
+    const s = box();
+    expect(out(s, "printf 'a b.txt\\nc.txt\\n' | xargs -I{} echo '[{}]'")).toBe('[a b.txt]\n[c.txt]\n');
+    expect(out(s, "printf 'x y\\0z\\0' | xargs -0 -I NAME echo 'file NAME'")).toBe('file x y\nfile z\n');
+  });
+
+  it('with nothing to pass on the command still runs once: chmod then fails, xargs ends with 123', () => {
+    const s = box();
+    const r = s.run("printf '' | xargs chmod 640");
+    expect(r.status).toBe(123);
+    expect(r.stderr).toContain("chmod: missing operand after '640'");
+    expect(out(s, "printf '' | xargs echo run")).toBe('run\n');
+  });
+
+  it('-r (--no-run-if-empty) does not run it then', () => {
+    const s = box();
+    expect(s.run("printf '' | xargs -r chmod 640")).toMatchObject({ status: 0, stderr: '' });
+    expect(s.run("printf '' | xargs --no-run-if-empty chmod 640")).toMatchObject({ status: 0, stderr: '' });
+    expect(s.run("printf '' | xargs -0r chmod 640").status).toBe(0);
+  });
+
+  it('a command that does not exist: 127', () => {
+    expect(box().run('echo x | xargs nosuchcommand')).toMatchObject({ status: 127, stderr: 'xargs: nosuchcommand: No such file or directory\n' });
+  });
+
+  it('a failing run makes it 123; -t shows each command', () => {
+    const s = box();
+    expect(s.run('echo c.txt nope.txt | xargs ls').status).toBe(123);
+    expect(s.run('echo a | xargs -t echo')).toMatchObject({ stdout: 'a\n', stderr: 'echo a\n' });
+  });
+
+  it('quotes are special without -0', () => {
+    const s = box();
+    expect(out(s, `echo '"a b.txt" c.txt' | xargs cat`)).toBe('12');
+    const r = s.run(`echo "it's" | xargs echo`);
+    expect(r).toMatchObject({ status: 1, stderr: 'xargs: unmatched single quote; by default quotes are special to xargs unless you use the -0 option\n' });
+  });
+});
+
+describe('a pretend systemd: systemctl and journalctl', () => {
+  const UNIT = '[Unit]\nDescription=Study app\nAfter=network.target\n\n[Service]\nUser=studyapp\nGroup=studyapp\nEnvironmentFile=/etc/studyapp/app.conf\nExecStart=/opt/studyapp/bin/start.sh\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target\n';
+  const NAME = 'studyapp.service';
+  // The pretend program: it writes its log (as the unit's user) and serves a page on $PORT
+  const services = {
+    [NAME]: {
+      start({ shell, fs, env }) {
+        fs.write(`${env.LOG_DIR}/app.log`, `listening on ${env.PORT} as ${fs.who.user}\n`, { append: true });
+        shell.web[`http://localhost:${env.PORT}`] = { body: fs.read('/opt/studyapp/public/index.html') };
+      },
+      stop({ shell }) { for (const url of Object.keys(shell.web)) if (url.startsWith('http://localhost:')) delete shell.web[url]; },
+    },
+  };
+  const box = ({ unit = UNIT, files = {}, units, withServices = services } = {}) => server({
+    system: { users: [{ name: 'studyapp', group: 'studyapp', home: '/opt/studyapp', shell: '/sbin/nologin', system: true }], services: withServices, units },
+    files: {
+      '/etc/systemd/system/studyapp.service': unit,
+      '/etc/studyapp/app.conf': { content: '# settings\nPORT=8080\nLOG_DIR=/var/log/studyapp\n', mode: 0o640, group: 'studyapp' },
+      '/opt/studyapp/bin/start.sh': { content: '#!/usr/bin/env bash\n', mode: 0o750, group: 'studyapp' },
+      '/opt/studyapp/public/index.html': { content: '<h1>Study Cards</h1>\n', mode: 0o640, group: 'studyapp' },
+      '/opt/studyapp': { dir: true, mode: 0o750, group: 'studyapp' },
+      '/opt/studyapp/bin': { dir: true, mode: 0o750, group: 'studyapp' },
+      '/opt/studyapp/public': { dir: true, mode: 0o750, group: 'studyapp' },
+      '/var/log/studyapp': { dir: true, mode: 0o750, owner: 'studyapp', group: 'studyapp' },
+      ...files,
+    },
+  });
+  const unit = (s) => s.systemd.unit('studyapp');
+
+  it('start runs the service as the unit\'s user, with its EnvironmentFile', () => {
+    const s = box();
+    expect(unit(s)).toMatchObject({ name: NAME, file: '/etc/systemd/system/studyapp.service', description: 'Study app', enabled: false, active: 'inactive', result: null, mainPid: null, starts: 0, stale: false, journal: [] });
+    expect(s.run('sudo systemctl start studyapp')).toMatchObject({ status: 0, stdout: '', stderr: '' });
+    expect(unit(s)).toMatchObject({ active: 'active', starts: 1, result: null });
+    expect(unit(s).mainPid).toBeGreaterThan(1);
+    expect(s.fs.read('/var/log/studyapp/app.log')).toBe('listening on 8080 as studyapp\n');
+    expect(s.fs.stat('/var/log/studyapp/app.log').owner).toBe('studyapp');
+    expect(out(s, 'curl -s http://localhost:8080/')).toBe('<h1>Study Cards</h1>\n');
+    expect(s.systemd.log).toEqual([{ verb: 'start', unit: NAME }]);
+  });
+
+  it('NAME and NAME.service are the same unit', () => {
+    const s = box();
+    s.run('sudo systemctl start studyapp.service');
+    expect(out(s, 'systemctl is-active studyapp')).toBe('active\n');
+  });
+
+  it('start on a running service does nothing; restart always gives a new process', () => {
+    const s = box();
+    s.run('sudo systemctl start studyapp');
+    const first = unit(s).mainPid;
+    s.run('sudo systemctl start studyapp');
+    expect(unit(s)).toMatchObject({ mainPid: first, starts: 1 });
+    s.run('sudo systemctl restart studyapp');
+    expect(unit(s).mainPid).not.toBe(first);
+    expect(unit(s)).toMatchObject({ active: 'active', starts: 2 });
+    expect(s.systemd.log.map((l) => l.verb)).toEqual(['start', 'start', 'restart']);
+  });
+
+  it('stop', () => {
+    const s = box();
+    s.run('sudo systemctl start studyapp; sudo systemctl stop studyapp');
+    expect(unit(s)).toMatchObject({ active: 'inactive', mainPid: null });
+    // Nothing listens on the port any more: curl's "connection refused", exit status 7
+    expect(s.run('curl -s http://localhost:8080/')).toMatchObject({ status: 7, stderr: '' });
+    expect(s.run('curl http://localhost:8080/').stderr).toBe("curl: (7) Failed to connect to localhost port 8080 after 0 ms: Couldn't connect to server\n");
+    expect(s.run('sudo systemctl stop studyapp').status).toBe(0);
+  });
+
+  it('is-active: the word and the exit status (0 running, 3 not), --quiet for scripts', () => {
+    const s = box();
+    expect(s.run('systemctl is-active studyapp')).toMatchObject({ status: 3, stdout: 'inactive\n' });
+    s.run('sudo systemctl start studyapp');
+    expect(s.run('systemctl is-active studyapp')).toMatchObject({ status: 0, stdout: 'active\n' });
+    expect(s.run('systemctl is-active --quiet studyapp')).toMatchObject({ status: 0, stdout: '' });
+    expect(s.run('systemctl is-active nosuch')).toMatchObject({ status: 3, stdout: 'inactive\n' });
+    expect(out(s, 'if systemctl is-active --quiet studyapp; then echo up; else echo down; fi')).toBe('up\n');
+  });
+
+  it('enable is for the next boot, not for now; the second time it says nothing', () => {
+    const s = box();
+    const r = s.run('sudo systemctl enable studyapp');
+    expect(r).toMatchObject({ status: 0, stdout: '', stderr: 'Created symlink /etc/systemd/system/multi-user.target.wants/studyapp.service → /etc/systemd/system/studyapp.service.\n' });
+    expect(unit(s)).toMatchObject({ enabled: true, active: 'inactive' });
+    expect(s.run('sudo systemctl enable studyapp')).toMatchObject({ status: 0, stderr: '' });
+    expect(s.run('systemctl is-enabled studyapp')).toMatchObject({ status: 0, stdout: 'enabled\n' });
+  });
+
+  it('enable --now also starts it; --quiet keeps the symlink line away', () => {
+    const s = box();
+    expect(s.run('sudo systemctl enable --now --quiet studyapp')).toMatchObject({ status: 0, stderr: '' });
+    expect(unit(s)).toMatchObject({ enabled: true, active: 'active' });
+    expect(s.systemd.log).toEqual([{ verb: 'enable', unit: NAME }, { verb: 'start', unit: NAME }]);
+  });
+
+  it('disable, and is-enabled answering 1', () => {
+    const s = box({ units: { [NAME]: { enabled: true, active: true } } });
+    expect(unit(s)).toMatchObject({ enabled: true, active: 'active', starts: 1 });
+    expect(s.run('sudo systemctl disable studyapp').stderr).toBe('Removed "/etc/systemd/system/multi-user.target.wants/studyapp.service".\n');
+    expect(s.run('systemctl is-enabled studyapp')).toMatchObject({ status: 1, stdout: 'disabled\n' });
+    expect(unit(s).active).toBe('active');
+    s.run('sudo systemctl disable --now studyapp');
+    expect(unit(s).active).toBe('inactive');
+  });
+
+  it('a unit that does not exist: status 4, start 5, enable 1, is-enabled 1', () => {
+    const s = box();
+    expect(s.run('systemctl status nosuch')).toMatchObject({ status: 4, stderr: 'Unit nosuch.service could not be found.\n' });
+    expect(s.run('sudo systemctl start nosuch')).toMatchObject({ status: 5, stderr: 'Failed to start nosuch.service: Unit nosuch.service not found.\n' });
+    expect(s.run('sudo systemctl restart nosuch').status).toBe(5);
+    expect(s.run('sudo systemctl enable nosuch')).toMatchObject({ status: 1, stderr: 'Failed to enable unit: Unit file nosuch.service does not exist.\n' });
+    expect(s.run('systemctl is-enabled nosuch')).toMatchObject({ status: 1, stderr: 'Failed to get unit file state for nosuch.service: No such file or directory\n' });
+    expect(s.run('systemctl start').stderr).toBe('Too few arguments.\n');
+  });
+
+  it('changing a service takes root; looking does not', () => {
+    const s = box();
+    const r = s.run('systemctl start studyapp');
+    expect(r.status).toBe(4);
+    expect(r.stderr).toContain('Failed to start studyapp.service: Access denied\n');
+    expect(r.stderr).toContain('(practice shell)');
+    expect(s.run('systemctl enable studyapp')).toMatchObject({ status: 1 });
+    expect(s.run('systemctl daemon-reload').stderr).toContain('Reload daemon failed: Access denied\n');
+    expect(unit(s)).toMatchObject({ active: 'inactive', enabled: false });
+    expect(s.run('systemctl status studyapp').status).toBe(3);
+    expect(s.systemd.log).toEqual([]);
+  });
+
+  it('status: the three states, and exit status 0 or 3', () => {
+    const s = box();
+    expect(s.run('systemctl status studyapp')).toMatchObject({
+      status: 3,
+      stdout: '○ studyapp.service - Study app\n     Loaded: loaded (/etc/systemd/system/studyapp.service; disabled; preset: disabled)\n     Active: inactive (dead)\n',
+    });
+    s.run('sudo systemctl enable --now -q studyapp');
+    const r = s.run('systemctl status studyapp --no-pager');
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('● studyapp.service - Study app\n     Loaded: loaded (/etc/systemd/system/studyapp.service; enabled; preset: disabled)\n     Active: active (running) since Mon 2026-11-30 09:00:00 UTC\n');
+    expect(r.stdout).toContain(`   Main PID: ${unit(s).mainPid} (start.sh)\n`);
+    expect(r.stdout).toContain('studyapp-web-1 systemd[1]: Started studyapp.service - Study app.\n');
+  });
+
+  it('a program the unit\'s user may not run: start still answers 0, status tells (203/EXEC)', () => {
+    const s = box({ files: { '/opt/studyapp/bin/start.sh': { content: 'x', mode: 0o640, group: 'studyapp' } } });
+    expect(s.run('sudo systemctl start studyapp')).toMatchObject({ status: 0, stderr: '' });
+    expect(unit(s)).toMatchObject({ active: 'failed', result: '203/EXEC', mainPid: null, starts: 0 });
+    const r = s.run('systemctl status studyapp');
+    expect(r.status).toBe(3);
+    expect(r.stdout).toContain('× studyapp.service - Study app\n');
+    expect(r.stdout).toContain('     Active: failed (Result: exit-code) since ');
+    expect(r.stdout).toContain('(code=exited, status=203/EXEC)\n');
+    expect(r.stdout).toContain('studyapp.service: Failed at step EXEC spawning /opt/studyapp/bin/start.sh: Permission denied\n');
+    expect(s.run('systemctl is-active studyapp')).toMatchObject({ status: 3, stdout: 'failed\n' });
+    // Fixed: the same start now works
+    s.run('sudo chmod 750 /opt/studyapp/bin/start.sh; sudo systemctl start studyapp');
+    expect(unit(s)).toMatchObject({ active: 'active', result: null });
+  });
+
+  it('a folder on the way that the user can not pass is the same failure', () => {
+    const s = box({ files: { '/opt/studyapp': { dir: true, mode: 0o640, group: 'studyapp' } } });
+    s.run('sudo systemctl start studyapp');
+    expect(unit(s)).toMatchObject({ active: 'failed', result: '203/EXEC' });
+  });
+
+  it('a program that is not there: 203/EXEC, No such file or directory', () => {
+    const s = box({ unit: UNIT.replace('start.sh', 'missing.sh') });
+    s.run('sudo systemctl start studyapp');
+    expect(unit(s).result).toBe('203/EXEC');
+    expect(unit(s).journal.join('\n')).toContain('Failed at step EXEC spawning /opt/studyapp/bin/missing.sh: No such file or directory');
+  });
+
+  it('a User= that does not exist: 217/USER', () => {
+    const s = box({ unit: UNIT.replace('User=studyapp', 'User=ghost') });
+    expect(s.run('sudo systemctl start studyapp').status).toBe(0);
+    expect(unit(s)).toMatchObject({ active: 'failed', result: '217/USER' });
+    expect(out(s, 'journalctl -u studyapp')).toContain('studyapp.service: Failed at step USER spawning /opt/studyapp/bin/start.sh: No such process\n');
+  });
+
+  it('Type=exec makes start itself report that the program could not be run', () => {
+    const s = box({ unit: UNIT.replace('[Service]\n', '[Service]\nType=exec\n'), files: { '/opt/studyapp/bin/start.sh': { content: 'x', mode: 0o640, group: 'studyapp' } } });
+    const r = s.run('sudo systemctl start studyapp');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toBe('Job for studyapp.service failed because the control process exited with error code.\nSee "systemctl status studyapp.service" and "journalctl -xeu studyapp.service" for details.\n');
+    expect(unit(s)).toMatchObject({ active: 'failed', result: '203/EXEC', type: 'exec' });
+  });
+
+  it('the program itself fails (it can not write its log): 1/FAILURE, with its message in the journal', () => {
+    const s = box({ files: { '/var/log/studyapp': { dir: true, mode: 0o755, owner: 'root', group: 'root' } } });
+    expect(s.run('sudo systemctl start studyapp').status).toBe(0);
+    expect(unit(s)).toMatchObject({ active: 'failed', result: '1/FAILURE' });
+    expect(unit(s).journal.join('\n')).toMatch(/start\.sh\[\d+\]: \/var\/log\/studyapp\/app\.log: Permission denied/);
+    expect(s.fs.exists('/var/log/studyapp/app.log')).toBe(false);
+  });
+
+  it('a hook can fail with its own words', () => {
+    const s = box({ withServices: { [NAME]: { start: () => ({ fail: 'port 8080 is already in use' }) } } });
+    s.run('sudo systemctl start studyapp');
+    expect(unit(s).result).toBe('1/FAILURE');
+    expect(out(s, 'journalctl -u studyapp -n 3')).toMatch(/^.*start\.sh\[\d+\]: port 8080 is already in use\n.*Main process exited, code=exited, status=1\/FAILURE\n.*Failed with result 'exit-code'\.\n$/);
+  });
+
+  it('a missing EnvironmentFile fails the start; with a - in front it is optional', () => {
+    const s = box({ unit: UNIT.replace('/etc/studyapp/app.conf', '/etc/studyapp/missing.conf'), withServices: {} });
+    const r = s.run('sudo systemctl start studyapp');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('Job for studyapp.service failed because of unavailable resources or another system error.\n');
+    expect(unit(s)).toMatchObject({ active: 'failed', result: 'resources' });
+    const t = box({ unit: UNIT.replace('EnvironmentFile=/etc/studyapp/app.conf', 'EnvironmentFile=-/etc/studyapp/missing.conf'), withServices: {} });
+    expect(t.run('sudo systemctl start studyapp').status).toBe(0);
+    expect(unit(t).active).toBe('active');
+  });
+
+  it('a changed unit file is not used until daemon-reload, and systemctl says so', () => {
+    const s = box();
+    s.run('sudo systemctl start studyapp');
+    s.run("sudo sed -i 's/^Description=.*/Description=Study app v2/' /etc/systemd/system/studyapp.service");
+    expect(unit(s)).toMatchObject({ stale: true, description: 'Study app' });
+    const r = s.run('sudo systemctl restart studyapp');
+    expect(r.stderr).toBe("Warning: The unit file, source configuration file or drop-ins of studyapp.service changed on disk. Run 'systemctl daemon-reload' to reload units.\n");
+    expect(unit(s).description).toBe('Study app');
+    expect(s.run('sudo systemctl daemon-reload')).toMatchObject({ status: 0, stderr: '' });
+    expect(unit(s)).toMatchObject({ stale: false, description: 'Study app v2' });
+    expect(s.run('sudo systemctl restart studyapp').stderr).toBe('');
+    expect(s.systemd.log.map((l) => l.verb)).toEqual(['start', 'restart', 'daemon-reload', 'restart']);
+  });
+
+  it('enable and disable re-read the unit files, as daemon-reload does (systemctl(1))', () => {
+    const s = box();
+    s.run('sudo systemctl start studyapp');
+    s.run("sudo sed -i 's/^Description=.*/Description=Study app v2/' /etc/systemd/system/studyapp.service");
+    expect(unit(s).stale).toBe(true);
+    expect(s.run('sudo systemctl enable --quiet studyapp')).toMatchObject({ status: 0, stderr: '' });
+    expect(unit(s)).toMatchObject({ stale: false, description: 'Study app v2', enabled: true });
+    s.run("sudo sed -i 's/^Description=.*/Description=Study app v3/' /etc/systemd/system/studyapp.service");
+    expect(s.run('sudo systemctl disable --quiet studyapp').stderr).toBe('');
+    expect(unit(s)).toMatchObject({ stale: false, description: 'Study app v3', enabled: false });
+    // Only what was asked for is in the log
+    expect(s.systemd.log.map((l) => l.verb)).toEqual(['start', 'enable', 'disable']);
+  });
+
+  it('a unit without [Install] can be started but not enabled', () => {
+    const s = box({ unit: UNIT.replace('[Install]\nWantedBy=multi-user.target\n', '') });
+    const r = s.run('sudo systemctl enable studyapp');
+    expect(r.status).toBe(0);
+    expect(r.stderr).toContain('The unit files have no installation config (WantedBy=, RequiredBy=, Also=,\n');
+    expect(unit(s).enabled).toBe(false);
+    expect(out(s, 'systemctl is-enabled studyapp')).toBe('static\n');
+    expect(s.run('sudo systemctl start studyapp').status).toBe(0);
+  });
+
+  it('journalctl -u shows the unit\'s lines; -n the last ones', () => {
+    const s = box();
+    expect(out(s, 'journalctl -u studyapp')).toBe('-- No entries --\n');
+    s.run('sudo systemctl start studyapp; sudo systemctl stop studyapp');
+    expect(out(s, 'journalctl -u studyapp --no-pager')).toBe([
+      'Nov 30 09:00:00 studyapp-web-1 systemd[1]: Started studyapp.service - Study app.',
+      'Nov 30 09:00:00 studyapp-web-1 systemd[1]: Stopping studyapp.service - Study app...',
+      'Nov 30 09:00:00 studyapp-web-1 systemd[1]: studyapp.service: Deactivated successfully.',
+      'Nov 30 09:00:00 studyapp-web-1 systemd[1]: Stopped studyapp.service - Study app.',
+    ].join('\n') + '\n');
+    expect(out(s, 'journalctl -xeu studyapp.service -n 1')).toBe('Nov 30 09:00:00 studyapp-web-1 systemd[1]: Stopped studyapp.service - Study app.\n');
+    expect(out(s, 'journalctl -u other')).toBe('-- No entries --\n');
+  });
+
+  it('reboot(): everything stops, and only what was enabled comes back', () => {
+    const s = box();
+    s.run('sudo systemctl start studyapp');
+    s.systemd.reboot();
+    expect(unit(s)).toMatchObject({ active: 'inactive', mainPid: null });
+    expect(s.web['http://localhost:8080']).toBeUndefined();
+    s.run('sudo systemctl enable --now -q studyapp');
+    const before = unit(s).mainPid;
+    s.systemd.reboot();
+    expect(unit(s)).toMatchObject({ active: 'active', enabled: true });
+    expect(unit(s).mainPid).not.toBe(before);
+    expect(s.fs.read('/var/log/studyapp/app.log').trim().split('\n').length).toBe(3);
+  });
+
+  it('shell.clone(): a check can reboot a copy and leave the learner\'s server alone', () => {
+    const s = box();
+    s.run('sudo systemctl start studyapp; sudo touch /opt/studyapp/public/extra.html');
+    const pid = unit(s).mainPid;
+    const copy = s.clone();
+    expect(copy.systemd.unit('studyapp')).toEqual(unit(s));
+    expect(copy.fs.stat('/opt/studyapp/public/extra.html')).toEqual(s.fs.stat('/opt/studyapp/public/extra.html'));
+    expect(copy.accounts.user('studyapp')).toEqual(s.accounts.user('studyapp'));
+    copy.systemd.reboot();
+    copy.run('sudo rm /opt/studyapp/public/extra.html');
+    // Started, never enabled: it does not come back on the copy
+    expect(copy.systemd.unit('studyapp').active).toBe('inactive');
+    expect(copy.web['http://localhost:8080']).toBeUndefined();
+    // ... and nothing happened to the original
+    expect(unit(s)).toMatchObject({ active: 'active', mainPid: pid, starts: 1 });
+    expect(s.web['http://localhost:8080']).toBeDefined();
+    expect(s.fs.exists('/opt/studyapp/public/extra.html')).toBe(true);
+    expect(s.systemd.log).toEqual([{ verb: 'start', unit: NAME }]);
+    expect(s.history.length).toBe(1);
+  });
+
+  it('verbs it does not have say so', () => {
+    const s = box();
+    expect(s.run('systemctl list-units')).toMatchObject({ status: 1 });
+    expect(s.run('systemctl list-units').stderr).toContain("(practice shell) 'list-units' is not part of this practice shell");
+    expect(s.systemd.unit('nosuch')).toBe(null);
+  });
+});
+
+describe('umask and help', () => {
+  it('umask prints 0022', () => {
+    expect(out(sh(), 'umask')).toBe('0022\n');
+    expect(sh().run('umask 077').stderr).toContain('(practice shell)');
+  });
+
+  it('help lists the new commands', () => {
+    const text = out(sh(), 'help');
+    for (const name of ['chown', 'getent', 'useradd', 'groupadd', 'sudo', 'systemctl', 'journalctl', 'here-documents']) expect(text).toContain(name);
+  });
+});
+
+// What the reviewers of Bash 7 tried, and real Bash and the GNU tools answer
+// differently. The outputs of diff, cmp, find, xargs, cp and tar here were
+// measured on diffutils 3.10, findutils 4.9, coreutils 9.4 and curl 8.5.
+describe('found by the reviewers of Bash 7', () => {
+  const box = (files = {}) => server({
+    system: { users: [{ name: 'studyapp', system: true }], groups: [{ name: 'ops' }] },
+    files: {
+      '/opt/locked': { dir: true, mode: 0o700 },
+      '/opt/locked/key': { content: 'secret\n', mode: 0o644 },
+      '/opt/app/bin/start.sh': { content: 'echo started\n', mode: 0o755 },
+      '/opt/app/secret.env': { content: 'PASSWORD=x\n', mode: 0o600 },
+      '/opt/app/open.conf': { content: 'PORT=1\n', mode: 0o666 },
+      'a.txt': 'one\ntwo\nthree\n',
+      'b.txt': 'one\n2\nthree\nfour\n',
+      ...files,
+    },
+  });
+
+  describe('[[ ]]', () => {
+    it('a quoted right side of == and != is plain text; unquoted, it is a pattern', () => {
+      const s = box();
+      expect(out(s, 'a="[Unit]"; b="[Unit]"; [[ "$a" != "$b" ]] && echo DIFFERENT || echo same')).toBe('same\n');
+      expect(out(s, 'a="[Unit]"; b="[Unit]"; [[ $a == $b ]] && echo same || echo DIFFERENT')).toBe('DIFFERENT\n');
+      expect(out(s, '[[ "a*c" == "a*c" ]] && echo yes; [[ abc == "a*c" ]] || echo no; [[ abc == a*c ]] && echo pattern')).toBe('yes\nno\npattern\n');
+      expect(out(s, '[[ /var/log/app == *app ]] && echo across-slashes')).toBe('across-slashes\n');
+      expect(out(s, 'text="[Unit]\nUser=app"; [[ "$text" == "$(printf "[Unit]\\nUser=app")" ]] && echo same-lines')).toBe('same-lines\n');
+    });
+
+    it('the part after || or && is not run once the answer is known', () => {
+      const s = box();
+      expect(s.run('[[ ! -f nosuch.txt || "$(cat nosuch.txt)" != x ]] && echo ok')).toMatchObject({ stdout: 'ok\n', stderr: '' });
+      expect(s.run('[[ -f nosuch.txt && "$(cat nosuch.txt)" == x ]] || echo no')).toMatchObject({ stdout: 'no\n', stderr: '' });
+      expect(s.run('[[ -f a.txt && "$(cat a.txt)" == one* ]] && echo read')).toMatchObject({ stdout: 'read\n', stderr: '' });
+    });
+
+    it('an empty variable is an empty text, not a missing word', () => {
+      const s = box();
+      expect(out(s, 'x=; [[ $x == "" ]] && echo empty; [[ -z $x ]] && echo z; [[ $x ]] || echo nothing; [[ -n $HOME && 3 -lt 5 ]] && echo both')).toBe('empty\nz\nnothing\nboth\n');
+    });
+
+    it('set -x shows the values it compared', () => {
+      const s = box();
+      expect(s.run('set -x; n=5; [[ $n -gt 3 && "$(whoami)" != "root" ]]').stderr).toBe('+ whoami\n+ [[ 5 -gt 3 && learner != root ]]\n');
+    });
+
+    it('the test in a script that compares two texts (Bash 7, part 3)', () => {
+      const s = box({ unit: '[Unit]\nDescription=x\n' });
+      const script = 'unit_text() {\n  cat <<EOF\n[Unit]\nDescription=x\nEOF\n}\nif [[ ! -f "$1" || "$(unit_text)" != "$(cat "$1")" ]]; then echo write; else echo keep; fi\n';
+      s.fs.write('t.sh', script);
+      expect(s.run('bash t.sh unit')).toMatchObject({ stdout: 'keep\n', stderr: '' });
+      expect(s.run('bash t.sh nosuch')).toMatchObject({ stdout: 'write\n', stderr: '' });
+      expect(s.run('bash t.sh a.txt')).toMatchObject({ stdout: 'write\n', stderr: '' });
+    });
+  });
+
+  describe('$EUID and $UID', () => {
+    it('are always set: 1000 for the learner, 0 under sudo', () => {
+      const s = box();
+      expect(out(s, 'echo "[$EUID] [$UID]"')).toBe('[1000] [1000]\n');
+      expect(out(s, `sudo bash -c 'echo "[$EUID] [$UID]"'`)).toBe('[0] [0]\n');
+      expect(out(s, `sudo -u studyapp bash -c 'echo $EUID'`)).toBe(`${s.accounts.user('studyapp').uid}\n`);
+      expect(out(sh(), 'echo $EUID')).toBe('1000\n');
+    });
+
+    it('the usual root checks work under set -u, with and without sudo', () => {
+      const s = box();
+      for (const test of ['[ "$EUID" -ne 0 ]', '[[ $EUID -ne 0 ]]', '[ "$UID" != "0" ]', '(( EUID != 0 ))', '[ "${EUID:-$(id -u)}" -ne 0 ]']) {
+        s.fs.write('check.sh', `set -euo pipefail\nif ${test}; then echo "not root"; exit 1; fi\necho root\n`);
+        expect([test, s.run('bash check.sh')]).toEqual([test, expect.objectContaining({ status: 1, stdout: 'not root\n', stderr: '' })]);
+        expect([test, s.run('sudo bash check.sh')]).toEqual([test, expect.objectContaining({ status: 0, stdout: 'root\n', stderr: '' })]);
+      }
+    });
+
+    it('can not be assigned', () => {
+      expect(box().run('EUID=0')).toMatchObject({ status: 1, stderr: 'bash: EUID: readonly variable\n' });
+    });
+  });
+
+  describe('brace expansion', () => {
+    it('lists, empty parts, ranges; nothing inside quotes, and {} stays', () => {
+      const s = box();
+      expect(out(s, 'echo a/{b,c} x{,.bak} {1..3} {c..a} {a,{b,c}}d')).toBe('a/b a/c x x.bak 1 2 3 c b a ad bd cd\n');
+      expect(out(s, `echo {} {a} "{a,b}" '{c,d}' \\{e,f\\} \${HOME}{/x,/y}`)).toBe('{} {a} {a,b} {c,d} {e,f} /home/learner/x /home/learner/y\n');
+      expect(out(s, 'for n in web-{1,2}; do echo $n; done; list=(p{1,2}); echo ${#list[@]}')).toBe('web-1\nweb-2\n2\n');
+    });
+
+    it('mkdir -p "$DIR"/{bin,public} makes two folders', () => {
+      const s = box();
+      expect(s.run('DIR=site; mkdir -p "$DIR"/{bin,public} logs').status).toBe(0);
+      expect(out(s, 'ls site')).toBe('bin  public\n');
+    });
+  });
+
+  describe('$(< file), cmp, diff, <( )', () => {
+    it('$(< file) is the text of the file', () => {
+      const s = box();
+      expect(out(s, 'x=$(< a.txt); echo "[$x]"; f=b.txt; echo "$(< "$f")" | wc -l')).toBe('[one\ntwo\nthree]\n4\n');
+      expect(s.run('x=$(< nosuch.txt); echo "[$x]"')).toMatchObject({ stdout: '[]\n', stderr: 'bash: nosuch.txt: No such file or directory\n' });
+    });
+
+    it('cmp: 0 for the same, 1 for different, 2 for trouble', () => {
+      const s = box({ 'same.txt': 'one\ntwo\nthree\n', 'short.txt': 'one\ntwo\n', 'empty.txt': '' });
+      expect(s.run('cmp a.txt same.txt')).toMatchObject({ status: 0, stdout: '', stderr: '' });
+      expect(s.run('cmp a.txt b.txt')).toMatchObject({ status: 1, stdout: 'a.txt b.txt differ: byte 5, line 2\n' });
+      expect(s.run('cmp -s a.txt b.txt')).toMatchObject({ status: 1, stdout: '', stderr: '' });
+      expect(s.run('cmp a.txt short.txt')).toMatchObject({ status: 1, stderr: 'cmp: EOF on short.txt after byte 8, line 2\n' });
+      expect(s.run('cmp empty.txt a.txt')).toMatchObject({ status: 1, stderr: 'cmp: EOF on empty.txt which is empty\n' });
+      expect(s.run('cmp a.txt nosuch.txt')).toMatchObject({ status: 2, stderr: 'cmp: nosuch.txt: No such file or directory\n' });
+      expect(s.run('cmp -s a.txt nosuch.txt')).toMatchObject({ status: 2, stderr: '' });
+      expect(s.run('cat a.txt | cmp -s - same.txt').status).toBe(0);
+      expect(s.run('cmp')).toMatchObject({ status: 2, stderr: "cmp: missing operand after 'cmp'\ncmp: Try 'cmp --help' for more information.\n" });
+      expect(out(s, 'if ! cmp -s a.txt b.txt; then echo differs; fi')).toBe('differs\n');
+    });
+
+    it('diff: the plain format', () => {
+      const s = box({ 'empty.txt': '', 'noend.txt': 'one\ntwo\nthree', 'l1': '1\n2\n3\n4\n5\n6\n', 'l3': '1\n2\n3\n4\n6\n' });
+      expect(s.run('diff a.txt b.txt')).toMatchObject({ status: 1, stdout: '2c2\n< two\n---\n> 2\n3a4\n> four\n' });
+      expect(s.run('diff a.txt a.txt')).toMatchObject({ status: 0, stdout: '' });
+      expect(out(s, 'diff l1 l3')).toBe('5d4\n< 5\n');
+      expect(out(s, 'diff l3 l1')).toBe('4a5\n> 5\n');
+      expect(out(s, 'diff empty.txt a.txt')).toBe('0a1,3\n> one\n> two\n> three\n');
+      expect(out(s, 'diff a.txt empty.txt')).toBe('1,3d0\n< one\n< two\n< three\n');
+      expect(out(s, 'diff noend.txt a.txt')).toBe('3c3\n< three\n\\ No newline at end of file\n---\n> three\n');
+      expect(out(s, 'cat a.txt | diff - b.txt | head -n 1')).toBe('2c2\n');
+    });
+
+    it('diff -q, -s, -u, and what it can not do', () => {
+      const s = box({ 'empty.txt': '', 'l1': '1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n', 'l2': '1\n2\nx\n4\n5\n6\n7\n8\n9\n10\ny\n12\n' });
+      expect(s.run('diff -q a.txt b.txt')).toMatchObject({ status: 1, stdout: 'Files a.txt and b.txt differ\n' });
+      expect(s.run('diff -s a.txt a.txt')).toMatchObject({ status: 0, stdout: 'Files a.txt and a.txt are identical\n' });
+      const unified = (cmd) => out(s, cmd).replace(/\t[^\n]*/g, '');
+      expect(unified('diff -u a.txt b.txt')).toBe('--- a.txt\n+++ b.txt\n@@ -1,3 +1,4 @@\n one\n-two\n+2\n three\n+four\n');
+      expect(unified('diff -u l1 l2')).toBe('--- l1\n+++ l2\n@@ -1,6 +1,6 @@\n 1\n 2\n-3\n+x\n 4\n 5\n 6\n@@ -8,5 +8,5 @@\n 8\n 9\n 10\n-11\n+y\n 12\n');
+      expect(unified('diff -u empty.txt a.txt')).toBe('--- empty.txt\n+++ a.txt\n@@ -0,0 +1,3 @@\n+one\n+two\n+three\n');
+      expect(unified('diff -u a.txt empty.txt')).toBe('--- a.txt\n+++ empty.txt\n@@ -1,3 +0,0 @@\n-one\n-two\n-three\n');
+      expect(s.run('diff a.txt nosuch.txt')).toMatchObject({ status: 2, stderr: 'diff: nosuch.txt: No such file or directory\n' });
+      expect(s.run('diff a.txt')).toMatchObject({ status: 2, stderr: "diff: missing operand after 'a.txt'\ndiff: Try 'diff --help' for more information.\n" });
+      expect(s.run('diff -r /opt /etc').stderr).toContain('(practice shell)');
+      expect(out(s, 'if ! diff -q a.txt b.txt > /dev/null 2>&1; then echo differs; fi')).toBe('differs\n');
+    });
+
+    it('<( ) says that the practice shell does not have it', () => {
+      const s = box();
+      expect(s.run('diff -q <(cat a.txt) b.txt')).toMatchObject({ status: 2 });
+      expect(s.run('diff -q <(cat a.txt) b.txt').stderr).toContain('(practice shell) <( ... ) is not available here');
+      // ... and a redirect from a file, or a comparison in (( )), is still what it was
+      expect(out(s, 'wc -l < a.txt; (( 1 <(2) )) && echo less')).toBe('3\nless\n');
+    });
+  });
+
+  describe('a closed folder', () => {
+    it('test -e, -f, -d and -s do not see through it', () => {
+      const s = box();
+      expect(out(s, 'for t in -e -f -s -r; do test $t /opt/locked/key; echo $?; done; [[ -f /opt/locked/key ]]; echo $?; [ -d /opt/locked ]; echo $?')).toBe('1\n1\n1\n1\n1\n0\n');
+      expect(out(s, 'sudo test -f /opt/locked/key; echo $?')).toBe('0\n');
+    });
+
+    it('find -maxdepth does not open what it will not list', () => {
+      const s = box();
+      expect(s.run('find /opt/locked -maxdepth 0')).toMatchObject({ status: 0, stdout: '/opt/locked\n', stderr: '' });
+      expect(s.run('find /opt -maxdepth 1 -name locked')).toMatchObject({ status: 0, stdout: '/opt/locked\n', stderr: '' });
+      expect(s.run('find /opt/locked -maxdepth 1')).toMatchObject({ status: 1, stdout: '/opt/locked\n', stderr: "find: '/opt/locked': Permission denied\n" });
+    });
+
+    it('cp -r leaves out what the one copying may not read, and says so', () => {
+      const s = box();
+      expect(s.run('cp /opt/app/secret.env stolen')).toMatchObject({ status: 1, stderr: "cp: cannot open '/opt/app/secret.env' for reading: Permission denied\n" });
+      expect(s.run('cp -r /opt/app copy')).toMatchObject({ status: 1, stderr: "cp: cannot open '/opt/app/secret.env' for reading: Permission denied\n" });
+      expect(out(s, 'ls copy copy/bin')).toBe('copy:\nbin  open.conf\n\ncopy/bin:\nstart.sh\n');
+      expect(s.run('cp -r /opt copy2')).toMatchObject({ status: 1 });
+      expect(s.run('cp -r /opt copy3').stderr).toContain("cp: cannot access '/opt/locked': Permission denied\n");
+      expect(s.fs.exists('/home/learner/copy2/locked')).toBe(false);
+      // root reads everything
+      expect(s.run('sudo cp -r /opt/app /tmp/all')).toMatchObject({ status: 0, stderr: '' });
+      expect(s.fs.exists('/tmp/all/secret.env')).toBe(true);
+    });
+
+    it('tar leaves it out too, and ends with 2', () => {
+      const s = box();
+      expect(s.run('tar -czf app.tgz /opt/app')).toMatchObject({ status: 2, stderr: 'tar: opt/app/secret.env: Cannot open: Permission denied\ntar: Exiting with failure status due to previous errors\n' });
+      expect(out(s, 'tar -tzf app.tgz')).toBe('opt/app/\nopt/app/bin/\nopt/app/bin/start.sh\nopt/app/open.conf\n');
+      expect(s.run('sudo tar -czf /tmp/all.tgz /opt/app')).toMatchObject({ status: 0, stderr: '' });
+    });
+  });
+
+  describe('find', () => {
+    it('-exec without its \\; or {} + is refused, and nothing runs', () => {
+      const s = box();
+      for (const cmd of ['find a.txt -exec chmod 600 {}', 'find a.txt -exec chmod 600 {} ;', 'find a.txt -exec chmod 600', 'find a.txt -exec', 'find a.txt -exec echo {} a +']) {
+        expect([cmd, s.run(cmd)]).toEqual([cmd, expect.objectContaining({ status: 1, stdout: '', stderr: "find: missing argument to `-exec'\n" })]);
+      }
+      expect(mode(s, 'a.txt')).toBe('644');
+      expect(out(s, 'find a.txt -exec echo got {} \\;')).toBe('got a.txt\n');
+      expect(out(s, 'find a.txt b.txt -exec echo got {} +')).toBe('got a.txt b.txt\n');
+    });
+
+    it('with \\; a {} inside a word is replaced too', () => {
+      const s = box();
+      expect(out(s, 'find a.txt -exec echo "x{}y" \\;')).toBe('xa.txty\n');
+      expect(s.run('find . -name "?.txt" -exec cp {} {}.bak \\;').status).toBe(0);
+      expect(out(s, 'ls')).toBe('a.txt  a.txt.bak  b.txt  b.txt.bak\n');
+    });
+
+    it('-exec starts programs, not shell functions or builtins', () => {
+      const s = box();
+      expect(s.run('f() { echo F "$@"; }; find a.txt -exec f {} \\;')).toMatchObject({ status: 0, stdout: '', stderr: "find: 'f': No such file or directory\n" });
+      expect(s.run('find /opt/app -maxdepth 0 -exec cd {} \\;').stderr).toBe("find: 'cd': No such file or directory\n");
+    });
+
+    it('-type knows its letters', () => {
+      const s = box();
+      expect(s.run('find . -type x')).toMatchObject({ status: 1, stdout: '', stderr: 'find: Unknown argument to -type: x\n' });
+      expect(s.run('find . -type l')).toMatchObject({ status: 0, stdout: '' });
+    });
+
+    it('-user and -group take a number as well as a name', () => {
+      const s = box();
+      expect(out(s, 'sudo find /opt/app -maxdepth 1 -user 0')).toBe(out(s, 'sudo find /opt/app -maxdepth 1 -user root'));
+      expect(out(s, 'sudo find /opt/app -maxdepth 1 -user 0')).toContain('/opt/app/open.conf\n');
+      expect(out(s, 'find . -user 1000')).toBe('.\n./a.txt\n./b.txt\n');
+      expect(out(s, 'find . -group 1000 -name a.txt')).toBe('./a.txt\n');
+      expect(s.run('find . -user 4242')).toMatchObject({ status: 0, stdout: '', stderr: '' });
+      expect(s.run('find . -user nobodyhere').status).toBe(1);
+    });
+
+    it('what it does not have says so in its own words; -a is plain "and"', () => {
+      const s = box();
+      expect(s.run("find . -name '*.txt' -o -name '*.sh'")).toMatchObject({ status: 1, stdout: '' });
+      for (const extra of ['-o -name x', '-prune', "-printf '%p'", '-ls', '-quit']) expect(s.run(`find . ${extra}`).stderr).toContain('find: (practice shell)');
+      expect(s.run('find . -nonsense').stderr).toBe("find: unknown predicate `-nonsense'\n");
+      expect(out(s, 'find . -name a.txt -a -type f')).toBe('./a.txt\n');
+    });
+  });
+
+  describe('xargs', () => {
+    it('starts programs, not shell functions or builtins', () => {
+      const s = box();
+      expect(s.run('f() { echo F "$@"; }; echo a | xargs f')).toMatchObject({ status: 127, stdout: '', stderr: 'xargs: f: No such file or directory\n' });
+      expect(s.run('echo /opt | xargs cd')).toMatchObject({ status: 127, stderr: 'xargs: cd: No such file or directory\n' });
+      expect(out(s, 'echo a b | xargs echo got')).toBe('got a b\n');
+    });
+
+    it('-I reads quotes the way xargs always does', () => {
+      const s = box();
+      expect(s.run(`printf "it's\\n" | xargs -I{} echo '[{}]'`)).toMatchObject({ status: 1, stdout: '' });
+      expect(s.run(`printf "it's\\n" | xargs -I{} echo '[{}]'`).stderr).toContain('xargs: unmatched single quote');
+      expect(out(s, `printf '"a  b"\\nc\\n' | xargs -I{} echo '[{}]'`)).toBe('[a  b]\n[c]\n');
+    });
+
+    it('-d cuts at one character and nowhere else', () => {
+      const s = box();
+      expect(out(s, `printf 'rotate logs.sh\\nstart.sh\\n' | xargs -d '\\n' -n 1 echo got`)).toBe('got rotate logs.sh\ngot start.sh\n');
+      expect(out(s, "printf 'a,b c,' | xargs -d , -n 1 echo got")).toBe('got a\ngot b c\n');
+      expect(out(s, 'echo a | xargs -P 2 echo got')).toBe('got a\n');
+    });
+
+    it('options it does not have say so in its own words', () => {
+      const s = box();
+      expect(s.run('echo a | xargs -L 1 echo')).toMatchObject({ status: 1, stdout: '' });
+      expect(s.run('echo a | xargs -L 1 echo').stderr).toContain('xargs: (practice shell) -L is not available here');
+      expect(s.run('echo a | xargs -a names.txt echo').stderr).toContain('(practice shell)');
+      expect(s.run('echo a | xargs -Z echo').stderr).toBe("xargs: invalid option -- 'Z'\nTry 'xargs --help' for more information.\n");
+      expect(out(s, 'xargs --help')).toContain('(practice shell) Options here');
+    });
+  });
+
+  describe('files', () => {
+    it('cp: a new copy gets the mode less the umask, and no setuid bit', () => {
+      const s = box({ '/opt/app/tool': { content: 'x', mode: 0o4755 } });
+      s.run('cp /opt/app/open.conf mine.conf; sudo cp /opt/app/open.conf /tmp/roots.conf; cp /opt/app/tool tool');
+      expect(s.fs.stat('mine.conf')).toMatchObject({ mode: '644', owner: 'learner', group: 'learner' });
+      expect(s.fs.stat('/tmp/roots.conf')).toMatchObject({ mode: '644', owner: 'root', group: 'root' });
+      expect(s.fs.stat('tool')).toMatchObject({ mode: '755', owner: 'learner' });
+      // Copying onto a file that is there keeps that file's mode
+      s.run('chmod 600 mine.conf; cp /opt/app/open.conf mine.conf');
+      expect(mode(s, 'mine.conf')).toBe('600');
+    });
+
+    it('mkdir -m sets the mode of the new folder', () => {
+      const s = box();
+      expect(s.run('sudo mkdir -m 750 /var/log/app; mkdir -m u=rwx,g=,o= private; mkdir -p -m 700 deep/er').status).toBe(0);
+      expect(mode(s, '/var/log/app')).toBe('750');
+      expect(mode(s, 'private')).toBe('700');
+      expect([mode(s, 'deep'), mode(s, 'deep/er')]).toEqual(['755', '700']);
+      expect(s.run('mkdir -m rubbish x')).toMatchObject({ status: 2, stderr: "mkdir: invalid mode 'rubbish'\n" });
+    });
+
+    it('chgrp changes the group only, like chown :group', () => {
+      const s = box();
+      expect(s.run('sudo chgrp studyapp /opt/app/secret.env').status).toBe(0);
+      expect(s.fs.stat('/opt/app/secret.env')).toMatchObject({ owner: 'root', group: 'studyapp' });
+      expect(s.run('sudo chgrp -R ops /opt/app').status).toBe(0);
+      expect(s.fs.stat('/opt/app/bin/start.sh').group).toBe('ops');
+      expect(s.run('chgrp ops a.txt')).toMatchObject({ status: 1, stderr: "chgrp: changing group of 'a.txt': Operation not permitted\n" });
+      expect(s.run('chgrp wheel a.txt').status).toBe(0);
+      expect(s.run('sudo chgrp nogroup a.txt')).toMatchObject({ status: 1, stderr: "chgrp: invalid group: 'nogroup'\n" });
+      expect(s.run('chgrp')).toMatchObject({ status: 1, stderr: "chgrp: missing operand\nTry 'chgrp --help' for more information.\n" });
+      // chown names what it was asked to change
+      expect(s.run('chown :root a.txt').stderr).toBe("chown: changing group of 'a.txt': Operation not permitted\n");
+      expect(s.run('chown root a.txt').stderr).toBe("chown: changing ownership of 'a.txt': Operation not permitted\n");
+    });
+
+    it('ls -R goes into the folders', () => {
+      const s = box();
+      expect(out(s, 'sudo ls -R /opt/app')).toBe('/opt/app:\nbin  open.conf  secret.env\n\n/opt/app/bin:\nstart.sh\n');
+      expect(out(s, 'sudo ls -lR /opt/app | grep -c "^-"')).toBe('3\n');
+      expect(s.run('ls -R /opt')).toMatchObject({ status: 2, stderr: "ls: cannot open directory '/opt/locked': Permission denied\n" });
+    });
+
+    it('sed: s///2 is the second match, s///2g the second and the rest', () => {
+      const s = box();
+      expect(out(s, 'echo tatbtc | sed "s/t/T/2"; echo tttt | sed "s/t/T/2g"; echo tttt | sed "s/t/T/3"; echo one | sed "s/t/T/2"')).toBe('taTbtc\ntTTT\nttTt\none\n');
+      expect(s.run('echo x | sed "s/x/y/e"').stderr).toContain('sed: (practice shell) the e flag');
+    });
+
+    it('sed -i as yourself on a file of root\'s, in your own folder: the new file is yours', () => {
+      const s = box();
+      s.run('sudo touch theirs.conf; echo PORT=1 | sudo tee theirs.conf > /dev/null');
+      expect(s.fs.stat('theirs.conf').owner).toBe('root');
+      expect(s.run("sed -i 's/1/2/' theirs.conf").status).toBe(0);
+      expect(s.fs.stat('theirs.conf')).toMatchObject({ owner: 'learner', group: 'learner' });
+      // root hands the file back to its owner
+      s.run("sudo sed -i 's/2/3/' a.txt");
+      expect(s.fs.stat('a.txt').owner).toBe('learner');
+    });
+  });
+
+  describe('sudo and curl', () => {
+    it('sudo ./script without x, or missing: "command not found", exit status 1', () => {
+      const s = box({ 'setup.sh': { content: 'echo ran\n', mode: 0o644 } });
+      expect(s.run('./setup.sh')).toMatchObject({ status: 126, stderr: 'bash: ./setup.sh: Permission denied\n' });
+      expect(s.run('sudo ./setup.sh')).toMatchObject({ status: 1, stderr: 'sudo: ./setup.sh: command not found\n' });
+      expect(s.run('sudo ./nosuch.sh')).toMatchObject({ status: 1, stderr: 'sudo: ./nosuch.sh: command not found\n' });
+      expect(s.run('sudo /opt/app')).toMatchObject({ status: 1, stderr: 'sudo: /opt/app: command not found\n' });
+      s.run('chmod +x setup.sh');
+      expect(out(s, 'sudo ./setup.sh')).toBe('ran\n');
+      expect(out(s, 'sudo bash setup.sh')).toBe('ran\n');
+    });
+
+    it('curl: a page the server does not have is 404; a local port nobody listens on is refused', () => {
+      const s = server({ web: { 'http://localhost:8080': { body: 'home\n' }, 'https://example.com/health': { body: 'ok\n' } } });
+      expect(s.run('curl -s http://localhost:8080/nope')).toMatchObject({ status: 0, stdout: 'Not Found\n' });
+      expect(s.run('curl -sf http://localhost:8080/nope').status).toBe(22);
+      expect(out(s, "curl -s -o /dev/null -w '%{http_code}' https://example.com/other")).toBe('404');
+      expect(s.run('curl http://localhost:9090/')).toMatchObject({ status: 7, stderr: "curl: (7) Failed to connect to localhost port 9090 after 0 ms: Couldn't connect to server\n" });
+      expect(s.run('curl http://127.0.0.1/')).toMatchObject({ status: 7, stderr: "curl: (7) Failed to connect to 127.0.0.1 port 80 after 0 ms: Couldn't connect to server\n" });
+      expect(s.run('curl https://nowhere.example:8443/x')).toMatchObject({ status: 6, stderr: 'curl: (6) Could not resolve host: nowhere.example\n' });
+    });
+  });
+
+  describe('systemd: ExecStart=/bin/bash script', () => {
+    const unit = (execStart) => `[Service]\nUser=studyapp\nExecStart=${execStart}\n`;
+    const started = [];
+    const services = { 'app.service': { start: () => { started.push('app'); } } };
+    const host = (execStart, scriptMode) => server({
+      system: { users: [{ name: 'studyapp', system: true }], services },
+      files: {
+        '/etc/systemd/system/app.service': unit(execStart),
+        '/opt/app/start.sh': { content: 'echo hi\n', mode: scriptMode, group: 'studyapp' },
+      },
+    });
+
+    it('Bash only has to read the script: 640 with the group is enough', () => {
+      const s = host('/bin/bash /opt/app/start.sh', 0o640);
+      s.run('sudo systemctl start app');
+      expect(s.systemd.unit('app')).toMatchObject({ active: 'active', result: null });
+      // ... where running the file itself takes x
+      const direct = host('/opt/app/start.sh', 0o640);
+      direct.run('sudo systemctl start app');
+      expect(direct.systemd.unit('app')).toMatchObject({ active: 'failed', result: '203/EXEC' });
+    });
+
+    it('a script the account may not read, or that is not there: Bash says so, 126 and 127', () => {
+      const s = host('/usr/bin/bash /opt/app/start.sh', 0o600);
+      s.run('sudo systemctl start app');
+      expect(s.systemd.unit('app')).toMatchObject({ active: 'failed', result: '126/n/a' });
+      expect(out(s, 'systemctl status app')).toContain('bash[1287]: /usr/bin/bash: /opt/app/start.sh: Permission denied\n');
+      const gone = host('/bin/bash /opt/app/nosuch.sh', 0o640);
+      gone.run('sudo systemctl start app');
+      expect(gone.systemd.unit('app')).toMatchObject({ active: 'failed', result: '127/n/a' });
+      // A program that is nowhere stays what it was: 203/EXEC
+      const nowhere = host('/bin/nosuchprogram /opt/app/start.sh', 0o640);
+      nowhere.run('sudo systemctl start app');
+      expect(nowhere.systemd.unit('app')).toMatchObject({ active: 'failed', result: '203/EXEC' });
+    });
+  });
+
+  describe('arrow-up in the terminal', () => {
+    it('a command of several lines comes back as one line', () => {
+      expect(recallEntry('ls -l')).toEqual({ line: 'ls -l', rest: '' });
+      expect(recallEntry('for f in a b; do\necho $f\ndone')).toEqual({ line: 'for f in a b; do echo $f; done', rest: '' });
+      expect(recallEntry('if true; then\necho yes\nelse\necho no\nfi')).toEqual({ line: 'if true; then echo yes; else echo no; fi', rest: '' });
+    });
+
+    it('a here-document keeps its lines: the first to edit, the rest sent with it', () => {
+      const entry = 'sudo tee /etc/app.conf > /dev/null <<EOF\n[Unit]\nDescription=Study Cards app\nEOF';
+      const { line, rest } = recallEntry(entry);
+      expect(line).toBe('sudo tee /etc/app.conf > /dev/null <<EOF');
+      expect(rest).toBe('[Unit]\nDescription=Study Cards app\nEOF');
+      // Sent again as the terminal sends it, it is the same command, and it runs
+      const again = `${line}\n${rest}`;
+      expect(isIncomplete(again)).toBe(false);
+      const s = box();
+      expect(s.run(again)).toMatchObject({ status: 0, stderr: '' });
+      expect(s.fs.read('/etc/app.conf')).toBe('[Unit]\nDescription=Study Cards app\n');
+      // With the first line edited (the -a taken out, another file), the rest still belongs to it
+      expect(s.run(`${line.replace('app.conf', 'other.conf')}\n${rest}`).status).toBe(0);
+      expect(s.fs.read('/etc/other.conf')).toBe('[Unit]\nDescription=Study Cards app\n');
+      // The Run button stores a whole block as one entry: nothing of it is joined with ";"
+      expect(recallEntry("APP=studyapp\ncat <<'EOF'\n$APP; then\nEOF\necho done")).toEqual({ line: 'APP=studyapp', rest: "cat <<'EOF'\n$APP; then\nEOF\necho done" });
+    });
   });
 });

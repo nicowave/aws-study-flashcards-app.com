@@ -1,8 +1,8 @@
 // The practice terminal: a prompt wired to the in-browser Shell. Supports
-// history (up/down), multi-line input for if/for/while, Tab completion,
-// Ctrl+C and Ctrl+L. Parent pages can run commands through the ref.
+// history (up/down), multi-line input for if/for/while and here-documents,
+// Tab completion, Ctrl+C and Ctrl+L. Parent pages can run commands through the ref.
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { isIncomplete } from './shell/parser';
+import { isIncomplete, recallEntry } from './shell/parser';
 import { COMMAND_NAMES } from './shell/commands';
 import { HOME } from './shell/fs';
 
@@ -13,6 +13,9 @@ const Terminal = forwardRef(({ shell, onCommand, welcome, label = 'Practice term
   const [input, setInput] = useState('');
   const [pending, setPending] = useState(''); // earlier lines of a multi-line command
   const [historyIdx, setHistoryIdx] = useState(null);
+  // The other lines of a command with a here-document that arrow-up brought
+  // back: shown under the input, and sent with it when Enter is pressed
+  const [queued, setQueued] = useState('');
   const typed = useRef([]);
   const inputRef = useRef(null);
   const screenRef = useRef(null);
@@ -45,6 +48,7 @@ const Terminal = forwardRef(({ shell, onCommand, welcome, label = 'Practice term
       typed.current.push(cmd);
       setPending('');
       setInput('');
+      setQueued('');
       const res = execute(cmd, `learner@${shell.vars.HOSTNAME}:${shortPath(shell.fs.cwd)}$ `);
       inputRef.current?.focus({ preventScroll: true });
       return res;
@@ -55,9 +59,13 @@ const Terminal = forwardRef(({ shell, onCommand, welcome, label = 'Practice term
 
   const submit = () => {
     const shown = prompt();
-    const source = pending ? `${pending}\n${input}` : input;
+    // A recalled here-document: the line in the input, then the lines that came with it
+    const entered = queued ? `${input}\n${queued}` : input;
+    const source = pending ? `${pending}\n${entered}` : entered;
+    const echoEntered = () => entered.split('\n').map((l, i) => ({ kind: 'cmd', prompt: i === 0 ? shown : '> ', text: l }));
+    setQueued('');
     if (isIncomplete(source)) {
-      setLines((prev) => [...prev, { kind: 'cmd', prompt: shown, text: input }]);
+      setLines((prev) => [...prev, ...echoEntered()]);
       setPending(source);
       setInput('');
       return;
@@ -72,7 +80,7 @@ const Terminal = forwardRef(({ shell, onCommand, welcome, label = 'Practice term
     typed.current.push(source);
     // The echo of the first line(s) of a multi-line command is already on screen
     if (pending) {
-      setLines((prev) => [...prev, { kind: 'cmd', prompt: shown, text: input }]);
+      setLines((prev) => [...prev, ...echoEntered()]);
       const result = shell.run(source);
       setLines((prev) => {
         let next = [...prev];
@@ -122,9 +130,11 @@ const Terminal = forwardRef(({ shell, onCommand, welcome, label = 'Practice term
       e.preventDefault();
       let idx = historyIdx === null ? hist.length : historyIdx;
       idx = e.key === 'ArrowUp' ? Math.max(0, idx - 1) : idx + 1;
-      if (idx >= hist.length) { setHistoryIdx(null); setInput(''); return; }
+      if (idx >= hist.length) { setHistoryIdx(null); setInput(''); setQueued(''); return; }
       setHistoryIdx(idx);
-      setInput(hist[idx].split('\n').join('; ').replace(/(then|do|else);/g, '$1'));
+      const { line, rest } = recallEntry(hist[idx]);
+      setInput(line);
+      setQueued(rest);
       return;
     }
     if (e.ctrlKey && e.key === 'c') {
@@ -132,6 +142,7 @@ const Terminal = forwardRef(({ shell, onCommand, welcome, label = 'Practice term
       setLines((prev) => [...prev, { kind: 'cmd', prompt: prompt(), text: `${input}^C` }]);
       setInput('');
       setPending('');
+      setQueued('');
       return;
     }
     if (e.ctrlKey && e.key === 'l') { e.preventDefault(); setLines([]); }
@@ -156,7 +167,7 @@ const Terminal = forwardRef(({ shell, onCommand, welcome, label = 'Practice term
             ref={inputRef}
             className="t-input"
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => { setInput(e.target.value); if (!e.target.value) setQueued(''); }}
             onKeyDown={onKeyDown}
             spellCheck={false}
             autoCapitalize="off"
@@ -165,6 +176,9 @@ const Terminal = forwardRef(({ shell, onCommand, welcome, label = 'Practice term
             aria-label="Terminal input"
           />
         </div>
+        {queued && queued.split('\n').map((l, i) => (
+          <div key={`q${i}`} className="t-line t-queued"><span className="t-prompt">{'> '}</span>{l}</div>
+        ))}
       </div>
     </div>
   );

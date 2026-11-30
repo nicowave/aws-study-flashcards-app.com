@@ -6,6 +6,8 @@ import { evaluate, ArithError } from './arith';
 import { VirtualFs, FsError, HOME, globToRegex, hasGlob } from './fs';
 import { COMMANDS, BUILTINS, setParser } from './commands';
 import { FakeAws } from './fakeAws';
+import { Accounts } from './accounts';
+import { FakeSystemd } from './systemd';
 
 class ExitSignal { constructor(code) { this.code = code; } }
 class ReturnSignal { constructor(code) { this.code = code; } }
@@ -37,11 +39,25 @@ export class Shell {
    *   aws: { buckets, distributions, secrets, account, regions: ['us-east-1'],
    *          ec2: { 'us-east-1': { instances: [{ id, type, state, launched, tags: { Name: 'web' } }] } },
    *          guard: { 'ec2:StopInstances': { Env: 'dev' } } },
-   *   now: '2026-10-29T06:00:00', hostname, env: {}
+   *   now: '2026-10-29T06:00:00', hostname, env: {},
+   *   system: { users, groups, units, services }
    * }
+   *
+   * `system` (an empty {} is enough) turns on server mode: the system folders
+   * belong to root, permissions are enforced while a command line runs, sudo
+   * is real, /etc/passwd and /etc/group hold the accounts, and systemctl has
+   * units to work with:
+   *   users:  [{ name, group, groups, home, shell, system: true }]  besides root, nobody, learner
+   *   groups: [{ name, system: true, members: [] }]
+   *   units:  { 'app.service': { enabled: true, active: true } }    for unit files listed in `files`
+   *   services: { 'app.service': { start({ shell, fs, unit, env }) {}, stop({ shell, fs, unit }) {} } }
    */
   constructor(scenario = {}) {
-    this.fs = new VirtualFs();
+    this.scenario = scenario;
+    this.server = !!scenario.system;
+    this.fs = new VirtualFs({ server: this.server });
+    this.accounts = new Accounts(this.fs, scenario.system);
+    this.login = 'learner';
     this.fs.load(scenario.files);
     this.web = scenario.web || {};
     this.disk = scenario.disk || [{ fs: '/dev/xvda1', size: 20, used: 9.4, mount: '/' }];
@@ -54,7 +70,7 @@ export class Shell {
       AWS_DEFAULT_REGION: 'us-east-1', ...(scenario.env || {}),
     };
     if (scenario.cwd) {
-      this.fs.mkdir(scenario.cwd, { parents: true });
+      this.fs.seedDir(this.fs.resolve(scenario.cwd));
       this.fs.cwd = this.fs.resolve(scenario.cwd);
       this.vars.PWD = this.fs.cwd;
     }
@@ -73,6 +89,64 @@ export class Shell {
     this.loopDepth = 0;
     this.steps = 0;
     this.localStack = [];
+    this.running = 0;
+    this.systemd = new FakeSystemd(this, scenario.system);
+  }
+
+  // For checks: a second shell in the same state (disk, accounts, pretend
+  // web, services, variables), to try something on, such as a reboot, without
+  // touching the learner's. The pretend AWS account is not copied: it starts
+  // again from the scenario.
+  clone() {
+    const copy = new Shell(this.scenario);
+    copy.fs.root = structuredClone(this.fs.root);
+    copy.fs.cwd = this.fs.cwd;
+    copy.accounts.mem = { ...this.accounts.mem };
+    copy.web = { ...this.web };
+    copy.vars = { ...this.vars };
+    copy.exported = new Set(this.exported);
+    copy.crontab = this.crontab;
+    copy.systemd.copyState(this.systemd);
+    return copy;
+  }
+
+  // ------------------------------------------------------------------
+  // Who is acting
+  // ------------------------------------------------------------------
+
+  // For checks: may this user read ('r'), write ('w') or run/enter ('x') the
+  // path, the folders on the way included? Never restricted itself.
+  can(user, path, want) {
+    const who = this.accounts.who(user);
+    return !!who && this.fs.can(path, want, who);
+  }
+
+  // Runs fn with the file system acting as `who` ({ user, group, groups, root })
+  withIdentity(who, fn) {
+    const saved = this.fs.who;
+    this.fs.who = who;
+    try { return fn(); } finally { this.fs.who = saved; }
+  }
+
+  // sudo: runs fn as another account. The command sees USER and LOGNAME as
+  // that account and SUDO_USER as the one who asked. HOME and the rest of the
+  // environment stay (a simplification: the real sudo resets most of it).
+  asUser(name, fn) {
+    const who = this.accounts.who(name);
+    if (!who) throw new ShellError(`sudo: unknown user ${name}`);
+    const names = ['USER', 'LOGNAME', 'SUDO_USER'];
+    const saved = names.map((k) => ({ k, had: k in this.vars, value: this.vars[k], exported: this.exported.has(k) }));
+    Object.assign(this.vars, { USER: name, LOGNAME: name, SUDO_USER: this.fs.who.user });
+    this.exported.add('SUDO_USER');
+    try {
+      return this.withIdentity(who, fn);
+    } finally {
+      for (const v of saved) {
+        if (v.had) this.vars[v.k] = v.value;
+        else delete this.vars[v.k];
+        if (!v.exported) this.exported.delete(v.k);
+      }
+    }
   }
 
   now() { return new Date(Date.now() + this.clockOffset); }
@@ -90,11 +164,20 @@ export class Shell {
     };
     this.steps = 0;
     this.topErr = io.err;
+    // Each command line starts as the login user, with the groups they have
+    // now, and (in server mode) with permissions enforced until it ends
+    const enforcing = this.fs.enforcing;
+    if (!this.running) this.fs.who = this.accounts.who(this.login) ?? this.fs.who;
+    this.fs.enforcing = true;
+    this.running++;
     try {
       const ast = parse(source);
       this.status = this.execList(ast, io);
     } catch (e) {
       this.status = this.handleTopLevel(e, io);
+    } finally {
+      this.running--;
+      this.fs.enforcing = enforcing;
     }
     const entry = { command: source, stdout, stderr, status: this.status, transcript };
     this.history.push(entry);
@@ -212,7 +295,7 @@ export class Shell {
 
   execFor(node, io) {
     if (node.arith) return this.execArithFor(node, io);
-    const items = node.words === null ? [...this.positional] : node.words.flatMap((w) => this.expandWord(w));
+    const items = node.words === null ? [...this.positional] : node.words.flatMap((w) => this.braceExpand(w).flatMap((x) => this.expandWord(x)));
     let status = 0;
     this.loopDepth++;
     try {
@@ -310,8 +393,44 @@ export class Shell {
   // Applies redirects to a compound command's output
   withRedirects(node, io, fn) {
     if (!node.redirs?.length) return fn(io);
-    const { io: rio, flush } = this.applyRedirects(node.redirs, io);
-    try { return fn(rio); } finally { flush(); }
+    const redirected = this.openRedirects(node.redirs, io);
+    if (!redirected) return 1;
+    try { return fn(redirected.io); } finally { redirected.flush(); }
+  }
+
+  // applyRedirects, the way Bash treats a file it can't open (missing, or no
+  // permission): a message, and that one command fails with status 1. The
+  // script carries on, unless set -e stops it.
+  openRedirects(redirs, io) {
+    try {
+      return this.applyRedirects(redirs, io);
+    } catch (e) {
+      if (!(e instanceof FsError)) throw e;
+      io.err(`bash: ${e.message}\n`);
+      return null;
+    }
+  }
+
+  // The lines of a here-document written with a plain closing word: $name,
+  // ${name}, $(command) and `command` are filled in; \$ \` \\ give the
+  // character itself; quotes stay as typed.
+  expandHereDoc(body) {
+    let out = '';
+    let i = 0;
+    while (i < body.length) {
+      const c = body[i];
+      const next = body[i + 1];
+      if (c === '\\' && next !== undefined && '$`\\'.includes(next)) { out += next; i += 2; }
+      else if (c === '\\' && next === '\n') i += 2;
+      // A ` or ${ that is never closed is just that character
+      else if ((c === '`' && body.indexOf('`', i + 1) === -1) || (c === '$' && next === '{' && body.indexOf('}', i) === -1)) { out += c; i++; }
+      else if (c === '$' || c === '`') {
+        const { text, end, fields } = this.expandDollar(body, i, true);
+        out += fields ? fields.join(' ') : text;
+        i = end;
+      } else { out += c; i++; }
+    }
+    return out;
   }
 
   applyRedirects(redirs, io) {
@@ -320,9 +439,15 @@ export class Shell {
     let input = io.input;
     const files = [];
     for (const r of redirs) {
+      // cmd <<EOF: the lines that follow, up to EOF, are the command's input
+      if (r.op === '<<') {
+        stdin = r.expand ? this.expandHereDoc(r.body) : r.body;
+        input = undefined;
+        continue;
+      }
       const target = this.expandWord(r.target, { split: false })[0] ?? '';
       if (r.op === '<') {
-        stdin = this.fs.read(target);
+        stdin = target === '/dev/null' ? '' : this.fs.read(target);
         input = undefined;
         continue;
       }
@@ -348,22 +473,28 @@ export class Shell {
       if (target === '/dev/stderr') { sinks[r.fd] = io.err; continue; }
       if (target === '/dev/stdout') { sinks[r.fd] = io.out; continue; }
       const buf = { path: target, text: '', append };
-      if (!append) this.fs.write(target, '');
-      else if (!this.fs.exists(target)) this.fs.write(target, '');
+      // The file is opened here, before the command runs: this is where a
+      // missing folder or a missing permission shows
+      if (!append || !this.fs.exists(target)) this.fs.write(target, '');
+      else if (this.fs.denied(target, 'w')) throw new FsError(`${target}: Permission denied`);
       files.push(buf);
       sinks[r.fd] = (s) => { buf.text += s; };
       if (both) sinks[2] = sinks[1];
     }
     return {
       io: { stdin, input, tty: io.tty && sinks[1] === io.out, out: sinks[1], err: sinks[2] },
-      flush: () => { for (const f of files) this.fs.write(f.path, f.text, { append: true }); },
+      // The file is already open: what the command printed goes in even if the
+      // command changed who may write it
+      flush: () => this.fs.unrestricted(() => { for (const f of files) this.fs.write(f.path, f.text, { append: true }); }),
     };
   }
 
   execSimple(node, io) {
     this.lastSubstStatus = undefined;
-    // [[ ... ]] doesn't split words or expand wildcards
-    const literal = node.words[0] === '[[' ? { split: false, glob: false } : undefined;
+    // [[ ... ]] gets its words as they were typed and expands each one when the
+    // test reaches it: nothing is split, no wildcard is filled in, and the part
+    // after a || that is already decided is never run
+    const lazyTest = node.words[0] === '[[';
     // local list=(a "b c"): the items are read here, from the word as written, for assign()
     const arrayLiterals = {};
     const declaring = DECLARING.has(node.words[0]);
@@ -371,7 +502,7 @@ export class Shell {
       const m = declaring && w.match(/^([A-Za-z_][A-Za-z0-9_]*)=(\(.*\))$/s);
       // export ids=$(aws ...), local rows=$(...): like a plain assignment, the value is not split into words
       if (!m && declaring && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) return [this.expandWord(w, { split: false, glob: false }).join('')];
-      if (!m) return this.expandWord(w, literal);
+      if (!m) return lazyTest ? [w] : this.braceExpand(w).flatMap((x) => this.expandWord(x));
       arrayLiterals[m[1]] = this.arrayItems(m[2]);
       return [`${m[1]}=()`];
     });
@@ -385,12 +516,18 @@ export class Shell {
         else if (a.index !== undefined) this.setElement(a.name, a.index, a.value, a.append);
         else this.setVar(a.name, a.append ? (this.getVar(a.name) ?? '') + a.value : a.value);
       }
-      if (node.redirs.length) this.applyRedirects(node.redirs, io).flush();
+      if (node.redirs.length) {
+        const opened = this.openRedirects(node.redirs, io);
+        if (!opened) return 1;
+        opened.flush();
+      }
       return this.lastSubstStatus ?? 0;
     }
 
-    if (this.options.xtrace) io.err(`+ ${words.join(' ')}\n`);
-    const { io: rio, flush } = this.applyRedirects(node.redirs, io);
+    if (this.options.xtrace && !lazyTest) io.err(`+ ${words.join(' ')}\n`);
+    const redirected = this.openRedirects(node.redirs, io);
+    if (!redirected) return 1;
+    const { io: rio, flush } = redirected;
     // VAR=value cmd: the assignment only lasts for that command. Only the
     // names set in front are put back, so what a function or `read` assigns stays.
     // For that command the variable is exported too: the program started sees it.
@@ -400,9 +537,11 @@ export class Shell {
       this.exported.add(a.name);
     }
     this.arrayLiterals = arrayLiterals;
+    this.lazyTest = lazyTest;
     try {
       return this.invoke(words, rio);
     } finally {
+      this.lazyTest = false;
       this.arrayLiterals = {};
       flush();
       for (const v of saved) {
@@ -444,7 +583,7 @@ export class Shell {
     for (const dir of (this.vars.PATH ?? '').split(':')) {
       const path = `${dir || '.'}/${name}`.replace(/\/{2,}/g, '/');
       const node = this.fs.node(path);
-      if (node && node.type !== 'dir' && node.mode & 0o111) return { kind: 'file', path };
+      if (node && node.type !== 'dir' && this.fs.access(node, 'x') && !this.fs.denied(path)) return { kind: 'file', path };
       if (SYSTEM_DIRS.includes(dir.replace(/\/+$/, '')) && COMMANDS[name]) return { kind: 'program', path: `/usr/bin/${name}` };
     }
     return null;
@@ -476,7 +615,9 @@ export class Shell {
     const node = this.fs.node(path);
     if (!node) { io.err(`bash: ${path}: No such file or directory\n`); return 127; }
     if (node.type === 'dir') { io.err(`bash: ${path}: Is a directory\n`); return 126; }
-    if (needsExec && !(node.mode & 0o100)) { io.err(`bash: ${path}: Permission denied\n`); return 126; }
+    // Running a file takes x for whoever runs it (root: any x bit at all);
+    // Bash also has to be able to read it
+    if ((needsExec && !this.fs.access(node, 'x')) || this.fs.denied(path, 'r')) { io.err(`bash: ${path}: Permission denied\n`); return 126; }
     let ast;
     try {
       ast = parse(node.content);
@@ -531,6 +672,7 @@ export class Shell {
   setVar(name, value) {
     // OPTIND=1 makes getopts start again, also in the middle of a group such as -nr
     if (name === 'OPTIND') this.optState = null;
+    if (name === 'UID' || name === 'EUID') throw new ShellError(`${name}: readonly variable`);
     if (this.arrays[name]) this.arrays[name][0] = String(value);
     else this.vars[name] = String(value);
   }
@@ -548,7 +690,7 @@ export class Shell {
 
   // The words between the parentheses of name=( ... ), expanded like arguments
   arrayItems(raw) {
-    return tokenize(raw.slice(1, -1)).filter((t) => t.t === 'word').flatMap((t) => this.expandWord(t.v));
+    return tokenize(raw.slice(1, -1)).filter((t) => t.t === 'word').flatMap((t) => this.braceExpand(t.v).flatMap((x) => this.expandWord(x)));
   }
 
   // The items of an array. A plain variable counts as an array of one.
@@ -624,6 +766,8 @@ export class Shell {
       case '$': return '4242';
       case '!': return '4243';
       case 'RANDOM': return String(Math.floor(Math.random() * 32768));
+      // Bash sets these itself in every shell: the number of whoever is running it (0 for root, so under sudo)
+      case 'UID': case 'EUID': return String(this.accounts.user(this.fs.who.user)?.uid ?? 1000);
       case 'PWD': return this.fs.cwd;
       case 'SECONDS': return String(Math.floor((Date.now() - (this.startedAt ??= Date.now())) / 1000));
       // Every shell starts with OPTIND at 1 (getopts counts from there)
@@ -641,7 +785,9 @@ export class Shell {
   // ------------------------------------------------------------------
 
   // Expands one raw word into zero or more fields (quotes removed).
-  expandWord(raw, { split = true, glob = true } = {}) {
+  // pattern: the result is to be read as a wildcard pattern ([[ x == pattern ]]),
+  // so a * ? [ ] or \ that was quoted gets a backslash in front and means itself.
+  expandWord(raw, { split = true, glob = true, pattern = false } = {}) {
     // Each field is a list of chars tagged quoted/unquoted
     const fields = [[]];
     let sawQuotes = false;
@@ -716,6 +862,7 @@ export class Shell {
       else if (sawQuotes && !vanished && field.length === 0 && fields.length === 1) words.push([]);
     }
 
+    if (pattern) return words.map((w) => w.map((x) => (x.quoted ? x.ch.replace(/[*?[\]\\]/g, '\\$&') : x.ch)).join(''));
     return words.flatMap((w) => {
       const text = w.map((x) => x.ch).join('');
       if (!glob || !w.some((x) => !x.quoted && /[*?[]/.test(x.ch))) return [text];
@@ -865,7 +1012,92 @@ export class Shell {
     return out;
   }
 
+  // Brace expansion, done on the word as typed, before anything else:
+  // a/{b,c} gives a/b a/c, file{,.bak} gives file file.bak, {1..3} gives 1 2 3.
+  // Braces inside quotes, $( ), ${ } and `...` are left alone, and so is a
+  // pair without a comma or a .. range ({} for find, {print $1}).
+  braceExpand(raw) {
+    if (!raw.includes('{')) return [raw];
+    // Index after the quoted or $-part that starts at i, or i itself
+    const skip = (i) => {
+      const c = raw[i];
+      if (c === '\\') return Math.min(i + 2, raw.length);
+      if (c === "'") { const end = raw.indexOf("'", i + 1); return end === -1 ? raw.length : end + 1; }
+      if (c === '"') {
+        let j = i + 1;
+        while (j < raw.length && raw[j] !== '"') j += raw[j] === '\\' ? 2 : 1;
+        return Math.min(j + 1, raw.length);
+      }
+      if (c === '`') { const end = raw.indexOf('`', i + 1); return end === -1 ? raw.length : end + 1; }
+      if (c === '$' && raw[i + 1] === '{') { const end = raw.indexOf('}', i); return end === -1 ? raw.length : end + 1; }
+      if (c === '$' && raw[i + 1] === '(') {
+        let depth = 0;
+        for (let j = i + 1; j < raw.length; j++) {
+          if (raw[j] === '(') depth++;
+          else if (raw[j] === ')' && --depth === 0) return j + 1;
+        }
+        return raw.length;
+      }
+      return i;
+    };
+    for (let i = 0; i < raw.length;) {
+      const after = skip(i);
+      if (after !== i) { i = after; continue; }
+      if (raw[i] !== '{') { i++; continue; }
+      // The matching }, and the commas between the two at this level
+      let depth = 0;
+      let close = -1;
+      const commas = [];
+      for (let j = i; j < raw.length;) {
+        const next = skip(j);
+        if (next !== j) { j = next; continue; }
+        if (raw[j] === '{') depth++;
+        else if (raw[j] === '}' && --depth === 0) { close = j; break; }
+        else if (raw[j] === ',' && depth === 1) commas.push(j);
+        j++;
+      }
+      if (close === -1) return [raw];
+      const inner = raw.slice(i + 1, close);
+      let parts = null;
+      if (commas.length) {
+        const cuts = [i, ...commas, close];
+        parts = cuts.slice(1).map((end, k) => raw.slice(cuts[k] + 1, end));
+      } else {
+        const range = inner.match(/^(-?\d+)\.\.(-?\d+)$/) || inner.match(/^([A-Za-z])\.\.([A-Za-z])$/);
+        if (range) {
+          const number = /\d/.test(range[1]);
+          const from = number ? Number(range[1]) : range[1].charCodeAt(0);
+          const to = number ? Number(range[2]) : range[2].charCodeAt(0);
+          parts = [];
+          for (let n = from; from <= to ? n <= to : n >= to; n += from <= to ? 1 : -1) {
+            parts.push(number ? String(n) : String.fromCharCode(n));
+            if (parts.length > 10000) break;
+          }
+        }
+      }
+      if (!parts) { i++; continue; }
+      const head = raw.slice(0, i);
+      const tails = this.braceExpand(raw.slice(close + 1));
+      return parts.flatMap((part) => this.braceExpand(part).flatMap((p) => tails.map((tail) => head + p + tail)));
+    }
+    return [raw];
+  }
+
   commandSubst(src) {
+    // $(< file): the file's text, without starting a command
+    const fileOnly = src.match(/^\s*<\s*(\S(?:.*\S)?)\s*$/s);
+    if (fileOnly && !/[\s;|&<>]/.test(fileOnly[1].replace(/"[^"]*"|'[^']*'/g, ''))) {
+      const path = this.expandWord(fileOnly[1], { split: false })[0] ?? '';
+      try {
+        this.status = this.lastSubstStatus = 0;
+        return this.fs.read(path).replace(/\n+$/, '');
+      } catch (e) {
+        if (!(e instanceof FsError)) throw e;
+        this.topErr?.(`bash: ${e.message}\n`);
+        this.status = this.lastSubstStatus = 1;
+        return '';
+      }
+    }
     let captured = '';
     const io = { stdin: '', out: (s) => { captured += s; }, err: (s) => this.topErr?.(s) };
     this.lastSubstStatus = this.subshell(() => {
@@ -893,7 +1125,7 @@ export class Shell {
           if (this.fs.exists(p)) nextC.push(p);
           continue;
         }
-        if (!this.fs.isDir(dirPath)) continue;
+        if (!this.fs.isDir(dirPath) || this.fs.denied(dirPath, 'r')) continue;
         const re = globToRegex(part);
         for (const name of this.fs.list(dirPath)) {
           if (name.startsWith('.') && !part.startsWith('.')) continue;
@@ -908,15 +1140,33 @@ export class Shell {
 
 const unescape = (s) => s.replace(/\\([*?[\]])/g, '$1');
 
-// Index after the ")" matching the "(" at raw[i]
+// Index after the ")" matching the "(" at raw[i]. Parentheses inside quotes
+// don't count, and an apostrophe inside "..." is only an apostrophe.
 function findClose(raw, i) {
   let depth = 0;
   for (; i < raw.length; i++) {
     const c = raw[i];
-    if (c === "'") { i = raw.indexOf("'", i + 1); continue; }
     if (c === '\\') { i++; continue; }
+    if (c === "'") {
+      const end = raw.indexOf("'", i + 1);
+      if (end === -1) throw new ShellError("unexpected end of input: missing '", 2);
+      i = end;
+      continue;
+    }
+    if (c === '"') { i = closeDouble(raw, i + 1); continue; }
     if (c === '(') depth++;
     else if (c === ')' && --depth === 0) return i + 1;
   }
   throw new ShellError('unexpected end of input: missing )', 2);
+}
+
+// i is just after an opening "; returns the index of the closing "
+function closeDouble(raw, i) {
+  for (; i < raw.length; i++) {
+    const c = raw[i];
+    if (c === '\\') { i++; continue; }
+    if (c === '"') return i;
+    if (c === '$' && raw[i + 1] === '(') i = findClose(raw, i + 1) - 1;
+  }
+  throw new ShellError('unexpected end of input: missing "', 2);
 }
