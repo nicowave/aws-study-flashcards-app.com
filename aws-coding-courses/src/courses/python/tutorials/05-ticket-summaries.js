@@ -1866,10 +1866,10 @@ aws bedrock list-inference-profiles --type-equals SYSTEM_DEFINED \\
   --query "inferenceProfileSummaries[?ends_with(inferenceProfileId, '$BASE_MODEL')].inferenceProfileId" --output text
 \`\`\`
 
-Put what it prints in a variable (\`us.${MODEL_ID}\` in the United States; if there's more than one, the one for your part of the world), and ask the model something:
+Put what it prints in a variable on the first line below (\`us.${MODEL_ID}\` in the United States; if there's more than one, the one for your part of the world), and ask the model something:
 
 \`\`\`sh
-MODEL_ID=us.${MODEL_ID}   # what the command above printed
+MODEL_ID=us.${MODEL_ID}
 aws bedrock-runtime converse --model-id "$MODEL_ID" \\
   --messages '[{"role": "user", "content": [{"text": "Summarize in one sentence: the printer on floor 3 jams on every second page, and it is the only one that does A3."}]}]' \\
   --inference-config maxTokens=100,temperature=0.2 \\
