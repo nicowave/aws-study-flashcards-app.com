@@ -120,6 +120,8 @@ declare module 'node:test' {
     readonly fullName: string;
     /** Mocks made here are put back when the test ends */
     readonly mock: MockTracker;
+    /** node:assert's functions (equal() and deepEqual() compare with ==, as in node:assert) */
+    readonly assert: Omit<typeof import('node:assert/strict').default, 'strict' | 'AssertionError'>;
     skip(message?: string): void;
     todo(message?: string): void;
     diagnostic(message: string): void;

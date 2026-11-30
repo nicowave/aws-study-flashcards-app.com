@@ -425,7 +425,7 @@ const makeTracker = () => {
 // node:test
 // ---------------------------------------------------------------------------
 
-const TEST_HAS = 'name, fullName, mock, skip(), todo() and diagnostic()';
+const TEST_HAS = 'name, fullName, mock, assert, skip(), todo() and diagnostic()';
 const ms = (n) => `${Number(n.toFixed(6))}ms`;
 
 class TimeoutSignal {
@@ -583,6 +583,7 @@ export const createNodeTest = () => {
           name: entry.name,
           fullName: [...pathOf(entry), entry.name].join(' > '),
           mock: own,
+          assert: contextAssert, // (node:assert's functions, as in Node 22.2+; equal() compares with ==)
           skip(message) { skip = message || true; },
           todo(message) { todo = message || true; },
           diagnostic(message) { write(`${pad}ℹ ${message}\n`); },
@@ -693,6 +694,8 @@ export const createNodeTest = () => {
   const assertStrict = explain(strict, 'assert', ASSERT_HAS);
   strict.strict = assertStrict;
   loose.strict = assertStrict;
+  // t.assert in a test: node:assert's top-level functions (not snapshot() or fileSnapshot())
+  const contextAssert = explain(Object.fromEntries(ASSERT_HAS.split(', ').map((k) => [k, loose[k]])), 't.assert', ASSERT_HAS);
 
   return {
     // What the learner's imports resolve to
