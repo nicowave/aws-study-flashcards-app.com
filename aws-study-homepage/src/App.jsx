@@ -1363,8 +1363,9 @@ function HomepageContent() {
             </main>
           ) : (
             <main>
-              <Hero />
+              {/* First what Level Up is (logo, line, gamepad), then the study tracks */}
               <LevelUpBand />
+              <Hero />
               <ReadinessCheck />
               <Certifications />
               <CodingCourses />
