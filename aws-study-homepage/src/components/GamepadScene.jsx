@@ -1,8 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import './GamepadScene.css';
 
-// The hero's picture: an original retro gamepad in the Level Up colours whose buttons carry code symbols,
-// with code, 0s and 1s, SQL and "level up" messages rising from it into a soft light.
+// The home page's Level Up band (LevelUpBand.jsx): an original retro gamepad in the Level Up colours whose
+// buttons carry code symbols, with code, 0s and 1s, SQL and "level up" messages rising from it into a soft light.
+// In a wide box the messages also tell what studying here leads to: work done, problems solved.
 //
 // Secondary to the headline, and gentle by design:
 // - Drawn on a canvas plus a small inline SVG, never an image, so the h1 stays the Largest Contentful Paint.
@@ -20,10 +21,30 @@ import './GamepadScene.css';
 // - jsdom (tests) has no canvas: getContext answers null and the scene shows the gamepad only.
 
 const MESSAGES = ['Level Unlocked!', 'Level Up', '+1000 Points', 'Automate redundant process COMPLETE!', 'You just got Promoted!', 'GENIUS Mode Unlocked!', 'Bug squashed!', 'Deploy successful'];
+// A wide box has room for longer lines: what studying here is for, the work it levels up. Data analysis and
+// modern answers to old problems, for companies and international organizations. Written as game achievements
+// ("... DONE!"), never as a named customer's result. Between them, the short messages above, in their order.
+const RESULTS = [
+  'GDP analysis of 7 developing countries... DONE!',
+  'Monthly report: 6 hours to 6 minutes... AUTOMATED!',
+  'Paper forms to an online app... SHIPPED!',
+  'Supply chain forecast for 40 warehouses... DONE!',
+  'Drought risk map for 12 regions... DONE!',
+  'Fraud alerts in real time... LIVE!',
+  'Census data for 3 million homes... CLEANED!',
+  'Legacy database to the cloud... MIGRATED!',
+  'Vaccine delivery routes in 5 countries... MAPPED!',
+  'Energy use down 18% in 30 buildings... DONE!',
+  'Hospital wait times dashboard... LIVE!',
+  'Data Analyst to Cloud Engineer... LEVEL UP!',
+];
+const WIDE_MESSAGES = RESULTS.flatMap((line, i) => [line, MESSAGES[i % MESSAGES.length]]);
+const WIDE_PX = 640; // from this box width, the longer lines join in
 const CODE = ['SELECT * FROM skills', 'WHERE level > 1', 'INSERT INTO resume', 'UPDATE career SET level = level + 1', 'JOIN certifications', 'ORDER BY xp DESC', 'COMMIT;', 'GROUP BY domain', 'aws s3 sync', 'git push', 'npm run build', 'if (ready) deploy()', 'chmod +x', '200 OK'];
 const COLOURS = ['#fde047', '#67e8f9', '#f472b6', '#a78bfa', '#4ade80', '#f2f5f9'];
 const KEYS = ['a', 'b', 'run', 'sql', 'pad'];
 const PRESS_MS = 220;
+const MSG_HOLD = 0.14; // the share of a message's life it spends still above the pad (about 1.3 s)
 
 // calm: a third fewer bits, messages half as often, everything a little smaller and dimmer.
 // light: how bright the white-cyan core of the light is. In calm mode it stays below the headline and the buttons,
@@ -86,6 +107,7 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
   let w = 0;
   let h = 0;
   let dpr = 1;
+  let wide = 1; // how much wider than 4:3 the box is (1 to 2): a wide box fans the code out further and gets more of it
   let padTop = 0.6; // where code leaves the pad: just under its top edge, so it rises from behind it
   let padEdge = 0.56; // the pad's top edge: messages start just above it, whole and readable
   let parts = [];
@@ -106,6 +128,7 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     const b = box.getBoundingClientRect();
     w = b.width;
     h = b.height;
+    wide = h ? clamp(w / (h * (4 / 3)), 1, 2) : 1;
     const p = pad?.getBoundingClientRect();
     if (p && h) {
       padEdge = (p.top - b.top) / h;
@@ -138,7 +161,8 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     let text;
     let colour;
     if (kind === 'msg') {
-      text = MESSAGES[nextMsg % MESSAGES.length];
+      const pool = w >= WIDE_PX ? WIDE_MESSAGES : MESSAGES;
+      text = pool[nextMsg % pool.length];
       colour = COLOURS[nextMsg % COLOURS.length];
       if (!quiet && animating()) press(nextMsg);
       nextMsg += 1;
@@ -151,7 +175,8 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     }
     parts.push({
       kind, text, colour, p,
-      x0: 0.5 + (rand() * 2 - 1) * 0.24, rise: rand() * 0.04,
+      // Messages leave from above the pad; code and bits fan out wider in a wide box
+      x0: 0.5 + (rand() * 2 - 1) * (kind === 'msg' ? 0.24 / wide : 0.24 * (1 + (wide - 1) * 0.5)), rise: rand() * 0.04,
       x1: 0.5 + (rand() * 2 - 1) * 0.03, y1: 0.17 + rand() * 0.03,
       sway: (rand() * 2 - 1) * 0.06, phase: rand() * 6.28,
       life: kind === 'msg' ? 9000 : 6500 + rand() * 3500,
@@ -162,8 +187,9 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
   const fill = () => {
     parts = [];
     nextMsg = 0;
-    for (let i = 0; i < m.msgs; i++) spawn('msg', 0.08 + i * (0.9 / m.msgs), true);
-    for (let j = 0; j < m.bits; j++) spawn(rand() < 0.3 ? 'code' : 'bit', rand() * 0.95, true);
+    const msgs = m.msgs + (wide >= 1.5 ? 1 : 0);
+    for (let i = 0; i < msgs; i++) spawn('msg', 0.08 + i * (0.9 / msgs), true);
+    for (let j = 0; j < Math.round(m.bits * wide); j++) spawn(rand() < 0.3 ? 'code' : 'bit', rand() * 0.95, true);
   };
 
   // The light and its rays on c, in box units, centred at (w / 2, 0.17 h) and filling x0..x1, y0..y1
@@ -176,8 +202,14 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     g.addColorStop(0.2, `rgba(56,189,248,${0.3 * m.dim})`);
     g.addColorStop(0.45, `rgba(139,92,246,${0.14 * m.dim})`);
     g.addColorStop(1, 'rgba(7,11,22,0)');
+    // In a wide box the light spreads sideways as much as the box does (an ellipse), so the sides are not left dark
+    c.save();
+    c.translate(lx, ly);
+    c.scale(wide, 1);
+    c.translate(-lx, -ly);
     c.fillStyle = g;
-    c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    c.fillRect(lx + (x0 - lx) / wide, y0, (x1 - x0) / wide, y1 - y0);
+    c.restore();
     // Faint rays from the light to the floor (and on past it, under the margin): the depth the code flies into
     c.strokeStyle = `rgba(103,232,249,${0.07 * m.dim})`;
     c.lineWidth = 1;
@@ -246,7 +278,10 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     ctx.shadowColor = '#0b1220';
     let font = '';
     for (const q of parts) {
-      const e = 1 - (1 - q.p) ** 2.2; // quick off the pad, slow into the distance
+      // A message first holds above the pad, whole and readable, then rises; code rises at once.
+      // Quick off the pad, slow into the distance.
+      const go = q.kind === 'msg' ? Math.max(0, (q.p - MSG_HOLD) / (1 - MSG_HOLD)) : q.p;
+      const e = 1 - (1 - go) ** 2.2;
       const y0 = q.kind === 'msg' ? padEdge - 0.04 : padTop + q.rise;
       const x = (q.x0 + (q.x1 - q.x0) * e + Math.sin(q.phase + q.p * 5) * q.sway * (1 - e)) * w;
       const y = (y0 + (q.y1 - y0) * e) * h;
@@ -288,7 +323,7 @@ export function createScene({ box, canvas, pad, mode = 'calm', still = false, pa
     last = t;
     sinceBit += dt;
     sinceMsg += dt;
-    if (sinceBit > m.bitEvery) { sinceBit = 0; spawn(rand() < 0.3 ? 'code' : 'bit'); }
+    if (sinceBit > m.bitEvery / wide) { sinceBit = 0; spawn(rand() < 0.3 ? 'code' : 'bit'); }
     if (sinceMsg > m.msgEvery) { sinceMsg = 0; spawn('msg'); }
     for (let i = parts.length - 1; i >= 0; i--) {
       parts[i].p += dt / parts[i].life;

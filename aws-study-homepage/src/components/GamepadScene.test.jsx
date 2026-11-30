@@ -160,6 +160,28 @@ describe('GamepadScene', () => {
     }
   });
 
+  it('in a wide box also tells what studying leads to, in longer lines; a narrow box keeps to the short messages', () => {
+    const results = (drawn) => drawn.map(({ text }) => text).filter((text) => /\.\.\. [A-Z ]+!$/.test(text));
+    const play = () => { for (let t = 0; t < 20000; t += 34) runFrame(t); };
+
+    HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(1200, 460));
+    const wide = render(<GamepadScene mode="lively" />);
+    play();
+    expect(results(ctx.drawn)).toContain('GDP analysis of 7 developing countries... DONE!');
+    expect(new Set(results(ctx.drawn)).size).toBeGreaterThan(3);
+    expect(ctx.drawn.some(({ text }) => text === 'Level Unlocked!')).toBe(true); // the short ones stay, in between
+    wide.unmount();
+
+    ctx = fakeContext();
+    HTMLCanvasElement.prototype.getContext.mockReturnValue(ctx);
+    HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(400, 300));
+    frames = [];
+    render(<GamepadScene mode="lively" />);
+    play();
+    expect(ctx.drawn.some(({ text }) => text === 'Level Unlocked!')).toBe(true);
+    expect(results(ctx.drawn)).toEqual([]);
+  });
+
   it('shows one still picture under reduced motion: no loop and no pause button', () => {
     window.matchMedia.mockRestore();
     mediaQueries(true);
