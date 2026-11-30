@@ -6,18 +6,19 @@
 // AWS trademark rules forbid AWS in our product name and its logo look.
 // After a change, bump ?v= on the og:image tags so link previews fetch the new picture.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lockupAt } from '../../scripts/build-brand.mjs';
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const OUT = fileURLToPath(new URL('../public/og/', import.meta.url));
 const HUB_OUT = fileURLToPath(new URL('../public/og-image.png', import.meta.url));
 
-// The lockup drawing is 804 x 84 units. Heights in steps of 14 px keep its 6-unit grid on whole pixels.
-const LOCKUP = readFileSync(new URL('../public/brand/level-up-study-hub-horizontal-reverse.svg', import.meta.url), 'utf8');
-const lockup = (h) => LOCKUP.replace(/ width="[\d.]+" height="[\d.]+"/, ` width="${804 * h / 84}" height="${h}"`);
+// The lockup with letters h px tall. Its mark is pixel art: lockupAt() picks the drawing and zoom for that
+// size, so every pixel lands on whole screen pixels (a scaled copy of the 28 px file would smear).
+const lockup = (h) => lockupAt(h);
 
 const SITES = [
   { id: 'cloud-practitioner', kicker: 'Foundational certification', title: 'AWS Certified<br>Cloud Practitioner', accent: 'Are you ready for the exam?', color: '#22d3ee',

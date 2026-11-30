@@ -115,7 +115,7 @@ const BackToTop = ({ label = 'Back to top', showAfter = SHOW_AFTER, onBeforeScro
       onClick={toTop}
       style={aside ? { visibility: 'hidden' } : undefined}
     >
-      <LevelUpMark size={26} />
+      <LevelUpMark size={28} />
     </button>,
     document.body,
   );

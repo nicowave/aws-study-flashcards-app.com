@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// One drawing of the Level Up Study Hub mark for every site.
+// Every copy of the Level Up Study Hub mark, written from one drawing.
 //
 // Why: the mark (the "U" whose right arm climbs to an arrowhead) is copied into three logo files,
 // seven favicons, the app icons and the React component every app shows. Drawn by hand in each place,
-// the copies drift apart. Here it is drawn once, and every copy is written from this file.
+// the copies drift apart. It is drawn once, as pixel art, in scripts/brand-pixels.mjs, and every copy is
+// written from there by this file.
 //
 //   node scripts/build-brand.mjs                  what is out of date (changes nothing)
 //   node scripts/build-brand.mjs --apply          rewrite the SVG files and each app's levelUpArt.js
@@ -11,12 +12,17 @@
 //                                                 (needs Playwright's Chromium; cloud sessions have it)
 //
 // After the icons change, bump ?v= on the icon links in every index.html (icons are cached for a year).
-// Share images are a separate script: aws-study-homepage/scripts/build-share-images.mjs.
+// Share images are a separate script: aws-study-homepage/scripts/build-share-images.mjs (it draws the lockup
+// with lockupAt() from here).
 // Test: node --test scripts/build-brand.test.mjs
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  BANDS, COLORS, INK, LETTERING, ORDER, SPRITES, bandGroups, fit, iconSvg, lockupBox, lockupSvg, markSvg as bigMarkSvg,
+  rectsOf, spriteSvg, tipPath,
+} from './brand-pixels.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const HUB = 'aws-study-homepage';
@@ -30,43 +36,51 @@ export const APPS = [
   'aws-dev-track',
 ];
 
-// ---------- the drawing: a 96 x 96 grid, 6 units of margin, every corner on a multiple of 6 ----------
-const INK = '#0b1220'; // the ground behind the mark on icons
-const RUN = { id: 'lu-run', x1: 6, y1: 90, x2: 90, y2: 24, stops: [[0, '#8b5cf6'], [0.6, '#ec4899'], [1, '#3b82f6']] };
-const BASE = 'M6 24H30V72H66V60H90V90H6Z'; // the L-shaped base of the U
-// The right arm climbs in three steps. The top one is the arrowhead: a triangle in the same 24 x 18 cell
-// the flat block had, so the outline of the mark and its margins stay as they were.
-const STEPS = [
-  { name: 'k0', fill: '#3b82f6', rect: [66, 42, 24, 18] },
-  { name: 'k1', fill: '#38bdf8', rect: [66, 24, 24, 18] },
-  { name: 'k2', fill: '#67e8f9', d: 'M66 24L78 6L90 24Z' },
-];
-const ARROWHEAD = STEPS[2].d;
+// The lockup files are drawn for 28 px letters, the size the hub's header and footer show them at: there
+// every pixel of the mark is one screen pixel (another size would smear it, so the pages show them at 28).
+export const LOCKUP_LETTERS = 28;
+// The mark on its own, 3 screen pixels per pixel (96 px wide)
+export const markSvg = () => bigMarkSvg({ k: 3 });
+// The tab icon: the 16 px drawing on its dark square (a 2x screen draws each pixel as 2 x 2)
+export const faviconSvg = () => iconSvg(16);
 
-const stop = ([offset, color]) => `<stop offset="${String(offset).replace(/^0\./, '.')}" stop-color="${color}"/>`;
-const runGradient = `<linearGradient id="${RUN.id}" gradientUnits="userSpaceOnUse" x1="${RUN.x1}" y1="${RUN.y1}" x2="${RUN.x2}" y2="${RUN.y2}">${RUN.stops.map(stop).join('')}</linearGradient>`;
-const stepSvg = (s) => (s.rect
-  ? `<rect class="lu-k lu-${s.name}" x="${s.rect[0]}" y="${s.rect[1]}" width="${s.rect[2]}" height="${s.rect[3]}" fill="${s.fill}"/>`
-  : `<path class="lu-k lu-${s.name}" d="${s.d}" fill="${s.fill}"/>`);
-// The mark's shapes, without the gradient definition
-export const markBody = `<path fill="url(#${RUN.id})" d="${BASE}"/>${STEPS.map(stepSvg).join('')}`;
-// The white flash over the arrowhead in the animated logo
-const flash = `<path class="lu-g2" d="${ARROWHEAD}" fill="#ffffff" opacity="0"/>`;
-const rectPath = ([x, y, w, h]) => `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+// The lettering only exists as outlines, in the lockup files: from its gradient to the end of the file,
+// minus the animated file's <style> (written again below)
+const LETTERS_FROM = '<defs><linearGradient id="lu-hr"';
+const STYLE = /<style>[\s\S]*?<\/style>/;
+const lettersOf = (svg) => {
+  const at = svg.indexOf(LETTERS_FROM), end = svg.lastIndexOf('</svg>');
+  const letters = at < 0 ? '' : svg.slice(at, end).replace(STYLE, '');
+  if (!/<path fill="url\(#lu-hr\)" d="/.test(letters)) throw new Error('No lettering found in the lockup file');
+  return letters;
+};
+export const redrawLockup = (svg) => lockupSvg(LOCKUP_LETTERS, lettersOf(svg));
 
-export const markSvg = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="Level Up Study Hub"><title>Level Up Study Hub</title><defs>${runGradient}</defs>${markBody}</svg>\n`;
-export const faviconSvg = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="${INK}"/><defs>${runGradient}</defs>${markBody}</svg>\n`;
-
-// The two lockups (mark + wordmark) keep their lettering, which only exists as outlines in these files;
-// only the mark inside them is redrawn.
-const MARK_IN_FILE = /<path fill="url\(#lu-run\)"[^>]*\/>(?:<(?:rect|path) class="lu-k [^>]*\/>)+/;
-const FLASH_IN_FILE = /<(?:rect|path) class="lu-g2"[^>]*\/>/;
-export const redrawLockup = (svg) => {
-  if (!MARK_IN_FILE.test(svg)) throw new Error('No mark found in the lockup file');
-  return svg.replace(MARK_IN_FILE, markBody).replace(FLASH_IN_FILE, flash);
+// The animated lockup (the hub's header) plays the level-up once: the bands light up from the foot to the tip,
+// a flash goes over the arrowhead, then a sweep runs across "Study Hub" (kept from the file as it is).
+const SWEEP = /\.lu-band\{[^}]*\}@keyframes lu-sweep\{(?:[^{}]*\{[^}]*\})*\}/;
+const climb = () => '.lu-k{animation:lu-c0 4s linear 1 both}' + BANDS.map((_, i) => {
+  const from = 4 * i, to = from + 6; // percent of the 4 s run
+  return `${i ? `.lu-b${i}{animation-name:lu-c${i}}` : ''}@keyframes lu-c${i}{0%${from ? `,${from}%` : ''}{opacity:.22}${to}%,to{opacity:1}}`;
+}).join('') + '.lu-tip{animation:lu-f 4s ease-out 1 both}@keyframes lu-f{0%,25%{opacity:0}29%{opacity:.75}42%,to{opacity:0}}';
+export const redrawAnimatedLockup = (svg) => {
+  const style = STYLE.exec(svg)?.[0] ?? '', sweep = SWEEP.exec(style)?.[0];
+  if (!sweep) throw new Error('No sweep animation found in the animated lockup file');
+  const css = `<style>${sweep}${climb()}@media (prefers-reduced-motion:reduce){.lu-band,.lu-k,.lu-tip{animation:none}}</style>`;
+  return lockupSvg(LOCKUP_LETTERS, lettersOf(svg), {
+    markInner: (s) => `${bandGroups(s)}<path class="lu-tip" d="${tipPath(s)}" fill="#ffffff" opacity="0"/>`,
+    extra: css,
+  });
 };
 
-// What the React component (LevelUpLogo.jsx, the same file in every app) draws from
+// The lockup at another letter height (the share images): each size gets the drawing and zoom that suit it
+export const lockupAt = (heightPx, file = LOCKUP) => lockupSvg(heightPx, lettersOf(readFileSync(join(ROOT, file), 'utf8')));
+
+// What the React component (LevelUpLogo.jsx, the same file in every app) draws from. The component picks a
+// drawing the way brand-pixels.mjs does; SIZES lists what this script picks, so LevelUpLogo.test.jsx can hold
+// the two to the same answers.
+const MARK_SIZES = [16, 26, 28, 32, 48, 56];
+const LOCKUP_SIZES = [18, 20, 22, 24, 26, 28, 40];
 const wordmarkOf = (lockup) => {
   const levelUp = /<path fill="url\(#lu-hr\)" d="([^"]+)"\/>/.exec(lockup);
   const studyHub = /<path fill="#f2f5f9" d="([^"]+)"\/>/.exec(lockup);
@@ -74,39 +88,48 @@ const wordmarkOf = (lockup) => {
   if (!levelUp || !studyHub || !hr) throw new Error('No wordmark found in the lockup file');
   return { levelUp: levelUp[1], studyHub: studyHub[1], x1: Number(hr[1]), x2: Number(hr[2]) };
 };
+// JSON, with each innermost list (a rectangle, a size) on one line
+const json = (value) => JSON.stringify(value, null, 2).replace(/\[\s+([^[\]{}]*?)\s+\]/g, (_, inner) => `[${inner.split(/,\s+/).join(', ')}]`);
 export const artModule = (lockup) => {
   const word = wordmarkOf(lockup);
-  const mark = {
-    ink: INK,
-    gradient: { x1: RUN.x1, y1: RUN.y1, x2: RUN.x2, y2: RUN.y2, stops: RUN.stops },
-    base: BASE,
-    steps: STEPS.map((s) => ({ fill: s.fill, d: s.d || rectPath(s.rect) })),
+  const sprite = (name) => {
+    const s = SPRITES[name];
+    return { w: s.w, h: s.h, shadow: s.shadow, uRows: s.uRows, colourRows: s.colourRows, armRight: s.armRight, rects: rectsOf(s) };
   };
+  const mark = { ink: INK, colors: COLORS, bands: BANDS, order: ORDER, sprites: Object.fromEntries(ORDER.map((n) => [n, sprite(n)])) };
   const wordmark = {
-    // Lettering box inside the lockup's 804 x 84 drawing (which starts at 6,6)
-    viewBox: '126 6 684 84',
+    // Lockup units: the lettering is 84 units tall (6 to 90), its capitals stand on the baseline
+    lettering: LETTERING,
     gradient: { x1: word.x1, x2: word.x2, stops: [[0, '#8b5cf6'], [1, '#ec4899']] },
     levelUp: word.levelUp,
     studyHub: word.studyHub,
     ink: '#f2f5f9',
   };
+  const sizes = {
+    mark: MARK_SIZES.map((px) => { const f = fit(px); return [px, f.name, f.k]; }),
+    lockup: LOCKUP_SIZES.map((h) => { const b = lockupBox(h); return [h, b.name, b.k, b.width, b.height]; }),
+  };
   return `// Generated by scripts/build-brand.mjs. Do not edit: change the script, then run
 //   node scripts/build-brand.mjs --apply
-// The Level Up Study Hub logo as data, the same file in every app.
-export const MARK = ${JSON.stringify(mark, null, 2)};
+// The Level Up Study Hub logo as data, the same file in every app. The mark is pixel art, drawn three times
+// (big, s32, s16): rects are [x, y, width, height, colour letter] in the drawing's own pixels, 'z' the shadow.
+export const MARK = ${json(mark)};
 
-export const WORDMARK = ${JSON.stringify(wordmark, null, 2)};
+export const WORDMARK = ${json(wordmark)};
+
+// What scripts/brand-pixels.mjs picks: mark [box px, drawing, zoom], lockup [letter px, drawing, zoom, width, height]
+export const SIZES = ${json(sizes)};
 `;
 };
 
 // "Back to top" for the hub's plain HTML pages (Terms, Privacy, the holiday pass), which have no React.
 // The React apps use src/components/BackToTop.jsx; this is the same button (its style sheet is read from
 // that component's BackToTop.css) with the plain essentials: show after scrolling, go up, mind reduced motion.
+export const BACK_TO_TOP_ICON = 28; // the box LevelUpMark gets in BackToTop.jsx
 export const staticBackToTop = (css) => {
   // The style sheet shows the button as a grid, which would beat the hidden attribute: say it again, louder
   const style = `${css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim()} .back-to-top[hidden] { display: none; }`;
-  const g = RUN;
-  const icon = `<svg viewBox="6 6 84 84" width="26" height="26" aria-hidden="true" focusable="false"><defs><linearGradient id="lu-btt" gradientUnits="userSpaceOnUse" x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}">${g.stops.map(stop).join('')}</linearGradient></defs><path fill="url(#lu-btt)" d="${BASE}"/>${STEPS.map((s) => `<path fill="${s.fill}" d="${s.d || rectPath(s.rect)}"/>`).join('')}</svg>`;
+  const icon = spriteSvg(fit(BACK_TO_TOP_ICON), ' aria-hidden="true" focusable="false"');
   return `// Generated by scripts/build-brand.mjs. Do not edit: change the script, then run
 //   node scripts/build-brand.mjs --apply
 // "Back to top" for the plain HTML pages. Add to a page with:
@@ -139,8 +162,8 @@ export const staticBackToTop = (css) => {
 };
 
 const BRAND_DIR = `${HUB}/public/brand`;
-const LOCKUP = `${BRAND_DIR}/level-up-study-hub-horizontal-reverse.svg`;
-const LOCKUP_ANIMATED = `${BRAND_DIR}/level-up-study-hub-horizontal-reverse-animated.svg`;
+export const LOCKUP = `${BRAND_DIR}/level-up-study-hub-horizontal-reverse.svg`;
+export const LOCKUP_ANIMATED = `${BRAND_DIR}/level-up-study-hub-horizontal-reverse-animated.svg`;
 export const ART_FILE = 'src/components/levelUpArt.js';
 const BACK_TO_TOP_CSS = `${HUB}/src/components/BackToTop.css`;
 
@@ -150,7 +173,7 @@ export const textFiles = (read = (path) => readFileSync(join(ROOT, path), 'utf8'
   const files = {
     [`${BRAND_DIR}/level-up-study-hub-mark-reverse.svg`]: markSvg(),
     [LOCKUP]: lockup,
-    [LOCKUP_ANIMATED]: redrawLockup(read(LOCKUP_ANIMATED)),
+    [LOCKUP_ANIMATED]: redrawAnimatedLockup(read(LOCKUP_ANIMATED)),
     [`${BRAND_DIR}/back-to-top.js`]: staticBackToTop(read(BACK_TO_TOP_CSS)),
   };
   for (const app of APPS) {
@@ -164,16 +187,17 @@ export const outOfDate = () => Object.entries(textFiles())
   .filter(([path, content]) => !existsSync(join(ROOT, path)) || readFileSync(join(ROOT, path), 'utf8') !== content)
   .map(([path]) => path);
 
-// ---------- icons: the mark on its ink ground, at the sizes and margins the sites already use ----------
-// scale = pixels per grid unit; at = where the grid's corner lands. (The mark sits a little above centre.)
+// ---------- icons: the mark on its ink ground, on whole pixels ----------
+// fill: how much of the square the mark may take (the home-screen icons keep a wide margin, as before; the
+// maskable one keeps the whole drawing inside the circle Android never crops)
 export const ICONS = [
-  { file: 'apple-touch-icon.png', size: 180, scale: 7 / 6, at: [34, 27], apps: APPS },
-  { file: 'icon-192.png', size: 192, scale: 4 / 3, at: [32, 24], apps: [HUB] },
-  { file: 'icon-512.png', size: 512, scale: 3.5, at: [88, 67], apps: [HUB] },
-  { file: 'icon-maskable-512.png', size: 512, scale: 19 / 6, at: [104, 85], apps: [HUB] },
+  { file: 'apple-touch-icon.png', size: 180, fill: 0.65, apps: APPS },
+  { file: 'icon-192.png', size: 192, fill: 0.62, apps: [HUB] },
+  { file: 'icon-512.png', size: 512, fill: 0.62, apps: [HUB] },
+  { file: 'icon-maskable-512.png', size: 512, maskable: true, apps: [HUB] },
 ];
-const ICO_SIZES = [16, 32, 48]; // favicon.ico: the mark fills the square
-const iconSvg = ({ size, scale, at }) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><rect width="${size}" height="${size}" fill="${INK}"/><g transform="translate(${at[0]} ${at[1]}) scale(${scale})"><defs>${runGradient}</defs>${markBody}</g></svg>`;
+const ICO_SIZES = [16, 32, 48]; // favicon.ico: each size its own drawing
+const iconFor = ({ size, fill, maskable }) => iconSvg(size, { fill, maskable });
 
 // An .ico file is a small table of contents followed by one PNG per size
 const ico = (pngs) => {
@@ -205,7 +229,7 @@ const drawIcons = async () => {
   const page = await browser.newPage({ deviceScaleFactor: 1 });
   const shoot = async (icon) => {
     await page.setViewportSize({ width: icon.size, height: icon.size });
-    await page.setContent(`<body style="margin:0">${iconSvg(icon)}</body>`);
+    await page.setContent(`<body style="margin:0">${iconFor(icon)}</body>`);
     return page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: icon.size, height: icon.size } });
   };
   const written = [];
@@ -219,7 +243,7 @@ const drawIcons = async () => {
     for (const app of icon.apps) put(`${app}/public/${icon.file}`, png);
   }
   const pngs = [];
-  for (const size of ICO_SIZES) pngs.push({ size, png: await shoot({ size, scale: size / 96, at: [0, 0] }) });
+  for (const size of ICO_SIZES) pngs.push({ size, png: await shoot({ size }) });
   for (const app of APPS) put(`${app}/public/favicon.ico`, ico(pngs));
   await browser.close();
   return written;
