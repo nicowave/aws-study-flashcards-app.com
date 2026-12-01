@@ -23,11 +23,12 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
-    # 22: the courses' jsdom 30 needs Node ^22.22 (Promise.withResolvers), and the Lambdas run on Node 22
-    - name: Use Node.js 22
+    # 24: the Lambdas and every course lesson run on Node.js 24 (nodejs22.x is deprecated on May 30, 2027);
+    # the courses' jsdom 30 also needs Node ^22.22 or newer (Promise.withResolvers)
+    - name: Use Node.js 24
       uses: actions/setup-node@v4
       with:
-        node-version: 22
+        node-version: 24
     - run: npm install
     - run: npm run build
     # Component tests, plus (in the four games) the official-sources check on every question and card.
@@ -43,9 +44,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    - name: Use Node.js 22
+    - name: Use Node.js 24
       uses: actions/setup-node@v4
       with:
-        node-version: 22
+        node-version: 24
     - run: sudo apt-get update && sudo apt-get install -y zsh
     - run: node --test scripts/*.test.mjs
