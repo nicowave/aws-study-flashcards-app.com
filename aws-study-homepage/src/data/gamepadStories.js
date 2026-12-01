@@ -2,7 +2,8 @@
 // (GamepadScene.jsx, GamepadStory.jsx). Each shows, in a few seconds, what learning here leads to at work.
 //
 // Rules (gamepadStories.test.js checks the ones a machine can):
-// - Plain English, short: the panel is about 480 px wide on a laptop and 320 px on a phone.
+// - Plain English, short: the panel is about 400 px wide on a laptop and 312 px on a phone. A query line fits a
+//   360 px phone (36 characters at most), and the query a few lines (6 at most).
 // - Game achievements, never a real result: no real company, agency, person or country, and every SQL table is
 //   sample data (the panel says so).
 // - A story names only a course or certification whose subject covers its fix (SKILLS). No course teaches SQL.
@@ -34,22 +35,34 @@ export const AUTOMATIONS = [
   { id: "paper-approval-chain", kind: "modernize", headache: "Supply requests wait a week for five signatures on paper", fix: "A cloud workflow sends each request to the next approver", saved: "Approved the same day, not next week", skill: "AWS Developer – Associate" },
 ];
 
-export const REWARDS = [
-  "+250,000,000 points",
-  "Promotion unlocked",
-  "Employee of the year!",
-  "Now you are the boss",
-  "Boss Mode unlocked",
-  "Genius script! Go travel anywhere!",
-  "Extra life: your evenings are back",
-  "Combo x10: copy-paste defeated!",
-  "New badge: Automation hero",
-  "Level 99 reached!",
-  "High score saved to the cloud",
-  "Secret level found: a free afternoon",
-  "Power-up: a long, calm coffee break",
-  "The whole team cheers you on!",
-];
+// Rewards: `any` fit every story; the others only the kind of story they name (an investigation saves no evenings)
+export const REWARDS = {
+  any: [
+    "+250,000,000 points",
+    "Promotion unlocked",
+    "Employee of the year!",
+    "Now you are the boss",
+    "Boss Mode unlocked",
+    "Level 99 reached!",
+    "High score saved to the cloud",
+    "The whole team cheers you on!",
+  ],
+  automation: [
+    "Genius script! Go travel anywhere!",
+    "Extra life: your evenings are back",
+    "Combo x10: copy-paste defeated!",
+    "New badge: Automation hero",
+    "Secret level found: a free afternoon",
+    "Power-up: a long, calm coffee break",
+  ],
+  sql: [
+    "New badge: Data detective",
+    "Mystery solved in 3 rows",
+    "Your answer wins the meeting",
+    "Combo x3: question, query, answer!",
+  ],
+};
+export const rewardsFor = (group) => [...REWARDS.any, ...REWARDS[group]];
 
 // The SQL button plays an investigation: a question, the query, a 3-row sample result and what it means.
 export const INVESTIGATIONS = [
@@ -57,7 +70,7 @@ export const INVESTIGATIONS = [
     id: "storm-outages",
     topic: "Power outages",
     question: "Where did storm outages last the longest?",
-    sql: "SELECT district, MAX(hours) AS max_hours\nFROM outages WHERE cause = 'storm'\nGROUP BY district\nORDER BY max_hours DESC LIMIT 3;",
+    sql: "SELECT district,\n  MAX(hours) AS max_hours\nFROM outages WHERE cause = 'storm'\nGROUP BY district\nORDER BY max_hours DESC LIMIT 3;",
     columns: ["district", "max_hours"],
     rows: [["Coastal Bay", "72"], ["River Valley", "30"], ["North Ridge", "18"]],
     insight: "Coastal Bay's longest outage was 3 days, so place repair crews there before storms.",
@@ -66,7 +79,7 @@ export const INVESTIGATIONS = [
     id: "shelter-aid",
     topic: "Emergency aid",
     question: "Which shelters have had no aid delivery yet?",
-    sql: "SELECT s.name, s.people FROM shelters s\nLEFT JOIN deliveries d\n  ON d.shelter_id = s.id\nWHERE d.id IS NULL ORDER BY s.people DESC;",
+    sql: "SELECT s.name, s.people\nFROM shelters s\nLEFT JOIN deliveries d\n  ON d.shelter_id = s.id\nWHERE d.id IS NULL\nORDER BY s.people DESC;",
     columns: ["name", "people"],
     rows: [["Hill School", "320"], ["Sports Hall", "180"], ["Old Library", "90"]],
     insight: "Hill School has the most people and no aid yet, so send the next truck there.",
@@ -75,7 +88,7 @@ export const INVESTIGATIONS = [
     id: "water-loss",
     topic: "Water utility",
     question: "Which zones lose the most water?",
-    sql: "SELECT zone, pumped - sold AS lost_liters\nFROM water_zones\nORDER BY lost_liters DESC LIMIT 3;",
+    sql: "SELECT zone,\n  pumped - sold AS lost_liters\nFROM water_zones\nORDER BY lost_liters DESC LIMIT 3;",
     columns: ["zone", "lost_liters"],
     rows: [["Old Town", "420000"], ["Mill Road", "210000"], ["Harbor", "150000"]],
     insight: "Old Town loses twice as much as the next zone, so check its pipes for leaks first.",
@@ -84,7 +97,7 @@ export const INVESTIGATIONS = [
     id: "farm-income",
     topic: "Farm income",
     question: "Which crops earn River Valley farms the most per hectare?",
-    sql: "SELECT crop, SUM(income) / SUM(hectares)\n  AS per_hectare FROM valley_farms\nGROUP BY crop ORDER BY per_hectare DESC\nLIMIT 3;",
+    sql: "SELECT crop,\n  SUM(income) / SUM(hectares)\n  AS per_hectare\nFROM valley_farms\nGROUP BY crop\nORDER BY per_hectare DESC LIMIT 3;",
     columns: ["crop", "per_hectare"],
     rows: [["Tomatoes", "1800"], ["Beans", "900"], ["Maize", "600"]],
     insight: "Tomatoes earn 3 times what maize does, so compare their costs before planting more.",
@@ -93,7 +106,7 @@ export const INVESTIGATIONS = [
     id: "clinic-waits",
     topic: "Clinic waiting times",
     question: "Which clinics keep patients waiting the longest?",
-    sql: "SELECT clinic, ROUND(AVG(wait_minutes))\n  AS avg_wait FROM visits\nGROUP BY clinic ORDER BY avg_wait DESC\nLIMIT 3;",
+    sql: "SELECT clinic,\n  ROUND(AVG(wait_minutes))\n  AS avg_wait\nFROM visits\nGROUP BY clinic\nORDER BY avg_wait DESC LIMIT 3;",
     columns: ["clinic", "avg_wait"],
     rows: [["East Clinic", "74"], ["Lake Clinic", "41"], ["Park Clinic", "38"]],
     insight: "East Clinic patients wait nearly twice as long as elsewhere, so review its staffing.",
@@ -102,7 +115,7 @@ export const INVESTIGATIONS = [
     id: "bus-crowding",
     topic: "Public transport",
     question: "Which bus routes run over capacity most often?",
-    sql: "SELECT route, COUNT(*) AS full_trips\nFROM bus_trips WHERE riders > capacity\nGROUP BY route ORDER BY full_trips DESC\nLIMIT 3;",
+    sql: "SELECT route, COUNT(*) AS full_trips\nFROM bus_trips\nWHERE riders > capacity\nGROUP BY route\nORDER BY full_trips DESC LIMIT 3;",
     columns: ["route", "full_trips"],
     rows: [["Route 12", "46"], ["Route 7", "31"], ["Route 3", "18"]],
     insight: "Route 12 is overcrowded most often, so move a bus there from a quieter route.",
@@ -111,7 +124,7 @@ export const INVESTIGATIONS = [
     id: "food-prices",
     topic: "Food prices",
     question: "Which foods have risen most in price since January?",
-    sql: "SELECT item, 100 * (nov_price - jan_price)\n  / jan_price AS rise_pct\nFROM market_prices\nORDER BY rise_pct DESC LIMIT 3;",
+    sql: "SELECT item,\n  100 * (nov_price - jan_price)\n  / jan_price AS rise_pct\nFROM market_prices\nORDER BY rise_pct DESC LIMIT 3;",
     columns: ["item", "rise_pct"],
     rows: [["Cooking oil", "30"], ["Rice", "25"], ["Beans", "20"]],
     insight: "Cooking oil is up 30% since January, so watch it first when planning food budgets.",
@@ -120,7 +133,7 @@ export const INVESTIGATIONS = [
     id: "solar-homes",
     topic: "Solar energy",
     question: "Which districts have the lowest share of solar homes?",
-    sql: "SELECT district, 100 * solar_homes / homes\n  AS solar_pct FROM districts\nORDER BY solar_pct LIMIT 3;",
+    sql: "SELECT district,\n  100 * solar_homes / homes\n  AS solar_pct\nFROM districts\nORDER BY solar_pct LIMIT 3;",
     columns: ["district", "solar_pct"],
     rows: [["North Ridge", "4"], ["Old Town", "9"], ["River Valley", "12"]],
     insight: "Only 4 in 100 North Ridge homes have solar, so start the next solar campaign there.",

@@ -11,8 +11,9 @@ import './GamepadScene.css';
 //
 // Secondary to the headline, and gentle by design:
 // - Drawn on a canvas plus a small inline SVG, never an image, so the h1 stays the Largest Contentful Paint.
-// - The box has a fixed aspect ratio, so nothing around it moves while it draws or resizes (only a story the visitor
-//   starts makes it grow, below 1280 px, to hold the story's panel).
+// - The box has a fixed aspect ratio, so nothing around it moves while it draws or resizes. A story's panel opens
+//   beside the controller in a wide box (from 1280 px) and under the box below that, at its full height from the
+//   press (GamepadStory.jsx), so the page moves at most once, at the visitor's own press.
 // - "calm" (the default): fewer, slower, smaller and dimmer particles, and a softer light, than "lively".
 // - WCAG 2.2.2: a visible button that says what it will do, "Pause animation" or "Play animation", with a
 //   matching icon (the state is in the words, not only in a colour; the name always equals the text).
@@ -556,9 +557,10 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => (
         </svg>
         <text x="131" y="48" fontSize="14" fill={`url(#${ids.run})`} letterSpacing="1.4">LEVEL UP</text>
       </g>
-      {/* Until the first press, a quiet hint inside the controller (out of the messages' way) */}
-      {hint && <text className="gamepad-hint" x="162" y="68" fontSize="8.5" fill="#9fb0d0" textAnchor="middle">▸ Press a button</text>}
     </svg>
+    {/* Until the first press, a quiet hint inside the controller (out of the messages' way). HTML, not SVG text, so
+        it keeps a readable size on a phone, where the drawing is small (GamepadScene.css). The keys say the rest. */}
+    {hint && <span className="gamepad-hint" aria-hidden="true">▸ Try a button</span>}
     {KEY_BUTTONS.map((b) => (
       <button
         key={b.key}
@@ -631,30 +633,35 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
     pressedRef.current?.focus?.();
   };
 
+  // The panel is outside the scene's box: below 1280 px it opens under the box, and the box keeps its shape (the
+  // controller stays under the visitor's pointer, nothing in the box is cut off). From 1280 px it sits over the
+  // box's right side (GamepadScene.css). Escape closes it from anywhere in the wrapper.
   return (
-    <div
-      ref={boxRef}
-      className={`gamepad-scene${reduced ? ' is-still' : ''}${story ? ' has-story' : ''}${className ? ` ${className}` : ''}`}
-      onKeyDown={(e) => { if (e.key === 'Escape' && story) closeStory(); }}
-    >
-      <canvas ref={lightRef} className="gamepad-scene-light" aria-hidden="true" />
-      <canvas ref={canvasRef} className="gamepad-scene-texts" aria-hidden="true" />
-      <Gamepad ref={padRef} ids={ids} onPress={press} hint={!touched} />
-      <GamepadStory story={story} onClose={closeStory} />
+    <div className="gamepad-scene-wrap" onKeyDown={(e) => { if (e.key === 'Escape' && story) closeStory(); }}>
+      <div
+        ref={boxRef}
+        className={`gamepad-scene${reduced ? ' is-still' : ''}${story ? ' has-story' : ''}${className ? ` ${className}` : ''}`}
+      >
+        <canvas ref={lightRef} className="gamepad-scene-light" aria-hidden="true" />
+        <canvas ref={canvasRef} className="gamepad-scene-texts" aria-hidden="true" />
+        {/* Says what a press will do, in words and icon, like the headline rotator's Pause / Play beside it.
+            No aria-pressed: with a label that changes, "Play animation, pressed" would contradict itself.
+            First in the box, as it is on screen (top left), so the keyboard reaches it before the keys. */}
+        {!reduced && (
+          <button
+            type="button"
+            className={`gamepad-scene-toggle${paused ? ' is-paused' : ''}`}
+            onClick={() => setPaused((p) => !p)}
+          >
+            {paused ? <PlayGlyph /> : <PauseGlyph />}
+            {paused ? 'Play animation' : 'Pause animation'}
+          </button>
+        )}
+        <Gamepad ref={padRef} ids={ids} onPress={press} hint={!touched} />
+      </div>
+      <GamepadStory key={story?.id} story={story} onClose={closeStory} />
       {/* The start and the end of each story, for screen readers (the panel itself is not read out as it changes) */}
       <p className="gamepad-scene-status" role="status">{announcementOf(story)}</p>
-      {/* Says what a press will do, in words and icon, like the headline rotator's Pause / Play beside it.
-          No aria-pressed: with a label that changes, "Play animation, pressed" would contradict itself. */}
-      {!reduced && (
-        <button
-          type="button"
-          className={`gamepad-scene-toggle${paused ? ' is-paused' : ''}`}
-          onClick={() => setPaused((p) => !p)}
-        >
-          {paused ? <PlayGlyph /> : <PauseGlyph />}
-          {paused ? 'Play animation' : 'Pause animation'}
-        </button>
-      )}
     </div>
   );
 };

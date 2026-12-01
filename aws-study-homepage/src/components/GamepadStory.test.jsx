@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, within, fireEvent, act } from '@testing-library/react';
+import { render, renderHook, screen, within, fireEvent, act } from '@testing-library/react';
 import GamepadScene from './GamepadScene';
-import { TIMELINE, LAST_STEP } from './GamepadStory';
-import { AUTOMATIONS, INVESTIGATIONS, REWARDS } from '../data/gamepadStories';
+import { TIMELINE, LAST_STEP, Query, useGamepadStory } from './GamepadStory';
+import { AUTOMATIONS, INVESTIGATIONS, rewardsFor } from '../data/gamepadStories';
 
 // The game controller's keys play a short level-up story in a panel (GamepadStory.jsx). Only the story's
 // timeouts are faked: the scene's canvas draws nothing in jsdom (setup.js), so no frames are involved.
@@ -14,6 +14,17 @@ const RUN = /run: surprise me/i;
 const panel = () => screen.queryByRole('region', { name: 'Level up story' });
 const status = () => document.querySelector('.gamepad-scene-status');
 const finish = () => act(() => { vi.advanceTimersByTime(TIMELINE.automation[LAST_STEP].at + 100); });
+// Every part of a story is in the panel from the press, hidden until its moment: what the visitor sees is what is
+// visible (jest-dom follows the inline visibility up the tree)
+const stage = (story) => [...story.querySelectorAll('.gamepad-story-stage > p')].filter((p) => p.style.visibility !== 'hidden').map((p) => p.textContent);
+const seen = (story, text) => within(story).getByText(text);
+// A small seeded random (mulberry32), so a test that shuffles is the same every run
+const seeded = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 const reduced = (on) => vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
   matches: on && query.includes('reduce'), media: query, onchange: null,
   addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; },
@@ -33,7 +44,7 @@ describe('the game controller keys', () => {
   it('are real buttons that say what they do, with a hint until the first press', () => {
     const { container } = render(<GamepadScene />);
     for (const name of [CHORE, MODERNIZE, SQL, RUN]) expect(key(name).tagName).toBe('BUTTON');
-    expect(container.querySelector('.gamepad-hint')).toHaveTextContent('Press a button');
+    expect(container.querySelector('.gamepad-hint')).toHaveTextContent('Try a button');
     fireEvent.click(key(RUN));
     expect(container.querySelector('.gamepad-hint')).toBeNull();
   });
@@ -46,27 +57,32 @@ describe('the game controller keys', () => {
     expect(shown).toBeTruthy();
     expect(status()).toHaveTextContent(`Leveling you up: ${shown.headache}.`);
 
+    expect(seen(story, shown.fix)).not.toBeVisible();
+    expect(seen(story, shown.saved)).not.toBeVisible();
+
     act(() => { vi.advanceTimersByTime(TIMELINE.automation[0].at); });
-    expect(story).toHaveTextContent('Leveling you up…');
+    expect(stage(story)).toEqual(['Leveling you up…']);
     const bar = within(story).getByRole('progressbar');
     expect(Number(bar.getAttribute('aria-valuenow'))).toBe(35);
 
     act(() => { vi.advanceTimersByTime(TIMELINE.automation[1].at - TIMELINE.automation[0].at); });
-    expect(story).toHaveTextContent('Blasting through a genius solution…');
-    expect(story).toHaveTextContent(shown.fix);
+    expect(stage(story)).toEqual(['Blasting through a genius solution…']);
+    expect(seen(story, shown.fix)).toBeVisible();
+    expect(seen(story, shown.saved)).not.toBeVisible();
 
     act(() => { vi.advanceTimersByTime(TIMELINE.automation[2].at - TIMELINE.automation[1].at); });
-    expect(story).toHaveTextContent('SOLUTION COMPLETE');
+    expect(stage(story)).toEqual(['SOLUTION COMPLETE']);
     expect(Number(bar.getAttribute('aria-valuenow'))).toBe(100);
     expect(status()).toHaveTextContent(`Solution complete: ${shown.fix}. ${shown.saved}. You leveled up!`);
 
     finish();
-    expect(story).toHaveTextContent('You did it! You leveled up!');
-    expect(story).toHaveTextContent(shown.saved);
+    expect(stage(story)).toEqual(['You did it! You leveled up!']);
+    expect(seen(story, shown.saved)).toBeVisible();
+    expect(seen(story, shown.skill)).toBeVisible();
     expect(story).toHaveTextContent(`Built with skills from ${shown.skill}`);
     const rewards = within(story).getAllByRole('listitem').map((li) => li.textContent);
     expect(rewards).toHaveLength(3);
-    for (const r of rewards) expect(REWARDS).toContain(r);
+    for (const r of rewards) expect(rewardsFor('automation')).toContain(r);
   });
 
   it('</> modernizes an old way of working', () => {
@@ -82,27 +98,98 @@ describe('the game controller keys', () => {
     const story = panel();
     const shown = INVESTIGATIONS.find((q) => within(story).queryByText(q.question));
     expect(shown).toBeTruthy();
-    expect(story.querySelector('.gamepad-story-sql').textContent).toBe(shown.sql);
+    const query = story.querySelector('.gamepad-story-sql');
+    expect(query.textContent).toBe(shown.sql);
+    expect(query).toBeVisible();
+    expect(within(story).queryByRole('table')).toBeNull(); // there, but hidden until the query has run
+    expect(within(story).queryByRole('button', { name: 'See the query' })).toBeNull();
     expect(status()).toHaveTextContent(`Running a query: ${shown.question}`);
 
     act(() => { vi.advanceTimersByTime(TIMELINE.sql[LAST_STEP].at + 100); });
-    expect(story.querySelector('.gamepad-story-sql')).toBeNull(); // the result takes the query's place
+    expect(query).not.toBeVisible(); // the result takes the query's place
     const table = within(story).getByRole('table', { name: 'Result (sample data)' });
     expect(within(table).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(shown.columns);
     expect(within(table).getAllByRole('row')).toHaveLength(4);
-    expect(story).toHaveTextContent(shown.insight);
+    expect(seen(story, shown.insight)).toBeVisible();
+    const rewards = within(story).getAllByRole('listitem').map((li) => li.textContent);
+    expect(rewards[0]).toBe('+XP: data skills leveled up');
+    expect(rewardsFor('sql')).toContain(rewards[1]); // never an automation's reward
     expect(status()).toHaveTextContent(`Query complete. ${shown.insight}`);
+  });
+
+  it('SQL keeps the query within reach once the result is in', () => {
+    render(<GamepadScene />);
+    fireEvent.click(key(SQL));
+    const story = panel();
+    act(() => { vi.advanceTimersByTime(TIMELINE.sql[LAST_STEP].at + 100); });
+    const query = story.querySelector('.gamepad-story-sql');
+    const peek = within(story).getByRole('button', { name: 'See the query' });
+    expect(peek).toHaveAttribute('aria-controls', story.querySelector('.gamepad-story-swap').id);
+    fireEvent.click(peek);
+    expect(query).toBeVisible();
+    expect(within(story).queryByRole('table')).toBeNull();
+    fireEvent.click(within(story).getByRole('button', { name: 'See the result' }));
+    expect(query).not.toBeVisible();
+    expect(within(story).getByRole('table')).toBeVisible();
+  });
+
+  it('highlights every SQL keyword in every query', () => {
+    for (const q of INVESTIGATIONS) {
+      const { container, unmount } = render(<Query sql={q.sql} />);
+      const plain = [...container.querySelector('code').childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join(' ');
+      expect(plain.replace(/'[^']*'/g, ''), q.id).not.toMatch(/\b[A-Z]{2,}\b/);
+      unmount();
+    }
+  });
+
+  it('a press during a story starts the new one from the beginning', () => {
+    render(<GamepadScene />);
+    fireEvent.click(key(CHORE));
+    act(() => { vi.advanceTimersByTime(1000); });
+    fireEvent.click(key(MODERNIZE));
+    const story = panel();
+    // Past the moment the first story's second step was due (1300 ms after the first press)
+    act(() => { vi.advanceTimersByTime(TIMELINE.automation[1].at - 1000 + 100); });
+    expect(story).toHaveTextContent('Modernization');
+    expect(stage(story)).toEqual(['Leveling you up…']);
+    act(() => { vi.advanceTimersByTime(TIMELINE.automation[1].at); });
+    expect(stage(story)).toEqual(['Blasting through a genius solution…']);
+  });
+
+  it('leaves no timer behind when the page goes', () => {
+    const { unmount } = render(<GamepadScene />);
+    fireEvent.click(key(RUN));
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('shows a different story with each press of the same key, until it has shown them all', () => {
     render(<GamepadScene />);
     const chores = AUTOMATIONS.filter((s) => s.kind === 'chore');
-    const seen = new Set();
+    const ids = new Set();
     for (let i = 0; i < chores.length; i += 1) {
       fireEvent.click(key(CHORE));
-      seen.add(chores.find((s) => within(panel()).queryByText(s.headache)).id);
+      ids.add(chores.find((s) => within(panel()).queryByText(s.headache)).id);
     }
-    expect(seen.size).toBe(chores.length);
+    expect(ids.size).toBe(chores.length);
+  });
+
+  it('never shows the same story twice in a row, also when a new round starts, and gives rewards that fit it', () => {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const { result } = renderHook(() => useGamepadStory({ reduced: true, random: seeded(seed) }));
+      for (const kind of ['chore', 'modernize', 'sql']) {
+        let before = null;
+        for (let i = 0; i < 30; i += 1) {
+          act(() => { result.current.play(kind); });
+          const { item, group, rewards } = result.current.story;
+          expect(item.id, `seed ${seed}, ${kind}, press ${i + 1}`).not.toBe(before);
+          before = item.id;
+          // and only rewards that fit the kind of story (an investigation saves no evenings)
+          for (const r of rewards) expect(rewardsFor(group), `${kind}: ${r}`).toContain(r);
+        }
+      }
+    }
   });
 
   it('closes with its close button or Escape, and gives the focus back to the key that opened it', () => {
@@ -126,8 +213,21 @@ describe('the game controller keys', () => {
     render(<GamepadScene />);
     fireEvent.click(key(CHORE));
     const story = panel();
-    expect(story).toHaveTextContent('You did it! You leveled up!');
+    expect(stage(story)).toEqual(['You did it! You leveled up!']);
+    expect(story.querySelector('.gamepad-story-win')).toBeVisible();
     expect(within(story).getByRole('progressbar').getAttribute('aria-valuenow')).toBe('100');
     expect(story.querySelector('.gamepad-story-fill').style.transitionDuration).toBe('0ms');
+
+    // An investigation shows its result at once, and its query is a press away
+    fireEvent.click(key(SQL));
+    expect(within(panel()).getByRole('table')).toBeVisible();
+    fireEvent.click(within(panel()).getByRole('button', { name: 'See the query' }));
+    expect(panel().querySelector('.gamepad-story-sql')).toBeVisible();
+  });
+
+  it('puts the pause button before the keys, as it is on screen (top left)', () => {
+    render(<GamepadScene />);
+    const buttons = screen.getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'));
+    expect(buttons[0]).toBe('Pause animation');
   });
 });
