@@ -51,7 +51,7 @@ describe('UnlockCard', () => {
 
 describe('course copy', () => {
   it('has no one-time wording or bundle in any course text about buying', async () => {
-    const courses = await Promise.all(['bash', 'python', 'javascript', 'typescript', 'tech-spanish']
+    const courses = await Promise.all(['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react']
       .map((id) => import(`../courses/${id}/index.js`).then((m) => m.default)));
     for (const course of courses) {
       for (const lang of ['en', 'es']) {

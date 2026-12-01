@@ -2,7 +2,7 @@
 // Pro covers all of them.
 import React from 'react';
 import { currentPromotion } from '../services/offers';
-import { COURSES, OTHER_COURSES } from '../data/courses';
+import { COURSES, OTHER_COURSES, courseSize } from '../data/courses';
 import { PRO_YEARLY, PRO_TRIAL_DAYS } from '../data/prices';
 import { ProductPrice } from './Pricing';
 import { onThisName } from '../config/auth.config';
@@ -53,11 +53,17 @@ const CodingCourses = () => {
           <h3 className="other-courses-title">More courses</h3>
           <div className="cert-grid">
             {OTHER_COURSES.map((c) => {
+              const size = courseSize(c);
               const body = (
                 <>
                   <div className="cert-card-header">
                     <span className="cert-icon course-mark mono" style={{ background: `${c.color}22`, color: c.color }}>{c.mark}</span>
-                    <span className="cert-level" style={{ color: c.color }}>{c.modules} modules · about {c.hours} hours</span>
+                    {/* A course not written yet (React for AWS) has no count: no line rather than a made-up one */}
+                    {size ? (
+                      <span className="cert-level" style={{ color: c.color }}>
+                        {size.count} · about {size.hours} hours
+                      </span>
+                    ) : null}
                   </div>
                   <h3 className="cert-name">{c.title}</h3>
                   <p className="cert-description">{c.blurb}</p>

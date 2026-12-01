@@ -88,7 +88,7 @@ test("checkout.session.completed for a monthly product subscription: the product
       currentPeriodEnd: "2027-01-01T00:00:00.000Z",
     },
   ]);
-  assert.equal(stripe.lists[0].limit, 100, "nine products can mean many old subscriptions");
+  assert.equal(stripe.lists[0].limit, 100, "ten products can mean many old subscriptions");
 });
 
 test("a legacy one-time (payment) session still records the purchase for good", async () => {

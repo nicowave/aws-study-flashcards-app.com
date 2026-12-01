@@ -16,9 +16,24 @@ export const COURSES = [
 // purchase id in the token's `certs`.
 // `live: false` shows the card as coming soon, with no link to a site that
 // doesn't answer yet; switch it to true on launch day (docs/launch-tech-spanish.md).
-// Tech Spanish keeps the old name until spanish.levelupstudyhub.com exists (it is not in SITE_SUBDOMAINS).
+// Tech Spanish and React keep the old name until their levelupstudyhub.com sites exist (neither is in
+// SITE_SUBDOMAINS). React for AWS has no tutorial count or hours yet: the card shows neither until
+// the lessons are written (docs/launch-react.md).
 export const OTHER_COURSES = [
   { id: 'tech-spanish', plan: 'tech-spanish', title: 'Tech Spanish ↔ Tech English', url: 'https://spanish.aws-study-flashcards-app.com', mark: 'ñ', color: '#f2a845',
     blurb: 'Talk and write about software, DevOps and AWS in Spanish and in English: what goes in a formal document, what the team really says, and what is slang.',
     modules: 9, hours: 8, live: false },
+  { id: 'react', plan: 'react-for-aws', title: 'React for AWS', url: 'https://react.aws-study-flashcards-app.com', mark: 'JSX', color: '#5ccfe6',
+    blurb: 'Components, props and state, data from an API with loading and error states, sign-in with Amazon Cognito, and a React app hosted on AWS. Follows JavaScript for AWS.',
+    live: false },
 ];
+
+/**
+ * How long a course from OTHER_COURSES is, as the hub card and the crawler copy (vite.config.js) say it:
+ * `{ count: '9 modules' | '4 tutorials', hours }`, or null while either number is unknown (React for AWS
+ * before its lessons are written): no line rather than "undefined modules".
+ */
+export function courseSize(c) {
+  const count = c.modules > 0 ? `${c.modules} modules` : c.tutorials > 0 ? `${c.tutorials} tutorials` : null;
+  return count && c.hours > 0 ? { count, hours: c.hours } : null;
+}

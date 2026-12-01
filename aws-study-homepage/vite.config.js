@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { certifications } from './src/data/certifications.js'
-import { COURSES, OTHER_COURSES } from './src/data/courses.js'
+import { COURSES, OTHER_COURSES, courseSize } from './src/data/courses.js'
 import { PRODUCT_MONTHLY, PRODUCT_YEARLY, PRO_YEARLY, PRO_TRIAL_DAYS } from './src/data/prices.js'
 import { FAQ } from './src/data/faq.js'
 import { GIS_PAGE, GIS_WHY, GIS_COURSES, GIS_FOR, GIS_FAQ, GIS_DISCLAIMER } from './src/data/gis.js'
@@ -83,8 +83,11 @@ function structuredData() {
 
 // More courses, once their site is live
 function otherCourses() {
-  const items = OTHER_COURSES.filter((c) => c.live).map((c) => `
-        <li><a href="${c.url}"><strong>${esc(c.title)}</strong></a>: ${esc(c.blurb)} ${c.modules} modules, about ${c.hours} hours. ${PRODUCT_PRICE_TEXT}.</li>`).join('')
+  const items = OTHER_COURSES.filter((c) => c.live).map((c) => {
+    const size = courseSize(c)
+    return `
+        <li><a href="${c.url}"><strong>${esc(c.title)}</strong></a>: ${esc(c.blurb)}${size ? ` ${size.count}, about ${size.hours} hours.` : ''} ${PRODUCT_PRICE_TEXT}.</li>`
+  }).join('')
   return items ? `
       <h2>More courses</h2>
       <ul>${items}

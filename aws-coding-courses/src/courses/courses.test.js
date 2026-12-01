@@ -16,9 +16,10 @@ import pythonCourse from './python/index';
 import javascriptCourse from './javascript/index';
 import typescriptCourse from './typescript/index';
 import techSpanish from './tech-spanish/index';
+import reactCourse from './react/index';
 
-const COURSES = [bash, pythonCourse, javascriptCourse, typescriptCourse, techSpanish];
-const FOLDERS = new Map([[bash, 'bash'], [pythonCourse, 'python'], [javascriptCourse, 'javascript'], [typescriptCourse, 'typescript'], [techSpanish, 'tech-spanish']]);
+const COURSES = [bash, pythonCourse, javascriptCourse, typescriptCourse, techSpanish, reactCourse];
+const FOLDERS = new Map([[bash, 'bash'], [pythonCourse, 'python'], [javascriptCourse, 'javascript'], [typescriptCourse, 'typescript'], [techSpanish, 'tech-spanish'], [reactCourse, 'react']]);
 
 const runCheck = (step, shell, result) => step.check({ shell, fs: shell.fs, aws: shell.aws, result, history: shell.history });
 const freshShell = (step) => new Shell(typeof step.scenario === 'function' ? step.scenario() : step.scenario);
@@ -166,8 +167,9 @@ describe('course footers', () => {
 
   const liveSites = COURSE_SITES.filter((s) => s.live);
   const spanish = COURSE_SITES.find((s) => s.id === 'tech-spanish');
+  const react = COURSE_SITES.find((s) => s.id === 'react-for-aws');
 
-  it('are written with the public name, except Tech Spanish, which only has the old one', () => {
+  it('are written with the public name, except Tech Spanish and React, which only have the old one', () => {
     expect(liveSites.map((s) => s.id)).toEqual(['bash-for-aws', 'python-for-aws', 'javascript-for-aws', 'typescript-for-aws']);
     expect(liveSites.map((s) => s.url)).toEqual([
       'https://bash.levelupstudyhub.com',
@@ -176,6 +178,7 @@ describe('course footers', () => {
       'https://typescript.levelupstudyhub.com',
     ]);
     expect(spanish.url).toBe('https://spanish.aws-study-flashcards-app.com');
+    expect(react.url).toBe('https://react.aws-study-flashcards-app.com');
   });
 
   it('keep a visitor on the name they opened', () => {
@@ -186,9 +189,15 @@ describe('course footers', () => {
     }
   });
 
-  it('leave the Tech Spanish link as written on both names', () => {
-    expect(onThisName(spanish.url, 'bash.aws-study-flashcards-app.com')).toBe(spanish.url);
-    expect(onThisName(spanish.url, 'bash.levelupstudyhub.com')).toBe(spanish.url);
+  it('leave the Tech Spanish and React links as written on both names', () => {
+    for (const s of [spanish, react]) {
+      expect(onThisName(s.url, 'bash.aws-study-flashcards-app.com')).toBe(s.url);
+      expect(onThisName(s.url, 'bash.levelupstudyhub.com')).toBe(s.url);
+    }
+  });
+
+  it('show React for AWS as coming soon until its site exists (docs/launch-react.md)', () => {
+    expect(react.live).toBe(false);
   });
 });
 

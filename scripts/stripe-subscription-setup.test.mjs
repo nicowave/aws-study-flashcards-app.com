@@ -218,8 +218,8 @@ test('plan mode on an empty account changes nothing and lists every change', asy
   const { env, problems, changes } = await setup({ stripe, log: (l) => lines.push(l) })
   assert.deepEqual(stripe.writes(), [])
   assert.deepEqual(problems, [])
-  assert.ok(changes >= 10 + 19 + 3, `changes ${changes}`) // 10 products, 19 prices, 2 portal configurations, webhook
-  assert.equal(Object.keys(env).length, 19)
+  assert.ok(changes >= 11 + 21 + 3, `changes ${changes}`) // 11 products, 21 prices, 2 portal configurations, webhook
+  assert.equal(Object.keys(env).length, 21)
   assert.ok(Object.values(env).every((v) => v === null))
   const out = lines.join('\n')
   assert.match(out, /WOULD create product "Bash for AWS"/)
@@ -229,7 +229,7 @@ test('plan mode on an empty account changes nothing and lists every change', asy
   assert.ok(envLines(env).every((l) => l.startsWith('# STRIPE_PRICE_')))
 })
 
-test('apply on an empty account creates 9 products x 2 prices plus Pro, the portal and the webhook event; a second run changes nothing', async () => {
+test('apply on an empty account creates 10 products x 2 prices plus Pro, the portal and the webhook event; a second run changes nothing', async () => {
   const stripe = fakeStripe({ endpoints: [endpoint()] })
   const { env, problems } = await setup({ stripe, apply: true, log: quiet })
   assert.deepEqual(problems, [])
@@ -240,7 +240,7 @@ test('apply on an empty account creates 9 products x 2 prices plus Pro, the port
   assert.ok(created.every((p) => p.tax_code === PRODUCT_TAX_CODE), 'new products get the Study Hub tax code, not the account default')
 
   const prices = stripe.calls.filter((c) => c.name === 'prices.create').map((c) => c.args[0])
-  assert.equal(prices.length, 19)
+  assert.equal(prices.length, 21)
   for (const p of PRODUCTS) {
     const m = stripe.s.prices.find((x) => x.id === env[envName(p, 'month')])
     const y = stripe.s.prices.find((x) => x.id === env[envName(p, 'year')])
@@ -259,7 +259,7 @@ test('apply on an empty account creates 9 products x 2 prices plus Pro, the port
   assert.equal(su.enabled, true)
   assert.deepEqual(su.default_allowed_updates, ['price'])
   assert.equal(su.proration_behavior, 'create_prorations')
-  assert.equal(su.products.length, 9)
+  assert.equal(su.products.length, 10)
   assert.ok(su.products.every((p) => p.prices.length === 2))
   assert.ok(!su.products.some((p) => p.prices.includes(env.STRIPE_PRICE_ALL_ACCESS_YEARLY)), 'Pro has nothing to switch to')
   assert.deepEqual(stripe.s.portal.features.subscription_cancel, { enabled: true, mode: 'at_period_end' })
@@ -286,8 +286,8 @@ test('on the live-like account it reuses every product, adopts a hand-made price
   const { env, problems } = await setup({ stripe, apply: true, known: KNOWN, log: (l) => lines.push(l) })
   assert.deepEqual(problems, [])
 
-  // Only Tech Spanish is new.
-  assert.deepEqual(stripe.calls.filter((c) => c.name === 'products.create').map((c) => c.args[0].metadata.plan), ['tech-spanish'])
+  // Only Tech Spanish and React are new.
+  assert.deepEqual(stripe.calls.filter((c) => c.name === 'products.create').map((c) => c.args[0].metadata.plan), ['tech-spanish', 'react-for-aws'])
   // Hand-made course products get their plan tag; Python is found through its .env price.
   const updates = stripe.calls.filter((c) => c.name === 'products.update')
   const tagged = Object.fromEntries(updates.filter((c) => c.args[1].metadata).map((c) => [c.args[0], c.args[1].metadata.plan]))
@@ -629,7 +629,7 @@ test('follows Stripe pagination', async () => {
   for (let i = 0; i < 7; i++) state.products.unshift({ id: `prod_x${i}`, name: `Other ${i}`, active: true, metadata: {} })
   const stripe = fakeStripe({ ...state, pageSize: 2 })
   const { env } = await setup({ stripe, apply: true, known: KNOWN, log: quiet })
-  assert.deepEqual(stripe.calls.filter((c) => c.name === 'products.create').map((c) => c.args[0].metadata.plan), ['tech-spanish'])
+  assert.deepEqual(stripe.calls.filter((c) => c.name === 'products.create').map((c) => c.args[0].metadata.plan), ['tech-spanish', 'react-for-aws'])
   assert.ok(stripe.calls.filter((c) => c.name === 'products.list').length >= 9)
   assert.equal(env.STRIPE_PRICE_CLOUD_PRACTITIONER_MONTHLY, 'price_cp_month_hand')
 })
@@ -641,7 +641,7 @@ test('prices and names stay in step with the hub', () => {
   assert.deepEqual([PRODUCT_MONTHLY_CENTS, PRODUCT_YEARLY_CENTS, PRO_YEARLY_CENTS], [1100, 6900, 19900])
   const courseTitles = [...COURSES.map((c) => [`${c.id}-for-aws`, c.title]), ...OTHER_COURSES.map((c) => [c.plan, c.title])]
   for (const [plan, title] of courseTitles) assert.equal(PRODUCTS.find((p) => p.plan === plan)?.name, title, plan)
-  assert.equal(PRODUCTS.length, 9)
+  assert.equal(PRODUCTS.length, 10)
   assert.equal(PRO.plan, 'all-access')
 })
 
@@ -738,7 +738,7 @@ test('Stripe Tax ready: reported, never changed, and no problem', async () => {
   assert.match(out, /ok {4}Stripe Tax is active/)
   assert.match(out, /default tax behavior: automatic \(USD prices: tax added on top\)/)
   assert.match(out, /registered to collect in US-MD, US-DC/)
-  assert.match(out, /note {2}19 of 19 prices follow the default tax behavior\./)
+  assert.match(out, /note {2}21 of 21 prices follow the default tax behavior\./)
   assert.ok(!stripe.calls.some((c) => c.name.startsWith('tax.')), 'the script never writes tax settings')
 })
 
@@ -763,7 +763,7 @@ test('prices with their own tax behavior are counted apart', async () => {
   live.prices.find((p) => p.id === 'price_cp_month_hand').tax_behavior = 'inclusive'
   const lines = []
   await setup({ stripe: fakeStripe(live), known: KNOWN, log: (l) => lines.push(l) })
-  assert.match(lines.join('\n'), /18 of 19 prices follow the default tax behavior, 1 set their own/)
+  assert.match(lines.join('\n'), /20 of 21 prices follow the default tax behavior, 1 set their own/)
 })
 
 test('a default portal that still switches plans gets switching turned off', async () => {

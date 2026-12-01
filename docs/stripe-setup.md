@@ -9,10 +9,10 @@ To switch the live site to subscriptions, follow [subscriptions-launch.md](subsc
 | What | Price | Plan id | Stripe price env names (`aws-backend/.env`) |
 |---|---|---|---|
 | Each certification game (4) | $11/month or $69/year | `cloud-practitioner`, `ai-practitioner`, `solutions-architect-associate`, `developer-associate` | `STRIPE_PRICE_<X>_MONTHLY`, `STRIPE_PRICE_<X>_YEARLY` |
-| Each course (5) | $11/month or $69/year | `bash-for-aws`, `python-for-aws`, `javascript-for-aws`, `typescript-for-aws`, `tech-spanish` | same |
+| Each course (6) | $11/month or $69/year | `bash-for-aws`, `python-for-aws`, `javascript-for-aws`, `typescript-for-aws`, `tech-spanish`, `react-for-aws` | same |
 | Pro (everything above) | $199/year, 14-day free trial for first-time Pro | `all-access` | `STRIPE_PRICE_ALL_ACCESS_YEARLY` |
 
-`<X>` is `CLOUD_PRACTITIONER`, `AI_PRACTITIONER`, `SOLUTIONS_ARCHITECT`, `DEVELOPER_ASSOCIATE`, `BASH_COURSE`, `PYTHON_COURSE`, `JAVASCRIPT_COURSE`, `TYPESCRIPT_COURSE`, `TECH_SPANISH_COURSE`. An empty or missing price shows that choice as not available (`cdk deploy` warns).
+`<X>` is `CLOUD_PRACTITIONER`, `AI_PRACTITIONER`, `SOLUTIONS_ARCHITECT`, `DEVELOPER_ASSOCIATE`, `BASH_COURSE`, `PYTHON_COURSE`, `JAVASCRIPT_COURSE`, `TYPESCRIPT_COURSE`, `TECH_SPANISH_COURSE`, `REACT_COURSE`. An empty or missing price shows that choice as not available (`cdk deploy` warns).
 
 - **Everything is a subscription.** The buyer picks monthly or yearly on our page; checkout is always `mode: 'subscription'`. Products get no trial (their free modules are the trial). Pro's trial needs a card and is only for people who never had Pro (`buyerHistory` checks their purchases and every Stripe customer with their email; the hub asks the same through `proTrialStatus`).
 - **Legacy, recognised but never sold:** `STRIPE_PRICE_ALL_ACCESS` (the old $39/year Pro), `STRIPE_PRICE_DEVELOPER_PATH` (the old bundle) and the one-time `STRIPE_PRICE_<X>`. Keep them in `.env`: the webhook uses them to recognise old subscriptions and sessions. Buyers of one-time unlocks and the Developer Path keep access for good (`PURCHASE#<plan>` rows; `BUNDLES` expands the bundle).
@@ -88,7 +88,7 @@ Prices carry no `tax_behavior` on purpose: the default in Dashboard → Settings
 
 **Cost:** Stripe Tax charges per transaction (0.5% of the amount, tax included, on the pay-as-you-go plan as of November 2026), on each first payment and **each renewal**, but only where the account is registered and the amount is above zero. Free trials ($0 invoices) and buyers outside Maryland and DC cost nothing.
 
-Entitlements: the webhook writes `USER#<uid>` / `ENTITLEMENTS` (`allAccess`, `certs` = products held one by one, bought or subscribed, `active` = the running subscriptions). The pre-token Lambda turns that into `plan: 'pro'` and, for Pro, `certs` listing all nine products. `past_due` still counts; `canceled` and `unpaid` don't. Deleting an account (`DELETE /v1/me`) answers 409 while a subscription is active, trialing or past due: cancel it in Manage billing first.
+Entitlements: the webhook writes `USER#<uid>` / `ENTITLEMENTS` (`allAccess`, `certs` = products held one by one, bought or subscribed, `active` = the running subscriptions). The pre-token Lambda turns that into `plan: 'pro'` and, for Pro, `certs` listing every product (`ALL_PRODUCTS`, ten today). `past_due` still counts; `canceled` and `unpaid` don't. Deleting an account (`DELETE /v1/me`) answers 409 while a subscription is active, trialing or past due: cancel it in Manage billing first.
 
 ## Testing in a sandbox
 

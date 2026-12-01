@@ -61,13 +61,13 @@ curl <ApiUrl>/v1/me              # → 401 (authorizer works)
 ## Billing (Stripe, `lambda/callables/`)
 
 - **Every product is a subscription**, monthly or yearly: the four exam games
-  and the five courses. Pro (`all-access`) is yearly only, unlocks all nine,
+  and the six courses. Pro (`all-access`) is yearly only, unlocks all ten,
   and is the only plan with the 14-day free trial (people who never had Pro).
 - **Prices** come from `aws-backend/.env` (untracked):
   `STRIPE_PRICE_<X>_MONTHLY` and `STRIPE_PRICE_<X>_YEARLY` for X in
   `CLOUD_PRACTITIONER`, `AI_PRACTITIONER`, `SOLUTIONS_ARCHITECT`,
   `DEVELOPER_ASSOCIATE`, `BASH_COURSE`, `PYTHON_COURSE`, `JAVASCRIPT_COURSE`,
-  `TYPESCRIPT_COURSE`, `TECH_SPANISH_COURSE`, plus
+  `TYPESCRIPT_COURSE`, `TECH_SPANISH_COURSE`, `REACT_COURSE`, plus
   `STRIPE_PRICE_ALL_ACCESS_YEARLY`. An empty value switches that choice off.
   The old names (`STRIPE_PRICE_ALL_ACCESS`, the $39/yr Pro;
   `STRIPE_PRICE_DEVELOPER_PATH`; the one-time `STRIPE_PRICE_<X>`) are only
@@ -81,7 +81,7 @@ curl <ApiUrl>/v1/me              # → 401 (authorizer works)
   its owners keep everything in it.
 - **One-time buyers keep access for good**: `PURCHASE#<plan>` rows are never
   removed. ENTITLEMENTS `certs` means "owned one by one"; the pre-token Lambda
-  lists all nine products in the `certs` claim for Pro members.
+  lists all ten products in the `certs` claim for Pro members.
 - **Webhook events**: `checkout.session.completed`,
   `customer.subscription.created`, `.updated`, `.deleted`.
 - **Deleting an account** (`DELETE /v1/me`) answers 409 while a subscription
