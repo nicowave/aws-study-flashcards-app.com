@@ -2,7 +2,8 @@
    The hero follows it (homepage.css: .levelup-band + .hero).
    Phone: the scene is a small 4:3 box. From 640 px: a wider 16:9 box. From 960 px: the full width of the page,
    edge to edge, at most 560 px tall. Every box has a fixed shape (GamepadScene.css), so nothing moves while it
-   draws or resizes. */
+   draws or resizes; a story's panel opens under it (beside the controller from 1280 px). The scene's shape and
+   the controller's width are set on the stage, so the panel reads them too. */
 .levelup-band {
   position: relative;
   padding: 32px 0 0;
@@ -34,6 +35,7 @@
 }
 
 .levelup-band-stage {
+  --pad-w: 74%; /* a bigger controller on a phone, so its keys are easy to press */
   padding: 0 24px;
 }
 
@@ -43,9 +45,13 @@
 }
 
 .levelup-band-scene {
-  --pad-w: 74%; /* a bigger controller on a phone, so its keys are easy to press */
   max-width: 440px;
   margin: 0 auto;
+}
+
+/* A story's panel opens under the scene, as wide as it on a phone (GamepadScene.css) */
+.levelup-band-stage .gamepad-story {
+  max-width: 440px;
 }
 
 @media (min-width: 640px) {
@@ -61,10 +67,17 @@
     font-size: 30px;
   }
 
-  .levelup-band-scene {
+  .levelup-band-stage {
     --scene-ratio: 16 / 9;
     --pad-w: 44%;
+  }
+
+  .levelup-band-scene {
     max-width: 880px;
+  }
+
+  .levelup-band-stage .gamepad-story {
+    max-width: 560px;
   }
 }
 
@@ -79,13 +92,13 @@
   }
 
   .levelup-band-stage {
+    --scene-ratio: 21 / 8;
+    --pad-w: min(30%, 440px);
     padding: 0;
   }
 
   /* Full width: no side borders or corners, a thin line above and below */
   .levelup-band-scene {
-    --scene-ratio: 21 / 8;
-    --pad-w: min(30%, 440px);
     max-width: none;
     max-height: 560px;
     border-left: 0;

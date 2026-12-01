@@ -1,16 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { AUTOMATIONS, INVESTIGATIONS, REWARDS, SKILLS } from './gamepadStories';
+import { AUTOMATIONS, INVESTIGATIONS, REWARDS, SKILLS, rewardsFor } from './gamepadStories';
 
 // The rules a machine can check for the game controller's stories (the others are in the file's header):
 // short enough for the panel on a phone, real course names only, and SQL whose result really fits it.
-const LIMITS = { headache: 60, fix: 66, saved: 42, reward: 44, topic: 22, question: 60, insight: 90, sqlLine: 44, column: 12, cell: 14 };
+// A query line fits the panel on a 360 px phone (about 37 characters of the query's font), and a query 6 lines.
+const LIMITS = { headache: 60, fix: 66, saved: 42, reward: 44, topic: 22, question: 60, insight: 90, sqlLine: 36, sqlLines: 6, column: 12, cell: 14 };
 
 describe('the game controller stories', () => {
   it('has enough of each kind, each with a unique id', () => {
     expect(AUTOMATIONS.filter((s) => s.kind === 'chore').length).toBeGreaterThanOrEqual(6);
     expect(AUTOMATIONS.filter((s) => s.kind === 'modernize').length).toBeGreaterThanOrEqual(6);
     expect(INVESTIGATIONS.length).toBeGreaterThanOrEqual(6);
-    expect(REWARDS.length).toBeGreaterThanOrEqual(8);
+    expect(rewardsFor('automation').length).toBeGreaterThanOrEqual(8);
+    expect(rewardsFor('sql').length).toBeGreaterThanOrEqual(8);
     const ids = [...AUTOMATIONS, ...INVESTIGATIONS].map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -26,7 +28,8 @@ describe('the game controller stories', () => {
         expect(text, s.id).not.toMatch(/[.!]$/); // short lines, no full stop or shout at the end
       }
     }
-    for (const r of REWARDS) expect(r.length, r).toBeLessThanOrEqual(LIMITS.reward);
+    for (const r of Object.values(REWARDS).flat()) expect(r.length, r).toBeLessThanOrEqual(LIMITS.reward);
+    expect(Object.keys(REWARDS).sort()).toEqual(['any', 'automation', 'sql']);
   });
 
   it('gives every investigation a question, a real-looking query and a 3-row result that fits it', () => {
@@ -40,6 +43,7 @@ describe('the game controller stories', () => {
       expect(q.sql, q.id).toMatch(/;$/);
       expect(q.sql, q.id).not.toMatch(/&[a-z]+;/); // no HTML escapes: the panel shows the text as it is
       for (const line of q.sql.split('\n')) expect(line.length, `${q.id}: ${line}`).toBeLessThanOrEqual(LIMITS.sqlLine);
+      expect(q.sql.split('\n').length, q.id).toBeLessThanOrEqual(LIMITS.sqlLines);
       expect(q.rows, q.id).toHaveLength(3);
       for (const c of q.columns) {
         expect(c.length, q.id).toBeLessThanOrEqual(LIMITS.column);

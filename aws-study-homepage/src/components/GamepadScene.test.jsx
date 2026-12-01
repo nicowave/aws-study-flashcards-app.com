@@ -327,7 +327,7 @@ describe('GamepadScene', () => {
     expect(screen.queryByRole('button', { name: /animation/i })).not.toBeInTheDocument(); // the keys stay: they are the visitor's own
     expect(requestAnimationFrame).not.toHaveBeenCalled();
     expect(ctx.fillText).toHaveBeenCalled(); // the picture is there all the same
-    expect(container.firstChild).toHaveClass('is-still');
+    expect(container.querySelector('.gamepad-scene')).toHaveClass('is-still');
     expect(screen.getByRole('img', { name: /game controller/i })).toBeInTheDocument();
   });
 
