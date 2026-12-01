@@ -846,7 +846,7 @@ echo "http://$BUCKET.s3-website-$REGION.amazonaws.com"
 
 Open the address it prints. (Some Regions use a dot instead of the last dash: \`s3-website.$REGION\`; the bucket's *Properties* tab in the console shows the exact address.) \`no-cache\` makes browsers ask again each time, so status changes show up on the next refresh.
 
-> **If \`put-bucket-policy\` says AccessDenied,** your account blocks public buckets for every bucket (Block Public Access at the account level). That's a good safety setting: keep it, and run the dashboard locally instead. The Bash course's last tutorial shows the private way to publish a site, through Amazon CloudFront.
+> **If \`put-bucket-policy\` says AccessDenied,** your account blocks public buckets for every bucket (Block Public Access at the account level). That's a good safety setting: keep it, and run the dashboard locally instead. The Bash course's Tutorial 4, "One-command website deploy", shows the private way to publish a site, through Amazon CloudFront.
 
 6. **Simulate an outage.** Mark Checkout as down and upload just that file:
 

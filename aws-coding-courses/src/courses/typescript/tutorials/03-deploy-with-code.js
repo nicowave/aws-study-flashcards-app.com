@@ -984,7 +984,7 @@ aws logs delete-log-group --log-group-name /aws/lambda/StudyTracker-ProgressFunc
 
 Keep the \`CDKToolkit\` stack if you'll use the CDK again (its bucket costs fractions of a cent). To remove it too, empty its bucket and delete the stack in the CloudFormation console.
 
-**Cost:** for a few test users, Lambda, API Gateway and Cognito stay in their free amounts, and DynamoDB on-demand costs fractions of a cent at this size (its first 25 GB of storage are free). GitHub Actions is free for public repositories and includes free minutes for private ones.`,
+**Cost:** for a few test users, Lambda and Cognito stay in their free amounts. An HTTP API costs $1.00 per million requests in us-east-1: older guides say API Gateway's first million calls a month are free, but that offer lasts only 12 months and an account opened since July 15, 2025 gets Free Tier credits instead, which cover it ([API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/), read 2026-12-01). DynamoDB on-demand costs fractions of a cent at this size (its first 25 GB of storage are free). GitHub Actions is free for public repositories and includes free minutes for private ones.`,
       checklist: [
         '`npx cdk deploy` created the study tracker and printed its outputs',
         'A signed-in `curl` saved and read progress; without a token it got 401',
