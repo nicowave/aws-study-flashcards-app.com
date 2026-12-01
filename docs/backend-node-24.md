@@ -27,7 +27,7 @@ Why the code needs nothing:
 
 ## What has been checked already (2026-12-01, in a cloud session)
 
-- The backend's offline tests (`node --test test/*.test.js`, fake Stripe and fake table) pass 227/227 on Node 22.23.5. The reviewer reported 227/227 on Node 24.22.3 too, but that run could not be reproduced in the session (installing Node 24 there was not allowed), so treat Node 24 as **not yet tested**: step 3 runs the suite on the Mac's Node 24, and the CI change in the same pull request runs it on every push.
+- The backend's offline tests (`node --test test/*.test.js`, fake Stripe and fake table) pass 227/227 on Node 22.23.5. On Node 24.22.3 they also pass 227/227: CI ran them on the pull request that added this plan (#136), once CI moved to Node 24. The only warning was `npm warn EBADENGINE ... required: { node: '22' }`, which is the `engines` field step 2 changes. Step 3 still runs them on the Mac before the deploy.
 - Those tests **do not load the real `stripe` package**: Stripe and the webhook signature check are faked. So they prove our code runs on 24, not that stripe 18.5.0 does. Step 3b below covers that offline on the Mac.
 - Nothing under `aws-backend/` was edited, synthesized or deployed.
 
@@ -35,7 +35,7 @@ Why the code needs nothing:
 
 | Point | Research said | Review said | This plan |
 |---|---|---|---|
-| Tests on Node 24 | could not run them | reported 227/227 | Not reproduced, so not counted. Run them on the Mac (step 3); CI on Node 24 runs them too. |
+| Tests on Node 24 | could not run them | reported 227/227 | Confirmed by CI on #136 (Node 24.22.3, 227/227). Run them on the Mac too (step 3). |
 | Real stripe on 24 | covered by the tests | not covered | Not covered: checked `test/`, nothing requires `stripe`. Added step 3b. |
 | Lockfile edit | `npm install --package-lock-only` or by hand | by hand | By hand: the Mac's npm could rewrite other lockfile lines or move a dependency within its `^` range. |
 | Resend a recent webhook event | optional check | don't: it rewrites a customer's entitlements | Don't. Watch the next real delivery. |
