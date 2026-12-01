@@ -2,15 +2,21 @@
 // once that name exists; see docs/launch-react.md). Not live yet: the hub and
 // every course footer show it as coming soon (live: false).
 //
-// Scaffold: Start here plus a short free Tutorial 1 with one React practice
-// step. The lessons come in their own pull requests (docs/courses-roadmap.md,
-// "React for AWS"); update the copy below (outcomes, FAQ, pricingLede, hours)
-// as they land, and drop the 'unlock.allTutorials' label once paid tutorials exist.
+// Start here, the free Tutorial 1 (a first component) and Tutorial 2 (the
+// flashcard page as components). Tutorials 3 to 5 (data from an API, forms and
+// Cognito sign-in, shipping it to AWS) come in their own pull requests. The
+// outline in docs/courses-roadmap.md ("React for AWS") numbers them 2 to 4: the
+// numbers here are one higher because the free first-component tutorial stayed.
+// Update the copy below (outcomes,
+// FAQ, pricingLede, hours) as they land. Drop the 'unlock.allTutorials' label
+// once every planned tutorial is published: until then the default ("All 1
+// tutorials, including ...") would read as if the course were complete.
 import meta from './meta.json';
 import { siblingsOf } from '../../shared/courseSites';
 import startHere from '../../shared/startHere';
 import { pricingFaq } from '../../shared/pricingFaq';
 import firstComponent from './tutorials/01-first-component';
+import flashcardComponents from './tutorials/02-flashcard-components';
 
 const course = {
   ...meta,
@@ -39,9 +45,9 @@ upload: dist/index.html to s3://my-flashcards-site/index.html`,
     'Add sign-in with **Amazon Cognito**, and keep pages for signed-in users only',
     'Build the app and host it on **AWS**, with the cache and routing rules a single-page app needs',
   ],
-  // Scaffold only: no paid tutorial exists yet, so the unlock card can't list any by name
+  // More tutorials are on the way: name the ones published, and say the rest follow
   labels: {
-    'unlock.allTutorials': () => 'Every tutorial, as each one is published',
+    'unlock.allTutorials': (count, titles) => `${titles}, and the next tutorials as each one is published`,
   },
   pricingLede: 'Every tutorial with every practice task, quiz, flashcard deck and real-AWS project. Pay monthly or yearly and cancel anytime. Also included in Pro, with every other course and certification game.',
   faq: [
@@ -55,7 +61,7 @@ upload: dist/index.html to s3://my-flashcards-site/index.html`,
 - Put the app on GitHub, with its address on AWS in the README: it shows you can ship, not just code.
 - Practice for the exam with the [Developer Associate study game](https://developer.aws-study-flashcards-app.com).`,
   siblings: siblingsOf(meta.id),
-  tutorials: [startHere, firstComponent],
+  tutorials: [startHere, firstComponent, flashcardComponents],
 };
 
 export default course;

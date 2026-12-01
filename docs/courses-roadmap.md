@@ -103,14 +103,15 @@ All 8 modules and Start here are written. What is left is the launch, in `docs/l
 
 Decided by the owner on 2026-11-28: React becomes its own course, in 2027 or sooner if December allows. It follows JavaScript for AWS (and uses TypeScript for AWS where types help), for the learner who can build a page and an API and now needs what most front-end job postings ask for.
 
-Nothing is written yet, and the outline below is a first proposal, not a plan the owner has seen.
+Outline confirmed by the owner on 2026-12-01 (five tutorials; Tutorial 1 stays as the short free first component).
 
-| # | Tutorial (proposed) | Why |
-|---|---|---|
-| 1 | The flashcard page again, as components (free) | Same app the learner already built, so the only new thing is React: JSX, props, state |
-| 2 | Data from an API: effects, loading and error states | The status dashboard's lessons, the React way |
-| 3 | Forms, sign-in with Cognito and protected pages | What every real app has |
-| 4 | Ship it: build, S3 + CloudFront, a pipeline | Hosting a single-page app is where AWS comes in (routing fallbacks, cache rules) |
+| # | Tutorial | Why | Status |
+|---|---|---|---|
+| 1 | Your first component (free) | JSX and one component, short, so the practice runtime ships with the course | [x] 2026-12-01 (#139) |
+| 2 | The flashcard page, as components | Same app as JavaScript 1, so the only new thing is React: components, props, lists and keys, state, lifting state up, localStorage | [ ] in review |
+| 3 | Data from an API: effects, loading and error states | The status dashboard's lessons, the React way | [ ] |
+| 4 | Forms, sign-in with Cognito and protected pages | What every real app has | [ ] |
+| 5 | Ship it: build, S3 + CloudFront, a pipeline | Hosting a single-page app is where AWS comes in (routing fallbacks, cache rules) | [ ] |
 
 **What it needs before a tutorial can be written:**
 
@@ -118,7 +119,7 @@ Nothing is written yet, and the outline below is a first proposal, not a plan th
 - **Code:** a course folder, site id and plan wired the way Tech Spanish was (backend lists, `deploy.sh`, hub card as "coming soon").
 - **Owner:** the name (`react.`), the site (`create-course-site.mjs`), Stripe prices, `cdk deploy`, deploys.
 
-**Engine, started 2026-12-01 (owner moved React up after the December plan was done):** the `react` practice runtime merged (#137). The course scaffold (plan `react-for-aws`, site react. not created yet, coming soon on the hub, backend lists in code only, launch runbook `docs/launch-react.md`) is in review (this pull request). Next: the lessons.
+**Engine, started 2026-12-01 (owner moved React up after the December plan was done):** the `react` practice runtime merged (#137). The course scaffold (plan `react-for-aws`, site react. not created yet, coming soon on the hub, backend lists in code only, launch runbook `docs/launch-react.md`) merged (#139). Tutorial 2 is in review; then Tutorials 3 to 5, one pull request each.
 
 **Feasibility trial, 2026-11-30** (a throwaway prototype, not merged): feasible, about 1.5 to 2.5 weeks of engine work.
 
@@ -217,3 +218,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-01: Build-it refresh written and checked (four fixes); Node.js 24 (#128) merged; Build-it refresh in review.
 - 2026-12-01: CI moved to Node.js 24 and the payments-Lambda plan (`docs/backend-node-24.md`) merged (#136). Owner chose to start React now: the `react` practice runtime (engine only) is in review.
 - 2026-12-01: React practice runtime merged (#137). React for AWS course scaffold in review: one free tutorial so the runtime ships; nothing for sale until the owner's launch steps.
+- 2026-12-01: React course scaffold merged (#139). Owner confirmed the five-tutorial outline; React Tutorial 2 (the flashcard page as components) in review.
