@@ -49,6 +49,50 @@
   container-type: inline-size;
 }
 
+/* Steered by the d-pad (GamepadScene.jsx): a press slides the controller the way the arm points, by a share of its
+   own size (6% across, 10% up, 8% down: clear of the story panel 32 px to its right and of the box's bottom edge),
+   and it springs back home with a small bounce; a hovering mouse leans it a little. `translate` adds to the
+   centring transform. */
+.gamepad-scene-pad {
+  translate: 0 0;
+  transition: translate 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.gamepad-scene-pad[data-lean] { transition: translate 220ms ease-out; }
+.gamepad-scene-pad[data-move] { transition: translate 140ms ease-out; }
+.gamepad-scene-pad[data-lean="up"] { translate: 0 -2%; }
+.gamepad-scene-pad[data-lean="down"] { translate: 0 2%; }
+.gamepad-scene-pad[data-lean="left"] { translate: -1.5% 0; }
+.gamepad-scene-pad[data-lean="right"] { translate: 1.5% 0; }
+.gamepad-scene-pad[data-move="up"] { translate: 0 -10%; }
+.gamepad-scene-pad[data-move="down"] { translate: 0 8%; }
+.gamepad-scene-pad[data-move="left"] { translate: -6% 0; }
+.gamepad-scene-pad[data-move="right"] { translate: 6% 0; }
+
+.gamepad-arrow {
+  transition: fill 120ms linear;
+}
+
+.gamepad-arrow.is-lit {
+  fill: #67e8f9;
+}
+
+/* The d-pad's one button covers the whole cross; it shows only its focus ring */
+.gamepad-dpad {
+  position: absolute;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 22%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gamepad-dpad:focus-visible {
+  outline: 2px solid var(--brand-spark, #67e8f9);
+  outline-offset: 2px;
+}
+
 .gamepad-body {
   display: block;
   width: 100%;
@@ -541,6 +585,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The d-pad only lights its arrow: the controller stays where it is */
+  .gamepad-scene-pad {
+    translate: none !important;
+    transition: none;
+  }
+
+  .gamepad-arrow,
   .gamepad-key,
   .gamepad-btn,
   .gamepad-story-fill,

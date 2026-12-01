@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, renderHook, screen, within, fireEvent, act } from '@testing-library/react';
-import GamepadScene from './GamepadScene';
+import GamepadScene, { dpadDirection, dpadLean } from './GamepadScene';
 import { TIMELINE, LAST_STEP, Query, useGamepadStory } from './GamepadStory';
 import { AUTOMATIONS, INVESTIGATIONS, REWARDS } from '../data/gamepadStories';
 
@@ -40,6 +40,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('the game controller keys', () => {
@@ -261,9 +262,99 @@ describe('the game controller keys', () => {
     expect(panel().querySelector('.gamepad-story-sql')).toBeVisible();
   });
 
-  it('puts the pause button before the keys, as it is on screen (top left)', () => {
+  it('puts the pause button before the keys, as it is on screen (top left), then the d-pad, the leftmost key', () => {
     render(<GamepadScene />);
     const buttons = screen.getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'));
     expect(buttons[0]).toBe('Pause animation');
+    expect(buttons[1]).toBe('D-pad: move the controller with the arrow keys');
+  });
+});
+
+describe('the d-pad', () => {
+  const DPAD = 'D-pad: move the controller with the arrow keys';
+  const pad = () => document.querySelector('.gamepad-scene-pad');
+  const lit = () => [...document.querySelectorAll('.gamepad-arrow.is-lit')].map((a) => a.dataset.dir);
+  const BOX = { left: 0, top: 0, width: 100, height: 100 };
+
+  it('knows which arm a point is on, and leans steadily near a diagonal', () => {
+    expect(dpadDirection(10, 50, BOX)).toBe('left');
+    expect(dpadDirection(90, 52, BOX)).toBe('right');
+    expect(dpadDirection(48, 8, BOX)).toBe('up');
+    expect(dpadDirection(50, 95, BOX)).toBe('down');
+    expect(dpadDirection(50, 50, BOX)).toBeNull();
+    expect(dpadLean(52, 48, BOX, null)).toBeNull(); // over the centre: no lean
+    expect(dpadLean(10, 50, BOX, null)).toBe('left');
+    expect(dpadLean(14, 12, BOX, 'left')).toBe('left'); // on the diagonal it keeps the lean it has
+    expect(dpadLean(14, 12, BOX, 'up')).toBe('up');
+  });
+
+  it('is one button that the arrow keys steer: the controller slides while the key is down, then springs back', () => {
+    render(<GamepadScene />);
+    const dpad = key(DPAD);
+    expect(dpad).toHaveAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown ArrowLeft ArrowRight');
+    dpad.focus();
+    expect(fireEvent.keyDown(dpad, { key: 'ArrowLeft' })).toBe(false); // the page does not scroll
+    expect(pad()).toHaveAttribute('data-move', 'left');
+    expect(lit()).toEqual(['left']);
+    fireEvent.keyDown(dpad, { key: 'ArrowLeft', repeat: true });
+    fireEvent.keyUp(dpad, { key: 'ArrowLeft' });
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).not.toHaveAttribute('data-move');
+    expect(lit()).toEqual([]);
+    fireEvent.keyDown(dpad, { key: 'ArrowDown' });
+    expect(pad()).toHaveAttribute('data-move', 'down');
+    expect(document.activeElement).toBe(dpad);
+  });
+
+  it('slides the way the pressed arm points under a mouse or a finger, and leans toward a hovered arm', () => {
+    // jsdom has no PointerEvent: a mouse event that also carries the pointer's type stands in for it
+    class PointerEvent extends MouseEvent {
+      constructor(type, init = {}) {
+        super(type, init);
+        this.pointerType = init.pointerType ?? '';
+        this.pointerId = init.pointerId ?? 1;
+      }
+    }
+    vi.stubGlobal('PointerEvent', PointerEvent);
+    render(<GamepadScene />);
+    const dpad = key(DPAD);
+    vi.spyOn(dpad, 'getBoundingClientRect').mockReturnValue({ ...BOX, right: 100, bottom: 100, x: 0, y: 0 });
+    fireEvent.pointerMove(dpad, { pointerType: 'mouse', clientX: 90, clientY: 50 });
+    expect(pad()).toHaveAttribute('data-lean', 'right');
+    expect(lit()).toEqual(['right']);
+    fireEvent.pointerDown(dpad, { pointerType: 'mouse', button: 0, clientX: 50, clientY: 6 });
+    expect(pad()).toHaveAttribute('data-move', 'up');
+    expect(pad()).not.toHaveAttribute('data-lean'); // the press wins over the lean
+    fireEvent.pointerUp(dpad, { pointerType: 'mouse' });
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).not.toHaveAttribute('data-move');
+    fireEvent.pointerLeave(dpad, { pointerType: 'mouse' });
+    expect(pad()).not.toHaveAttribute('data-lean');
+
+    fireEvent.pointerDown(dpad, { pointerType: 'touch', clientX: 50, clientY: 96 });
+    expect(pad()).toHaveAttribute('data-move', 'down');
+    fireEvent.pointerCancel(dpad, { pointerType: 'touch' }); // the finger went on to scroll the page
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).not.toHaveAttribute('data-move');
+  });
+
+  it('hops when it is clicked without a pointer (Enter, Space or a screen reader)', () => {
+    render(<GamepadScene />);
+    fireEvent.click(key(DPAD)); // detail 0, as a keyboard or a screen reader sends it
+    expect(pad()).toHaveAttribute('data-move', 'up');
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).not.toHaveAttribute('data-move');
+    fireEvent.click(key(DPAD), { detail: 1 }); // a mouse click: pointer down already steered
+    expect(pad()).not.toHaveAttribute('data-move');
+  });
+
+  it('leaves no timer behind when the page goes', () => {
+    const { unmount } = render(<GamepadScene />);
+    const dpad = key(DPAD);
+    fireEvent.keyDown(dpad, { key: 'ArrowRight' });
+    fireEvent.keyUp(dpad, { key: 'ArrowRight' });
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

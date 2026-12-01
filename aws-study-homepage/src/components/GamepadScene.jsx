@@ -7,7 +7,7 @@ import './GamepadScene.css';
 // take on the retro look, with code, 0s and 1s, SQL and "level up" messages rising from it into a soft light.
 // In a wide box the messages also tell what studying here leads to: work done, problems solved. Its keys are real
 // buttons that play a short level-up story in a panel ({ } and </> a work headache automated or modernized, SQL a
-// data investigation, RUN any of them: GamepadStory.jsx, stories in data/gamepadStories.js).
+// data investigation, RUN any of them: GamepadStory.jsx, stories in data/gamepadStories.js), and its d-pad steers it.
 //
 // Secondary to the headline, and gentle by design:
 // - Drawn on a canvas plus a small inline SVG, never an image, so the h1 stays the Largest Contentful Paint.
@@ -504,7 +504,7 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
 
 // The controller: a modern take on the retro look (rounded body and keys, flat colours, a hard violet shadow, the
 // Level Up mark). Its keys are real buttons: { } and </> play a work headache being automated or modernized, SQL a
-// data investigation, RUN any of them (GamepadStory.jsx). The d-pad is decoration.
+// data investigation, RUN any of them (GamepadStory.jsx). The d-pad moves the controller (DPAD_AT below).
 const KEYS_AT = { // in the drawing's 320 x 150 units: centre x, centre y, width, height
   sql: [141, 96, 38, 17],
   run: [183, 96, 38, 17],
@@ -522,8 +522,60 @@ const KEY_BUTTONS = [
 ];
 const MARK_16 = MARK.sprites.s16;
 
-const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => (
-  <div ref={ref} className="gamepad-scene-pad">
+// The d-pad: one button over the whole cross (46 px across even on a phone, so a finger finds it). It steers the
+// controller: pressed, the controller slides the way the pressed arm points (a click, a tap or an arrow key) and
+// springs back on release; under a mouse it leans that way a little first, and that arm's arrow lights up. Under
+// reduced motion only the arrow lights (GamepadScene.css). Enter or Space, and a screen reader's click, make it hop.
+const DPAD_AT = [71, 78, 64, 64];
+const ARROWS = {
+  up: 'M71 51L75.5 57H66.5Z',
+  down: 'M71 105L75.5 99H66.5Z',
+  left: 'M44 78L50 73.5V82.5Z',
+  right: 'M98 78L92 73.5V82.5Z',
+};
+const ARROW_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+const MOVE_MS = 200; // a quick click still shows the whole slide before the controller springs back
+
+// The arm a point is on: whichever of its distances from the cross's centre, across or up and down, is larger
+export const dpadDirection = (x, y, rect) => {
+  const dx = x - (rect.left + rect.width / 2);
+  const dy = y - (rect.top + rect.height / 2);
+  if (!dx && !dy) return null;
+  return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+};
+
+// Where a hovering mouse leans the controller: nowhere over the centre, and near a diagonal the lean it already has,
+// so the small lean itself never flips it to the next arm
+export const dpadLean = (x, y, rect, current) => {
+  const dx = x - (rect.left + rect.width / 2);
+  const dy = y - (rect.top + rect.height / 2);
+  const half = rect.width / 2;
+  if (Math.hypot(dx, dy) < half * 0.25) return null;
+  const next = dpadDirection(x, y, rect);
+  if (current && next !== current && Math.abs(Math.abs(dx) - Math.abs(dy)) < half * 0.2) return current;
+  return next;
+};
+
+const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => {
+  const [move, setMove] = useState(null);
+  const [lean, setLean] = useState(null);
+  const since = useRef(0);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const steer = (dir) => {
+    window.clearTimeout(timer.current);
+    since.current = performance.now();
+    setMove(dir);
+  };
+  const letGo = () => {
+    window.clearTimeout(timer.current);
+    const wait = MOVE_MS - (performance.now() - since.current);
+    if (wait > 0) timer.current = window.setTimeout(() => setMove(null), wait);
+    else setMove(null);
+  };
+  const lit = move || lean;
+  return (
+  <div ref={ref} className="gamepad-scene-pad" data-move={move || undefined} data-lean={!move && lean ? lean : undefined}>
     <svg className="gamepad-body" viewBox="0 0 320 150" role="img" aria-label="Retro game controller">
       <defs>
         <linearGradient id={ids.run} x1="0" x2="1" y1="0" y2="0">
@@ -550,7 +602,9 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => (
         <rect x="59" y="46" width="24" height="64" rx="7" fill="#3a4c82" />
         <rect x="39" y="66" width="64" height="24" rx="7" fill="#3a4c82" />
         <circle cx="71" cy="78" r="6.5" fill="#26335f" />
-        <path d="M71 51L75.5 57H66.5ZM71 105L75.5 99H66.5ZM44 78L50 73.5V82.5ZM98 78L92 73.5V82.5Z" fill="#c9d6ee" />
+        {Object.entries(ARROWS).map(([dir, d]) => (
+          <path key={dir} className={`gamepad-arrow${lit === dir ? ' is-lit' : ''}`} data-dir={dir} d={d} fill="#c9d6ee" />
+        ))}
       </g>
       <g className="gamepad-brand">
         <svg x="113" y="40" width="12" height="14" viewBox={`0 0 ${MARK_16.w} ${MARK_16.h}`} shapeRendering="crispEdges">
@@ -562,6 +616,42 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => (
     {/* Until the first press, a quiet hint inside the controller (out of the messages' way). HTML, not SVG text, so
         it keeps a readable size on a phone, where the drawing is small (GamepadScene.css). The keys say the rest. */}
     {hint && <span className="gamepad-hint" aria-hidden="true">▸ Try a button</span>}
+    <button
+      type="button"
+      className="gamepad-dpad"
+      style={keyBox(DPAD_AT)}
+      aria-label="D-pad: move the controller with the arrow keys"
+      aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+      title="Move the controller"
+      onPointerDown={(e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const dir = dpadDirection(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
+        if (!dir) return;
+        e.currentTarget.setPointerCapture?.(e.pointerId); // the press keeps its direction while the controller slides
+        steer(dir);
+      }}
+      onPointerUp={letGo}
+      onPointerCancel={letGo}
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse' || move) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        setLean((current) => dpadLean(e.clientX, e.clientY, rect, current));
+      }}
+      onPointerLeave={() => setLean(null)}
+      onKeyDown={(e) => {
+        const dir = ARROW_KEYS[e.key];
+        if (!dir) return;
+        e.preventDefault(); // the arrow steers the controller, not the page
+        if (move !== dir) steer(dir);
+      }}
+      onKeyUp={(e) => { if (ARROW_KEYS[e.key]) letGo(); }}
+      onBlur={() => { if (move) letGo(); }}
+      onClick={(e) => {
+        if (e.detail !== 0) return; // a mouse or a finger already steered on pointer down
+        steer('up');
+        letGo();
+      }}
+    />
     {KEY_BUTTONS.map((b) => (
       <button
         key={b.key}
@@ -577,7 +667,8 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => (
       </button>
     ))}
   </div>
-));
+  );
+});
 Gamepad.displayName = 'Gamepad';
 
 const PauseGlyph = () => (
