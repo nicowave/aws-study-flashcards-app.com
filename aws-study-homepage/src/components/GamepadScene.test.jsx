@@ -1,4 +1,6 @@
 import { StrictMode } from 'react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -318,6 +320,14 @@ describe('GamepadScene', () => {
     expect(frames.filter(Boolean)).toHaveLength(0);
     act(() => io.callback([{ isIntersecting: true, intersectionRatio: 0.3 }]));
     expect(frames.filter(Boolean)).toHaveLength(1);
+  });
+
+  it('clips its box without making it scrollable (overflow: clip, hidden only as the fallback)', () => {
+    // The light is drawn 5% larger than the box. A box that only hides overflow can still be scrolled (by
+    // scrollIntoView, focus or find in page), which slid the whole scene; jsdom has no layout to show it.
+    const css = readFileSync(join(process.cwd(), 'src/components/GamepadScene.css'), 'utf8');
+    const box = /\n\.gamepad-scene \{([^}]*)\}/.exec(css)[1];
+    expect(box).toMatch(/overflow: hidden;\s*(\/\*[\s\S]*?\*\/\s*)?overflow: clip;/);
   });
 
   it('shows one still picture under reduced motion: no loop and no pause button', () => {

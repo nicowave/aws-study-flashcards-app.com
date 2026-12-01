@@ -644,7 +644,9 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => {
       aria-label="D-pad: moves the picture of the controller"
       onPointerDown={(e) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        const dir = dpadDirection(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
+        // A mouse goes the way the lit arrow shows (the lean, with its steadiness near a diagonal); a finger, or a
+        // mouse over the centre, the way of the arm under it as the controller sits now
+        const dir = (e.pointerType === 'mouse' && lean) || dpadDirection(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
         if (!dir) return;
         e.currentTarget.setPointerCapture?.(e.pointerId); // the press keeps its direction while the controller slides
         steer(dir);
