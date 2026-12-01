@@ -1,13 +1,11 @@
-// Tutorial 1 (free), scaffold version: one short read and one React practice
-// step, so the course builds, validates and ships the React practice runtime
-// (vite.config.js ships it only when this folder has runtime: 'react' steps).
-// The lessons pull request replaces this file with the real Tutorial 1
-// ("The flashcard page again, as components", docs/courses-roadmap.md).
+// Tutorial 1 (free): one short read and one React practice step, a first
+// component with a prop. Tutorial 2 (02-flashcard-components.js) builds the
+// whole flashcard page from there, and reuses MAIN and HTML below.
 //
 // Files are laid out like Vite's React template: index.html loads
 // /src/main.jsx, which renders <App /> inside <StrictMode>.
 
-const MAIN = `import { StrictMode } from 'react';
+export const MAIN = `import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './style.css';
@@ -19,7 +17,7 @@ createRoot(document.getElementById('root')).render(
 );
 `;
 
-const HTML = `<!doctype html>
+export const HTML = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">

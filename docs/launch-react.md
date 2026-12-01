@@ -1,14 +1,14 @@
 # Launch: React for AWS (react.)
 
-The course site will answer at **react.aws-study-flashcards-app.com**. The code is ready for it: the backend lists the site (under both names) and the plan `react-for-aws`, `./deploy.sh react` deploys it once the site exists, and the hub and every course footer show it as "coming soon". What the code does **not** have yet is the lessons: today the course is Start here plus a short free Tutorial 1. Launch when the tutorials in `docs/courses-roadmap.md` ("React for AWS") are written and merged.
+The course site will answer at **react.aws-study-flashcards-app.com**. The code is ready for it: the backend lists the site (under both names) and the plan `react-for-aws`, `./deploy.sh react` deploys it once the site exists, and the hub and every course footer show it as "coming soon". What the code does **not** have yet is every lesson: today the course is Start here, the short free Tutorial 1 (a first component) and the paid Tutorial 2 (the flashcard page as components). Tutorials 3 to 5 (data from an API, forms and Cognito sign-in, shipping it to AWS) are still to come (`docs/courses-roadmap.md`, "React for AWS"). Launch when they are written and merged.
 
 The steps below need your AWS and Stripe accounts, in order. Run everything from the repo root on your Mac, with the **default** AWS profile.
 
 **What is public, and when:**
 
 - **Already, on the next routine deploy** (no step needed): the hub shows React for AWS as a "coming soon" card (no link, no tutorial count), the hub footer and every course site's "More courses" footer list it as coming soon, and the Pro card counts it ("All 7 coding courses included"). This is how Tech Spanish was shown before its launch. If you'd rather not show it yet, say so before the next `./deploy.sh hub` or course deploy.
-- **After step 1:** every `./deploy.sh all` publishes the course site at react.aws-study-flashcards-app.com: Start here and the free Tutorial 1. Nothing links to it until step 5, but anyone with the address can open it. Step 1 can be done before the lessons are finished.
-- **After step 2:** the course **can be bought** ($11/month or $69/year, renewing) from that site. Do step 2 only once paid tutorials are merged and deployed: before that, a buyer would pay for a subscription with no paid content (the unlock card promises "every tutorial, as each one is published").
+- **After step 1:** every `./deploy.sh all` publishes the course site at react.aws-study-flashcards-app.com: Start here, the free Tutorial 1, and the paid Tutorial 2 (locked until bought). Nothing links to it until step 5, but anyone with the address can open it. Step 1 can be done before the lessons are finished.
+- **After step 2:** the course **can be bought** ($11/month or $69/year, renewing) from that site. Do step 2 only once paid tutorials are merged and deployed: before that, a buyer would pay for a subscription with no paid content (the unlock card names the published tutorials, “The flashcard page, as components” so far, and promises "the next tutorials as each one is published").
 
 ## Decisions already made in the code
 
@@ -105,7 +105,7 @@ It runs the course tests, builds `COURSE=react` (the build ships the React pract
 
 ## 5. Show it
 
-Before this step, update the course copy to the tutorials that exist: in `aws-coding-courses/src/courses/react/index.js` the outcomes, FAQ and `pricingLede`, and remove the `labels` override (`'unlock.allTutorials'`) once there are paid tutorials; `hours` in `meta.json`; `tutorials` and `hours` on the hub card (step below).
+Before this step, update the course copy to the tutorials that exist: in `aws-coding-courses/src/courses/react/index.js` the outcomes, FAQ and `pricingLede`, and keep the `labels` override (`'unlock.allTutorials'`) until every planned tutorial is published (then remove it, and the default "All N tutorials, including ..." reads right); `hours` in `meta.json`; `tutorials` and `hours` on the hub card (step below).
 
 Then switch the course from "coming soon" to a link, and deploy the hub and the course sites:
 
@@ -144,7 +144,7 @@ ls aws-coding-courses/dist/react/assets | grep react-19
 ```
 
 - The site answers `200` (the levelupstudyhub.com name comes later, see "Later").
-- A tutorial's address (`/first-component`, or the first tutorial's slug once the lessons replace it) answers `200` (not `404`), and its page names the same bundle as `aws-coding-courses/dist/react/assets/`.
+- A tutorial's address (`/first-component` for Tutorial 1, `/flashcard-components` for Tutorial 2) answers `200` (not `404`), and its page names the same bundle as `aws-coding-courses/dist/react/assets/`.
 - The React runtime file listed by the last command answers `200` at `https://react.aws-study-flashcards-app.com/assets/<that file name>`.
 - In a browser: Tutorial 1's practice step runs (the preview shows the page, and the answer passes), and signing in keeps you signed in on the other study sites.
 - Once paid tutorials exist (they must, before step 2): a Pro account opens them, and a test purchase (monthly) unlocks them. Refund it and cancel the subscription in the Stripe Dashboard afterwards.
