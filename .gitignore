@@ -12,6 +12,8 @@ package-lock.json
 # Functions deploys run `npm ci` against this lockfile, so it must be tracked
 !functions/package-lock.json
 !aws-backend/lambda/callables/package-lock.json
+# The React practice runtime's build tools: CI runs `npm ci` there and checks the vendored file was built from exactly these packages
+!aws-coding-courses/scripts/react-runtime/package-lock.json
 node_modules
 dist
 dist-next

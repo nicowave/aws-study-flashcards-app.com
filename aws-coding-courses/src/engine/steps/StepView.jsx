@@ -2,7 +2,8 @@
 //   read  — text (and an optional practice area to follow along)
 //   try   — a task in the practice area, checked automatically
 // The practice area comes from step.runtime: the shell (default), 'python',
-// 'web' (a page preview) or 'node' (server-side JavaScript, like Lambda).
+// 'web' (a page preview), 'react' (a page preview of React components) or
+// 'node' (server-side JavaScript, like Lambda).
 //   quiz  — multiple-choice questions
 //   cards — flashcards
 //   build — do it for real on your computer and AWS account, with a checklist
@@ -150,7 +151,7 @@ const StepView = ({ tutorial, step, progressKey, progress, actions, onNext, next
   const practiceRef = useRef(null);
   const storageId = `${tutorial.slug}_${step.id}`;
   const hasPractice = !!step.scenario;
-  const PracticeArea = { python: PythonPracticeArea, web: WebPracticeArea, node: NodePracticeArea }[step.runtime] || ShellPracticeArea;
+  const PracticeArea = { python: PythonPracticeArea, web: WebPracticeArea, react: WebPracticeArea, node: NodePracticeArea }[step.runtime] || ShellPracticeArea;
   const runLang = runLangFor(step);
 
   // "Run" buttons in the text send code to this step's terminal or console

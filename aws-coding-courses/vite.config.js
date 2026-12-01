@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
+import { courseUsesReact, practiceReactRuntime } from './src/engine/js/reactRuntimePlugin.js';
 
 // One engine, one site per course: COURSE=bash npm run build -> dist/bash/
 const COURSE = process.env.COURSE || 'bash';
@@ -11,6 +12,8 @@ const meta = JSON.parse(readFileSync(`${courseDir}meta.json`, 'utf8'));
 export default defineConfig({
   plugins: [
     react(),
+    // The React practice runtime ships only with a course that has React steps (see reactRuntimePlugin.js)
+    practiceReactRuntime({ enabled: courseUsesReact(courseDir), vendorDir: fileURLToPath(new URL('./vendor/react-runtime/', import.meta.url)) }),
     {
       name: 'course-meta',
       // 'pre' so the placeholders are filled before Vite parses the page's links

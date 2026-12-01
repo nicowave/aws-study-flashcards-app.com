@@ -1,6 +1,7 @@
 // Practice areas for the JavaScript and TypeScript courses:
 //   WebPracticeArea  — editors, a live page preview in a sandboxed frame, and
-//                      a console that talks to the page (runtime: 'web')
+//                      a console that talks to the page (runtime: 'web', and
+//                      runtime: 'react' for React components in .jsx/.tsx)
 //   NodePracticeArea — editors and a Node.js-style console, files run as
 //                      scripts or as Lambda functions (runtime: 'node')
 // .ts files are type-checked and compiled first; the errors show in the
@@ -10,18 +11,31 @@ import PyConsole, { jsIncomplete } from '../PyConsole';
 import Editor from './Editor';
 import { TaskBox, useVerdict, scenarioOf, runLangFor } from './TaskBox';
 import { jsRunner, tsCompiler, prepare, TimeLimitError } from '../js/session';
-import { buildPage } from '../js/webPage';
+import { buildPage, syntaxErrors } from '../js/webPage';
+import { loadReactRuntime, reactTypesAddress } from '../js/reactAssets';
+import { REACT_VERSION } from '../js/reactRuntime';
 import { guardLoops } from '../js/loopGuard';
 import { TIPS } from '../js/tips';
 
-const consoleText = (ts, where) => ({
-  intro: ts
-    ? `Practice TypeScript in your browser: type-checked in strict mode, then run ${where}. Nothing here touches your computer or a real AWS account.`
-    : `Practice JavaScript in your browser, ${where}. Nothing here touches your computer or a real AWS account.`,
-  starting: ts ? 'Loading the TypeScript compiler… The first time takes a few seconds, then your browser keeps it.' : null,
-  failed: ts ? 'The TypeScript compiler couldn\'t load. Check your internet connection, then reload the page.' : 'The practice runner stopped. Reload the page.',
+const consoleText = (ts, where, react = false) => ({
+  intro: react
+    ? `Practice React ${REACT_VERSION} in your browser: your components ${ts ? 'are type-checked in strict mode, then ' : ''}run ${where}. Nothing here touches your computer or a real AWS account.`
+    : ts
+      ? `Practice TypeScript in your browser: type-checked in strict mode, then run ${where}. Nothing here touches your computer or a real AWS account.`
+      : `Practice JavaScript in your browser, ${where}. Nothing here touches your computer or a real AWS account.`,
+  starting: ts || react ? `Loading the ${react ? 'JSX and ' : ''}TypeScript compiler… The first time takes a few seconds, then your browser keeps it.` : null,
+  failed: ts || react ? `The ${react ? 'JSX and ' : ''}TypeScript compiler couldn't load. Check your internet connection, then reload the page.` : 'The practice runner stopped. Reload the page.',
   hint: <>type {ts ? 'TypeScript' : 'JavaScript'} at <code>&gt;</code>, or press Run</>,
 });
+
+// A React page with a syntax error doesn't run: say where, and why nothing changed
+const showRefusal = (out, refused) => {
+  for (const e of refused.slice(0, 8)) {
+    out?.print('err', e.text);
+    if (e.tip) out?.print('tip', `Tip: ${e.tip}`);
+  }
+  out?.print('info', `The page didn't run: ${refused.length === 1 ? 'this syntax error stops' : 'these syntax errors stop'} the file from being read. Fix ${refused.length === 1 ? 'it' : 'them'}, then run the page again.`);
+};
 
 const showDiagnostics = (out, diagnostics) => {
   if (!diagnostics.length) return;
@@ -71,6 +85,7 @@ export const WebPracticeArea = forwardRef(({ step, storageId, done, onDone }, re
   const [checkPage, setCheckPage] = useState(null); // hidden copy the check runs in
   const [busy, setBusy] = useState(false);
   const isTs = runLangFor(step) === 'ts';
+  const isReact = step.runtime === 'react';
   const tsStatus = useStatus(tsCompiler);
   const frame = useRef(null);
   const checkFrame = useRef(null);
@@ -144,21 +159,41 @@ export const WebPracticeArea = forwardRef(({ step, storageId, done, onDone }, re
     const sources = { ...texts.current };
     try {
       try { sessionStorage.setItem(runningKey, PAGE_LOAD); } catch { /* blocked */ }
-      const prepared = await prepare(sources);
+      // A React page: the files compile with JSX, and the React runtime (fetched once) is inlined in the page
+      const [prepared, runtime] = await Promise.all([
+        prepare(sources, isReact ? { react: true, reactTypes: reactTypesAddress() } : {}),
+        isReact ? loadReactRuntime() : null,
+      ]);
       if (stale()) return;
+      const refused = isReact ? syntaxErrors(prepared.diagnostics) : [];
+      if (refused.length) {
+        try { sessionStorage.removeItem(runningKey); } catch { /* blocked */ }
+        showRefusal(out.current, refused);
+        judge({
+          result: { console: [], errors: refused, loaded: false }, probe: undefined, probeError: step.probe ? 'NotRun' : undefined,
+          files: sources, diagnostics: prepared.diagnostics, kind: 'run', sources,
+        }, { quiet: auto });
+        return;
+      }
       showDiagnostics(out.current, prepared.diagnostics);
       // Both copies start from the same files and saved data
-      const pageFor = (role) => buildPage({ files: sources, compiled: prepared.compiled, lineMaps: prepared.lineMaps, storage: storage.current, web: scenario.web || {}, tips: TIPS, runId, role }).html;
+      const pageFor = (role) => buildPage({
+        files: sources, compiled: prepared.compiled, lineMaps: prepared.lineMaps, columnMaps: prepared.columnMaps, storage: storage.current, web: scenario.web || {}, tips: TIPS, runId, role,
+        react: isReact, libs: runtime ? [runtime] : [],
+      }).html;
       const viewHtml = pageFor('view');
       const checkHtml = step.probe ? pageFor('probe') : null;
       log.current = { console: [], errors: [] };
       const ready = waitFor(`ready-${runId}`, 8000);
       setCheckPage(null);
       setPage({ html: viewHtml, id: runId });
-      const loaded = !!(await ready);
+      const readyMsg = await ready;
+      // loaded: false when a React page's files couldn't be read (the page has said why)
+      const loaded = !!readyMsg && readyMsg.loaded !== false;
+      const notRun = !!readyMsg && !loaded;
       if (stale()) return;
       try { sessionStorage.removeItem(runningKey); } catch { /* blocked */ }
-      if (!loaded) out.current?.print('err', 'The page didn\'t finish loading within 8 seconds. Is there a loop that never ends?');
+      if (!readyMsg) out.current?.print('err', 'The page didn\'t finish loading within 8 seconds. Is there a loop that never ends?');
       let probe = null;
       if (checkHtml && loaded) {
         // Browsers slow down timers in background tabs: check once the tab is in front
@@ -176,11 +211,15 @@ export const WebPracticeArea = forwardRef(({ step, storageId, done, onDone }, re
       }
       judge({
         result: { console: log.current.console, errors: log.current.errors, loaded },
-        probe: probe?.value, probeError: probe ? probe.error : step.probe ? 'Timeout' : undefined,
+        probe: probe?.value, probeError: probe ? probe.error : step.probe ? (notRun ? 'NotRun' : 'Timeout') : undefined,
         files: sources, diagnostics: prepared.diagnostics, kind: 'run', sources,
       }, { quiet: auto });
     } catch (e) {
-      out.current?.print('err', `Couldn't build the page: ${e.message}`);
+      // Nothing ran, so the next page load may run it again (no "the last run never finished")
+      try { sessionStorage.removeItem(runningKey); } catch { /* blocked */ }
+      out.current?.print('err', e.reactRuntime
+        ? 'React couldn\'t load. Check your connection, then press Run.' + (e.reload ? ' If it still fails, reload the page: the site has been updated.' : '')
+        : `Couldn't build the page: ${e.message}`);
     } finally {
       if (!stale()) setBusy(false);
     }
@@ -205,7 +244,9 @@ export const WebPracticeArea = forwardRef(({ step, storageId, done, onDone }, re
     if (!page) return;
     let code = source;
     try {
-      if (isTs) code = await tsCompiler.transpile(source);
+      // A React step's console takes JSX too (and types in a .tsx step)
+      if (isReact) code = await tsCompiler.transpile(source, { react: true, tsx: isTs });
+      else if (isTs) code = await tsCompiler.transpile(source);
     } catch (e) {
       out.current?.print('err', e.message);
       return;
@@ -216,7 +257,7 @@ export const WebPracticeArea = forwardRef(({ step, storageId, done, onDone }, re
       out.current?.print('err', answer.error);
       if (answer.tip) out.current?.print('tip', `Tip: ${answer.tip}`);
     } else if (answer.text !== null) out.current?.print('out', answer.text);
-  }, [page, isTs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [page, isTs, isReact]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useImperativeHandle(ref, () => ({ run: (code) => { out.current?.echoCell(code); evaluate(code); } }), [evaluate]);
 
@@ -245,9 +286,9 @@ export const WebPracticeArea = forwardRef(({ step, storageId, done, onDone }, re
         {checkPage && <iframe key={`check-${checkPage.id}`} ref={checkFrame} className="web-check-frame" style={{ position: 'fixed', left: 0, top: 0, bottom: 'auto' }} title="Page check" aria-hidden="true" tabIndex={-1} sandbox="allow-scripts allow-forms" srcDoc={checkPage.html} />}
       </div>
       <PyConsole
-        ref={out} onSubmit={evaluate} busy={false} status={isTs ? tsStatus : 'ready'}
+        ref={out} onSubmit={evaluate} busy={false} status={isTs || isReact ? tsStatus : 'ready'}
         label={isTs ? 'Page console (TypeScript)' : 'Page console'} prompt="> " more="… " incomplete={jsIncomplete}
-        text={consoleText(isTs, 'as a web page')} inputLabel="Page console input"
+        text={consoleText(isTs, 'as a web page', isReact)} inputLabel="Page console input"
       />
       <div className="practice-tools">
         <button type="button" className="link-btn" onClick={reset}>Start the page over (clears its saved data)</button>

@@ -31,6 +31,9 @@ jobs:
         node-version: 24
     - run: npm install
     - run: npm run build
+    # The React practice runtime in vendor/react-runtime/ must be what its locked packages build (integrity-checked by npm ci)
+    - if: matrix.app == 'aws-coding-courses'
+      run: npm ci --prefix scripts/react-runtime && node scripts/react-runtime/build.mjs --check
     # Component tests, plus (in the four games) the official-sources check on every question and card.
     # In aws-coding-courses: the shell, Python, JS/TS engines and every tutorial's answer run through its own check.
     - if: contains(fromJSON('["aws-cloud-practitioner-game","aws-saa-study-game","aws-dva-study-game","aws-ai-study-game","aws-study-homepage","aws-dev-track","aws-coding-courses"]'), matrix.app)

@@ -1,0 +1,14 @@
+{
+  "name": "practice-react-runtime",
+  "private": true,
+  "description": "Build tools for the React practice runtime (see build.mjs). Installed on its own: never into the app, which runs on React 18.",
+  "type": "module",
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "scheduler": "0.28.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2"
+  }
+}

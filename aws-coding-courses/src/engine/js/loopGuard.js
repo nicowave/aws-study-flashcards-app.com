@@ -18,7 +18,14 @@ const BEFORE_REGEX = new Set(['return', 'typeof', 'case', 'do', 'else', 'in', 'o
 
 export const LOOP_GUARD = '__practiceLoop';
 
-export const guardLoops = (source, file = '') => {
+export const guardLoops = (source, file = '') => guardLoopsMapped(source, file).code;
+
+/**
+ * guardLoops, plus where it wrote: shifts[line - 1] = [[column, length], ...]
+ * (0-based columns of the unguarded text, ascending), so an error's column
+ * in the guarded code can be turned back into a column of the code it came from.
+ */
+export const guardLoopsMapped = (source, file = '') => {
   const src = String(source);
   const n = src.length;
   const inserts = []; // [position, text]
@@ -144,22 +151,54 @@ export const guardLoops = (source, file = '') => {
     i += 1;
   }
 
-  if (!inserts.length) return src;
+  if (!inserts.length) return { code: src, shifts: [] };
   // Apply from the end so earlier positions stay valid; at the same position, keep the order they were added
   const ordered = inserts.map((ins, order) => [...ins, order]).sort((a, b) => b[0] - a[0] || b[2] - a[2]);
   let out = src;
-  for (const [pos, text] of ordered) out = out.slice(0, pos) + text + out.slice(pos);
-  return out;
+  const shifts = [];
+  for (const [pos, text] of ordered) {
+    out = out.slice(0, pos) + text + out.slice(pos);
+    const before = src.slice(0, pos);
+    const line = before.split('\n').length - 1;
+    (shifts[line] ||= []).unshift([pos - (before.lastIndexOf('\n') + 1), text.length]);
+  }
+  for (let k = 0; k < shifts.length; k += 1) shifts[k] ||= [];
+  return { code: out, shifts };
+};
+
+/** A column (0-based) in the guarded line -> the column in the line as it was before guardLoops. */
+export const unguardColumn = (shifts, col) => {
+  let added = 0;
+  for (const [at, len] of shifts || []) {
+    const start = at + added; // where this insertion begins in the guarded line
+    if (col < start) break;
+    if (col < start + len) return at; // inside the guard's own text
+    added += len;
+  }
+  return col - added;
 };
 
 // The guard itself, installed in the page by the shim (copied in as source).
 // A loop that keeps going within one task for over 2 seconds is stopped. The
 // clock restarts whenever the page gets back to its timers, so loops that
 // wait between rounds (await sleep(...), fetch) are never stopped.
+//
+// Once a loop has been stopped, every guarded loop stops at once until the
+// page gets back to its timers: React renders a component again after an
+// error (a retry, and twice under StrictMode), and each of those would
+// otherwise spin for another two seconds.
 export function installLoopGuard(win, limitMs) {
   const loops = new Map();
   let resetQueued = false;
+  let tripped = false;
+  const stop = (file, line) => {
+    const err = new Error(`Stopped a loop that ran for more than ${limitMs / 1000} seconds. Does it ever end?`);
+    err.practiceFile = file;
+    err.practiceLine = line;
+    return err;
+  };
   win.__practiceLoop = (file, line) => {
+    if (tripped) throw stop(file, line);
     const id = `${file}:${line}`;
     let s = loops.get(id);
     if (!s) {
@@ -173,10 +212,9 @@ export function installLoopGuard(win, limitMs) {
     s.n += 1;
     if (s.n % 1000 === 0 && win.performance.now() - s.start > limitMs) {
       loops.delete(id);
-      const err = new Error(`Stopped a loop that ran for more than ${limitMs / 1000} seconds. Does it ever end?`);
-      err.practiceFile = file;
-      err.practiceLine = line;
-      throw err;
+      tripped = true;
+      win.setTimeout(() => { tripped = false; }, 0);
+      throw stop(file, line);
     }
     return true;
   };
