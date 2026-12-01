@@ -6,6 +6,36 @@ import { checkRewrite } from '../engine/steps/rewriteCheck';
 import { REGISTERS } from '../engine/steps/register';
 
 export const KINDS = ['read', 'try', 'quiz', 'cards', 'build', 'register', 'rewrite'];
+// Practice runtimes (no runtime: the practice shell)
+export const RUNTIMES = ['python', 'web', 'react', 'node'];
+
+const REACT_PAGE_FILE = /\.(jsx|tsx|js|ts|css|html)$/;
+const MODULE_FILE = /\.(jsx|tsx|js|ts)$/;
+
+/** Problems in a runtime: 'react' step's files (also used for 'web' steps that hold JSX). */
+export const reactStepProblems = (s, where) => {
+  const out = [];
+  const files = s.files || [];
+  const paths = files.map((f) => f.path);
+  if (s.runtime === 'web' && paths.some((p) => /\.(jsx|tsx)$/.test(p))) out.push(`${where}: .jsx and .tsx files need runtime: 'react'`);
+  if (s.runtime !== 'react') return out;
+  if (s.kind === 'try' && !files.length) out.push(`${where}: a React step needs files`);
+  if (files.length && !paths.some((p) => /\.(jsx|tsx)$/.test(p))) out.push(`${where}: a React step needs a .jsx or .tsx file`);
+  for (const p of paths) if (!REACT_PAGE_FILE.test(p)) out.push(`${where}: ${p}: a React page takes .jsx, .tsx, .js, .ts, .css and .html files`);
+  if (new Set(paths).size !== paths.length) out.push(`${where}: two files with the same name`);
+  // ./App would find either: one name, one file
+  const stems = paths.filter((p) => MODULE_FILE.test(p)).map((p) => p.replace(MODULE_FILE, ''));
+  if (new Set(stems).size !== stems.length) out.push(`${where}: two script files differ only in their extension (${paths.join(', ')})`);
+  const html = files.find((f) => f.path === 'index.html');
+  if (html) {
+    const srcs = [...(html.starter || '').matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map((m) => m[1].replace(/^\.?\//, '').replace(/^src\//, ''));
+    if (!srcs.some((src) => paths.includes(src))) out.push(`${where}: index.html must load the entry file, as Vite's template does: <script type="module" src="/src/main.jsx"></script>`);
+  }
+  if (s.solution && typeof s.solution === 'object') {
+    for (const p of Object.keys(s.solution)) if (!paths.includes(p)) out.push(`${where}: the solution names ${p}, which isn't one of the step's files`);
+  }
+  return out;
+};
 
 /** Problems in one tutorial, as a visitor sees it (already localized). */
 export const tutorialProblems = (t, lang = 'en') => {
@@ -22,6 +52,8 @@ export const tutorialProblems = (t, lang = 'en') => {
     if (ids.has(s.id)) out.push(`${at(s)}: duplicate step id`);
     ids.add(s.id);
     if (typeof s.title !== 'string' || !s.title) out.push(`${at(s)}: needs a title`);
+    if (s.runtime !== undefined && !RUNTIMES.includes(s.runtime)) out.push(`${at(s)}: unknown runtime "${s.runtime}" (${RUNTIMES.join(', ')}, or none for the practice shell)`);
+    out.push(...reactStepProblems(s, at(s)));
     if (s.kind === 'read' && !s.body) out.push(`${at(s)}: a read step needs a body`);
     if (s.kind === 'try' && !(s.task && s.check && s.solution && s.scenario)) out.push(`${at(s)}: a try step needs task, check, solution and scenario`);
     if (s.kind === 'quiz') {

@@ -2,14 +2,15 @@
 // and doing nothing doesn't. Also checks the course data is well formed.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { localize } from '../engine/i18n';
 import { tutorialProblems, missingTranslations, parityProblems } from './validate';
 import { COURSE_SITES } from '../shared/courseSites';
 import { onThisName } from '../config/auth.config';
 import { Shell } from '../engine/shell/shell';
 import { nodePython } from '../engine/python/nodePython';
-import { nodeRunner, prepareFiles, transpile } from '../engine/js/nodeJs';
-import { runWebPage } from '../engine/js/webJsdom';
+import { jsAttempt, JS_RUNTIMES } from '../engine/js/stepAttempt';
+import { courseUsesReact } from '../engine/js/reactRuntimePlugin';
 import bash from './bash/index';
 import pythonCourse from './python/index';
 import javascriptCourse from './javascript/index';
@@ -17,7 +18,7 @@ import typescriptCourse from './typescript/index';
 import techSpanish from './tech-spanish/index';
 
 const COURSES = [bash, pythonCourse, javascriptCourse, typescriptCourse, techSpanish];
-const JS_RUNTIMES = ['web', 'node'];
+const FOLDERS = new Map([[bash, 'bash'], [pythonCourse, 'python'], [javascriptCourse, 'javascript'], [typescriptCourse, 'typescript'], [techSpanish, 'tech-spanish']]);
 
 const runCheck = (step, shell, result) => step.check({ shell, fs: shell.fs, aws: shell.aws, result, history: shell.history });
 const freshShell = (step) => new Shell(typeof step.scenario === 'function' ? step.scenario() : step.scenario);
@@ -43,36 +44,18 @@ const pyAttempt = async (step, code) => {
   return { result, verdict: pyCheck(step, result, 'run', sources) };
 };
 
-// JavaScript and TypeScript steps: web pages in jsdom, server code in the
-// same runner the site's worker uses. A solution is code for the first file,
-// or { path: code } for several files.
-const jsr = nodeRunner();
-const scenarioOf = (step) => (typeof step.scenario === 'function' ? step.scenario() : step.scenario) || {};
-
-const jsAttempt = async (step, code) => {
-  const scenario = scenarioOf(step);
-  const files = step.files
-    ? Object.fromEntries(step.files.map((f, i) => [f.path, typeof code === 'object' ? code[f.path] ?? f.starter ?? '' : i === 0 ? code : f.starter ?? '']))
-    : {};
-  if (step.runtime === 'web') {
-    const r = await runWebPage({ files, storage: scenario.storage, web: scenario.web, probe: step.probe });
-    return { result: r.result, diagnostics: r.diagnostics, verdict: step.check({ result: r.result, probe: r.probe, probeError: r.probeError, files, diagnostics: r.diagnostics, kind: 'run', sources: files }) };
-  }
-  await jsr.reset({ scenario });
-  const prepared = await prepareFiles(files);
-  const isTs = step.lang === 'ts' || Object.keys(files).some((p) => p.endsWith('.ts'));
-  const result = step.files
-    ? await jsr.run({ path: step.files[0].path, files: prepared.files, lineMaps: prepared.lineMaps, probe: step.probe, invoke: step.files[0].invoke })
-    : await jsr.cell({ source: isTs ? transpile(code) : code, files: prepared.files, probe: step.probe });
-  const verdict = step.check({
-    result, invoke: result.invoke, aws: result.aws, web: result.web, cdk: result.cdk, probe: result.probe?.value, probeError: result.probe?.error,
-    files, diagnostics: prepared.diagnostics, kind: step.files ? 'run' : 'cell', sources: files,
-  });
-  return { result, diagnostics: prepared.diagnostics, verdict };
-};
+// JavaScript, TypeScript and React steps: the same harness the engine's own
+// tests use (src/engine/js/stepAttempt.js)
 
 for (const course of COURSES) {
   describe(course.title, () => {
+    // vite.config.js ships the React runtime when the course folder's text says runtime: 'react';
+    // a step written another way (a constant, a shared tutorial) would build without it
+    it('ships the React runtime exactly when it has React steps', () => {
+      const hasReactSteps = course.tutorials.some((t) => t.steps.some((s) => s.runtime === 'react'));
+      expect(courseUsesReact(fileURLToPath(new URL(`./${FOLDERS.get(course)}/`, import.meta.url)))).toBe(hasReactSteps);
+    });
+
     // A bilingual course is checked once per language, as each visitor sees it
     for (const lang of course.languages || ['en']) {
       const view = course.languages ? localize(course, lang) : course;

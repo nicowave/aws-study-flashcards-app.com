@@ -8,8 +8,8 @@ export const scenarioOf = (step) => (typeof step.scenario === 'function' ? step.
 // Which code blocks get a Run button: ```bash, ```python, ```js or ```ts
 export const runLangFor = (step) => {
   if (step.runtime === 'python') return 'python';
-  if (step.runtime === 'web' || step.runtime === 'node') {
-    return step.lang === 'ts' || (step.files || []).some((f) => f.path.endsWith('.ts')) ? 'ts' : 'js';
+  if (step.runtime === 'web' || step.runtime === 'node' || step.runtime === 'react') {
+    return step.lang === 'ts' || (step.files || []).some((f) => /\.tsx?$/.test(f.path)) ? 'ts' : 'js';
   }
   return 'bash';
 };

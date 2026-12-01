@@ -91,13 +91,18 @@ const compilerWorker = workerSession(() => new Worker(new URL('./compilerWorker.
 export const tsCompiler = {
   get status() { return compilerWorker.status; },
   onStatus: (fn) => compilerWorker.onStatus(fn),
-  async compile(files) { await compilerWorker.boot(); return compilerWorker.send({ op: 'compile', files }); },
-  async transpile(source) { await compilerWorker.boot(); return (await compilerWorker.send({ op: 'transpile', source })).code; },
+  async compile(files, { react = false, reactTypes = null } = {}) { await compilerWorker.boot(); return compilerWorker.send({ op: 'compile', files, react, reactTypes }); },
+  // { react: true } for a React step's console (JSX allowed; tsx: a .tsx step's, types too)
+  async transpile(source, { react = false, tsx = false } = {}) { await compilerWorker.boot(); return (await compilerWorker.send({ op: 'transpile', source, react, tsx })).code; },
 };
 
-/** Compile any .ts files: { files (with JavaScript for .ts paths), lineMaps, diagnostics }. */
-export const prepare = async (sources) => {
-  if (!Object.keys(sources).some((p) => p.endsWith('.ts'))) return { files: sources, compiled: {}, lineMaps: {}, diagnostics: [] };
-  const { outputs, lineMaps, diagnostics } = await tsCompiler.compile(sources);
-  return { files: { ...sources, ...outputs }, compiled: outputs, lineMaps, diagnostics };
+/**
+ * Compile any .ts files (every script file of a React page, with
+ * { react: true, reactTypes: address of the type packages }):
+ * { files (with JavaScript for compiled paths), compiled, lineMaps, columnMaps, diagnostics }.
+ */
+export const prepare = async (sources, { react = false, reactTypes = null } = {}) => {
+  if (!react && !Object.keys(sources).some((p) => p.endsWith('.ts'))) return { files: sources, compiled: {}, lineMaps: {}, diagnostics: [] };
+  const { outputs, lineMaps, columnMaps, diagnostics } = await tsCompiler.compile(sources, { react, reactTypes });
+  return { files: { ...sources, ...outputs }, compiled: outputs, lineMaps, columnMaps, diagnostics };
 };

@@ -118,6 +118,8 @@ Nothing is written yet, and the outline below is a first proposal, not a plan th
 - **Code:** a course folder, site id and plan wired the way Tech Spanish was (backend lists, `deploy.sh`, hub card as "coming soon").
 - **Owner:** the name (`react.`), the site (`create-course-site.mjs`), Stripe prices, `cdk deploy`, deploys.
 
+**Engine, started 2026-12-01 (owner moved React up after the December plan was done):** the `react` practice runtime is in review (this pull request; no course or lesson yet). Next: the course scaffolding PR, then the lessons.
+
 **Feasibility trial, 2026-11-30** (a throwaway prototype, not merged): feasible, about 1.5 to 2.5 weeks of engine work.
 
 - **Approach:** extend the `web` runtime. The TypeScript compiler already in the engine compiles `.jsx`/`.tsx` to CommonJS; a small loader in the page runs each file as a classic script; React 19 is one IIFE file built from npm with esbuild and hosted on our sites. The loop guard, the probe, `practice.*`, the pretend `fetch`, storage and `courses.test.js` work unchanged, in Chromium and in jsdom.
@@ -213,3 +215,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-11-30: TypeScript 6 (#122) merged: TypeScript for AWS is finished at six tutorials. JavaScript 8 ("The weekly digest") written, tested and reviewed; in review. With it every tutorial in the plan above the React line is written.
 - 2026-12-01: JavaScript 8 (#125) merged: all four coding courses are finished (Bash 8, Python 8, JavaScript 8, TypeScript 6). Owner chose to polish what is sold before React; first, every lesson moves from Node.js 22 to Node.js 24 (in review).
 - 2026-12-01: Build-it refresh written and checked (four fixes); Node.js 24 (#128) merged; Build-it refresh in review.
+- 2026-12-01: CI moved to Node.js 24 and the payments-Lambda plan (`docs/backend-node-24.md`) merged (#136). Owner chose to start React now: the `react` practice runtime (engine only) is in review.
