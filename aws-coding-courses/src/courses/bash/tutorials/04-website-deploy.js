@@ -425,7 +425,7 @@ Open the CloudFront address. Change a word in \`index.html\`, deploy again, and 
 
 6. Push \`deploy.sh\` to GitHub. It contains no bucket names, IDs or keys, so it's safe to share. That's the point.
 
-**Cost:** S3 and CloudFront fit in the free tier for a small site. Secrets Manager costs $0.40 a month per secret; on an account opened since July 15, 2025, your Free Tier credits pay for it while they last. To clean up: disable and delete the distribution, \`aws s3 rb s3://my-site-yourname-2026 --force\`, and \`aws secretsmanager delete-secret --secret-id deploy/staging\`.`,
+**Cost:** with pay-as-you-go pricing, CloudFront's always-free tier covers a small site (1 TB out and 10,000,000 requests a month), and the first 1,000 invalidation paths each month cost nothing. A few small files in S3 cost well under a cent a month: older guides mention 5 GB of free S3 storage, but an account opened since July 15, 2025 gets Free Tier credits instead, which pay for S3 while they last ([S3 pricing](https://aws.amazon.com/s3/pricing/) and [CloudFront pricing](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/), read 2026-12-01). Secrets Manager costs $0.40 a month per secret; the same credits pay for it while they last. To clean up: disable and delete the distribution, \`aws s3 rb s3://my-site-yourname-2026 --force\`, and \`aws secretsmanager delete-secret --secret-id deploy/staging\`.`,
       checklist: [
         'My site is live at its CloudFront address, from a private bucket',
         'The deploy settings are in Secrets Manager, not in the script',
