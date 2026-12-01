@@ -1,8 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, act, cleanup } from '@testing-library/react';
+import { render, screen, within, act, cleanup, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ExamMode from './ExamMode';
 import { correctIndex, answerField } from '../test/examConfig';
+
+// Speed: an exam takes dozens of clicks, and each test used to answer every question with
+// userEvent (a dozen awaited pointer, mouse and focus events per click) and find each button
+// with getByRole (it works out the accessible name of every button on the page, every time).
+// That cost 1-2 s a test locally and crossed the 5 s timeout on a busy CI runner. Now:
+// - helpers find elements by their text (getByText with a selector), not by role;
+// - answerAll, the bulk answering that only sets up a scoring test, clicks with fireEvent;
+//   the tests about clicking itself (answering, changing an answer, the grid, Previous/Next,
+//   flags, submitting) still click with userEvent;
+// - userEvent runs with `delay: null` (no timer between its events; nothing here waits on one).
+// The slowest test takes well under a second, so the default 5 s timeout stays: a change
+// that makes these tests slow again should show up as a failure, not hide under a backstop.
 
 // ExamMode builds its exam from `domains` in '../data'. Swap that array's contents per
 // test: small fixtures for exact scoring, the app's real domains for the weighting check.
@@ -51,15 +63,33 @@ const readIntro = () => ({
   passing: parseInt(factValue(/scaled score needed to pass/), 10),
 });
 const examSize = () => Number(screen.getByText(/^\d+\/\d+ answered$/).textContent.match(/\/(\d+)/)[1]);
-const currentQuestion = () => byQuestion.get(screen.getByRole('heading', { level: 3 }).textContent);
-const optionButton = (text) => screen.getByRole('button', { name: (n) => n.endsWith(text) });
+// The question on screen, found by its element (not its wording), and its fixture.
+const currentQuestion = () => byQuestion.get(screen.getByText(/./, { selector: 'h3.exam-question-text' }).textContent);
+// Options are found by text (fast) but must still be buttons; say so plainly if one is not.
+const optionButton = (text) => {
+  const button = screen.getByText(text).closest('button');
+  if (!button) throw new Error(`The answer option "${text}" is not inside a button.`);
+  return button;
+};
 const rightText = (q) => q.options[correctIndex(q)];
 const wrongText = (q) => q.options.find((_, i) => i !== correctIndex(q));
-const goTo = (user, n) => user.click(screen.getByRole('button', { name: String(n) }));
+const gridButton = (n) => screen.getByText(String(n), { selector: 'button' });
+const goTo = (user, n) => user.click(gridButton(n));
 
+// A test that times out keeps running in the background while the next test renders, and its
+// leftover clicks would land on that test's screen. Each test gets a number; a click from a
+// test that has ended throws instead of clicking.
+let currentTest = 0;
 const setup = () => {
   const onExit = vi.fn();
-  const user = userEvent.setup();
+  const mine = currentTest;
+  const real = userEvent.setup({ delay: null });
+  const user = {
+    click: async (element) => {
+      if (mine !== currentTest) throw new Error('Leftover step of a test that already ended (timed out?): not clicking.');
+      await real.click(element);
+    },
+  };
   const { unmount } = render(<ExamMode onExit={onExit} />);
   return { user, onExit, unmount };
 };
@@ -71,14 +101,16 @@ const start = async (user) => {
 };
 
 // plan(q, index) returns 'right' | 'wrong' | null (skip) for each question in exam order.
-const answerAll = async (user, plan) => {
+// Bulk set-up for scoring tests, so it clicks with fireEvent (synchronous: nothing of it can
+// outlive its test); the click behaviour itself is tested with userEvent above and below.
+const answerAll = (plan) => {
   const n = examSize();
   for (let i = 1; i <= n; i++) {
-    await goTo(user, i);
+    fireEvent.click(gridButton(i));
     const q = currentQuestion();
     const choice = plan(q, i);
-    if (choice === 'right') await user.click(optionButton(rightText(q)));
-    if (choice === 'wrong') await user.click(optionButton(wrongText(q)));
+    if (choice === 'right') fireEvent.click(optionButton(rightText(q)));
+    if (choice === 'wrong') fireEvent.click(optionButton(wrongText(q)));
   }
 };
 
@@ -95,6 +127,7 @@ const domainRow = (name) => screen.getByText(name).parentElement;
 const readPassingFromResults = () => Number(screen.getByText(/passing score \d+/).textContent.match(/passing score (\d+)/)[1]);
 
 beforeEach(() => {
+  currentTest += 1;
   byQuestion.clear();
   useDomains(fixtureDomains());
 });
@@ -243,7 +276,7 @@ describe('ExamMode: submitting', () => {
     expect(screen.getByRole('button', { name: 'Submit Exam' })).toBeInTheDocument();
     expect(screen.getByText(`Question 1 of ${FIXTURE_TOTAL}`)).toBeInTheDocument();
 
-    await answerAll(user, () => 'right');
+    answerAll(() => 'right');
     await user.click(screen.getByRole('button', { name: 'Submit Exam' }));
     expect(screen.getByText(/Submit final answers\?/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Yes, submit' }));
@@ -295,7 +328,7 @@ describe('ExamMode: scoring', () => {
   it('scores 1000 and passes when every answer is right', async () => {
     const { user } = setup();
     await start(user);
-    await answerAll(user, () => 'right');
+    answerAll(() => 'right');
     await submit(user);
     expect(shownScore()).toBe(1000);
     expect(screen.getByText(/\bPASS\b/)).toBeInTheDocument();
@@ -316,7 +349,7 @@ describe('ExamMode: scoring', () => {
     const { user } = setup();
     const { passing } = await start(user);
     const k = passLine(passing);
-    await answerAll(user, (_, i) => (i <= k ? 'right' : 'wrong'));
+    answerAll((_, i) => (i <= k ? 'right' : 'wrong'));
     await submit(user);
     expect(shownScore()).toBe(scaledFor(k, FIXTURE_TOTAL));
     expect(shownScore()).toBeGreaterThanOrEqual(passing);
@@ -325,7 +358,7 @@ describe('ExamMode: scoring', () => {
 
     await user.click(screen.getByRole('button', { name: 'Retake Exam' }));
     expect(screen.getByText(`0/${FIXTURE_TOTAL} answered`)).toBeInTheDocument();
-    await answerAll(user, (_, i) => (i <= k - 1 ? 'right' : 'wrong'));
+    answerAll((_, i) => (i <= k - 1 ? 'right' : 'wrong'));
     await submit(user);
     expect(shownScore()).toBe(scaledFor(k - 1, FIXTURE_TOTAL));
     expect(shownScore()).toBeLessThan(passing);
@@ -335,7 +368,7 @@ describe('ExamMode: scoring', () => {
   it('breaks the score down by domain', async () => {
     const { user } = setup();
     await start(user);
-    await answerAll(user, (q) => (q.domainId === 'd1' ? 'right' : 'wrong'));
+    answerAll((q) => (q.domainId === 'd1' ? 'right' : 'wrong'));
     await submit(user);
     expect(within(domainRow('Fixture Domain One')).getByText('10/10 (100%)')).toBeInTheDocument();
     expect(within(domainRow('Fixture Domain Two')).getByText('0/6 (0%)')).toBeInTheDocument();
@@ -346,7 +379,7 @@ describe('ExamMode: scoring', () => {
   it('puts the score in the share message and Back to Menu calls onExit', async () => {
     const { user, onExit } = setup();
     await start(user);
-    await answerAll(user, () => 'right');
+    answerAll(() => 'right');
     await submit(user);
     const x = screen.getByRole('link', { name: /^X$/ });
     expect(decodeURIComponent(x.getAttribute('href'))).toContain('I scored 1000/1000 on a full timed practice exam');
@@ -361,7 +394,7 @@ describe('ExamMode: review', () => {
     await start(user);
     // Question 1 wrong, question 2 skipped, the rest right.
     const picked = {};
-    await answerAll(user, (q, i) => {
+    answerAll((q, i) => {
       picked[i] = q;
       if (i === 1) return 'wrong';
       if (i === 2) return null;
@@ -403,7 +436,7 @@ describe('ExamMode: review', () => {
   it('says there is nothing to review when every answer was right', async () => {
     const { user } = setup();
     await start(user);
-    await answerAll(user, () => 'right');
+    answerAll(() => 'right');
     await submit(user);
     await user.click(screen.getByRole('button', { name: 'Review Answers' }));
     expect(screen.getByText(/Nothing to review/)).toBeInTheDocument();
@@ -414,7 +447,7 @@ describe('ExamMode: history', () => {
   it('saves each attempt to localStorage', async () => {
     const { user } = setup();
     await start(user);
-    await answerAll(user, (q) => (q.domainId === 'd1' ? 'right' : null));
+    answerAll((q) => (q.domainId === 'd1' ? 'right' : null));
     await submit(user);
     const [attempt] = savedHistory();
     expect(attempt).toMatchObject({
@@ -449,7 +482,7 @@ describe('ExamMode: history', () => {
     expect(intro).toHaveTextContent(/Attempts: 20 · Best score: 990 · Last: 400 \(fail\)/);
 
     await start(user);
-    await answerAll(user, () => 'right');
+    answerAll(() => 'right');
     await submit(user);
     const saved = JSON.parse(localStorage.getItem(key));
     expect(saved).toHaveLength(20);
