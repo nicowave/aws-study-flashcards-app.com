@@ -106,8 +106,8 @@
     border-radius: 0;
   }
 
-  /* The pause button keeps clear of the page's side margin */
-  .levelup-band-scene .gamepad-scene-toggle {
+  /* The pause and mute buttons keep clear of the page's side margin */
+  .levelup-band-scene .gamepad-scene-controls {
     left: 32px;
     top: 16px;
   }

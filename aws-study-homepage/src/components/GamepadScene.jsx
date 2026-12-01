@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { MARK } from './levelUpArt';
-import { GamepadStory, announcementOf, useGamepadStory } from './GamepadStory';
+import { GamepadStory, LAST_STEP, announcementOf, useGamepadStory } from './GamepadStory';
+import { createGamepadSound, readSoundOn, saveSoundOn } from './gamepadSound';
 import './GamepadScene.css';
 
 // The home page's Level Up band (LevelUpBand.jsx): an original game controller in the Level Up colours, a modern
@@ -18,6 +19,8 @@ import './GamepadScene.css';
 // - "calm" (the default): fewer, slower, smaller and dimmer particles, and a softer light, than "lively".
 // - WCAG 2.2.2: a visible button that says what it will do, "Pause animation" or "Play animation", with a
 //   matching icon (the state is in the words, not only in a colour; the name always equals the text).
+// - Sound (gamepadSound.js): a blip for each key, a swoosh for the d-pad, a short jingle at a story's end. Only
+//   after a press, never on its own; "Mute sounds" beside the pause button turns it off, remembered per browser.
 // - WCAG 2.3.1: nothing flashes. The light only "breathes" over about 16 s; a key press lights one key for
 //   220 ms at most once every 3 s.
 // - prefers-reduced-motion: one still picture, no loop, no button (it follows the setting if it changes).
@@ -576,7 +579,7 @@ export const dpadLean = (x, y, rect, current) => {
   return next;
 };
 
-const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => {
+const Gamepad = React.forwardRef(({ ids, onPress, hint, sound }, ref) => {
   const [move, setMove] = useState(null);
   const [lean, setLean] = useState(null);
   const since = useRef(0);
@@ -650,6 +653,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => {
         if (!dir) return;
         e.currentTarget.setPointerCapture?.(e.pointerId); // the press keeps its direction while the controller slides
         steer(dir);
+        sound?.move(dir);
       }}
       onPointerUp={letGo}
       onPointerCancel={letGo}
@@ -667,6 +671,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => {
         if (e.repeat && move === dir) return; // the key repeating while held
         held.current = [...held.current.filter((d) => d !== dir), dir];
         steer(dir);
+        sound?.move(dir);
       }}
       onKeyUp={(e) => {
         const dir = ARROW_KEYS[e.key];
@@ -681,8 +686,12 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => {
         if (move) letGo();
       }}
       onClick={(e) => {
-        if (e.detail !== 0) return; // a mouse or a finger already steered on pointer down
+        if (e.detail !== 0) {
+          sound?.unlock(); // a finger already steered on pointer down; a phone lets sound start only now
+          return;
+        }
         steer('up');
+        sound?.hop();
         letGo();
       }}
     />
@@ -704,6 +713,16 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => {
   );
 });
 Gamepad.displayName = 'Gamepad';
+
+// A speaker, with sound waves while sound is on, crossed out while it is muted (5 x 5 pixels, like Pause / Play)
+const SoundGlyph = ({ muted }) => (
+  <svg className="gamepad-scene-glyph" viewBox="0 0 7 5" width="14" height="10" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+    <path d="M0 1H1V4H0ZM1 1H2V0H3V5H2V4H1Z" fill="currentColor" />
+    {muted
+      ? <path d="M4 1H5V2H6V1H7V2H6V3H7V4H6V3H5V4H4V3H5V2H4Z" fill="currentColor" />
+      : <path d="M4 2H5V3H4ZM5 1H6V2H5ZM5 3H6V4H5ZM6 0H7V1H6ZM6 4H7V5H6ZM6 1H7V4H6Z" fill="currentColor" opacity=".9" />}
+  </svg>
+);
 
 const PauseGlyph = () => (
   <svg className="gamepad-scene-glyph" viewBox="0 0 5 5" width="10" height="10" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
@@ -733,6 +752,20 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
   const pressedRef = useRef(null); // the key that started the story: focus goes back to it when the story closes
   const panelRef = useRef(null);
   const { story, play, close } = useGamepadStory({ reduced });
+  const [soundOn, setSoundOn] = useState(readSoundOn);
+  const soundRef = useRef(null);
+  if (!soundRef.current) soundRef.current = createGamepadSound();
+  const sound = soundOn ? soundRef.current : null;
+  useEffect(() => () => soundRef.current?.close(), []);
+
+  // A story's end gets its jingle once (a story replaced before its end never gets one)
+  const cheered = useRef(null);
+  useEffect(() => {
+    if (story && story.step >= LAST_STEP && cheered.current !== story.id) {
+      cheered.current = story.id;
+      sound?.levelUp(story.group);
+    }
+  }, [story, sound]);
 
   // Below 1280 px the panel opens under the scene, often under the fold (at 1024 x 768 only its top edge showed): with
   // each press, the page scrolls just enough to show the whole panel, or its start if it is taller than the window.
@@ -762,6 +795,7 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
   const press = (kind, key) => {
     pressedRef.current = key;
     setTouched(true);
+    sound?.key(key?.dataset?.key);
     play(kind);
   };
   const closeStory = () => {
@@ -783,17 +817,28 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
         {/* Says what a press will do, in words and icon, like the headline rotator's Pause / Play beside it.
             No aria-pressed: with a label that changes, "Play animation, pressed" would contradict itself.
             First in the box, as it is on screen (top left), so the keyboard reaches it before the keys. */}
-        {!reduced && (
+        <div className="gamepad-scene-controls">
+          {!reduced && (
+            <button
+              type="button"
+              className={`gamepad-scene-toggle${paused ? ' is-paused' : ''}`}
+              onClick={() => setPaused((p) => !p)}
+            >
+              {paused ? <PlayGlyph /> : <PauseGlyph />}
+              {paused ? 'Play animation' : 'Pause animation'}
+            </button>
+          )}
+          {/* Sound is not motion: this one stays under reduced motion too */}
           <button
             type="button"
-            className={`gamepad-scene-toggle${paused ? ' is-paused' : ''}`}
-            onClick={() => setPaused((p) => !p)}
+            className={`gamepad-scene-toggle${soundOn ? '' : ' is-muted'}`}
+            onClick={() => setSoundOn((on) => { saveSoundOn(!on); return !on; })}
           >
-            {paused ? <PlayGlyph /> : <PauseGlyph />}
-            {paused ? 'Play animation' : 'Pause animation'}
+            <SoundGlyph muted={!soundOn} />
+            {soundOn ? 'Mute sounds' : 'Unmute sounds'}
           </button>
-        )}
-        <Gamepad ref={padRef} ids={ids} onPress={press} hint={!touched} />
+        </div>
+        <Gamepad ref={padRef} ids={ids} onPress={press} hint={!touched} sound={sound} />
       </div>
       <GamepadStory key={story?.id} ref={panelRef} story={story} onClose={closeStory} />
       {/* The start and the end of each story, for screen readers (the panel itself is not read out as it changes) */}

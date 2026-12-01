@@ -262,11 +262,10 @@ describe('the game controller keys', () => {
     expect(panel().querySelector('.gamepad-story-sql')).toBeVisible();
   });
 
-  it('puts the pause button before the keys, as it is on screen (top left), then the d-pad, the leftmost key', () => {
+  it('puts the pause and mute buttons before the keys, as they are on screen (top left), then the d-pad, the leftmost key', () => {
     render(<GamepadScene />);
     const buttons = screen.getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'));
-    expect(buttons[0]).toBe('Pause animation');
-    expect(buttons[1]).toBe('D-pad: moves the picture of the controller');
+    expect(buttons.slice(0, 3)).toEqual(['Pause animation', 'Mute sounds', 'D-pad: moves the picture of the controller']);
   });
 });
 

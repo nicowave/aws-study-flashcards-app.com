@@ -545,12 +545,19 @@
 
 .gamepad-story-skill strong { color: #f2f5f9; }
 
-/* Small and quiet: it must be findable, not compete with the headline. Top left, the one corner the gamepad never
-   reaches, at any width. */
-.gamepad-scene-toggle {
+/* Pause and Mute: small and quiet, they must be findable, not compete with the headline. Top left, the one corner
+   the gamepad never reaches, at any width. */
+.gamepad-scene-controls {
   position: absolute;
   left: 10px;
   top: 10px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gamepad-scene-toggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -572,8 +579,10 @@
   border-color: var(--accent-primary, #a78bfa);
 }
 
-/* Paused: the words and the icon already say so ("Play animation", a triangle); a faint cyan edge only backs them up */
-.gamepad-scene-toggle.is-paused {
+/* Paused or muted: the words and the icon already say so ("Play animation", a triangle; "Unmute sounds", a crossed
+   speaker); a faint cyan edge only backs them up */
+.gamepad-scene-toggle.is-paused,
+.gamepad-scene-toggle.is-muted {
   color: var(--text-primary, #f2f5f9);
   background: rgba(103, 232, 249, 0.06);
   border-color: rgba(103, 232, 249, 0.45);
