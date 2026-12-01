@@ -19,11 +19,12 @@ import './GamepadScene.css';
 // - "calm" (the default): fewer, slower, smaller and dimmer particles, and a softer light, than "lively".
 // - WCAG 2.2.2: a visible button that says what it will do, "Pause animation" or "Play animation", with a
 //   matching icon (the state is in the words, not only in a colour; the name always equals the text).
-// - Sound (gamepadSound.js): a blip for each key, a swoosh for the d-pad, a short jingle at a story's end. Only
-//   after a press, never on its own; "Mute sounds" beside the pause button turns it off, remembered per browser.
+// - Sound (gamepadSound.js): a blip for each key, a swoosh for the d-pad, a short jingle at a story's end. Sound starts
+//   only from a visitor's press; "Mute sounds" beside the pause button turns it off, remembered per browser.
 // - WCAG 2.3.1: nothing flashes. The light only "breathes" over about 16 s; a key press lights one key for
 //   220 ms at most once every 3 s.
-// - prefers-reduced-motion: one still picture, no loop, no button (it follows the setting if it changes).
+// - prefers-reduced-motion: one still picture, no loop, no Pause button (Mute stays: sound is not motion); it follows
+//   the setting if it changes.
 // - Light on the processor: it moves every frame but draws at most 30 times a second, and only the texts: the light
 //   and its rays are painted once per size on a canvas of their own under the texts, and its slow "breathing" is a
 //   scale set on that canvas with each drawing (the compositor moves it; nothing is repainted). So the light's cost
@@ -538,6 +539,12 @@ const ARROWS = {
   right: 'M98 78L92 73.5V82.5Z',
 };
 const ARROW_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+
+// A held Enter repeats its keydown, and each one clicks the button again (a story and a blip 30 times a second):
+// cancelling the repeats leaves one press, as a held arrow already is. Space clicks only when it is let go.
+const holdIsOnePress = (e) => {
+  if (e.repeat && e.key === 'Enter') e.preventDefault();
+};
 const MOVE_MS = 200; // a quick click still shows the whole slide before the controller springs back
 
 // The arm a point is on: whichever of its distances from the cross's centre, across or up and down, is larger
@@ -664,6 +671,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound }, ref) => {
       }}
       onPointerLeave={() => setLean(null)}
       onKeyDown={(e) => {
+        holdIsOnePress(e);
         const dir = ARROW_KEYS[e.key];
         // With Alt, Ctrl or Cmd an arrow is the browser's or the system's (Back, Forward, ...): leave it to them
         if (!dir || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -705,6 +713,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound }, ref) => {
         aria-label={b.label}
         title={b.label}
         onClick={(e) => onPress(b.kind, e.currentTarget)}
+        onKeyDown={holdIsOnePress}
       >
         <span aria-hidden="true">{b.text}</span>
       </button>

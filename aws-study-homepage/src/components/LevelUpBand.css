@@ -49,6 +49,13 @@
   margin: 0 auto;
 }
 
+/* The narrowest phones: 16 px at the sides, so the pause and mute buttons keep room on one row */
+@media (max-width: 329px) {
+  .levelup-band-stage {
+    padding: 0 16px;
+  }
+}
+
 /* A story's panel opens under the scene, as wide as it on a phone (GamepadScene.css) */
 .levelup-band-stage .gamepad-story {
   max-width: 440px;

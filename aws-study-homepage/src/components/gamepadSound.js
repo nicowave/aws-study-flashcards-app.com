@@ -43,6 +43,10 @@ export const saveSoundOn = (on) => {
   }
 };
 
+// How long a press waits for stopped audio to start again before its sound is dropped (resume() answers within a
+// frame or two when the press is allowed to start it)
+const RESUME_MS = 200;
+
 // One per scene. Its audio is made at the first press (inside the press, where the browser allows it), and closed
 // with the scene. Without Web Audio every call does nothing.
 export const createGamepadSound = () => {
@@ -50,10 +54,7 @@ export const createGamepadSound = () => {
   let master = null;
 
   const audio = () => {
-    if (ctx) {
-      if (ctx.state === 'suspended') ctx.resume?.()?.catch?.(() => {});
-      return ctx;
-    }
+    if (ctx) return ctx;
     const AudioCtx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
     if (!AudioCtx) return null;
     try {
@@ -88,21 +89,38 @@ export const createGamepadSound = () => {
     list.forEach((f, i) => tone(wave, f, f, at + (i * gap) / 1000, ms));
   };
 
+  // A press's sound plays only on audio that is running. Stopped audio (suspended, or Safari's "interrupted" after a
+  // call or Siri) is asked to start again by the press itself; the sound follows if it starts at once, and is dropped
+  // if not, so presses made while the audio was stopped never pile up and burst out together later.
+  const whenRunning = (play) => {
+    if (!audio()) return;
+    if (ctx.state === 'running') {
+      play();
+      return;
+    }
+    const asked = Date.now();
+    const own = ctx;
+    Promise.resolve(ctx.resume?.())
+      .then(() => {
+        if (ctx === own && ctx.state === 'running' && Date.now() - asked < RESUME_MS) play();
+      })
+      .catch(() => {});
+  };
+
   return {
     key(name) {
       const sound = KEY_SOUNDS[name];
-      if (!sound || !audio()) return;
+      if (!sound) return;
       const [wave, list, ms] = sound;
-      notes(wave, list, ms, ms * 0.9);
+      whenRunning(() => notes(wave, list, ms, ms * 0.9));
     },
     move(dir) {
       const glide = MOVE_SOUNDS[dir];
-      if (!glide || !audio()) return;
-      tone('triangle', glide[0], glide[1], ctx.currentTime + 0.005, 110);
+      if (!glide) return;
+      whenRunning(() => tone('triangle', glide[0], glide[1], ctx.currentTime + 0.005, 110));
     },
     hop() {
-      if (!audio()) return;
-      tone('square', N.C5, N.C6, ctx.currentTime + 0.005, 120);
+      whenRunning(() => tone('square', N.C5, N.C6, ctx.currentTime + 0.005, 120));
     },
     // A story's end, seconds after the press: only on audio a press already started and that is playing, and not
     // while the tab is hidden. It starts a little late, so it never lands on top of the key's own blip.
@@ -113,7 +131,7 @@ export const createGamepadSound = () => {
     },
     // A press that made no sound of its own (a tap's click after the d-pad already moved): lets a phone start audio
     unlock() {
-      audio();
+      if (audio() && ctx.state !== 'running') ctx.resume?.()?.catch?.(() => {});
     },
     close() {
       ctx?.close?.()?.catch?.(() => {});

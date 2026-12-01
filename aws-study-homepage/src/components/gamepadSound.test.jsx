@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import GamepadScene from './GamepadScene';
@@ -149,6 +151,51 @@ describe('the game controller sounds', () => {
     expect(audio.contexts).toHaveLength(0); // a browser would refuse audio started by a timer, and say so
     fireEvent.click(key(CHORE)); // the next press makes it, and plays
     expect(audio.notes.length).toBeGreaterThan(0);
+  });
+
+  it('start stopped audio again with a press (Safari\'s "interrupted" after a call or Siri), then play', async () => {
+    class Interrupted extends FakeAudioContext {
+      constructor() { super(); this.state = 'interrupted'; this.resumes = 0; }
+      resume() { this.resumes += 1; this.state = 'running'; return Promise.resolve(); }
+    }
+    vi.stubGlobal('AudioContext', Interrupted);
+    render(<GamepadScene />);
+    await act(async () => { fireEvent.click(key(SQL)); });
+    expect(audio.contexts[0].resumes).toBe(1);
+    expect(firstHz()).toEqual(KEY_SOUNDS.sql[1]);
+  });
+
+  it.each(['interrupted', 'suspended'])('never pile up presses while the audio is %s and cannot start, so nothing bursts out later', async (stopped) => {
+    let release;
+    class Stuck extends FakeAudioContext {
+      constructor() { super(); this.state = stopped; }
+      resume() { return new Promise((done) => { release = () => { this.state = 'running'; done(); }; }); }
+    }
+    vi.stubGlobal('AudioContext', Stuck);
+    vi.spyOn(Date, 'now').mockReturnValue(1000);
+    render(<GamepadScene />);
+    for (let i = 0; i < 6; i += 1) {
+      await act(async () => { fireEvent.click(key(SQL)); });
+      await act(async () => { fireEvent.keyDown(key(DPAD), { key: i % 2 ? 'ArrowLeft' : 'ArrowRight' }); });
+    }
+    expect(audio.notes).toHaveLength(0);
+    Date.now.mockReturnValue(5000); // the audio comes back on its own, much later
+    await act(async () => { release(); });
+    expect(audio.notes).toHaveLength(0);
+  });
+
+  it('a held Enter on a key or the d-pad is one press, not a click 30 times a second', () => {
+    render(<GamepadScene />);
+    for (const button of [key(SQL), key(CHORE), key(DPAD)]) {
+      expect(fireEvent.keyDown(button, { key: 'Enter' })).toBe(true); // the first press clicks as usual
+      expect(fireEvent.keyDown(button, { key: 'Enter', repeat: true })).toBe(false); // its repeats do not
+    }
+  });
+
+  it('a finger on the d-pad presses it and never starts a page scroll, which played the swoosh (touch-action)', () => {
+    const css = readFileSync(join(process.cwd(), 'src/components/GamepadScene.css'), 'utf8');
+    const dpad = /\n\.gamepad-dpad \{([^}]*)\}/.exec(css)[1];
+    expect(dpad).toMatch(/touch-action: none;/);
   });
 
   it('keep the mute button under reduced motion (sound is not motion), where the pause button goes', () => {

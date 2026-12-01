@@ -90,6 +90,10 @@
   border-radius: 22%;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  /* A finger on the d-pad presses it, as on a real controller: it never starts a page scroll there, which used to
+     slide the picture and play its swoosh while the visitor only meant to scroll (46 px; the rest of the band
+     scrolls as usual) */
+  touch-action: none;
 }
 
 .gamepad-dpad:focus-visible {
@@ -553,12 +557,13 @@
   top: 10px;
   z-index: 1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px; /* one row: a second one would sit over the messages */
 }
 
 .gamepad-scene-toggle {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
   min-height: 28px;
@@ -577,6 +582,28 @@
 .gamepad-scene-toggle:hover {
   color: var(--text-primary, #f2f5f9);
   border-color: var(--accent-primary, #a78bfa);
+}
+
+/* A narrow phone: tighter buttons, so "Pause animation" and "Unmute sounds" still share one row */
+@media (max-width: 359px) {
+  .gamepad-scene-controls {
+    left: 8px;
+    top: 8px;
+    gap: 6px;
+  }
+
+  .gamepad-scene-toggle {
+    gap: 4px;
+    padding: 0 7px;
+  }
+}
+
+/* The narrowest phones (a folded phone is 280 px): a little smaller still, with room for the focus ring */
+@media (max-width: 329px) {
+  .gamepad-scene-toggle {
+    font-size: 11px;
+    padding: 0 6px;
+  }
 }
 
 /* Paused or muted: the words and the icon already say so ("Play animation", a triangle; "Unmute sounds", a crossed
