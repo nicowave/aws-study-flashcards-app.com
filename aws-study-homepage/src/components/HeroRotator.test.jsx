@@ -164,6 +164,34 @@ describe('HeroRotator', () => {
       showing(HERO_SLIDES[0]);
     });
 
+    it('waits while it is off screen (the Level Up band opens the page), then gives the slide on screen its full time', () => {
+      const observers = [];
+      vi.stubGlobal('IntersectionObserver', class {
+        constructor(callback, options) { this.callback = callback; this.options = options; observers.push(this); }
+        observe() {}
+        disconnect() {}
+      });
+      render(<HeroRotator />);
+      const [io] = observers;
+      expect(io.options.threshold).toContain(1 / 3);
+      act(() => io.callback([{ isIntersecting: false, intersectionRatio: 0 }]));
+      tick(4);
+      showing(HERO_SLIDES[0]); // nobody saw it, so it did not move
+      act(() => io.callback([{ isIntersecting: true, intersectionRatio: 0.2 }]));
+      tick(2);
+      showing(HERO_SLIDES[0]); // a sliver at the bottom of the window is not enough
+      act(() => { vi.advanceTimersByTime(ADVANCE_MS / 2); });
+      act(() => io.callback([{ isIntersecting: true, intersectionRatio: 0.8 }]));
+      act(() => { vi.advanceTimersByTime(ADVANCE_MS - 1); });
+      showing(HERO_SLIDES[0]); // the AWS slide gets its full 8 seconds once in view
+      act(() => { vi.advanceTimersByTime(1); });
+      showing(HERO_SLIDES[1]);
+      act(() => io.callback([{ isIntersecting: false, intersectionRatio: 0 }]));
+      tick(3);
+      showing(HERO_SLIDES[1]);
+      vi.unstubAllGlobals();
+    });
+
     it('does not advance while the tab is hidden', () => {
       const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
       render(<HeroRotator />);
