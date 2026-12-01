@@ -266,12 +266,12 @@ describe('the game controller keys', () => {
     render(<GamepadScene />);
     const buttons = screen.getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'));
     expect(buttons[0]).toBe('Pause animation');
-    expect(buttons[1]).toBe('D-pad: move the controller with the arrow keys');
+    expect(buttons[1]).toBe('D-pad: moves the picture of the controller');
   });
 });
 
 describe('the d-pad', () => {
-  const DPAD = 'D-pad: move the controller with the arrow keys';
+  const DPAD = 'D-pad: moves the picture of the controller';
   const pad = () => document.querySelector('.gamepad-scene-pad');
   const lit = () => [...document.querySelectorAll('.gamepad-arrow.is-lit')].map((a) => a.dataset.dir);
   const BOX = { left: 0, top: 0, width: 100, height: 100 };
@@ -291,7 +291,9 @@ describe('the d-pad', () => {
   it('is one button that the arrow keys steer: the controller slides while the key is down, then springs back', () => {
     render(<GamepadScene />);
     const dpad = key(DPAD);
-    expect(dpad).toHaveAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown ArrowLeft ArrowRight');
+    // Its name is all a screen reader says: no tooltip read out again, no shortcuts its screen reader keeps for itself
+    expect(dpad).not.toHaveAttribute('title');
+    expect(dpad).not.toHaveAttribute('aria-keyshortcuts');
     dpad.focus();
     expect(fireEvent.keyDown(dpad, { key: 'ArrowLeft' })).toBe(false); // the page does not scroll
     expect(pad()).toHaveAttribute('data-move', 'left');
@@ -331,9 +333,51 @@ describe('the d-pad', () => {
     fireEvent.pointerLeave(dpad, { pointerType: 'mouse' });
     expect(pad()).not.toHaveAttribute('data-lean');
 
+    fireEvent.pointerDown(dpad, { pointerType: 'mouse', button: 2, clientX: 10, clientY: 50 }); // a right click
+    expect(pad()).not.toHaveAttribute('data-move');
+
     fireEvent.pointerDown(dpad, { pointerType: 'touch', clientX: 50, clientY: 96 });
     expect(pad()).toHaveAttribute('data-move', 'down');
     fireEvent.pointerCancel(dpad, { pointerType: 'touch' }); // the finger went on to scroll the page
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).not.toHaveAttribute('data-move');
+  });
+
+  it('follows the arrow held last when the keys roll from one to the next, and a new press during the spring-back', () => {
+    render(<GamepadScene />);
+    const dpad = key(DPAD);
+    fireEvent.keyDown(dpad, { key: 'ArrowLeft' });
+    fireEvent.keyDown(dpad, { key: 'ArrowUp' });
+    expect(pad()).toHaveAttribute('data-move', 'up');
+    fireEvent.keyUp(dpad, { key: 'ArrowLeft' }); // up is still down
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).toHaveAttribute('data-move', 'up');
+    fireEvent.keyDown(dpad, { key: 'ArrowRight' });
+    fireEvent.keyUp(dpad, { key: 'ArrowRight' }); // a tap on another arrow while up is held
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).toHaveAttribute('data-move', 'up');
+    fireEvent.keyUp(dpad, { key: 'ArrowUp' });
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).not.toHaveAttribute('data-move');
+
+    // Tap, then press and hold the same arrow before the controller has sprung back: it stays out
+    fireEvent.keyDown(dpad, { key: 'ArrowLeft' });
+    fireEvent.keyUp(dpad, { key: 'ArrowLeft' });
+    act(() => { vi.advanceTimersByTime(60); });
+    fireEvent.keyDown(dpad, { key: 'ArrowLeft' });
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).toHaveAttribute('data-move', 'left');
+  });
+
+  it('leaves the arrows with Alt, Ctrl or Cmd to the browser, and never stays out once the focus has gone', () => {
+    render(<GamepadScene />);
+    const dpad = key(DPAD);
+    for (const mod of ['altKey', 'ctrlKey', 'metaKey']) {
+      expect(fireEvent.keyDown(dpad, { key: 'ArrowLeft', [mod]: true })).toBe(true); // Back, Forward... still work
+      expect(pad()).not.toHaveAttribute('data-move');
+    }
+    fireEvent.keyDown(dpad, { key: 'ArrowLeft' });
+    fireEvent.blur(dpad); // Tab away with the key still down: its key-up goes elsewhere
     act(() => { vi.advanceTimersByTime(250); });
     expect(pad()).not.toHaveAttribute('data-move');
   });

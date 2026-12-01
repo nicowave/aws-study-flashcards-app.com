@@ -12,7 +12,11 @@
   background: #070b16;
   border: 1px solid var(--border-default, #2a3859);
   border-radius: var(--radius-lg, 12px);
+  /* clip, not hidden: the light is drawn 5% larger than the box, and a box that hides overflow can still be
+     scrolled (scrollIntoView, focus, find in page), which slid the whole scene up to 25 px. hidden is the fallback
+     where clip is not known (Safari before 16). */
   overflow: hidden;
+  overflow: clip;
   contain: paint;
 }
 

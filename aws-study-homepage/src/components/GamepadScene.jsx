@@ -526,6 +526,7 @@ const MARK_16 = MARK.sprites.s16;
 // controller: pressed, the controller slides the way the pressed arm points (a click, a tap or an arrow key) and
 // springs back on release; under a mouse it leans that way a little first, and that arm's arrow lights up. Under
 // reduced motion only the arrow lights (GamepadScene.css). Enter or Space, and a screen reader's click, make it hop.
+// It only moves a picture, and its name says so: a screen reader user knows nothing else happens.
 const DPAD_AT = [71, 78, 64, 64];
 const ARROWS = {
   up: 'M71 51L75.5 57H66.5Z',
@@ -544,8 +545,27 @@ export const dpadDirection = (x, y, rect) => {
   return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
 };
 
-// Where a hovering mouse leans the controller: nowhere over the centre, and near a diagonal the lean it already has,
-// so the small lean itself never flips it to the next arm
+// Where the d-pad sits with the controller at rest: its layout box (offsets leave out the slide and the lean) placed
+// from the scene's box, which never moves, plus the controller's centring transform. Hover is measured from here, so
+// the lean, which moves the d-pad toward the mouse, cannot change the lean it is measured for (it shook on and off
+// at the edge of the centre's dead zone). jsdom has no layout: there it is the button's own box.
+const restingRect = (button) => {
+  const pad = button.offsetParent;
+  const scene = pad?.offsetParent;
+  if (!pad || !scene) return button.getBoundingClientRect();
+  const box = scene.getBoundingClientRect();
+  const transform = getComputedStyle(pad).transform;
+  const centring = typeof DOMMatrixReadOnly === 'function' && transform && transform !== 'none' ? new DOMMatrixReadOnly(transform) : { m41: 0, m42: 0 };
+  // scrollLeft / scrollTop: 0 where the box clips (GamepadScene.css), and counted where it can only hide
+  return {
+    left: box.left + scene.clientLeft - scene.scrollLeft + pad.offsetLeft + centring.m41 + button.offsetLeft,
+    top: box.top + scene.clientTop - scene.scrollTop + pad.offsetTop + centring.m42 + button.offsetTop,
+    width: button.offsetWidth,
+    height: button.offsetHeight,
+  };
+};
+
+// Where a hovering mouse leans the controller: nowhere over the centre, and near a diagonal the lean it already has
 export const dpadLean = (x, y, rect, current) => {
   const dx = x - (rect.left + rect.width / 2);
   const dy = y - (rect.top + rect.height / 2);
@@ -561,6 +581,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => {
   const [lean, setLean] = useState(null);
   const since = useRef(0);
   const timer = useRef(0);
+  const held = useRef([]); // the arrow keys down, oldest first: the last one steers
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const steer = (dir) => {
     window.clearTimeout(timer.current);
@@ -620,9 +641,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => {
       type="button"
       className="gamepad-dpad"
       style={keyBox(DPAD_AT)}
-      aria-label="D-pad: move the controller with the arrow keys"
-      aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
-      title="Move the controller"
+      aria-label="D-pad: moves the picture of the controller"
       onPointerDown={(e) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         const dir = dpadDirection(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
@@ -634,18 +653,31 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => {
       onPointerCancel={letGo}
       onPointerMove={(e) => {
         if (e.pointerType !== 'mouse' || move) return;
-        const rect = e.currentTarget.getBoundingClientRect();
+        const rect = restingRect(e.currentTarget);
         setLean((current) => dpadLean(e.clientX, e.clientY, rect, current));
       }}
       onPointerLeave={() => setLean(null)}
       onKeyDown={(e) => {
         const dir = ARROW_KEYS[e.key];
-        if (!dir) return;
+        // With Alt, Ctrl or Cmd an arrow is the browser's or the system's (Back, Forward, ...): leave it to them
+        if (!dir || e.altKey || e.ctrlKey || e.metaKey) return;
         e.preventDefault(); // the arrow steers the controller, not the page
-        if (move !== dir) steer(dir);
+        if (e.repeat && move === dir) return; // the key repeating while held
+        held.current = [...held.current.filter((d) => d !== dir), dir];
+        steer(dir);
       }}
-      onKeyUp={(e) => { if (ARROW_KEYS[e.key]) letGo(); }}
-      onBlur={() => { if (move) letGo(); }}
+      onKeyUp={(e) => {
+        const dir = ARROW_KEYS[e.key];
+        if (!dir) return;
+        held.current = held.current.filter((d) => d !== dir);
+        const still = held.current[held.current.length - 1];
+        // Another arrow still down (rolling from one to the next) keeps steering; the last one up lets go
+        if (still) { if (still !== move) steer(still); } else letGo();
+      }}
+      onBlur={() => {
+        held.current = []; // a key let go after the focus has left never reaches this button
+        if (move) letGo();
+      }}
       onClick={(e) => {
         if (e.detail !== 0) return; // a mouse or a finger already steered on pointer down
         steer('up');
