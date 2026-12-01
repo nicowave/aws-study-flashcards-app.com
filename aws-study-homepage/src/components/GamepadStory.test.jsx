@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, renderHook, screen, within, fireEvent, act } from '@testing-library/react';
-import GamepadScene from './GamepadScene';
+import GamepadScene, { dpadDirection, dpadLean } from './GamepadScene';
 import { TIMELINE, LAST_STEP, Query, useGamepadStory } from './GamepadStory';
-import { AUTOMATIONS, INVESTIGATIONS, rewardsFor } from '../data/gamepadStories';
+import { AUTOMATIONS, INVESTIGATIONS, REWARDS } from '../data/gamepadStories';
 
 // The game controller's keys play a short level-up story in a panel (GamepadStory.jsx). Only the story's
 // timeouts are faked: the scene's canvas draws nothing in jsdom (setup.js), so no frames are involved.
@@ -18,6 +18,8 @@ const finish = () => act(() => { vi.advanceTimersByTime(TIMELINE.automation[LAST
 // visible (jest-dom follows the inline visibility up the tree)
 const stage = (story) => [...story.querySelectorAll('.gamepad-story-stage > p')].filter((p) => p.style.visibility !== 'hidden').map((p) => p.textContent);
 const seen = (story, text) => within(story).getByText(text);
+// The rewards each kind of story may show, written out rather than asked of the code under test
+const FITS = { automation: [...REWARDS.any, ...REWARDS.automation], sql: [...REWARDS.any, ...REWARDS.sql] };
 // A small seeded random (mulberry32), so a test that shuffles is the same every run
 const seeded = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -38,6 +40,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('the game controller keys', () => {
@@ -82,7 +85,7 @@ describe('the game controller keys', () => {
     expect(story).toHaveTextContent(`Built with skills from ${shown.skill}`);
     const rewards = within(story).getAllByRole('listitem').map((li) => li.textContent);
     expect(rewards).toHaveLength(3);
-    for (const r of rewards) expect(rewardsFor('automation')).toContain(r);
+    for (const r of rewards) expect(FITS.automation).toContain(r);
   });
 
   it('</> modernizes an old way of working', () => {
@@ -113,15 +116,19 @@ describe('the game controller keys', () => {
     expect(seen(story, shown.insight)).toBeVisible();
     const rewards = within(story).getAllByRole('listitem').map((li) => li.textContent);
     expect(rewards[0]).toBe('+XP: data skills leveled up');
-    expect(rewardsFor('sql')).toContain(rewards[1]); // never an automation's reward
+    expect(FITS.sql).toContain(rewards[1]); // never an automation's reward
     expect(status()).toHaveTextContent(`Query complete. ${shown.insight}`);
   });
 
   it('SQL keeps the query within reach once the result is in', () => {
     render(<GamepadScene />);
     fireEvent.click(key(SQL));
-    const story = panel();
-    act(() => { vi.advanceTimersByTime(TIMELINE.sql[LAST_STEP].at + 100); });
+    let story = panel();
+    act(() => { vi.advanceTimersByTime(TIMELINE.sql[2].at - 1); });
+    expect(within(story).queryByRole('button', { name: 'See the query' })).toBeNull();
+    act(() => { vi.advanceTimersByTime(1); }); // the result is in: the button comes with it
+    expect(within(story).getByRole('button', { name: 'See the query' })).toBeVisible();
+    act(() => { vi.advanceTimersByTime(TIMELINE.sql[LAST_STEP].at); });
     const query = story.querySelector('.gamepad-story-sql');
     const peek = within(story).getByRole('button', { name: 'See the query' });
     expect(peek).toHaveAttribute('aria-controls', story.querySelector('.gamepad-story-swap').id);
@@ -131,6 +138,36 @@ describe('the game controller keys', () => {
     fireEvent.click(within(story).getByRole('button', { name: 'See the result' }));
     expect(query).not.toBeVisible();
     expect(within(story).getByRole('table')).toBeVisible();
+
+    // A new investigation starts again from its own result, whatever the last one showed
+    fireEvent.click(within(story).getByRole('button', { name: 'See the query' }));
+    fireEvent.click(key(SQL));
+    act(() => { vi.advanceTimersByTime(TIMELINE.sql[LAST_STEP].at + 100); });
+    story = panel();
+    expect(within(story).getByRole('table')).toBeVisible();
+    expect(within(story).getByRole('button', { name: 'See the query' })).toBeVisible();
+  });
+
+  it('brings the panel into view with each press (it opens under the scene below 1280 px), and leaves the focus on the key', () => {
+    const scrolled = [];
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Element.prototype.scrollIntoView = function scrollIntoView(options) { scrolled.push({ el: this, options }); };
+    try {
+      render(<GamepadScene />);
+      expect(scrolled).toHaveLength(0);
+      const sql = key(SQL);
+      sql.focus();
+      fireEvent.click(sql);
+      expect(scrolled).toEqual([{ el: panel(), options: { block: 'nearest' } }]);
+      expect(document.activeElement).toBe(sql);
+      fireEvent.click(key(CHORE));
+      expect(scrolled).toHaveLength(2);
+      fireEvent.click(within(panel()).getByRole('button', { name: 'Close the level-up story' }));
+      expect(scrolled).toHaveLength(2); // closing does not move the page
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, 'scrollIntoView', had);
+      else delete Element.prototype.scrollIntoView;
+    }
   });
 
   it('highlights every SQL keyword in every query', () => {
@@ -186,7 +223,7 @@ describe('the game controller keys', () => {
           expect(item.id, `seed ${seed}, ${kind}, press ${i + 1}`).not.toBe(before);
           before = item.id;
           // and only rewards that fit the kind of story (an investigation saves no evenings)
-          for (const r of rewards) expect(rewardsFor(group), `${kind}: ${r}`).toContain(r);
+          for (const r of rewards) expect(FITS[group], `${kind}: ${r}`).toContain(r);
         }
       }
     }
@@ -225,9 +262,99 @@ describe('the game controller keys', () => {
     expect(panel().querySelector('.gamepad-story-sql')).toBeVisible();
   });
 
-  it('puts the pause button before the keys, as it is on screen (top left)', () => {
+  it('puts the pause button before the keys, as it is on screen (top left), then the d-pad, the leftmost key', () => {
     render(<GamepadScene />);
     const buttons = screen.getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'));
     expect(buttons[0]).toBe('Pause animation');
+    expect(buttons[1]).toBe('D-pad: move the controller with the arrow keys');
+  });
+});
+
+describe('the d-pad', () => {
+  const DPAD = 'D-pad: move the controller with the arrow keys';
+  const pad = () => document.querySelector('.gamepad-scene-pad');
+  const lit = () => [...document.querySelectorAll('.gamepad-arrow.is-lit')].map((a) => a.dataset.dir);
+  const BOX = { left: 0, top: 0, width: 100, height: 100 };
+
+  it('knows which arm a point is on, and leans steadily near a diagonal', () => {
+    expect(dpadDirection(10, 50, BOX)).toBe('left');
+    expect(dpadDirection(90, 52, BOX)).toBe('right');
+    expect(dpadDirection(48, 8, BOX)).toBe('up');
+    expect(dpadDirection(50, 95, BOX)).toBe('down');
+    expect(dpadDirection(50, 50, BOX)).toBeNull();
+    expect(dpadLean(52, 48, BOX, null)).toBeNull(); // over the centre: no lean
+    expect(dpadLean(10, 50, BOX, null)).toBe('left');
+    expect(dpadLean(14, 12, BOX, 'left')).toBe('left'); // on the diagonal it keeps the lean it has
+    expect(dpadLean(14, 12, BOX, 'up')).toBe('up');
+  });
+
+  it('is one button that the arrow keys steer: the controller slides while the key is down, then springs back', () => {
+    render(<GamepadScene />);
+    const dpad = key(DPAD);
+    expect(dpad).toHaveAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown ArrowLeft ArrowRight');
+    dpad.focus();
+    expect(fireEvent.keyDown(dpad, { key: 'ArrowLeft' })).toBe(false); // the page does not scroll
+    expect(pad()).toHaveAttribute('data-move', 'left');
+    expect(lit()).toEqual(['left']);
+    fireEvent.keyDown(dpad, { key: 'ArrowLeft', repeat: true });
+    fireEvent.keyUp(dpad, { key: 'ArrowLeft' });
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).not.toHaveAttribute('data-move');
+    expect(lit()).toEqual([]);
+    fireEvent.keyDown(dpad, { key: 'ArrowDown' });
+    expect(pad()).toHaveAttribute('data-move', 'down');
+    expect(document.activeElement).toBe(dpad);
+  });
+
+  it('slides the way the pressed arm points under a mouse or a finger, and leans toward a hovered arm', () => {
+    // jsdom has no PointerEvent: a mouse event that also carries the pointer's type stands in for it
+    class PointerEvent extends MouseEvent {
+      constructor(type, init = {}) {
+        super(type, init);
+        this.pointerType = init.pointerType ?? '';
+        this.pointerId = init.pointerId ?? 1;
+      }
+    }
+    vi.stubGlobal('PointerEvent', PointerEvent);
+    render(<GamepadScene />);
+    const dpad = key(DPAD);
+    vi.spyOn(dpad, 'getBoundingClientRect').mockReturnValue({ ...BOX, right: 100, bottom: 100, x: 0, y: 0 });
+    fireEvent.pointerMove(dpad, { pointerType: 'mouse', clientX: 90, clientY: 50 });
+    expect(pad()).toHaveAttribute('data-lean', 'right');
+    expect(lit()).toEqual(['right']);
+    fireEvent.pointerDown(dpad, { pointerType: 'mouse', button: 0, clientX: 50, clientY: 6 });
+    expect(pad()).toHaveAttribute('data-move', 'up');
+    expect(pad()).not.toHaveAttribute('data-lean'); // the press wins over the lean
+    fireEvent.pointerUp(dpad, { pointerType: 'mouse' });
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).not.toHaveAttribute('data-move');
+    fireEvent.pointerLeave(dpad, { pointerType: 'mouse' });
+    expect(pad()).not.toHaveAttribute('data-lean');
+
+    fireEvent.pointerDown(dpad, { pointerType: 'touch', clientX: 50, clientY: 96 });
+    expect(pad()).toHaveAttribute('data-move', 'down');
+    fireEvent.pointerCancel(dpad, { pointerType: 'touch' }); // the finger went on to scroll the page
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).not.toHaveAttribute('data-move');
+  });
+
+  it('hops when it is clicked without a pointer (Enter, Space or a screen reader)', () => {
+    render(<GamepadScene />);
+    fireEvent.click(key(DPAD)); // detail 0, as a keyboard or a screen reader sends it
+    expect(pad()).toHaveAttribute('data-move', 'up');
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).not.toHaveAttribute('data-move');
+    fireEvent.click(key(DPAD), { detail: 1 }); // a mouse click: pointer down already steered
+    expect(pad()).not.toHaveAttribute('data-move');
+  });
+
+  it('leaves no timer behind when the page goes', () => {
+    const { unmount } = render(<GamepadScene />);
+    const dpad = key(DPAD);
+    fireEvent.keyDown(dpad, { key: 'ArrowRight' });
+    fireEvent.keyUp(dpad, { key: 'ArrowRight' });
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

@@ -32,6 +32,15 @@ describe('the game controller stories', () => {
     expect(Object.keys(REWARDS).sort()).toEqual(['any', 'automation', 'sql']);
   });
 
+  it('keeps each reward to the kind of story it fits, in one list only', () => {
+    expect(rewardsFor('automation')).toEqual([...REWARDS.any, ...REWARDS.automation]);
+    expect(rewardsFor('sql')).toEqual([...REWARDS.any, ...REWARDS.sql]);
+    for (const r of REWARDS.automation) expect(rewardsFor('sql'), r).not.toContain(r);
+    for (const r of REWARDS.sql) expect(rewardsFor('automation'), r).not.toContain(r);
+    const all = Object.values(REWARDS).flat();
+    expect(new Set(all).size).toBe(all.length);
+  });
+
   it('gives every investigation a question, a real-looking query and a 3-row result that fits it', () => {
     for (const q of INVESTIGATIONS) {
       expect(q.topic.length, q.id).toBeLessThanOrEqual(LIMITS.topic);
