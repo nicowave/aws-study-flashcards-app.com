@@ -4,7 +4,7 @@
 # =============================================================================
 # Deploys the Study Hub Homepage, the certification study games, and Tutorials
 # Run from: ~/dev/sites/aws-study-flashcards.com/
-# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|tutorials|newsletter]
+# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|tutorials|newsletter]
 # =============================================================================
 
 set -e  # Exit on any error
@@ -505,39 +505,57 @@ deploy_typescript() {
     deploy_course typescript "typescript.aws-study-flashcards-app.com" "E2HBJJFM265RJL" "typescript.levelupstudyhub.com" "EYRAVLUIZ7XC4"
 }
 
-# Tech Spanish ↔ Tech English (COURSE=tech-spanish). Its site is made by
-# scripts/create-course-site.mjs, which prints the CloudFront id: write it in
-# SPANISH_DIST_ID. Until then the id is looked up by the site's name.
-SPANISH_DIST_ID="ED5TOS0C03S4Z"
-spanish_dist_id() {
-    if [ -n "$SPANISH_DIST_ID" ]; then
-        echo "$SPANISH_DIST_ID"
+# dist_id_for <id written in deploy.sh> <host>: that id, else the distribution that answers to <host>
+# (looked up by name), else nothing. Prints LOOKUP_FAILED when the AWS CLI call fails.
+dist_id_for() {
+    if [ -n "$1" ]; then
+        echo "$1"
         return
     fi
     local found
     # "|| ..." so a failed AWS call can't end the script silently under set -e
     found=$(aws cloudfront list-distributions \
-        --query "DistributionList.Items[?Aliases.Items && contains(Aliases.Items, 'spanish.aws-study-flashcards-app.com')].Id | [0]" \
+        --query "DistributionList.Items[?Aliases.Items && contains(Aliases.Items, '$2')].Id | [0]" \
         --output text 2>/dev/null) || { echo "LOOKUP_FAILED"; return 0; }
     if [ -n "$found" ] && [ "$found" != "None" ]; then echo "$found"; fi
     return 0
 }
 
-deploy_spanish() {
-    local dist_id
-    dist_id=$(spanish_dist_id)
+# deploy_new_course <course> <subdomain> <dist id>: a course site made by scripts/create-course-site.mjs
+# that answers to its old name only (its levelupstudyhub.com twin doesn't exist yet), so one
+# distribution and the old-name address
+deploy_new_course() {
+    local course="$1" host="$2.aws-study-flashcards-app.com" dist_id="$3"
     if [ "$dist_id" = "LOOKUP_FAILED" ]; then
-        print_error "Could not look up the spanish. CloudFront distribution (the AWS CLI call failed). Check your credentials, or set SPANISH_DIST_ID in deploy.sh."
+        print_error "Could not look up the $2. CloudFront distribution (the AWS CLI call failed). Check your credentials, or write its id in deploy.sh."
         return 1
     fi
     if [ -z "$dist_id" ]; then
-        print_error "spanish.aws-study-flashcards-app.com has no CloudFront distribution yet."
-        print_info "Create it first: node scripts/create-course-site.mjs --from typescript --to spanish --apply"
+        print_error "${host} has no CloudFront distribution yet."
+        print_info "Create it first: node scripts/create-course-site.mjs --from typescript --to $2 --apply"
         return 1
     fi
-    # Old name only: spanish.levelupstudyhub.com does not exist yet (docs/launch-tech-spanish.md)
-    deploy_course tech-spanish "spanish.aws-study-flashcards-app.com" "$dist_id" "spanish.aws-study-flashcards-app.com"
+    deploy_course "$course" "$host" "$dist_id" "$host"
 }
+
+# Tech Spanish ↔ Tech English (COURSE=tech-spanish). Its site is made by
+# scripts/create-course-site.mjs, which prints the CloudFront id: write it in
+# SPANISH_DIST_ID. Until then the id is looked up by the site's name.
+SPANISH_DIST_ID="ED5TOS0C03S4Z"
+spanish_dist_id() { dist_id_for "$SPANISH_DIST_ID" "spanish.aws-study-flashcards-app.com"; }
+
+# Old name only: spanish.levelupstudyhub.com does not exist yet (docs/launch-tech-spanish.md)
+deploy_spanish() { deploy_new_course tech-spanish spanish "$(spanish_dist_id)"; }
+
+# React for AWS (COURSE=react). Not created yet: docs/launch-react.md step 1 makes the site with
+# scripts/create-course-site.mjs, which prints the CloudFront id: write it in REACT_DIST_ID.
+# Until then the id is looked up by the site's name, and "all" skips the site while it has none.
+REACT_DIST_ID=""
+react_dist_id() { dist_id_for "$REACT_DIST_ID" "react.aws-study-flashcards-app.com"; }
+
+# Old name only: react.levelupstudyhub.com does not exist yet (docs/launch-react.md).
+# "all" passes the id it already looked up, so the lookup runs once.
+deploy_react() { deploy_new_course react react "${1:-$(react_dist_id)}"; }
 
 deploy_tutorials() {
     local site_name="Tutorials (Cognito-gated, static)"
@@ -642,10 +660,12 @@ deploy_newsletter() {
 
 # run_site <key> <function>: deploy one site and remember how it ended, for the summary of "all"
 run_site() {
-    if "$2"; then
-        site_status[$1]=ok
+    local key="$1"
+    shift
+    if "$@"; then
+        site_status[$key]=ok
     else
-        site_status[$1]=failed
+        site_status[$key]=failed
         failed=$((failed + 1))
     fi
 }
@@ -693,6 +713,20 @@ deploy_all() {
         print_info "Skipping Tech Spanish: its site isn't created yet (scripts/create-course-site.mjs)"
     fi
     echo ""
+    local react_id
+    react_id=$(react_dist_id)
+    if [ "$react_id" = "LOOKUP_FAILED" ]; then
+        # Not created yet as far as "all" can tell: a site that may not exist must not fail every other one.
+        # Once REACT_DIST_ID is written in this file there is no lookup, and a failure counts as usual.
+        site_status[react]=skipped
+        print_error "Skipping React for AWS: could not look up its CloudFront distribution (the AWS CLI call failed). Check your credentials; once the site exists, write its id in REACT_DIST_ID."
+    elif [ -n "$react_id" ]; then
+        run_site react deploy_react "$react_id"
+    else
+        site_status[react]=skipped
+        print_info "Skipping React for AWS: its site isn't created yet (docs/launch-react.md)"
+    fi
+    echo ""
     run_site tutorials deploy_tutorials
 
     local end_time=$(date +%s)
@@ -718,6 +752,7 @@ deploy_all() {
     summary_line js "🟨 JavaScript: https://js.levelupstudyhub.com"
     summary_line typescript "🔷 TypeScript: https://typescript.levelupstudyhub.com"
     summary_line spanish "ñ  Tech Spanish: https://spanish.aws-study-flashcards-app.com"
+    summary_line react "⚛️  React: https://react.aws-study-flashcards-app.com"
     summary_line tutorials "📚 Tuts:  https://tutorials.levelupstudyhub.com"
     echo ""
     print_info "CloudFront invalidations may take 1-2 minutes to propagate"
@@ -770,6 +805,9 @@ case "${1:-}" in
     spanish|tech-spanish)
         deploy_spanish
         ;;
+    react)
+        deploy_react
+        ;;
     tutorials|tuts)
         deploy_tutorials
         ;;
@@ -780,10 +818,10 @@ case "${1:-}" in
         deploy_newsletter
         ;;
     -h|--help)
-        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|tutorials|next|newsletter]"
+        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|tutorials|next|newsletter]"
         echo ""
         echo "Options:"
-        echo "  all    Deploy every site (Tech Spanish once its site exists)"
+        echo "  all    Deploy every site (Tech Spanish and React once their sites exist)"
         echo "  hub    Deploy Study Hub Homepage only"
         echo "  cloud  Deploy Cloud Practitioner Game only"
         echo "  ai     Deploy AI Study Game only"
@@ -794,6 +832,7 @@ case "${1:-}" in
         echo "  js     Deploy the JavaScript for AWS course site only"
         echo "  typescript  Deploy the TypeScript for AWS course site only"
         echo "  spanish     Deploy the Tech Spanish ↔ Tech English course site only"
+        echo "  react       Deploy the React for AWS course site only (once its site exists)"
         echo "  tutorials  Deploy Tutorials site only (static, no build)"
         echo "  next   Deploy hidden test versions of the 5 apps at /next/"
         echo "  newsletter  Upload newsletter issues and email a preview of the next one"
@@ -816,8 +855,9 @@ case "${1:-}" in
         echo "  10) js    - JavaScript for AWS course"
         echo "  11) typescript - TypeScript for AWS course"
         echo "  12) spanish - Tech Spanish ↔ Tech English course"
+        echo "  13) react - React for AWS course"
         echo ""
-        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish]: "
+        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react]: "
         
         case $choice in
             1|all) deploy_all ;;
@@ -832,6 +872,7 @@ case "${1:-}" in
             10|js|javascript) deploy_js ;;
             11|typescript|ts) deploy_typescript ;;
             12|spanish|tech-spanish) deploy_spanish ;;
+            13|react) deploy_react ;;
             *) print_error "Invalid choice" ;;
         esac
         ;;

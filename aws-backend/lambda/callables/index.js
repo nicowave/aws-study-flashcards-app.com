@@ -46,6 +46,7 @@ const ALLOWED_ORIGINS = [
   "https://js.aws-study-flashcards-app.com",
   "https://typescript.aws-study-flashcards-app.com",
   "https://spanish.aws-study-flashcards-app.com",
+  "https://react.aws-study-flashcards-app.com",
   // Moving to levelupstudyhub.com: checkout may return buyers to the new
   // names too, while the old names above keep working during the move.
   "https://levelupstudyhub.com",
@@ -58,6 +59,7 @@ const ALLOWED_ORIGINS = [
   "https://js.levelupstudyhub.com",
   "https://typescript.levelupstudyhub.com",
   "https://spanish.levelupstudyhub.com",
+  "https://react.levelupstudyhub.com",
   "http://localhost:5173",
   "http://localhost:5174",
   "http://localhost:5175",
@@ -83,6 +85,7 @@ const PRODUCT_ENV = {
   "javascript-for-aws": "JAVASCRIPT_COURSE",
   "typescript-for-aws": "TYPESCRIPT_COURSE",
   "tech-spanish": "TECH_SPANISH_COURSE",
+  "react-for-aws": "REACT_COURSE",
 };
 const envPrice = (name) => process.env[name] || "";
 const INTERVALS = ["month", "year"];
@@ -1002,6 +1005,7 @@ exports._test = {
   syncCustomerEntitlements,
   planForPrice,
   PRICES,
+  PRODUCT_ENV,
   PROMOTIONS,
   CHECKOUT_TAX,
   resetSwitchConfiguration: () => {

@@ -64,8 +64,9 @@ describe('the React runtime files', () => {
   it('are only built into a course that has React steps', () => {
     // vite.config.js asks courseUsesReact about the course's folder (courses.test.js checks it against the steps)
     const courses = join(root, 'src/courses');
+    // React for AWS is the one course with React steps; every other build stays without the runtime
     for (const id of readdirSync(courses).filter((d) => existsSync(join(courses, d, 'meta.json')))) {
-      expect(courseUsesReact(join(courses, id)), id).toBe(false);
+      expect(courseUsesReact(join(courses, id)), id).toBe(id === 'react');
     }
     expect(usesReactRuntime(readFileSync(new URL('./reactFixture.js', import.meta.url), 'utf8'))).toBe(true);
   });

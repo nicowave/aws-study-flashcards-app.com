@@ -40,6 +40,9 @@ const SITES = [
   // Old name until spanish.levelupstudyhub.com exists (docs/launch-tech-spanish.md)
   { id: 'tech-spanish', kicker: 'Course · Curso', title: 'Tech Spanish ↔<br>Tech English', accent: 'Talk tech in both languages.', color: '#f2a845',
     chips: ['Spanish and English', 'Flashcards both ways', 'Two modules free'], host: 'spanish.aws-study-flashcards-app.com', mono: '¿Ya mergeaste la PR? · LGTM' },
+  // Old name until react.levelupstudyhub.com exists (docs/launch-react.md)
+  { id: 'react', kicker: 'Coding course', title: 'React for AWS', accent: 'Build the page once, as components.', color: '#5ccfe6',
+    chips: ['Runs in your browser', 'Real React 19', 'First tutorial free'], host: 'react.aws-study-flashcards-app.com', mono: '&lt;Card front="What is Amazon S3?" /&gt;' },
 ];
 
 const page = (s) => `<!doctype html><html><head><meta charset="utf-8"><style>

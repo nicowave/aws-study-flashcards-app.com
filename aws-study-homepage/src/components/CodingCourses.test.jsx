@@ -140,6 +140,26 @@ describe('CodingCourses', () => {
       });
     });
 
+    it('shows every course that is not live yet as a coming-soon card, with no count it does not have', () => {
+      render(<CodingCourses />);
+      for (const c of OTHER_COURSES.filter((x) => !x.live)) {
+        const el = courseCard(c.title);
+        expect(el.tagName).toBe('DIV');
+        expect(within(el).getByText('Coming soon')).toBeInTheDocument();
+        if (!c.modules && !c.tutorials) expect(el).not.toHaveTextContent(/modules|tutorials ·|hours|undefined/);
+      }
+    });
+
+    it('counts tutorials for a course that has tutorials instead of modules', () => {
+      const react = OTHER_COURSES.find((c) => c.id === 'react');
+      const was = { tutorials: react.tutorials, hours: react.hours };
+      Object.assign(react, { tutorials: 4, hours: 20 });
+      try {
+        render(<CodingCourses />);
+        expect(within(courseCard(react.title)).getByText('4 tutorials · about 20 hours')).toBeInTheDocument();
+      } finally { Object.assign(react, was); }
+    });
+
     it('takes part in sales like the other courses', () => {
       at(promo.start + MINUTE);
       render(<CodingCourses />);

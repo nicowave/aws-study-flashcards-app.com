@@ -31,6 +31,9 @@ const SITES = [
 ];
 // Tech Spanish has no levelupstudyhub.com site yet: one distribution, old-name address.
 const SPANISH = { target: 'spanish', bucket: `spanish.${OLD}`, oldDist: 'ED5TOS0C03S4Z', url: `https://spanish.${OLD}` };
+// React for AWS: not created yet (REACT_DIST_ID is empty), so deploy.sh looks its distribution up by name.
+// The pretend aws finds none unless a test gives it one (reactSite).
+const REACT = { target: 'react', bucket: `react.${OLD}`, oldDist: 'EREACTFAKE123', url: `https://react.${OLD}` };
 const JAVASCRIPT_REDIRECT_DIST = 'E27Y7QTYXZD1SM';
 const site = (target) => SITES.find((s) => s.target === target);
 
@@ -45,6 +48,15 @@ const FAKE_AWS = FAKE('aws', `if [ -n "$FAKE_AWS_FAIL" ]; then
   case "\t$*\t" in *"\tcreate-invalidation\t"*"\t$FAKE_AWS_FAIL\t"*) echo "fake aws: AccessDenied" >&2; exit 254;; esac
 fi
 `);
+
+// A pretend aws whose `cloudfront list-distributions` answers with the React site's id (as the real
+// --query would once create-course-site.mjs made it), or fails like a CLI without credentials
+const reactSite = (answer = REACT.oldDist) => (root) => {
+  const list = answer === 'fail'
+    ? 'echo "fake aws: Unable to locate credentials" >&2; exit 253'
+    : `echo ${answer}`;
+  writeFileSync(join(root, 'bin', 'aws'), FAKE_AWS.replace('exit 0', `case "$*" in *list-distributions*) ${list};; esac\nexit 0`));
+};
 
 function makeRoot() {
   const root = mkdtempSync(join(tmpdir(), 'deploy-test-'));
@@ -68,7 +80,7 @@ function makeRoot() {
     }
   }
   write('aws-coding-courses/node_modules/.package-lock.json', '{}');
-  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish']) {
+  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react']) {
     write(`aws-coding-courses/dist/${course}/index.html`);
     write(`aws-coding-courses/dist/${course}/robots.txt`);
   }
@@ -97,6 +109,7 @@ function deploy(target, { fail = '', setup } = {}) {
     urls: output.match(/https:\/\/\S+/g) || [],
     buckets: [...new Set(aws.flatMap((c) => c.map((a) => /^s3:\/\/([^/]+)/.exec(a)?.[1]).filter(Boolean)))],
     uploads: aws.filter((c) => c[1] === 's3').length,
+    lookups: aws.filter((c) => c.includes('list-distributions')).length,
     invalidations: aws.filter((c) => c.includes('create-invalidation'))
       .map((c) => [c[c.indexOf('--distribution-id') + 1], c[c.indexOf('--paths') + 1]]),
   };
@@ -120,6 +133,33 @@ test('spanish: one distribution and the old-name address until its new-name site
   assert.deepEqual(r.urls, [SPANISH.url]);
 });
 
+test('react: refuses, with the command that creates the site, while it has no distribution', { skip }, () => {
+  const r = deploy('react');
+  assert.notEqual(r.status, 0);
+  assert.match(r.output, /react\.aws-study-flashcards-app\.com has no CloudFront distribution yet/);
+  assert.match(r.output, /node scripts\/create-course-site\.mjs --from typescript --to react --apply/);
+  assert.equal(r.uploads, 0);
+  assert.deepEqual(r.invalidations, []);
+  assert.deepEqual(r.npm, []);
+});
+
+test('react: a failed lookup says so instead of claiming the site is missing', { skip }, () => {
+  const r = deploy('react', { setup: reactSite('fail') });
+  assert.notEqual(r.status, 0);
+  assert.match(r.output, /Could not look up the react\. CloudFront distribution/);
+  assert.doesNotMatch(r.output, /has no CloudFront distribution yet/);
+  assert.equal(r.uploads, 0);
+});
+
+test('react: once its site exists, tests, builds COURSE=react and deploys to one distribution on the old name', { skip }, () => {
+  const r = deploy('react', { setup: reactSite() });
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(r.npm, ['test', 'run build']);
+  assert.deepEqual(r.buckets, [REACT.bucket]);
+  assert.deepEqual(r.invalidations, [[REACT.oldDist, '/*']]);
+  assert.deepEqual(r.urls, [REACT.url]);
+});
+
 test('all: every site once, the javascript. redirect never, and a summary on the new name', { skip }, () => {
   const r = deploy('all');
   assert.equal(r.status, 0, r.output);
@@ -132,7 +172,35 @@ test('all: every site once, the javascript. redirect never, and a summary on the
   assert.deepEqual([...r.invalidations].sort(byId), expected.sort(byId));
   assert.ok(!r.invalidations.some(([id]) => id === JAVASCRIPT_REDIRECT_DIST));
   const summary = r.output.slice(r.output.indexOf('Deployment Complete!')).match(/https:\/\/\S+/g);
-  assert.deepEqual(summary.sort(), [...SITES, SPANISH].map((s) => s.url).sort());
+  assert.deepEqual(summary.sort(), [...SITES, SPANISH, REACT].map((s) => s.url).sort());
+  // React for AWS has no site yet: skipped, said so, and listed as skipped
+  assert.match(r.output, /Skipping React for AWS: its site isn't created yet/);
+  assert.ok(r.output.split('\n').some((l) => l.includes(REACT.url) && /\(skipped\)/.test(l)));
+});
+
+test('all: deploys React for AWS too once its site exists', { skip }, () => {
+  const r = deploy('all', { setup: reactSite() });
+  assert.equal(r.status, 0, r.output);
+  assert.match(r.output, /All sites deployed successfully/);
+  assert.ok(r.buckets.includes(REACT.bucket));
+  assert.ok(r.invalidations.some(([id]) => id === REACT.oldDist));
+  assert.doesNotMatch(r.output, /\(skipped\)/);
+});
+
+test('all: a failed React lookup skips React with a warning and fails nothing else', { skip }, () => {
+  const r = deploy('all', { setup: reactSite('fail') });
+  assert.equal(r.status, 0, r.output);
+  assert.match(r.output, /All sites deployed successfully/);
+  assert.match(r.output, /Skipping React for AWS: could not look up its CloudFront distribution/);
+  assert.ok(r.output.split('\n').some((l) => l.includes(REACT.url) && /\(skipped\)/.test(l)));
+  assert.ok(!r.buckets.includes(REACT.bucket));
+  assert.doesNotMatch(r.output, /NOT deployed/);
+});
+
+test('all: looks the React distribution up once', { skip }, () => {
+  const r = deploy('all', { setup: reactSite() });
+  assert.equal(r.status, 0, r.output);
+  assert.equal(r.lookups, 1);
 });
 
 test('a failed new-name invalidation is reported and fails the deploy, after the upload', { skip }, () => {
@@ -168,8 +236,9 @@ test('all: the summary marks a failed site as not deployed, and the run exits no
   assert.notEqual(r.status, 0);
   assert.doesNotMatch(r.output, /Deployment Complete!/);
   const summary = r.output.slice(r.output.indexOf('Deployment finished with failures')).split('\n').filter((l) => l.includes('https://'));
-  assert.equal(summary.length, SITES.length + 1);
+  assert.equal(summary.length, SITES.length + 2);
   for (const line of summary) {
+    if (line.includes(REACT.url)) { assert.match(line, /\(skipped\)/); continue; } // no site yet
     const failed = line.includes(`${cloud.url} `);
     assert.equal(/NOT deployed/.test(line), failed, line);
     assert.equal(line.includes('✓'), !failed, line);

@@ -40,9 +40,9 @@ function fakeStripe() {
   };
 }
 
-// Every site under both names (Tech Spanish included). The old names stay listed during
+// Every site under both names (Tech Spanish and React included). The old names stay listed during
 // the move: a visitor there goes back there, not to the new hub.
-const SITES = ["cloud", "ai", "architect", "developer", "bash", "python", "js", "typescript", "spanish"];
+const SITES = ["cloud", "ai", "architect", "developer", "bash", "python", "js", "typescript", "spanish", "react"];
 const OURS = [
   HUB,
   ...SITES.map((s) => `https://${s}.levelupstudyhub.com`),

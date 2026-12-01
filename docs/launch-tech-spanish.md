@@ -41,6 +41,7 @@ Like every course, it sells as a subscription: **$11/month or $69/year**, and Pr
    STRIPE_PRICE_TECH_SPANISH_COURSE_MONTHLY=price_...
    STRIPE_PRICE_TECH_SPANISH_COURSE_YEARLY=price_...
    ```
+   The script works on every product, so it also creates React for AWS's product and prices if they don't exist yet, and `--write-env` writes `STRIPE_PRICE_REACT_COURSE_MONTHLY` / `_YEARLY` too. Unless React is launching now ([launch-react.md](launch-react.md)), put a `#` in front of those two lines before the deploy below, or it opens React's checkout before its paid tutorials exist. Remove the `#` in React's step 2.
 3. Deploy the backend. This also adds both spanish. names to sign-in (Cognito callback URLs), CORS and checkout's return addresses:
    ```bash
    (cd aws-backend && npx cdk deploy)

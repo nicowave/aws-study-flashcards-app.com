@@ -31,6 +31,7 @@ const SITE_ORIGINS = [
   'https://js.aws-study-flashcards-app.com',
   'https://typescript.aws-study-flashcards-app.com',
   'https://spanish.aws-study-flashcards-app.com',
+  'https://react.aws-study-flashcards-app.com',
   // Moving to levelupstudyhub.com: the new names sign in and call the API
   // too, while the old names above keep working during the move.
   'https://levelupstudyhub.com',
@@ -43,6 +44,7 @@ const SITE_ORIGINS = [
   'https://js.levelupstudyhub.com',
   'https://typescript.levelupstudyhub.com',
   'https://spanish.levelupstudyhub.com',
+  'https://react.levelupstudyhub.com',
   'http://localhost:5173',
   'http://localhost:5174',
   'http://localhost:5175',
@@ -80,6 +82,7 @@ const PRICE_PRODUCTS = [
   'JAVASCRIPT_COURSE',
   'TYPESCRIPT_COURSE',
   'TECH_SPANISH_COURSE',
+  'REACT_COURSE',
 ];
 const EXPECTED_PRICE_NAMES = [
   ...PRICE_PRODUCTS.flatMap((p) => [`STRIPE_PRICE_${p}_MONTHLY`, `STRIPE_PRICE_${p}_YEARLY`]),

@@ -151,8 +151,8 @@ test("paid Pro on the old $39 price is not sold a certificate that Pro includes"
   assert.equal(stripe.calls.sessions.length, 0);
 });
 
-test("Pro covers every coding course too (and Tech Spanish)", async () => {
-  for (const plan of ["bash-for-aws", "python-for-aws", "javascript-for-aws", "typescript-for-aws", "tech-spanish"]) {
+test("Pro covers every coding course too (and Tech Spanish, and React)", async () => {
+  for (const plan of ["bash-for-aws", "python-for-aws", "javascript-for-aws", "typescript-for-aws", "tech-spanish", "react-for-aws"]) {
     account();
     const stripe = fakeStripe({ subs: [sub("active", "price_pro_year", "all-access", "year")] });
     const res = await createCheckoutSession({ plan, interval: "year" }, user, stripe);
@@ -296,6 +296,20 @@ test("a product whose price for that interval is not set up is not available", a
     rejectsWith("FAILED_PRECONDITION", /Plan not available/)
   );
   await assert.rejects(createCheckoutSession({ plan: "no-such-plan", interval: "month" }, user, stripe), rejectsWith("FAILED_PRECONDITION", /Plan not available/));
+});
+
+// React for AWS is a known plan, but its prices aren't in aws-backend/.env until launch (docs/launch-react.md):
+// both intervals answer "not available", which the course site shows as "purchases open very soon"
+test("React for AWS is not for sale until its prices are set", async () => {
+  account();
+  const stripe = fakeStripe();
+  for (const interval of ["month", "year"]) {
+    await assert.rejects(
+      createCheckoutSession({ plan: "react-for-aws", interval }, user, stripe),
+      rejectsWith("FAILED_PRECONDITION", /Plan not available/)
+    );
+  }
+  assert.equal(stripe.calls.sessions.length, 0);
 });
 
 test("a one-time purchase covers the product for good, whatever interval is asked for", async () => {
@@ -507,8 +521,8 @@ test("coverageFor: says why, and prefers a yearly subscription over a monthly on
   assert.equal(coverageFor({ ...base, plan: "cloud-practitioner", subscriptions: [] }), null);
 });
 
-test("PRO_COVERS is Pro plus all nine products", () => {
-  assert.equal(PRODUCTS.length, 9);
+test("PRO_COVERS is Pro plus all ten products", () => {
+  assert.equal(PRODUCTS.length, 10);
   assert.deepEqual([...PRO_COVERS].sort(), ["all-access", ...PRODUCTS].sort());
 });
 

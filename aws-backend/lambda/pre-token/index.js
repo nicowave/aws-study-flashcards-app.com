@@ -30,6 +30,7 @@ const ALL_PRODUCTS = [
   'javascript-for-aws',
   'typescript-for-aws',
   'tech-spanish',
+  'react-for-aws',
 ];
 
 // Access-code passes: campaign -> the instant after which none of its passes count, whatever a
