@@ -251,7 +251,7 @@ describe('GamepadScene', () => {
 
     let readableFrames = 0;
     for (const drawn of frameTexts) {
-      const isMsg = (d) => d.font.includes('Pixelify');
+      const isMsg = (d) => d.font.includes('Plex Sans');
       const firstMsg = drawn.findIndex(isMsg);
       if (firstMsg === -1) continue;
       expect(drawn.slice(firstMsg).every(isMsg)).toBe(true); // nothing after the first message but messages
@@ -281,8 +281,8 @@ describe('GamepadScene', () => {
     let followed = 0;
     let worst = 0;
     for (let i = 1; i < frameTexts.length; i++) {
-      const before = frameTexts[i - 1].filter((d) => !d.font.includes('Pixelify') && d.text.length > 3);
-      for (const now of frameTexts[i].filter((d) => !d.font.includes('Pixelify') && d.text.length > 3)) {
+      const before = frameTexts[i - 1].filter((d) => !d.font.includes('Plex Sans') && d.text.length > 3);
+      for (const now of frameTexts[i].filter((d) => !d.font.includes('Plex Sans') && d.text.length > 3)) {
         const same = before.filter((b) => b.text === now.text && Math.hypot(b.x - now.x, b.y - now.y) < 4);
         if (same.length !== 1) continue;
         followed += 1;
@@ -302,9 +302,9 @@ describe('GamepadScene', () => {
     const drawn = ctx.drawn.map((d) => ({ ...d, s: d.transform[0] }));
     const boxOf = (d) => ({ l: d.transform[4] - (d.text.length * 18 * d.s) / 2, r: d.transform[4] + (d.text.length * 18 * d.s) / 2, t: d.transform[5] - 16 * d.s, b: d.transform[5] + 16 * d.s });
     const full = 27 * 1.25 * 0.82;
-    const messages = drawn.filter((d) => d.font.includes('Pixelify') && d.s * 32 >= full * 0.35 && d.alpha >= 0.4).map(boxOf);
+    const messages = drawn.filter((d) => d.font.includes('Plex Sans') && d.s * 32 >= full * 0.35 && d.alpha >= 0.4).map(boxOf);
     expect(messages.length).toBeGreaterThan(1);
-    for (const code of drawn.filter((d) => !d.font.includes('Pixelify'))) {
+    for (const code of drawn.filter((d) => !d.font.includes('Plex Sans'))) {
       const c = boxOf(code);
       if (messages.some((m) => c.r > m.l && c.l < m.r && c.b > m.t && c.t < m.b)) expect(code.alpha).toBeLessThanOrEqual(0.15);
     }
@@ -324,7 +324,7 @@ describe('GamepadScene', () => {
     window.matchMedia.mockRestore();
     mediaQueries(true);
     const { container } = render(<GamepadScene />);
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /animation/i })).not.toBeInTheDocument(); // the keys stay: they are the visitor's own
     expect(requestAnimationFrame).not.toHaveBeenCalled();
     expect(ctx.fillText).toHaveBeenCalled(); // the picture is there all the same
     expect(container.firstChild).toHaveClass('is-still');

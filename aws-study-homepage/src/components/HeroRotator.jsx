@@ -20,10 +20,15 @@ const ICONS = { target: TargetIcon, cloud: CloudIcon, code: CodeIcon, arrow: Arr
 //   and holds while the pointer or keyboard focus is in the slide (not on the controls, so
 //   pressing Play really plays). aria-live stays off while rotating and turns polite only
 //   after a person picks a track or pauses.
+// - It turns only while a third of it is on screen. The Level Up band opens the page, so on most
+//   screens the hero starts below the fold: without this its one pass would run unseen, and a
+//   visitor scrolling down would land on whichever track it had reached. Off screen it waits, and
+//   each slide gets its full time once it is in view.
 // Slide 1 (AWS) matches the static page in vite.config.js, which crawlers read.
 
 const ADVANCE_MS = 8000;
 const MAX_ROUNDS = 1; // one pass through the tracks, then it rests on AWS
+const IN_VIEW = 1 / 3; // the share of the rotator that must be on screen for it to turn
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -65,14 +70,28 @@ const HeroRotator = () => {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [announce, setAnnounce] = useState(false);
+  // Turns only while on screen. Without an IntersectionObserver it counts as always on screen.
+  const [inView, setInView] = useState(true);
   const steps = useRef(0);
+  const rootRef = useRef(null);
   const slideRef = useRef(null);
   const first = useRef(true);
   const total = HERO_SLIDES.length;
 
-  // Auto-advance. Holds while the slide is hovered or focused, or the tab is hidden.
   useEffect(() => {
-    if (!playing || hovered || focused) return undefined;
+    if (typeof IntersectionObserver !== 'function' || !rootRef.current) return undefined;
+    const io = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      if (entry) setInView(entry.isIntersecting && (entry.intersectionRatio ?? 1) >= IN_VIEW);
+    }, { threshold: [0, IN_VIEW] });
+    io.observe(rootRef.current);
+    return () => io.disconnect();
+  }, []);
+
+  // Auto-advance. Holds while the slide is hovered or focused, off screen, or the tab is hidden.
+  // Coming back into view starts a new interval, so the slide on screen gets its full time.
+  useEffect(() => {
+    if (!playing || hovered || focused || !inView) return undefined;
     const id = window.setInterval(() => {
       if (document.hidden) return;
       // Never change a slide under keyboard focus (window switches can leave focus here).
@@ -86,7 +105,7 @@ const HeroRotator = () => {
       setActive((i) => (i + 1) % total);
     }, ADVANCE_MS);
     return () => window.clearInterval(id);
-  }, [playing, hovered, focused, total]);
+  }, [playing, hovered, focused, inView, total]);
 
   // Someone turns on reduced motion while the page is open: stop.
   useEffect(() => {
@@ -125,7 +144,7 @@ const HeroRotator = () => {
   const s = HERO_SLIDES[active];
 
   return (
-    <div className="hero-rotator" role="region" aria-roledescription="carousel" aria-label="What you can study here">
+    <div ref={rootRef} className="hero-rotator" role="region" aria-roledescription="carousel" aria-label="What you can study here">
       <div className="hero-rotator-controls">
         <button
           type="button"

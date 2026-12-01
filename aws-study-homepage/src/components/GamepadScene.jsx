@@ -1,13 +1,18 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { MARK } from './levelUpArt';
+import { GamepadStory, announcementOf, useGamepadStory } from './GamepadStory';
 import './GamepadScene.css';
 
-// The home page's Level Up band (LevelUpBand.jsx): an original retro gamepad in the Level Up colours whose
-// buttons carry code symbols, with code, 0s and 1s, SQL and "level up" messages rising from it into a soft light.
-// In a wide box the messages also tell what studying here leads to: work done, problems solved.
+// The home page's Level Up band (LevelUpBand.jsx): an original game controller in the Level Up colours, a modern
+// take on the retro look, with code, 0s and 1s, SQL and "level up" messages rising from it into a soft light.
+// In a wide box the messages also tell what studying here leads to: work done, problems solved. Its keys are real
+// buttons that play a short level-up story in a panel ({ } and </> a work headache automated or modernized, SQL a
+// data investigation, RUN any of them: GamepadStory.jsx, stories in data/gamepadStories.js).
 //
 // Secondary to the headline, and gentle by design:
 // - Drawn on a canvas plus a small inline SVG, never an image, so the h1 stays the Largest Contentful Paint.
-// - The box has a fixed aspect ratio, so nothing around it moves while it draws or resizes.
+// - The box has a fixed aspect ratio, so nothing around it moves while it draws or resizes (only a story the visitor
+//   starts makes it grow, below 1280 px, to hold the story's panel).
 // - "calm" (the default): fewer, slower, smaller and dimmer particles, and a softer light, than "lively".
 // - WCAG 2.2.2: a visible button that says what it will do, "Pause animation" or "Play animation", with a
 //   matching icon (the state is in the words, not only in a colour; the name always equals the text).
@@ -61,7 +66,8 @@ const MODES = {
   lively: { bitEvery: 150, msgEvery: 1700, size: 1, dim: 1, light: 1, msgs: 6, bits: 46 },
 };
 
-const MSG_FONT = '"Pixelify Sans", "IBM Plex Sans", sans-serif';
+// Messages in the site's own sans serif, bold: the pixel lettering of the first version was hard to read
+const MSG_FONT = '"IBM Plex Sans", system-ui, sans-serif';
 const CODE_FONT = '"IBM Plex Mono", ui-monospace, monospace';
 // Text is set at one size and scaled to each part's size, so the font is parsed once, not once per text per frame
 const BASE_PX = 32;
@@ -494,62 +500,80 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
   };
 }
 
-// An original drawing: pixel steps, flat colour bands and a hard violet shadow
-const Gamepad = React.forwardRef(({ gradientId }, ref) => (
-  <svg
-    ref={ref}
-    className="gamepad-scene-pad"
-    viewBox="0 0 320 150"
-    role="img"
-    aria-label="Retro game controller"
-  >
-    <defs>
-      <linearGradient id={gradientId} x1="0" x2="1" y1="0" y2="0">
-        <stop offset="0" stopColor="#8b5cf6" />
-        <stop offset=".5" stopColor="#ec4899" />
-        <stop offset="1" stopColor="#22d3ee" />
-      </linearGradient>
-    </defs>
-    <g shapeRendering="crispEdges">
-      <path d="M22 14H310V22H318V134H310V142H22V134H14V22H22Z" fill="#3b1d8f" />
-      <path d="M16 8H304V16H312V126H304V134H16V126H8V16H16Z" fill="#1c2444" />
-      <rect x="16" y="8" width="288" height="8" fill={`url(#${gradientId})`} />
-      <path d="M28 28H292V34H298V114H292V120H28V114H22V34H28Z" fill="#0e1528" />
+// The controller: a modern take on the retro look (rounded body and keys, flat colours, a hard violet shadow, the
+// Level Up mark). Its keys are real buttons: { } and </> play a work headache being automated or modernized, SQL a
+// data investigation, RUN any of them (GamepadStory.jsx). The d-pad is decoration.
+const KEYS_AT = { // in the drawing's 320 x 150 units: centre x, centre y, width, height
+  sql: [141, 96, 38, 17],
+  run: [183, 96, 38, 17],
+  b: [236, 88, 34, 34],
+  a: [275, 61, 34, 34],
+};
+const keyBox = ([cx, cy, w, h]) => ({
+  left: `${((cx - w / 2) / 320) * 100}%`, top: `${((cy - h / 2) / 150) * 100}%`, width: `${(w / 320) * 100}%`, height: `${(h / 150) * 100}%`,
+});
+const KEY_BUTTONS = [
+  { key: 'sql', kind: 'sql', text: 'SQL', label: 'SQL: investigate a problem with data' },
+  { key: 'run', kind: 'any', text: 'RUN', label: 'Run: surprise me with a level-up' },
+  { key: 'b', kind: 'chore', text: '{ }', label: 'Automate a work chore' },
+  { key: 'a', kind: 'modernize', text: '</>', label: 'Modernize an old way of working' },
+];
+const MARK_16 = MARK.sprites.s16;
+
+const Gamepad = React.forwardRef(({ ids, onPress, hint }, ref) => (
+  <div ref={ref} className="gamepad-scene-pad">
+    <svg className="gamepad-body" viewBox="0 0 320 150" role="img" aria-label="Retro game controller">
+      <defs>
+        <linearGradient id={ids.run} x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#8b5cf6" />
+          <stop offset=".5" stopColor="#ec4899" />
+          <stop offset="1" stopColor="#22d3ee" />
+        </linearGradient>
+        <linearGradient id={ids.body} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#2e3b6e" />
+          <stop offset="1" stopColor="#1a2243" />
+        </linearGradient>
+        <clipPath id={ids.clip}><rect x="8" y="8" width="304" height="128" rx="28" /></clipPath>
+      </defs>
+      {/* A hard shadow down and to the right, as the logo has */}
+      <rect x="14" y="15" width="304" height="128" rx="28" fill="#3b1d8f" />
+      <rect x="8" y="8" width="304" height="128" rx="28" fill={`url(#${ids.body})`} />
+      <rect x="8" y="8" width="304" height="7" fill={`url(#${ids.run})`} clipPath={`url(#${ids.clip})`} />
+      <rect x="8.75" y="8.75" width="302.5" height="126.5" rx="27.25" fill="none" stroke="#4a5b96" strokeWidth="1.5" />
+      <path d="M40 19H280" stroke="#ffffff" strokeOpacity=".09" strokeWidth="2" strokeLinecap="round" />
+      <rect x="24" y="28" width="272" height="94" rx="18" fill="#0d1428" stroke="#27335e" />
       <g className="gamepad-key" data-key="pad">
-        <rect x="60" y="46" width="24" height="64" fill="#33456f" />
-        <rect x="40" y="66" width="64" height="24" fill="#33456f" />
-        <rect x="60" y="46" width="24" height="4" fill="#4b6096" />
-        <rect x="40" y="66" width="20" height="4" fill="#4b6096" />
-        <rect x="84" y="66" width="20" height="4" fill="#4b6096" />
-        <rect x="66" y="72" width="12" height="12" fill="#1c2444" />
+        <rect x="59" y="49" width="24" height="64" rx="7" fill="#131a33" />
+        <rect x="39" y="69" width="64" height="24" rx="7" fill="#131a33" />
+        <rect x="59" y="46" width="24" height="64" rx="7" fill="#3a4c82" />
+        <rect x="39" y="66" width="64" height="24" rx="7" fill="#3a4c82" />
+        <circle cx="71" cy="78" r="6.5" fill="#26335f" />
+        <path d="M71 51L75.5 57H66.5ZM71 105L75.5 99H66.5ZM44 78L50 73.5V82.5ZM98 78L92 73.5V82.5Z" fill="#c9d6ee" />
       </g>
-      <g className="gamepad-key" data-key="sql">
-        <rect x="126" y="86" width="30" height="14" fill="#a78bfa" />
-        <rect x="126" y="96" width="30" height="4" fill="#6d4fd6" />
+      <g className="gamepad-brand">
+        <svg x="113" y="40" width="12" height="14" viewBox={`0 0 ${MARK_16.w} ${MARK_16.h}`} shapeRendering="crispEdges">
+          {MARK_16.rects.map(([x, y, w, h, ch]) => <rect key={`${x},${y},${ch}`} x={x} y={y} width={w} height={h} fill={MARK.colors[ch]} />)}
+        </svg>
+        <text x="131" y="48" fontSize="14" fill={`url(#${ids.run})`} letterSpacing="1.4">LEVEL UP</text>
       </g>
-      <g className="gamepad-key" data-key="run">
-        <rect x="164" y="86" width="30" height="14" fill="#4ade80" />
-        <rect x="164" y="96" width="30" height="4" fill="#1f9d57" />
-      </g>
-      <g className="gamepad-key" data-key="b">
-        <path d="M226 68H250V74H256V98H250V104H226V98H220V74H226Z" fill="#f472b6" />
-        <path d="M220 94H256V98H250V104H226V98H220Z" fill="#be3b84" />
-      </g>
-      <g className="gamepad-key" data-key="a">
-        <path d="M266 44H290V50H296V74H290V80H266V74H260V50H266Z" fill="#67e8f9" />
-        <path d="M260 70H296V74H290V80H266V74H260Z" fill="#1aa5bd" />
-      </g>
-    </g>
-    <text x="160" y="52" fontSize="15" fill={`url(#${gradientId})`} letterSpacing="1">LEVEL UP</text>
-    <text x="72" y="57" fontSize="10" fill="#dbe5f3">++</text>
-    <text x="72" y="100" fontSize="10" fill="#dbe5f3">--</text>
-    <text x="50" y="79" fontSize="11" fill="#dbe5f3">&lt;</text>
-    <text x="94" y="79" fontSize="11" fill="#dbe5f3">&gt;</text>
-    <text x="141" y="92" fontSize="9" fill="#0b1220">SQL</text>
-    <text x="179" y="92" fontSize="9" fill="#0b1220">RUN</text>
-    <text x="238" y="84" fontSize="14" fill="#0b1220">{'{ }'}</text>
-    <text x="278" y="60" fontSize="13" fill="#0b1220">&lt;/&gt;</text>
-  </svg>
+      {/* Until the first press, a quiet hint inside the controller (out of the messages' way) */}
+      {hint && <text className="gamepad-hint" x="162" y="68" fontSize="8.5" fill="#9fb0d0" textAnchor="middle">▸ Press a button</text>}
+    </svg>
+    {KEY_BUTTONS.map((b) => (
+      <button
+        key={b.key}
+        type="button"
+        className={`gamepad-btn gamepad-btn--${b.key}`}
+        data-key={b.key}
+        style={keyBox(KEYS_AT[b.key])}
+        aria-label={b.label}
+        title={b.label}
+        onClick={(e) => onPress(b.kind, e.currentTarget)}
+      >
+        <span aria-hidden="true">{b.text}</span>
+      </button>
+    ))}
+  </div>
 ));
 Gamepad.displayName = 'Gamepad';
 
@@ -569,13 +593,17 @@ const PlayGlyph = () => (
 const GamepadScene = ({ mode = 'calm', className = '' }) => {
   const reduced = useReducedMotion();
   const [paused, setPaused] = useState(false);
-  const gradientId = `gamepad-run-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const [touched, setTouched] = useState(false);
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const ids = { run: `gamepad-run-${uid}`, body: `gamepad-body-${uid}`, clip: `gamepad-clip-${uid}` };
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
   const lightRef = useRef(null);
   const padRef = useRef(null);
   const sceneRef = useRef(null);
   const pausedRef = useRef(paused);
+  const pressedRef = useRef(null); // the key that started the story: focus goes back to it when the story closes
+  const { story, play, close } = useGamepadStory({ reduced });
 
   useEffect(() => {
     const scene = createScene({
@@ -593,11 +621,28 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
     sceneRef.current?.setPaused(paused);
   }, [paused]);
 
+  const press = (kind, key) => {
+    pressedRef.current = key;
+    setTouched(true);
+    play(kind);
+  };
+  const closeStory = () => {
+    close();
+    pressedRef.current?.focus?.();
+  };
+
   return (
-    <div ref={boxRef} className={`gamepad-scene${reduced ? ' is-still' : ''}${className ? ` ${className}` : ''}`}>
+    <div
+      ref={boxRef}
+      className={`gamepad-scene${reduced ? ' is-still' : ''}${story ? ' has-story' : ''}${className ? ` ${className}` : ''}`}
+      onKeyDown={(e) => { if (e.key === 'Escape' && story) closeStory(); }}
+    >
       <canvas ref={lightRef} className="gamepad-scene-light" aria-hidden="true" />
       <canvas ref={canvasRef} className="gamepad-scene-texts" aria-hidden="true" />
-      <Gamepad ref={padRef} gradientId={gradientId} />
+      <Gamepad ref={padRef} ids={ids} onPress={press} hint={!touched} />
+      <GamepadStory story={story} onClose={closeStory} />
+      {/* The start and the end of each story, for screen readers (the panel itself is not read out as it changes) */}
+      <p className="gamepad-scene-status" role="status">{announcementOf(story)}</p>
       {/* Says what a press will do, in words and icon, like the headline rotator's Pause / Play beside it.
           No aria-pressed: with a label that changes, "Play animation, pressed" would contradict itself. */}
       {!reduced && (

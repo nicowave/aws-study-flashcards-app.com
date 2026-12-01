@@ -1,0 +1,128 @@
+// The stories the home page's game controller plays when a visitor presses one of its buttons
+// (GamepadScene.jsx, GamepadStory.jsx). Each shows, in a few seconds, what learning here leads to at work.
+//
+// Rules (gamepadStories.test.js checks the ones a machine can):
+// - Plain English, short: the panel is about 480 px wide on a laptop and 320 px on a phone.
+// - Game achievements, never a real result: no real company, agency, person or country, and every SQL table is
+//   sample data (the panel says so).
+// - A story names only a course or certification whose subject covers its fix (SKILLS). No course teaches SQL.
+
+export const SKILLS = [
+  'Bash for AWS',
+  'Python for AWS',
+  'JavaScript for AWS',
+  'TypeScript for AWS',
+  'AWS Cloud Practitioner',
+  'AWS AI Practitioner',
+  'AWS Solutions Architect – Associate',
+  'AWS Developer – Associate',
+];
+
+// The { } button plays a chore, </> a modernize story, RUN any story.
+export const AUTOMATIONS = [
+  { id: "merge-store-sheets", kind: "chore", headache: "Copy-pasting 30 store spreadsheets into one weekly report", fix: "A Python script merges them all before anyone logs in", saved: "5 hours back every Monday", skill: "Python for AWS" },
+  { id: "rename-inspection-photos", kind: "chore", headache: "Renaming 600 site inspection photos by hand, one by one", fix: "A Bash loop names them all by site and date in seconds", saved: "A whole afternoon back every week", skill: "Bash for AWS" },
+  { id: "friday-status-email", kind: "chore", headache: "Writing the same road repair status email every Friday", fix: "A scheduled cloud function sends it with this week's numbers", saved: "Friday afternoons back", skill: "JavaScript for AWS" },
+  { id: "check-servers-one-by-one", kind: "chore", headache: "Logging in to 20 servers one by one to check disk space", fix: "One Bash script checks them all and flags the full ones", saved: "An hour back every morning", skill: "Bash for AWS" },
+  { id: "retype-scanned-invoices", kind: "chore", headache: "Re-typing 200 scanned invoices into the accounts system", fix: "An AI service reads each invoice, and people just check it", saved: "No more typing marathons", skill: "AWS AI Practitioner" },
+  { id: "donor-thank-you-notes", kind: "chore", headache: "Writing 300 donor thank-you notes one at a time", fix: "A Python script fills in each name and gift from one list", saved: "A week back, every note still personal", skill: "Python for AWS" },
+  { id: "paper-patient-forms", kind: "modernize", headache: "Patients fill in the same paper form at every visit", fix: "A secure web form keeps answers, so next time they just confirm", saved: "No more clipboards in the waiting room", skill: "TypeScript for AWS" },
+  { id: "faxed-delivery-slips", kind: "modernize", headache: "Faxing signed delivery slips to head office every night", fix: "A web app lets drivers send a phone photo of each slip", saved: "The fax machine retires with honors", skill: "JavaScript for AWS" },
+  { id: "budget-sheet-ping-pong", kind: "modernize", headache: "One budget sheet emailed around as v7_final_FINAL.xlsx", fix: "A small web app holds one budget that each team updates", saved: "No more \"which version is right?\"", skill: "TypeScript for AWS" },
+  { id: "nightly-manual-reboot", kind: "modernize", headache: "Someone stays late every night to restart the server", fix: "Health checks replace a stuck server on their own, day or night", saved: "Every evening back, for good", skill: "AWS Solutions Architect – Associate" },
+  { id: "shared-cloud-passwords", kind: "modernize", headache: "School staff share cloud passwords kept in one spreadsheet", fix: "Everyone gets their own sign-in, with only the access they need", saved: "One big security hole closed", skill: "AWS Cloud Practitioner" },
+  { id: "paper-approval-chain", kind: "modernize", headache: "Supply requests wait a week for five signatures on paper", fix: "A cloud workflow sends each request to the next approver", saved: "Approved the same day, not next week", skill: "AWS Developer – Associate" },
+];
+
+export const REWARDS = [
+  "+250,000,000 points",
+  "Promotion unlocked",
+  "Employee of the year!",
+  "Now you are the boss",
+  "Boss Mode unlocked",
+  "Genius script! Go travel anywhere!",
+  "Extra life: your evenings are back",
+  "Combo x10: copy-paste defeated!",
+  "New badge: Automation hero",
+  "Level 99 reached!",
+  "High score saved to the cloud",
+  "Secret level found: a free afternoon",
+  "Power-up: a long, calm coffee break",
+  "The whole team cheers you on!",
+];
+
+// The SQL button plays an investigation: a question, the query, a 3-row sample result and what it means.
+export const INVESTIGATIONS = [
+  {
+    id: "storm-outages",
+    topic: "Power outages",
+    question: "Where did storm outages last the longest?",
+    sql: "SELECT district, MAX(hours) AS max_hours\nFROM outages WHERE cause = 'storm'\nGROUP BY district\nORDER BY max_hours DESC LIMIT 3;",
+    columns: ["district", "max_hours"],
+    rows: [["Coastal Bay", "72"], ["River Valley", "30"], ["North Ridge", "18"]],
+    insight: "Coastal Bay's longest outage was 3 days, so place repair crews there before storms.",
+  },
+  {
+    id: "shelter-aid",
+    topic: "Emergency aid",
+    question: "Which shelters have had no aid delivery yet?",
+    sql: "SELECT s.name, s.people FROM shelters s\nLEFT JOIN deliveries d\n  ON d.shelter_id = s.id\nWHERE d.id IS NULL ORDER BY s.people DESC;",
+    columns: ["name", "people"],
+    rows: [["Hill School", "320"], ["Sports Hall", "180"], ["Old Library", "90"]],
+    insight: "Hill School has the most people and no aid yet, so send the next truck there.",
+  },
+  {
+    id: "water-loss",
+    topic: "Water utility",
+    question: "Which zones lose the most water?",
+    sql: "SELECT zone, pumped - sold AS lost_liters\nFROM water_zones\nORDER BY lost_liters DESC LIMIT 3;",
+    columns: ["zone", "lost_liters"],
+    rows: [["Old Town", "420000"], ["Mill Road", "210000"], ["Harbor", "150000"]],
+    insight: "Old Town loses twice as much as the next zone, so check its pipes for leaks first.",
+  },
+  {
+    id: "farm-income",
+    topic: "Farm income",
+    question: "Which crops earn River Valley farms the most per hectare?",
+    sql: "SELECT crop, SUM(income) / SUM(hectares)\n  AS per_hectare FROM valley_farms\nGROUP BY crop ORDER BY per_hectare DESC\nLIMIT 3;",
+    columns: ["crop", "per_hectare"],
+    rows: [["Tomatoes", "1800"], ["Beans", "900"], ["Maize", "600"]],
+    insight: "Tomatoes earn 3 times what maize does, so compare their costs before planting more.",
+  },
+  {
+    id: "clinic-waits",
+    topic: "Clinic waiting times",
+    question: "Which clinics keep patients waiting the longest?",
+    sql: "SELECT clinic, ROUND(AVG(wait_minutes))\n  AS avg_wait FROM visits\nGROUP BY clinic ORDER BY avg_wait DESC\nLIMIT 3;",
+    columns: ["clinic", "avg_wait"],
+    rows: [["East Clinic", "74"], ["Lake Clinic", "41"], ["Park Clinic", "38"]],
+    insight: "East Clinic patients wait nearly twice as long as elsewhere, so review its staffing.",
+  },
+  {
+    id: "bus-crowding",
+    topic: "Public transport",
+    question: "Which bus routes run over capacity most often?",
+    sql: "SELECT route, COUNT(*) AS full_trips\nFROM bus_trips WHERE riders > capacity\nGROUP BY route ORDER BY full_trips DESC\nLIMIT 3;",
+    columns: ["route", "full_trips"],
+    rows: [["Route 12", "46"], ["Route 7", "31"], ["Route 3", "18"]],
+    insight: "Route 12 is overcrowded most often, so move a bus there from a quieter route.",
+  },
+  {
+    id: "food-prices",
+    topic: "Food prices",
+    question: "Which foods have risen most in price since January?",
+    sql: "SELECT item, 100 * (nov_price - jan_price)\n  / jan_price AS rise_pct\nFROM market_prices\nORDER BY rise_pct DESC LIMIT 3;",
+    columns: ["item", "rise_pct"],
+    rows: [["Cooking oil", "30"], ["Rice", "25"], ["Beans", "20"]],
+    insight: "Cooking oil is up 30% since January, so watch it first when planning food budgets.",
+  },
+  {
+    id: "solar-homes",
+    topic: "Solar energy",
+    question: "Which districts have the lowest share of solar homes?",
+    sql: "SELECT district, 100 * solar_homes / homes\n  AS solar_pct FROM districts\nORDER BY solar_pct LIMIT 3;",
+    columns: ["district", "solar_pct"],
+    rows: [["North Ridge", "4"], ["Old Town", "9"], ["River Valley", "12"]],
+    insight: "Only 4 in 100 North Ridge homes have solar, so start the next solar campaign there.",
+  },
+];
