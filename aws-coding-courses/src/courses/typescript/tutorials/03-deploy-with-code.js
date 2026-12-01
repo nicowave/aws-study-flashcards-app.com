@@ -925,7 +925,7 @@ cat > trust.json <<EOF
   "Version": "2012-10-17",
   "Statement": [{
     "Effect": "Allow",
-    "Principal": { "Federated": "arn:aws:iam::$ACCOUNT:oidc-provider/token.actions.githubusercontent.com" },
+    "Principal": { "Federated": "arn:aws:iam::\${ACCOUNT}:oidc-provider/token.actions.githubusercontent.com" },
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": {
       "StringEquals": {
@@ -939,12 +939,12 @@ EOF
 cat > assume-cdk.json <<EOF
 {
   "Version": "2012-10-17",
-  "Statement": [{ "Effect": "Allow", "Action": "sts:AssumeRole", "Resource": "arn:aws:iam::$ACCOUNT:role/cdk-hnb659fds-*" }]
+  "Statement": [{ "Effect": "Allow", "Action": "sts:AssumeRole", "Resource": "arn:aws:iam::\${ACCOUNT}:role/cdk-hnb659fds-*" }]
 }
 EOF
 aws iam create-role --role-name github-deploy-study-tracker --assume-role-policy-document file://trust.json
 aws iam put-role-policy --role-name github-deploy-study-tracker --policy-name assume-cdk-roles --policy-document file://assume-cdk.json
-echo "arn:aws:iam::$ACCOUNT:role/github-deploy-study-tracker"
+echo "arn:aws:iam::\${ACCOUNT}:role/github-deploy-study-tracker"
 \`\`\`
 
 \`echo "$SUB"\` should print something like \`repo:you@12345678/study-tracker@987654321:ref:refs/heads/main\`. If it prints \`repo:null@null…\`, the repository name is wrong, or the repository is private and the request wasn't signed in. For a private repository, sign in with GitHub's command line (\`gh auth login\`) and use it instead of \`curl\`: \`SUB=$(gh api repos/$REPO --jq '"repo:\\(.owner.login)@\\(.owner.id)/\\(.name)@\\(.id):ref:refs/heads/main"')\`.
@@ -967,7 +967,7 @@ Open your repository's **Actions** tab and watch it run: install, test, diff, de
 npx cdk destroy
 aws iam delete-role-policy --role-name github-deploy-study-tracker --policy-name assume-cdk-roles
 aws iam delete-role --role-name github-deploy-study-tracker
-aws iam delete-open-id-connect-provider --open-id-connect-provider-arn arn:aws:iam::$ACCOUNT:oidc-provider/token.actions.githubusercontent.com
+aws iam delete-open-id-connect-provider --open-id-connect-provider-arn arn:aws:iam::\${ACCOUNT}:oidc-provider/token.actions.githubusercontent.com
 \`\`\`
 
 \`cdk destroy\` leaves the function's log group behind: logs are kept unless you delete them. Find it:

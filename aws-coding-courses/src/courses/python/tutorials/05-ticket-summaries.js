@@ -1910,11 +1910,11 @@ cat > access.json <<EOF
   "Statement": [
     {"Effect": "Allow", "Action": "bedrock:InvokeModel", "Resource": [
       "arn:aws:bedrock:*::foundation-model/$BASE_MODEL",
-      "arn:aws:bedrock:$REGION:$ACCOUNT:inference-profile/*.$BASE_MODEL",
-      "arn:aws:bedrock:$REGION:$ACCOUNT:project/*"
+      "arn:aws:bedrock:$REGION:\${ACCOUNT}:inference-profile/*.$BASE_MODEL",
+      "arn:aws:bedrock:$REGION:\${ACCOUNT}:project/*"
     ]},
     {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::$BUCKET/exports/*"},
-    {"Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"], "Resource": "arn:aws:dynamodb:$REGION:$ACCOUNT:table/${TABLE}"}
+    {"Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"], "Resource": "arn:aws:dynamodb:$REGION:\${ACCOUNT}:table/${TABLE}"}
   ]
 }
 EOF
@@ -1933,7 +1933,7 @@ The Bedrock statement has three lines for one model:
 zip function.zip lambda_function.py
 aws lambda create-function --function-name ticket-summaries \\
   --runtime python3.13 --handler lambda_function.lambda_handler \\
-  --role "arn:aws:iam::$ACCOUNT:role/ticket-summaries-role" \\
+  --role "arn:aws:iam::\${ACCOUNT}:role/ticket-summaries-role" \\
   --zip-file fileb://function.zip --timeout 120 --memory-size 256 \\
   --environment "Variables={MODEL_ID=$MODEL_ID,TABLE_NAME=${TABLE},TICKETS_BUCKET=$BUCKET,TICKETS_KEY=${EXPORT_KEY}}"
 \`\`\`

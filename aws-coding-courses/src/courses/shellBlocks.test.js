@@ -151,16 +151,18 @@ describe('finding zsh history modifiers in shell code', () => {
   });
 });
 
-// Only the React course so far: other courses still have such lines, to be fixed on their own
-for (const course of [reactCourse]) {
-  it(`${course.title}: no $NAME: (a zsh history modifier) in code boxes pasted into your own terminal`, () => {
-    const problems = [];
-    for (const [path, text] of strings(course, course.title)) {
-      for (const block of codeBlocks(text)) {
-        if (!OWN_TERMINAL_FENCES.includes(block.fence)) continue;
-        for (const { text: line } of zshModifierLines(block.code)) problems.push(`${path}: ${line.trim()}`);
+for (const course of COURSES) {
+  for (const lang of course.languages || ['en']) {
+    const view = course.languages ? localize(course, lang) : course;
+    it(`${course.title}${course.languages ? ` (${lang})` : ''}: no $NAME: (a zsh history modifier) in code boxes pasted into your own terminal`, () => {
+      const problems = [];
+      for (const [path, text] of strings(view, course.title)) {
+        for (const block of codeBlocks(text)) {
+          if (!OWN_TERMINAL_FENCES.includes(block.fence)) continue;
+          for (const { text: line } of zshModifierLines(block.code)) problems.push(`${path}: ${line.trim()}`);
+        }
       }
-    }
-    expect(problems).toEqual([]);
-  });
+      expect(problems).toEqual([]);
+    });
+  }
 }

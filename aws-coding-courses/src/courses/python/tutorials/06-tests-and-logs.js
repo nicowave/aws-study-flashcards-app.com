@@ -1189,7 +1189,7 @@ ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 zip function.zip lambda_function.py orders.py
 aws lambda create-function --function-name order-logs-demo \\
   --runtime python3.13 --handler lambda_function.lambda_handler \\
-  --role "arn:aws:iam::$ACCOUNT:role/order-logs-demo-role" \\
+  --role "arn:aws:iam::\${ACCOUNT}:role/order-logs-demo-role" \\
   --zip-file fileb://function.zip --timeout 30 \\
   --logging-config LogFormat=JSON
 \`\`\`

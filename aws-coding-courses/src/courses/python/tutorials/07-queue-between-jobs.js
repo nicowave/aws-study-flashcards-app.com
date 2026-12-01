@@ -1785,8 +1785,8 @@ cd ~/aws-study-projects/python/shipping-queue
 \`\`\`sh
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 REGION=$(aws configure get region)
-QUEUE_ARN="arn:aws:sqs:$REGION:$ACCOUNT:${QUEUE}"
-DLQ_ARN="arn:aws:sqs:$REGION:$ACCOUNT:${DLQ}"
+QUEUE_ARN="arn:aws:sqs:$REGION:\${ACCOUNT}:${QUEUE}"
+DLQ_ARN="arn:aws:sqs:$REGION:\${ACCOUNT}:${DLQ}"
 echo "$QUEUE_ARN"
 \`\`\`
 
@@ -1854,7 +1854,7 @@ cat > access.json <<EOF
   "Version": "2012-10-17",
   "Statement": [
     {"Effect": "Allow", "Action": ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"], "Resource": "$QUEUE_ARN"},
-    {"Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"], "Resource": "arn:aws:dynamodb:$REGION:$ACCOUNT:table/${TABLE}"}
+    {"Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"], "Resource": "arn:aws:dynamodb:$REGION:\${ACCOUNT}:table/${TABLE}"}
   ]
 }
 EOF
@@ -1869,7 +1869,7 @@ The three SQS actions are what Lambda needs to poll the queue and delete what yo
 zip function.zip lambda_function.py messages.py
 aws lambda create-function --function-name ship-orders \\
   --runtime python3.13 --handler lambda_function.lambda_handler \\
-  --role "arn:aws:iam::$ACCOUNT:role/ship-orders-role" \\
+  --role "arn:aws:iam::\${ACCOUNT}:role/ship-orders-role" \\
   --zip-file fileb://function.zip --timeout 10 \\
   --environment "Variables={TABLE_NAME=${TABLE}}"
 \`\`\`
@@ -1919,7 +1919,7 @@ aws cloudwatch put-metric-alarm --alarm-name shipping-dead-letters \\
   --treat-missing-data notBreaching
 \`\`\`
 
-As written, the alarm only changes its state, which you can see in the CloudWatch console under **Alarms**. To get an email as well, add \`--alarm-actions "arn:aws:sns:$REGION:$ACCOUNT:site-alerts"\` to the command (put a \`\\\` at the end of the line before it). That's the topic from Tutorial 3: if you deleted it or skipped that project, create it first (\`aws sns create-topic --name site-alerts\`, then subscribe your email as Tutorial 3 shows).
+As written, the alarm only changes its state, which you can see in the CloudWatch console under **Alarms**. To get an email as well, add \`--alarm-actions "arn:aws:sns:$REGION:\${ACCOUNT}:site-alerts"\` to the command (put a \`\\\` at the end of the line before it). That's the topic from Tutorial 3: if you deleted it or skipped that project, create it first (\`aws sns create-topic --name site-alerts\`, then subscribe your email as Tutorial 3 shows).
 
 9. **Fix, and redrive.** Teach the function the missing product, then send the dead letters back:
 

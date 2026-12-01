@@ -1252,7 +1252,7 @@ cat > trust.json <<'EOF'
 {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]}
 EOF
 cat > read.json <<EOF
-{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"dynamodb:Query","Resource":["arn:aws:dynamodb:$REGION:$ACCOUNT:table/StudyTracker","arn:aws:dynamodb:$REGION:$ACCOUNT:table/StudyTracker/index/ByDeck"]}]}
+{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"dynamodb:Query","Resource":["arn:aws:dynamodb:$REGION:\${ACCOUNT}:table/StudyTracker","arn:aws:dynamodb:$REGION:\${ACCOUNT}:table/StudyTracker/index/ByDeck"]}]}
 EOF
 ROLE_ARN=$(aws iam create-role --role-name study-history-api \\
   --assume-role-policy-document file://trust.json --query Role.Arn --output text)
