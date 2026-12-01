@@ -172,6 +172,17 @@ describe('App', () => {
       expect(document.querySelector('#faq')).toBeInTheDocument();
     });
 
+    it('opens with the Level Up band (logo, line, gamepad), then the hero', () => {
+      render(<App />);
+      const band = screen.getByRole('region', { name: /level up your skills/i });
+      const hero = document.querySelector('section.hero');
+      const main = document.querySelector('main');
+      expect(main.firstElementChild).toBe(band);
+      expect(band.nextElementSibling).toBe(hero);
+      // The first heading on the page is still the hero's h1
+      expect(main.querySelector('h1, h2, h3')).toBe(screen.getByRole('heading', { level: 1 }));
+    });
+
     it('opens with the hero rotator on the AWS slide as the only h1', () => {
       render(<App />);
       const h1s = screen.getAllByRole('heading', { level: 1 });

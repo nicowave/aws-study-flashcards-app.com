@@ -4,14 +4,14 @@ import LevelUpBand from './LevelUpBand';
 import { lockupFor } from './LevelUpLogo';
 
 describe('LevelUpBand', () => {
-  it('is a section named by its line, an h2 under the hero h1', () => {
+  it('is a section named by its line; the line is not a heading, so the hero h1 stays the first heading', () => {
     render(<LevelUpBand />);
     const band = screen.getByRole('region', { name: /level up your skills\. level up your career\. have fun doing it\./i });
-    const heading = within(band).getByRole('heading', { level: 2 });
-    expect(heading).toHaveTextContent('Level up your skills. Level up your career. Have fun doing it.');
+    expect(within(band).queryByRole('heading')).toBeNull();
+    expect(band.querySelector('p.levelup-band-title')).toHaveTextContent('Level up your skills. Level up your career. Have fun doing it.');
   });
 
-  it('shows the logo at two sizes on whole pixels, as decoration: the heading says it in words', () => {
+  it('shows the logo at two sizes on whole pixels, as decoration: the line says it in words', () => {
     const { container } = render(<LevelUpBand />);
     const logos = [...container.querySelectorAll('svg.levelup-band-logo')];
     expect(logos).toHaveLength(2);
@@ -21,17 +21,17 @@ describe('LevelUpBand', () => {
     expect(large).toHaveClass('levelup-band-logo--large');
     expect(small).toHaveAttribute('width', String(lockupFor(28).width));
     expect(large).toHaveAttribute('width', String(lockupFor(44).width));
-    // Inline drawings, never images: the hero's h1 stays the page's Largest Contentful Paint
+    // Inline drawings, never images: the page's Largest Contentful Paint stays text
     expect(container.querySelector('img')).toBeNull();
   });
 
-  it('puts the gamepad scene under the heading, with its pause button', () => {
+  it('puts the gamepad scene under the line, with its pause button', () => {
     const { container } = render(<LevelUpBand />);
-    const heading = screen.getByRole('heading', { level: 2 });
+    const line = container.querySelector('.levelup-band-title');
     const scene = container.querySelector('.gamepad-scene.levelup-band-scene');
     expect(scene).not.toBeNull();
     expect(within(scene).getByRole('img', { name: 'Retro game controller' })).toBeInTheDocument();
     expect(within(scene).getByRole('button', { name: 'Pause animation' })).toBeInTheDocument();
-    expect(heading.compareDocumentPosition(scene) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(line.compareDocumentPosition(scene) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
