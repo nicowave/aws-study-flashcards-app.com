@@ -675,7 +675,7 @@ After \`if (isStringArray(x))\`, TypeScript treats \`x\` as \`string[]\`. The co
       minutes: 30,
       body: `Set up TypeScript on your own computer, compile the page, and open it in a browser.
 
-1. **Install Node.js 22** (it brings \`npm\`, which installs TypeScript). The simplest way on Mac, Linux and the Windows Subsystem for Linux is **nvm**, the Node version manager:
+1. **Install Node.js 24** (it brings \`npm\`, which installs TypeScript). The simplest way on Mac, Linux and the Windows Subsystem for Linux is **nvm**, the Node version manager:
 
 On a Mac only, first make sure the file the installer writes to exists:
 
@@ -692,11 +692,11 @@ curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
 Close and reopen the terminal, then:
 
 \`\`\`sh
-nvm install 22
+nvm install 24
 node --version
 \`\`\`
 
-It should print \`v22\` and a version number. (You can also use the installer from [nodejs.org](https://nodejs.org).)
+It should print \`v24\` and a version number. (You can also use the installer from [nodejs.org](https://nodejs.org).)
 
 2. **Make a project** and install TypeScript into it. \`--save-dev\` records it as a tool for building, not something the page needs at run time:
 
@@ -749,7 +749,7 @@ Press Ctrl+C to stop it. Editors like Visual Studio Code run the same checks as 
         { label: 'Download style.css', filename: 'style.css', content: () => `${PAGE_CSS}\n` },
       ],
       checklist: [
-        'Node.js 22 and TypeScript are installed (`node --version`, `npx tsc --version`)',
+        'Node.js 24 and TypeScript are installed (`node --version`, `npx tsc --version`)',
         '`npx tsc` compiles app.ts with no errors, in strict mode',
         'The page works when I open index.html, and my progress survives a reload',
         'A typo like `card.fornt` makes `npx tsc` fail',

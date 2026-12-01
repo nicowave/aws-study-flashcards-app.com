@@ -328,8 +328,8 @@ export const NodePracticeArea = forwardRef(({ step, storageId, done, onDone }, r
       ))}
       <PyConsole
         ref={out} onSubmit={runCell} busy={busy} status={isTs && tsStatus !== 'ready' ? tsStatus : status === 'failed' ? 'failed' : 'ready'}
-        label={isTs ? 'Practice TypeScript (Node.js 22)' : 'Practice Node.js 22'} prompt="> " more="… " incomplete={jsIncomplete}
-        text={consoleText(isTs, 'like Node.js 22 on AWS Lambda, with a pretend AWS account')} inputLabel="JavaScript console input"
+        label={isTs ? 'Practice TypeScript (Node.js 24)' : 'Practice Node.js 24'} prompt="> " more="… " incomplete={jsIncomplete}
+        text={consoleText(isTs, 'like Node.js 24 on AWS Lambda, with a pretend AWS account')} inputLabel="JavaScript console input"
       />
       <div className="practice-tools">
         <button type="button" className="link-btn" onClick={() => { setResets(resets + 1); setFeedback(null); out.current?.clear(); }}>Reset the practice account</button>

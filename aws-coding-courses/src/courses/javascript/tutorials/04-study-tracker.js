@@ -903,7 +903,7 @@ The risk is **cross-site scripting**: if an attacker gets any script onto your p
 
 **Before you start:** the AWS command line signed in (see *Start here*), and \`zip\`. On Ubuntu or the Windows Subsystem for Linux, run \`sudo apt install -y zip\` first.
 
-1. **A folder, and your settings.** Put your finished \`index.mjs\` from the *List one person's decks* step in it. The Node.js 22 runtime already includes the AWS SDK, so there's nothing to install.
+1. **A folder, and your settings.** Put your finished \`index.mjs\` from the *List one person's decks* step in it. The Node.js 24 runtime already includes the AWS SDK, so there's nothing to install.
 
 \`\`\`sh
 mkdir -p ~/aws-study-projects/javascript/study-tracker && cd ~/aws-study-projects/javascript/study-tracker
@@ -969,7 +969,7 @@ aws iam put-role-policy --role-name study-tracker-api \\
 zip function.zip index.mjs
 sleep 10
 FUNCTION_ARN=$(aws lambda create-function --function-name study-tracker-api \\
-  --runtime nodejs22.x --handler index.handler --role "$ROLE_ARN" \\
+  --runtime nodejs24.x --handler index.handler --role "$ROLE_ARN" \\
   --zip-file fileb://function.zip --timeout 10 \\
   --environment "Variables={TABLE_NAME=StudyProgress}" \\
   --query FunctionArn --output text)

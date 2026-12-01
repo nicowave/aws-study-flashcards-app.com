@@ -266,7 +266,7 @@ const checkValidate = ({ result, probe, probeError }) => {
 // The Lambda function
 // ---------------------------------------------------------------------------
 
-const HANDLER_HEAD = `// index.mjs: the contact form's Lambda function (Node.js 22).
+const HANDLER_HEAD = `// index.mjs: the contact form's Lambda function (Node.js 24).
 // API Gateway calls handler() for every POST /contact.
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 
@@ -472,7 +472,7 @@ const tutorial = {
 
 1. **The page** sends the form as JSON with \`fetch\`, and shows "Thanks" or what went wrong, without reloading.
 2. **Amazon API Gateway** gives your function a public web address. An **HTTP API** is its simpler, cheaper kind. It also handles **CORS**: which websites may call it.
-3. **AWS Lambda** runs your function only when a request arrives. It's Node.js 22, the same JavaScript you write in the browser, plus server-side tools.
+3. **AWS Lambda** runs your function only when a request arrives. It's Node.js 24, the same JavaScript you write in the browser, plus server-side tools.
 4. **Amazon Simple Email Service (SES)** sends the email from an address you've proved you own.
 
 You pay per request, a fraction of a cent, and nothing at all when nobody writes. If a campaign brings a thousand messages in an hour, Lambda simply runs more copies.
@@ -623,7 +623,7 @@ Return something the caller can act on, instead of throwing: \`{ ok: true, value
       runtime: 'node',
       title: 'Sending email with Amazon SES',
       minutes: 12,
-      body: `The AWS SDK for JavaScript (version 3) has one small package per service. Lambda's Node.js 22 runtime already includes it, so the function needs no \`npm install\`. You create a **client** once, then **send commands** to it:
+      body: `The AWS SDK for JavaScript (version 3) has one small package per service. Lambda's Node.js 24 runtime already includes it, so the function needs no \`npm install\`. You create a **client** once, then **send commands** to it:
 
 \`\`\`js
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
@@ -796,13 +796,13 @@ Not \`ses:*\`, and not every identity. If the code is ever tricked into doing so
       minutes: 60,
       body: `Deploy the whole thing to your AWS account with the AWS command line (set up in *Start here*), then send yourself a message from the real page. Use the terminal on your computer.
 
-**1. Tools.** You need Node.js 22 or newer to test the page locally, and \`zip\`:
+**1. Tools.** You need Node.js 24 or newer to test the page locally, and \`zip\`:
 
 \`\`\`sh
 node --version
 \`\`\`
 
-If that's missing or older than 22, install it from [nodejs.org](https://nodejs.org). On Ubuntu or the Windows Subsystem for Linux, also install \`zip\`:
+If that's missing or older than 24, install it from [nodejs.org](https://nodejs.org). On Ubuntu or the Windows Subsystem for Linux, also install \`zip\`:
 
 \`\`\`sh
 sudo apt update && sudo apt install -y zip
@@ -868,11 +868,13 @@ The first heredoc has \`'EOF'\` in quotes, so it's copied exactly. The second ha
 \`\`\`sh
 zip function.zip index.mjs
 aws lambda create-function --function-name contact-form \\
-  --runtime nodejs22.x --handler index.handler --timeout 10 \\
+  --runtime nodejs24.x --handler index.handler --timeout 10 \\
   --role "arn:aws:iam::$ACCOUNT:role/contact-form-role" \\
   --zip-file fileb://function.zip \\
   --environment "Variables={TO_ADDRESS=$EMAIL,FROM_ADDRESS=$EMAIL}"
 \`\`\`
+
+\`nodejs24.x\` is Node.js 24. Older guides say \`nodejs22.x\`: Lambda deprecates it on May 30, 2027 (its [runtimes page](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html), read 2026-11-30), so start on 24 (deprecated on April 30, 2028).
 
 If it says the role "cannot be assumed by Lambda", the role isn't ready yet: wait 10 seconds and run it again.
 

@@ -408,7 +408,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - run: npm ci
       - run: npm test`;
 
@@ -892,7 +892,7 @@ ${WORKFLOW}
 | \`runs-on: ubuntu-latest\` | The runner is a Linux machine. |
 | \`defaults: run: working-directory:\` | Run every command in the project's folder, not at the top of the repository. |
 | \`actions/checkout@v7\` | A ready-made step that copies your repository onto the runner. |
-| \`actions/setup-node@v7\` with \`node-version: 22\` | Installs Node.js 22, the version your functions run on in Lambda (\`nodejs22.x\`). |
+| \`actions/setup-node@v7\` with \`node-version: 24\` | Installs Node.js 24, the version your functions run on in Lambda (\`nodejs24.x\`). |
 | \`npm ci\` | Installs exactly the package versions written in \`package-lock.json\`. |
 | \`npm test\` | Runs the \`test\` script from \`package.json\`: \`node --test\`. |
 
@@ -965,7 +965,7 @@ Every command ends with an **exit code**: a number, where \`0\` means "it worked
       minutes: 50,
       body: `Run the same tests on your own computer with the real \`node --test\`, then let GitHub run them on every push. Nothing is created in AWS, and no AWS credentials are used: the tests never leave your machine.
 
-**Before you start:** Node.js 22 or newer with \`npm\` (\`node --version\`; install it from [nodejs.org](https://nodejs.org) if it's missing or older), and the \`aws-study-projects\` repository from *Start here*, cloned in your home folder and pushed to GitHub.
+**Before you start:** Node.js 24 or newer with \`npm\` (\`node --version\`; install it from [nodejs.org](https://nodejs.org) if it's missing or older), and the \`aws-study-projects\` repository from *Start here*, cloned in your home folder and pushed to GitHub.
 
 1. **A project folder inside your repository**, with one subfolder per function:
 
@@ -1068,7 +1068,7 @@ git push
 
 The check mark is green again. On a team, that red mark is what stops a change before it's deployed.
 
-**When you move to a newer runtime:** Lambda retires each Node.js runtime some time after Node.js itself stops supporting that version; the dates are in AWS's [Lambda runtimes](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html) table (\`nodejs22.x\` is listed for 2027, and newer runtimes are already there). Change \`node-version\` in the workflow to the new version and push. If the tests are green, you know the move is safe before you touch the function.
+**When you move to a newer runtime:** Lambda retires each Node.js runtime around the time Node.js itself stops supporting that version; the dates are in AWS's [Lambda runtimes](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html) table (read 2026-11-30: \`nodejs24.x\` is deprecated on April 30, 2028, and the newer \`nodejs26.x\` is already there). Change \`node-version\` in the workflow to the new version and push. If the tests are green, you know the move is safe before you touch the function.
 
 **Cost:** nothing. No AWS resources are involved, and GitHub's standard runners are free for public repositories. (A private repository has a monthly amount included in its plan.)
 

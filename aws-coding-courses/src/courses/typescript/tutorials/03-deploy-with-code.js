@@ -4,7 +4,7 @@
 // Shared with JavaScript tutorial 4, which builds the same app by hand:
 // a Cognito user pool and app client, an HTTP API with a JWT authorizer,
 // GET /progress and PUT /progress/{deckId} to one Lambda function
-// (nodejs22.x, lambda/index.mjs, index.handler, TABLE_NAME), and the
+// (nodejs24.x, lambda/index.mjs, index.handler, TABLE_NAME), and the
 // StudyProgress table (userId + deckId, on demand).
 
 // ---------------------------------------------------------------------------
@@ -93,7 +93,7 @@ export class StudyTrackerStack extends Stack {
 
     // The code is in the folder lambda/, file index.mjs, function handler
     const fn = new lambda.Function(this, 'ProgressFunction', {
-      runtime: lambda.Runtime.NODEJS_22,
+      runtime: lambda.Runtime.NODEJS_24,
       code: lambda.Code.fromAsset('lambda'),
       timeout: Duration.seconds(10),
       environment: { TABLE_NAME: table.tableName },
@@ -116,7 +116,7 @@ ${APP_FOOTER}
 
 const FUNCTION_BODY = `    // The code is in the folder lambda/, file index.mjs, function handler
     const fn = new lambda.Function(this, 'ProgressFunction', {
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       handler: 'index.handler',
       code: lambda.Code.fromAsset('lambda'),
       timeout: Duration.seconds(10),
@@ -329,7 +329,10 @@ const checkFunction = (t, tableId) => {
   if (!fns.length) return 'The template has no AWS::Lambda::Function.';
   const [, fn] = fns[0];
   const p = fn.Properties;
-  if (p.Runtime !== 'nodejs22.x') return 'The function should run on Node.js 22: lambda.Runtime.NODEJS_22_X.';
+  const version = Number(/^nodejs(\d+)\.x$/.exec(p.Runtime || '')?.[1]);
+  if (version === 22) return 'The function runs on nodejs22.x, which Lambda\'s runtimes page (read 2026-11-30) lists for deprecation on May 30, 2027. Use Node.js 24: lambda.Runtime.NODEJS_24_X.';
+  if (version < 22) return `The function runs on ${p.Runtime}, which is no longer in Lambda's list of supported runtimes. Use Node.js 24: lambda.Runtime.NODEJS_24_X.`;
+  if (version !== 24 && version !== 26) return 'The function should run on Node.js 24: lambda.Runtime.NODEJS_24_X.';
   if (p.Handler !== 'index.handler') return 'The handler is the file name and the exported function: \'index.handler\'.';
   if (!isRefTo(p.Environment?.Variables?.TABLE_NAME, tableId)) return 'Pass the table\'s name to the function: environment: { TABLE_NAME: table.tableName }.';
   const statements = resourcesOf(t, 'AWS::IAM::Policy').flatMap(([, r]) => r.Properties.PolicyDocument.Statement);
@@ -480,7 +483,7 @@ Press **Synthesize** to run \`cdk synth\`: the console shows the template.`,
       minutes: 15,
       body: `The rest of the app is three more constructs, each with typed props.
 
-**The function.** \`lambda.Function\` needs a runtime, the handler (\`file.function\`: \`index.handler\` means the \`handler\` export of \`index.mjs\`), and where the code is. \`Code.fromAsset('lambda')\` zips the \`lambda\` folder and uploads it at deploy time.
+**The function.** \`lambda.Function\` needs a runtime (here Node.js 24, \`lambda.Runtime.NODEJS_24_X\`; older guides say \`NODEJS_22_X\`, which the [Lambda runtimes](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html) page, read 2026-11-30, lists for deprecation on May 30, 2027), the handler (\`file.function\`: \`index.handler\` means the \`handler\` export of \`index.mjs\`), and where the code is. \`Code.fromAsset('lambda')\` zips the \`lambda\` folder and uploads it at deploy time.
 
 **The permissions.** A Lambda function can do nothing until its role allows it. Writing that policy by hand is where people either forget an action or give up and allow \`dynamodb:*\` on everything. The CDK writes it for you, for just this table:
 
@@ -493,7 +496,7 @@ const app = new App();
 const stack = new Stack(app, 'GrantDemo');
 const table = new dynamodb.Table(stack, 'Notes', { partitionKey: { name: 'noteId', type: dynamodb.AttributeType.STRING } });
 const fn = new lambda.Function(stack, 'Reader', {
-  runtime: lambda.Runtime.NODEJS_22_X,
+  runtime: lambda.Runtime.NODEJS_24_X,
   handler: 'index.handler',
   code: lambda.Code.fromInline('export const handler = async () => "hi";'),
 });
@@ -527,8 +530,8 @@ The CDK also adds the permission that lets API Gateway call the function. That's
       title: 'Let the compiler review it',
       minutes: 15,
       body: 'A colleague added the function and the API, and it "deploys fine on my machine". Press **Synthesize**: the compiler disagrees, four times. Each error says the file, line and column, what\'s wrong, and often a suggestion. Fix them one at a time, from the top.',
-      task: 'Fix all four type errors, so the compiler reports none and the template has the function on Node.js 22 with the handler `index.handler`, the table\'s name in its environment, read and write access to the table, and an `ApiUrl` output.',
-      hint: '1: `dynamodb.BillingMode.PAY_PER_REQUEST`, not the text. 2: the error suggests `NODEJS_22_X`. 3: the function is missing `handler: \'index.handler\'`. 4: `value: api.url!`.',
+      task: 'Fix all four type errors, so the compiler reports none and the template has the function on Node.js 24 with the handler `index.handler`, the table\'s name in its environment, read and write access to the table, and an `ApiUrl` output.',
+      hint: '1: `dynamodb.BillingMode.PAY_PER_REQUEST`, not the text. 2: the error suggests `NODEJS_24_X`. 3: the function is missing `handler: \'index.handler\'`. 4: `value: api.url!`.',
       solution: TYPES_SOLUTION,
       files: [{ path: 'study-tracker.ts', starter: TYPES_STARTER, runLabel: 'Synthesize (cdk synth)', command: 'npx cdk synth' }],
       scenario: {},
@@ -677,7 +680,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm test
@@ -811,7 +814,7 @@ Keys written like \`\`[\`\${PROVIDER}:sub\`]\`\` are **computed property names**
       minutes: 75,
       body: `Deploy the study tracker with the CDK, then let GitHub Actions deploy every change. You need Node.js, the AWS command line signed in (*Start here*), and a GitHub account.
 
-1. **Node.js 22.** Check with \`node --version\`. If it's older or missing, install the 22 "LTS" version from [nodejs.org](https://nodejs.org), or with \`nvm install 22\` if you use the Node Version Manager.
+1. **Node.js 24.** Check with \`node --version\`. If it's older or missing, install the 24 "LTS" version from [nodejs.org](https://nodejs.org), or with \`nvm install 24\` if you use the Node Version Manager.
 
 2. **A CDK project.** The folder's name becomes the class names, so call it \`study-tracker\`:
 
@@ -857,7 +860,7 @@ export const handler = async (event) => {
 };
 \`\`\`
 
-The Node.js 22 runtime on Lambda already includes the AWS SDK, so there's nothing to install for it.
+The Node.js 24 runtime on Lambda already includes the AWS SDK, so there's nothing to install for it.
 
 5. **Bootstrap, then deploy:**
 

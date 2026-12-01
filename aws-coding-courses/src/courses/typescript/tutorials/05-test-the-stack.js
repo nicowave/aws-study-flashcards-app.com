@@ -556,7 +556,7 @@ import { Template } from 'aws-cdk-lib/assertions';
 const stack = new Stack(new App(), 'Demo');
 const table = new dynamodb.Table(stack, 'Notes', { partitionKey: { name: 'noteId', type: dynamodb.AttributeType.STRING } });
 const fn = new lambda.Function(stack, 'Reader', {
-  runtime: lambda.Runtime.NODEJS_22_X,
+  runtime: lambda.Runtime.NODEJS_24_X,
   handler: 'index.handler',
   code: lambda.Code.fromInline('export const handler = async () => "hi";'),
 });
@@ -698,7 +698,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - run: npm ci
       - run: npx tsc
       - run: npm test
@@ -771,7 +771,7 @@ GitHub reads workflows from one place only: the \`.github/workflows\` folder at 
       minutes: 60,
       body: `Add the tests to your Tutorial 4 project, \`study-api\`, run them on your computer, then let GitHub run them on every push. Nothing in this step creates anything in AWS: the tests synthesize the stack locally, and the handler's test never calls DynamoDB.
 
-You need the project from Tutorial 4's Build step in \`~/aws-study-projects/typescript/study-api\`, and Node.js 22 or newer (\`node --version\`). If you skipped Tutorial 4's Build step, do its steps 1 to 3 first: they make the project.
+You need the project from Tutorial 4's Build step in \`~/aws-study-projects/typescript/study-api\`, and Node.js 24 or newer (\`node --version\`). If you skipped Tutorial 4's Build step, do its steps 1 to 3 first: they make the project.
 
 1. **Run TypeScript tests with Node's test runner.** \`cdk init\` set the project up for a different test runner, Jest, with one sample test. You'll use \`node:test\`, as in the practice steps, through \`tsx\` (a small tool that runs TypeScript files directly; \`tsx --test\` starts Node's test runner with TypeScript support). Remove the sample test and point \`npm test\` at yours:
 
@@ -944,7 +944,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - run: npm ci
       - run: npx tsc
       - run: npm test

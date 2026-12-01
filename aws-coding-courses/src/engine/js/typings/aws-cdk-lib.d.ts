@@ -206,6 +206,8 @@ declare module 'aws-cdk-lib/aws-lambda' {
   import { Duration } from 'aws-cdk-lib';
   import { IGrantable, PolicyStatement } from 'aws-cdk-lib/aws-iam';
   export class Runtime {
+    static readonly NODEJS_LATEST: Runtime;
+    static readonly NODEJS_26_X: Runtime;
     static readonly NODEJS_24_X: Runtime;
     static readonly NODEJS_22_X: Runtime;
     static readonly NODEJS_20_X: Runtime;
