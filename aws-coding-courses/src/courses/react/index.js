@@ -2,11 +2,12 @@
 // once that name exists; see docs/launch-react.md). Not live yet: the hub and
 // every course footer show it as coming soon (live: false).
 //
-// Start here, the free Tutorial 1 (a first component) and Tutorial 2 (the
-// flashcard page as components). Tutorials 3 to 5 (data from an API, forms and
-// Cognito sign-in, shipping it to AWS) come in their own pull requests. The
-// outline in docs/courses-roadmap.md ("React for AWS") numbers them 2 to 4: the
-// numbers here are one higher because the free first-component tutorial stayed.
+// Start here, the free Tutorial 1 (a first component), Tutorial 2 (the
+// flashcard page as components) and Tutorial 3 (data from an API). Tutorials 4
+// and 5 (forms and Cognito sign-in, shipping it to AWS) come in their own pull
+// requests. The outline in docs/courses-roadmap.md ("React for AWS") numbers
+// them 3 and 4: the numbers here are one higher because the free
+// first-component tutorial stayed.
 // Update the copy below (outcomes,
 // FAQ, pricingLede, hours) as they land. Drop the 'unlock.allTutorials' label
 // once every planned tutorial is published: until then the default ("All 1
@@ -17,6 +18,7 @@ import startHere from '../../shared/startHere';
 import { pricingFaq } from '../../shared/pricingFaq';
 import firstComponent from './tutorials/01-first-component';
 import flashcardComponents from './tutorials/02-flashcard-components';
+import dataFromApi from './tutorials/03-data-from-api';
 
 const course = {
   ...meta,
@@ -61,7 +63,7 @@ upload: dist/index.html to s3://my-flashcards-site/index.html`,
 - Put the app on GitHub, with its address on AWS in the README: it shows you can ship, not just code.
 - Practice for the exam with the [Developer Associate study game](https://developer.aws-study-flashcards-app.com).`,
   siblings: siblingsOf(meta.id),
-  tutorials: [startHere, firstComponent, flashcardComponents],
+  tutorials: [startHere, firstComponent, flashcardComponents, dataFromApi],
 };
 
 export default course;
