@@ -324,6 +324,8 @@ describe('the d-pad', () => {
     fireEvent.pointerMove(dpad, { pointerType: 'mouse', clientX: 90, clientY: 50 });
     expect(pad()).toHaveAttribute('data-lean', 'right');
     expect(lit()).toEqual(['right']);
+    fireEvent.pointerMove(dpad, { pointerType: 'mouse', clientX: 50, clientY: 6 }); // a browser moves before it presses
+    expect(pad()).toHaveAttribute('data-lean', 'up');
     fireEvent.pointerDown(dpad, { pointerType: 'mouse', button: 0, clientX: 50, clientY: 6 });
     expect(pad()).toHaveAttribute('data-move', 'up');
     expect(pad()).not.toHaveAttribute('data-lean'); // the press wins over the lean
@@ -369,6 +371,53 @@ describe('the d-pad', () => {
     expect(pad()).toHaveAttribute('data-move', 'left');
   });
 
+  // jsdom has no layout: give the d-pad, the controller and the scene the boxes a browser would, at rest, and make
+  // the d-pad's on-screen box follow the lean (5 px toward it), as the CSS translate does
+  const layOut = () => {
+    const dpad = key(DPAD);
+    const padEl = pad();
+    const scene = document.querySelector('.gamepad-scene');
+    const set = (el, props) => Object.entries(props).forEach(([k, v]) => Object.defineProperty(el, k, { configurable: true, get: () => v }));
+    set(dpad, { offsetParent: padEl, offsetLeft: 20, offsetTop: 30, offsetWidth: 100, offsetHeight: 100 });
+    set(padEl, { offsetParent: scene, offsetLeft: 200, offsetTop: 100 });
+    set(scene, { clientLeft: 0, clientTop: 0, scrollLeft: 0, scrollTop: 0 });
+    vi.spyOn(scene, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 800, height: 400, right: 800, bottom: 400, x: 0, y: 0 });
+    const SHIFT = { left: [-5, 0], right: [5, 0], up: [0, -5], down: [0, 5] };
+    vi.spyOn(dpad, 'getBoundingClientRect').mockImplementation(() => {
+      const [dx, dy] = SHIFT[padEl.dataset.lean] || [0, 0];
+      return { left: 220 + dx, top: 130 + dy, width: 100, height: 100, right: 320 + dx, bottom: 230 + dy, x: 220 + dx, y: 130 + dy };
+    });
+    return dpad; // at rest its centre is (270, 180)
+  };
+  const mouse = (dpad, type, x, y, extra = {}) => fireEvent[type](dpad, { pointerType: 'mouse', button: 0, clientX: x, clientY: y, ...extra });
+
+  it('leans steadily: measured from where the d-pad rests, its own lean never switches it off', () => {
+    vi.stubGlobal('PointerEvent', class extends MouseEvent {
+      constructor(type, init = {}) { super(type, init); this.pointerType = init.pointerType ?? ''; this.pointerId = 1; }
+    });
+    render(<GamepadScene />);
+    const dpad = layOut();
+    // 13-14 px right of the centre: just outside the 12.5 px dead zone at rest, inside it once the lean has moved
+    // the d-pad 5 px toward the mouse. A small wiggle must keep the lean.
+    for (const x of [283, 284, 283, 284, 283]) {
+      mouse(dpad, 'pointerMove', x, 180);
+      expect(pad()).toHaveAttribute('data-lean', 'right');
+    }
+  });
+
+  it('a mouse press goes the way the lit arrow shows', () => {
+    vi.stubGlobal('PointerEvent', class extends MouseEvent {
+      constructor(type, init = {}) { super(type, init); this.pointerType = init.pointerType ?? ''; this.pointerId = 1; }
+    });
+    render(<GamepadScene />);
+    const dpad = layOut();
+    mouse(dpad, 'pointerMove', 240, 180); // on the left arm
+    mouse(dpad, 'pointerMove', 258, 166); // near the diagonal: left stays lit
+    expect(pad()).toHaveAttribute('data-lean', 'left');
+    mouse(dpad, 'pointerDown', 258, 166); // from the leaned box this point is on the up arm
+    expect(pad()).toHaveAttribute('data-move', 'left');
+  });
+
   it('leaves the arrows with Alt, Ctrl or Cmd to the browser, and never stays out once the focus has gone', () => {
     render(<GamepadScene />);
     const dpad = key(DPAD);
@@ -378,6 +427,12 @@ describe('the d-pad', () => {
     }
     fireEvent.keyDown(dpad, { key: 'ArrowLeft' });
     fireEvent.blur(dpad); // Tab away with the key still down: its key-up goes elsewhere
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(pad()).not.toHaveAttribute('data-move');
+    // Back on the d-pad, a tap on up: the left arrow let go elsewhere must not steer again
+    dpad.focus();
+    fireEvent.keyDown(dpad, { key: 'ArrowUp' });
+    fireEvent.keyUp(dpad, { key: 'ArrowUp' });
     act(() => { vi.advanceTimersByTime(250); });
     expect(pad()).not.toHaveAttribute('data-move');
   });
