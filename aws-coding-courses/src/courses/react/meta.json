@@ -5,5 +5,5 @@
   "pageTitle": "React for AWS — components, state and data from your own API, hosted on AWS",
   "description": "Learn React by building pages you already know as components: JSX, props and state, data from an API with loading and error states, sign-in with Amazon Cognito, and hosting the app on AWS. Practice with React 19 in your browser, then build it on your own AWS account.",
   "url": "https://react.aws-study-flashcards-app.com",
-  "hours": 5
+  "hours": 8
 }

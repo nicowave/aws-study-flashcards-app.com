@@ -114,3 +114,53 @@ for (const course of COURSES) {
     });
   }
 }
+
+// zsh reads `$NAME:x` as NAME with the history modifier `:x`, also inside double
+// quotes and unquoted here-documents: "arn:aws:iam::$ACCOUNT:role/x" becomes
+// "arn:aws:iam::123456789012ole/x" (`:r` drops an "extension"). Write ${NAME}
+// before a colon. Lines inside single quotes or a quoted here-document are literal.
+const zshModifierLines = (code) => {
+  const found = [];
+  let literalDoc = null;
+  code.split('\n').forEach((line, index) => {
+    if (literalDoc) {
+      if (line.replace(/^\t+/, '') === literalDoc) literalDoc = null;
+      return;
+    }
+    const doc = /<<-?\s*(['"])([A-Za-z_][A-Za-z0-9_]*)\1/.exec(line);
+    if (/\$[A-Za-z_][A-Za-z0-9_]*:[A-Za-z&]/.test(line.replace(/'[^']*'/g, "''"))) found.push({ line: index + 1, text: line });
+    if (doc) literalDoc = doc[2];
+  });
+  return found;
+};
+
+describe('finding zsh history modifiers in shell code', () => {
+  it('finds $NAME: before a letter, not ${NAME}: or quoted text', () => {
+    expect(zshModifierLines([
+      'echo "arn:aws:iam::$ACCOUNT:role/x"',
+      'echo "arn:aws:iam::${ACCOUNT}:role/x"',
+      "echo '$ACCOUNT:role'",
+      'echo "$API_URL/decks/storage" $A:1',
+      "cat > p.json <<'EOF'",
+      '"arn:aws:sqs:$REGION:q"',
+      'EOF',
+      'cat > p.json <<EOF',
+      '"arn:aws:sqs:$REGION:q"',
+      'EOF',
+    ].join('\n')).map((f) => f.line)).toEqual([1, 9]);
+  });
+});
+
+// Only the React course so far: other courses still have such lines, to be fixed on their own
+for (const course of [reactCourse]) {
+  it(`${course.title}: no $NAME: (a zsh history modifier) in code boxes pasted into your own terminal`, () => {
+    const problems = [];
+    for (const [path, text] of strings(course, course.title)) {
+      for (const block of codeBlocks(text)) {
+        if (!OWN_TERMINAL_FENCES.includes(block.fence)) continue;
+        for (const { text: line } of zshModifierLines(block.code)) problems.push(`${path}: ${line.trim()}`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+}
