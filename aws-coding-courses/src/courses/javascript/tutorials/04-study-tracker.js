@@ -953,7 +953,7 @@ cat > trust.json <<'EOF'
 {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]}
 EOF
 cat > table.json <<EOF
-{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["dynamodb:Query","dynamodb:PutItem"],"Resource":"arn:aws:dynamodb:$REGION:$ACCOUNT:table/StudyProgress"}]}
+{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["dynamodb:Query","dynamodb:PutItem"],"Resource":"arn:aws:dynamodb:$REGION:\${ACCOUNT}:table/StudyProgress"}]}
 EOF
 ROLE_ARN=$(aws iam create-role --role-name study-tracker-api \\
   --assume-role-policy-document file://trust.json --query Role.Arn --output text)

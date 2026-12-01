@@ -832,7 +832,7 @@ aws cloudwatch put-metric-alarm --alarm-name order-intake-errors \\
   --statistic Sum --period 300 --evaluation-periods 1 \\
   --threshold 1 --comparison-operator GreaterThanOrEqualToThreshold \\
   --treat-missing-data notBreaching \\
-  --alarm-actions "arn:aws:sns:$REGION:$ACCOUNT:site-alerts"
+  --alarm-actions "arn:aws:sns:$REGION:\${ACCOUNT}:site-alerts"
 \`\`\`
 
 This sends to the \`site-alerts\` topic from Tutorial 3. If you've deleted it, create it again first (\`aws sns create-topic --name site-alerts\`, then subscribe your email).
@@ -948,8 +948,8 @@ cat > access.json <<EOF
   "Statement": [
     {"Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::$BUCKET/*"},
     {"Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::$BUCKET"},
-    {"Effect": "Allow", "Action": "dynamodb:PutItem", "Resource": "arn:aws:dynamodb:$REGION:$ACCOUNT:table/Orders"},
-    {"Effect": "Allow", "Action": "sqs:SendMessage", "Resource": "arn:aws:sqs:$REGION:$ACCOUNT:order-intake-failures"}
+    {"Effect": "Allow", "Action": "dynamodb:PutItem", "Resource": "arn:aws:dynamodb:$REGION:\${ACCOUNT}:table/Orders"},
+    {"Effect": "Allow", "Action": "sqs:SendMessage", "Resource": "arn:aws:sqs:$REGION:\${ACCOUNT}:order-intake-failures"}
   ]
 }
 EOF
@@ -964,7 +964,7 @@ aws iam put-role-policy --role-name order-intake-role --policy-name order-intake
 zip function.zip lambda_function.py
 aws lambda create-function --function-name order-intake \\
   --runtime python3.13 --handler lambda_function.lambda_handler \\
-  --role "arn:aws:iam::$ACCOUNT:role/order-intake-role" \\
+  --role "arn:aws:iam::\${ACCOUNT}:role/order-intake-role" \\
   --zip-file fileb://function.zip --timeout 60 --memory-size 256 \\
   --environment "Variables={TABLE_NAME=Orders}"
 \`\`\`
@@ -975,7 +975,7 @@ boto3 is already in Lambda's Python runtime, so the zip only needs your file.
 
 \`\`\`sh
 cat > destination.json <<EOF
-{"OnFailure": {"Destination": "arn:aws:sqs:$REGION:$ACCOUNT:order-intake-failures"}}
+{"OnFailure": {"Destination": "arn:aws:sqs:$REGION:\${ACCOUNT}:order-intake-failures"}}
 EOF
 aws lambda put-function-event-invoke-config --function-name order-intake \\
   --maximum-retry-attempts 2 --destination-config file://destination.json
@@ -992,7 +992,7 @@ aws lambda add-permission --function-name order-intake \\
 cat > notification.json <<EOF
 {
   "LambdaFunctionConfigurations": [{
-    "LambdaFunctionArn": "arn:aws:lambda:$REGION:$ACCOUNT:function:order-intake",
+    "LambdaFunctionArn": "arn:aws:lambda:$REGION:\${ACCOUNT}:function:order-intake",
     "Events": ["s3:ObjectCreated:*"],
     "Filter": {"Key": {"FilterRules": [{"Name": "prefix", "Value": "incoming/"}, {"Name": "suffix", "Value": ".csv"}]}}
   }]

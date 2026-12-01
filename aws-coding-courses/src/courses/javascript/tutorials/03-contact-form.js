@@ -850,7 +850,7 @@ cat > send.json <<EOF
 {
   "Version": "2012-10-17",
   "Statement": [
-    { "Effect": "Allow", "Action": "ses:SendEmail", "Resource": "arn:aws:ses:$REGION:$ACCOUNT:identity/$EMAIL" }
+    { "Effect": "Allow", "Action": "ses:SendEmail", "Resource": "arn:aws:ses:$REGION:\${ACCOUNT}:identity/$EMAIL" }
   ]
 }
 EOF
@@ -869,7 +869,7 @@ The first heredoc has \`'EOF'\` in quotes, so it's copied exactly. The second ha
 zip function.zip index.mjs
 aws lambda create-function --function-name contact-form \\
   --runtime nodejs24.x --handler index.handler --timeout 10 \\
-  --role "arn:aws:iam::$ACCOUNT:role/contact-form-role" \\
+  --role "arn:aws:iam::\${ACCOUNT}:role/contact-form-role" \\
   --zip-file fileb://function.zip \\
   --environment "Variables={TO_ADDRESS=$EMAIL,FROM_ADDRESS=$EMAIL}"
 \`\`\`
@@ -888,7 +888,7 @@ API_ID=$(aws apigatewayv2 create-api --name contact-form-api --protocol-type HTT
   --cors-configuration file://cors.json --query ApiId --output text)
 INTEGRATION_ID=$(aws apigatewayv2 create-integration --api-id "$API_ID" \\
   --integration-type AWS_PROXY --payload-format-version 2.0 \\
-  --integration-uri "arn:aws:lambda:$REGION:$ACCOUNT:function:contact-form" \\
+  --integration-uri "arn:aws:lambda:$REGION:\${ACCOUNT}:function:contact-form" \\
   --query IntegrationId --output text)
 aws apigatewayv2 create-route --api-id "$API_ID" --route-key "POST /contact" \\
   --target "integrations/$INTEGRATION_ID"

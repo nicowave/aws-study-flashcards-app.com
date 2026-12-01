@@ -66,6 +66,56 @@ const commentLines = (code) => {
   return found;
 };
 
+// Lines where zsh, the Mac's shell, would read `$NAME:` and a letter as a
+// history modifier (`:t`, `:h`, `:r`, `:s`...), also inside double quotes
+// and unquoted here-documents: "arn:aws:iam::$ACCOUNT:role/x" prints
+// `arn:aws:iam::123456789012ole/x` there, and `$ACCOUNT:function` fails
+// with "bad substitution". Bash reads them as plain text. Write `${NAME}:`.
+// Single-quoted text (an apostrophe inside double quotes is not a quote),
+// `\$`, and quoted here-documents (<<'EOF', <<"EOF", <<\EOF) expand nothing.
+const zshModifierLines = (code) => {
+  const found = [];
+  let quote = null;
+  let doc = null;
+  code.split('\n').forEach((line, index) => {
+    let text = '';
+    if (doc) {
+      if (line.replace(/^\t+/, '') === doc.word) { doc = null; return; }
+      if (doc.literal) return;
+      text = line.replace(/\\./g, '  ');
+    } else {
+      let pending = null;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (quote === "'") { if (c === "'") quote = null; text += ' '; continue; }
+        if (c === '\\') { text += '  '; i++; continue; }
+        if (quote === '"') { if (c === '"') quote = null; text += c; continue; }
+        if (c === "'") { quote = c; text += ' '; continue; }
+        if (c === '"') { quote = c; text += c; continue; }
+        if (c === '<' && line[i + 1] === '<' && line[i + 2] !== '<') {
+          const m = /^<<-?\s*(\\|(['"]?))([A-Za-z_][A-Za-z0-9_]*)\2/.exec(line.slice(i));
+          if (m) { pending = { word: m[3], literal: Boolean(m[1]) }; text += m[0]; i += m[0].length - 1; continue; }
+        }
+        text += c;
+      }
+      if (pending) doc = pending;
+    }
+    if (/\$[A-Za-z_][A-Za-z0-9_]*:[A-Za-z&]/.test(text)) found.push({ line: index + 1, text: line });
+  });
+  return found;
+};
+
+// Inline code in the text around the boxes that a learner may copy into a
+// terminal too: a command or an option (`aws ...`, `--alarm-actions "..."`).
+const SHELL_INLINE = /^(?:(?:aws|echo|export|printf|curl|sam|cdk|npx)\s|--[a-z])/;
+const inlineShell = (text) => {
+  const spans = [];
+  const prose = text.replace(/```[^\n`]*\n[\s\S]*?```/g, '');
+  const re = /`([^`\n]+)`/g;
+  for (let m = re.exec(prose); m; m = re.exec(prose)) if (SHELL_INLINE.test(m[1])) spans.push(m[1]);
+  return spans;
+};
+
 // Every string in a course, with where it is
 function* strings(value, path) {
   if (typeof value === 'string') yield [path, value];
@@ -99,6 +149,56 @@ describe('finding comments in shell code', () => {
   });
 });
 
+describe('finding zsh history modifiers in shell code', () => {
+  const lines = (code) => zshModifierLines(code).map((f) => f.line);
+
+  it('finds $NAME: followed by a letter, in or out of double quotes', () => {
+    expect(lines([
+      'echo "arn:aws:iam::$ACCOUNT:role/x"',
+      'aws lambda invoke --function-name arn:aws:lambda:$REGION:$ACCOUNT:function:f',
+      'cat > policy.json <<EOF',
+      '{"Resource": "arn:aws:sqs:$REGION:$ACCOUNT:q"}',
+      'EOF',
+      'echo $FILE:&',
+      'echo "it\'s arn:aws:iam::$ACCOUNT:role/x"',
+      'echo "two',
+      'lines $A:t"',
+    ].join('\n'))).toEqual([1, 2, 4, 6, 7, 9]);
+  });
+
+  it('leaves ${NAME}:, other characters, single quotes and quoted here-documents alone', () => {
+    expect(lines([
+      'echo "arn:aws:iam::${ACCOUNT}:role/x"',
+      'echo "$HOST:8080" "$A:/path" $B: "$API_URL/decks" $A:1',
+      'echo \\$A:t "\\$A:t"',
+      "echo 'arn:aws:iam::$ACCOUNT:role/x'",
+      "cat > notes.txt <<'EOF'",
+      'arn:aws:iam::$ACCOUNT:role/x',
+      'EOF',
+      'cat <<-"END"',
+      '\t$A:b',
+      '\tEND',
+      'cat <<\\EOF',
+      '$A:t',
+      'EOF',
+      'echo done',
+    ].join('\n'))).toEqual([]);
+  });
+
+  it('reads inline code that starts like a command or an option, outside the boxes', () => {
+    expect(inlineShell([
+      'Run `aws sns publish --topic-arn "arn:aws:sns:$REGION:$ACCOUNT:t"` or add',
+      '`--alarm-actions "arn:aws:sns:${REGION}:${ACCOUNT}:a"`; `f"{x}:{y}"` and `$A:b` are not commands.',
+      '```sh',
+      'echo "$A:b"',
+      '```',
+    ].join('\n'))).toEqual([
+      'aws sns publish --topic-arn "arn:aws:sns:$REGION:$ACCOUNT:t"',
+      '--alarm-actions "arn:aws:sns:${REGION}:${ACCOUNT}:a"',
+    ]);
+  });
+});
+
 for (const course of COURSES) {
   for (const lang of course.languages || ['en']) {
     const view = course.languages ? localize(course, lang) : course;
@@ -112,55 +212,18 @@ for (const course of COURSES) {
       }
       expect(problems).toEqual([]);
     });
-  }
-}
-
-// zsh reads `$NAME:x` as NAME with the history modifier `:x`, also inside double
-// quotes and unquoted here-documents: "arn:aws:iam::$ACCOUNT:role/x" becomes
-// "arn:aws:iam::123456789012ole/x" (`:r` drops an "extension"). Write ${NAME}
-// before a colon. Lines inside single quotes or a quoted here-document are literal.
-const zshModifierLines = (code) => {
-  const found = [];
-  let literalDoc = null;
-  code.split('\n').forEach((line, index) => {
-    if (literalDoc) {
-      if (line.replace(/^\t+/, '') === literalDoc) literalDoc = null;
-      return;
-    }
-    const doc = /<<-?\s*(['"])([A-Za-z_][A-Za-z0-9_]*)\1/.exec(line);
-    if (/\$[A-Za-z_][A-Za-z0-9_]*:[A-Za-z&]/.test(line.replace(/'[^']*'/g, "''"))) found.push({ line: index + 1, text: line });
-    if (doc) literalDoc = doc[2];
-  });
-  return found;
-};
-
-describe('finding zsh history modifiers in shell code', () => {
-  it('finds $NAME: before a letter, not ${NAME}: or quoted text', () => {
-    expect(zshModifierLines([
-      'echo "arn:aws:iam::$ACCOUNT:role/x"',
-      'echo "arn:aws:iam::${ACCOUNT}:role/x"',
-      "echo '$ACCOUNT:role'",
-      'echo "$API_URL/decks/storage" $A:1',
-      "cat > p.json <<'EOF'",
-      '"arn:aws:sqs:$REGION:q"',
-      'EOF',
-      'cat > p.json <<EOF',
-      '"arn:aws:sqs:$REGION:q"',
-      'EOF',
-    ].join('\n')).map((f) => f.line)).toEqual([1, 9]);
-  });
-});
-
-// Only the React course so far: other courses still have such lines, to be fixed on their own
-for (const course of [reactCourse]) {
-  it(`${course.title}: no $NAME: (a zsh history modifier) in code boxes pasted into your own terminal`, () => {
-    const problems = [];
-    for (const [path, text] of strings(course, course.title)) {
-      for (const block of codeBlocks(text)) {
-        if (!OWN_TERMINAL_FENCES.includes(block.fence)) continue;
-        for (const { text: line } of zshModifierLines(block.code)) problems.push(`${path}: ${line.trim()}`);
+    it(`${course.title}${course.languages ? ` (${lang})` : ''}: no $NAME: before a letter in code boxes or inline commands pasted into your own terminal (zsh reads a history modifier)`, () => {
+      const problems = [];
+      for (const [path, text] of strings(view, course.title)) {
+        for (const block of codeBlocks(text)) {
+          if (!OWN_TERMINAL_FENCES.includes(block.fence)) continue;
+          for (const { text: line } of zshModifierLines(block.code)) problems.push(`${path}: ${line.trim()}`);
+        }
+        for (const span of inlineShell(text)) {
+          if (zshModifierLines(span).length) problems.push(`${path}: \`${span}\``);
+        }
       }
-    }
-    expect(problems).toEqual([]);
-  });
+      expect(problems).toEqual([]);
+    });
+  }
 }

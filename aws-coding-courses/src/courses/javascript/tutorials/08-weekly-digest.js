@@ -1380,9 +1380,9 @@ cat > lambda-trust.json <<'EOF'
 EOF
 cat > digest-policy.json <<EOF
 {"Version":"2012-10-17","Statement":[
-  {"Effect":"Allow","Action":"dynamodb:Query","Resource":["arn:aws:dynamodb:$REGION:$ACCOUNT:table/StudyTracker","arn:aws:dynamodb:$REGION:$ACCOUNT:table/StudyTracker/index/Digest"]},
-  {"Effect":"Allow","Action":["dynamodb:PutItem","dynamodb:DeleteItem"],"Resource":"arn:aws:dynamodb:$REGION:$ACCOUNT:table/StudyTracker"},
-  {"Effect":"Allow","Action":"ses:SendEmail","Resource":"arn:aws:ses:$REGION:$ACCOUNT:identity/*"}]}
+  {"Effect":"Allow","Action":"dynamodb:Query","Resource":["arn:aws:dynamodb:$REGION:\${ACCOUNT}:table/StudyTracker","arn:aws:dynamodb:$REGION:\${ACCOUNT}:table/StudyTracker/index/Digest"]},
+  {"Effect":"Allow","Action":["dynamodb:PutItem","dynamodb:DeleteItem"],"Resource":"arn:aws:dynamodb:$REGION:\${ACCOUNT}:table/StudyTracker"},
+  {"Effect":"Allow","Action":"ses:SendEmail","Resource":"arn:aws:ses:$REGION:\${ACCOUNT}:identity/*"}]}
 EOF
 aws iam create-role --role-name weekly-digest-function \\
   --assume-role-policy-document file://lambda-trust.json > /dev/null
@@ -1399,7 +1399,7 @@ zip function.zip index.mjs mail.mjs week.mjs summary.mjs
 sleep 10
 aws lambda create-function --function-name weekly-digest \\
   --runtime nodejs24.x --handler index.handler --timeout 60 \\
-  --role "arn:aws:iam::$ACCOUNT:role/weekly-digest-function" \\
+  --role "arn:aws:iam::\${ACCOUNT}:role/weekly-digest-function" \\
   --zip-file fileb://function.zip \\
   --environment "Variables={TABLE_NAME=StudyTracker,FROM_ADDRESS=$EMAIL}" > /dev/null
 aws lambda wait function-active-v2 --function-name weekly-digest
@@ -1428,12 +1428,12 @@ In the sandbox SES sends at most one email a second. If the log shows a \`TooMan
 DLQ_URL=$(aws sqs create-queue --queue-name weekly-digest-dlq --query QueueUrl --output text)
 cat > scheduler-trust.json <<EOF
 {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"scheduler.amazonaws.com"},"Action":"sts:AssumeRole",
-  "Condition":{"StringEquals":{"aws:SourceAccount":"$ACCOUNT","aws:SourceArn":"arn:aws:scheduler:$REGION:$ACCOUNT:schedule-group/default"}}}]}
+  "Condition":{"StringEquals":{"aws:SourceAccount":"$ACCOUNT","aws:SourceArn":"arn:aws:scheduler:$REGION:\${ACCOUNT}:schedule-group/default"}}}]}
 EOF
 cat > scheduler-policy.json <<EOF
 {"Version":"2012-10-17","Statement":[
-  {"Effect":"Allow","Action":"lambda:InvokeFunction","Resource":"arn:aws:lambda:$REGION:$ACCOUNT:function:weekly-digest"},
-  {"Effect":"Allow","Action":"sqs:SendMessage","Resource":"arn:aws:sqs:$REGION:$ACCOUNT:weekly-digest-dlq"}]}
+  {"Effect":"Allow","Action":"lambda:InvokeFunction","Resource":"arn:aws:lambda:$REGION:\${ACCOUNT}:function:weekly-digest"},
+  {"Effect":"Allow","Action":"sqs:SendMessage","Resource":"arn:aws:sqs:$REGION:\${ACCOUNT}:weekly-digest-dlq"}]}
 EOF
 aws iam create-role --role-name weekly-digest-scheduler \\
   --assume-role-policy-document file://scheduler-trust.json > /dev/null
@@ -1445,11 +1445,11 @@ aws iam put-role-policy --role-name weekly-digest-scheduler \\
 
 \`\`\`sh
 cat > target.json <<EOF
-{"Arn":"arn:aws:lambda:$REGION:$ACCOUNT:function:weekly-digest",
- "RoleArn":"arn:aws:iam::$ACCOUNT:role/weekly-digest-scheduler",
+{"Arn":"arn:aws:lambda:$REGION:\${ACCOUNT}:function:weekly-digest",
+ "RoleArn":"arn:aws:iam::\${ACCOUNT}:role/weekly-digest-scheduler",
  "Input":"{\\"scheduledTime\\":\\"<aws.scheduler.scheduled-time>\\"}",
  "RetryPolicy":{"MaximumEventAgeInSeconds":3600,"MaximumRetryAttempts":3},
- "DeadLetterConfig":{"Arn":"arn:aws:sqs:$REGION:$ACCOUNT:weekly-digest-dlq"}}
+ "DeadLetterConfig":{"Arn":"arn:aws:sqs:$REGION:\${ACCOUNT}:weekly-digest-dlq"}}
 EOF
 sleep 10
 aws scheduler create-schedule --name weekly-digest \\
