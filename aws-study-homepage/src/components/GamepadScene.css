@@ -32,21 +32,28 @@
   will-change: transform;
 }
 
+/* The controller: an SVG body with real buttons on top, placed in the drawing's own units (KEYS_AT). Sizes inside it
+   follow its width (container units), so the keys keep their shape from a phone to a wide screen. */
 .gamepad-scene-pad {
   position: absolute;
   left: 50%;
   bottom: 7%;
-  display: block;
   width: var(--pad-w, 62%);
-  height: auto;
-  overflow: visible;
+  aspect-ratio: 320 / 150;
   transform: translateX(-50%);
+  container-type: inline-size;
 }
 
-.gamepad-scene-pad text {
-  font-family: 'Pixelify Sans', 'IBM Plex Sans', sans-serif;
+.gamepad-body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gamepad-body text {
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
   font-weight: 700;
-  text-anchor: middle;
   dominant-baseline: central;
 }
 
@@ -61,6 +68,370 @@
   transform: translateY(2px);
   filter: brightness(1.2);
 }
+
+/* The keys: round or pill, a top highlight and a solid edge below for depth; pressed, they sink onto that edge */
+.gamepad-btn {
+  --key: #67e8f9;
+  --key-edge: #1aa5bd;
+  --depth: 1cqi;
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-weight: 600;
+  font-size: 4cqi;
+  line-height: 1;
+  color: #0b1220;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--key) 78%, #ffffff) 0%, var(--key) 55%);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 var(--depth) 0 var(--key-edge), inset 0 0.35cqi 0 rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  transform: translateY(calc(var(--depth) * -0.4));
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out, filter 90ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gamepad-btn span {
+  pointer-events: none;
+}
+
+.gamepad-btn--sql,
+.gamepad-btn--run {
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 2.9cqi;
+  letter-spacing: 0.04em;
+  --depth: 0.8cqi;
+}
+
+.gamepad-btn--sql { --key: #a78bfa; --key-edge: #5b3fc4; }
+.gamepad-btn--run { --key: #4ade80; --key-edge: #178a4a; }
+.gamepad-btn--b { --key: #f472b6; --key-edge: #a8326f; }
+.gamepad-btn--a { --key: #67e8f9; --key-edge: #1a8fa6; }
+
+.gamepad-btn:hover {
+  filter: brightness(1.08);
+}
+
+.gamepad-btn:active,
+.gamepad-btn.is-pressed {
+  transform: translateY(calc(var(--depth) * 0.5));
+  box-shadow: 0 0 0 var(--key-edge), inset 0 0.35cqi 0 rgba(255, 255, 255, 0.35);
+  filter: brightness(1.12);
+}
+
+.gamepad-btn:focus-visible {
+  outline: 2px solid var(--brand-spark, #67e8f9);
+  outline-offset: 3px;
+}
+
+/* Until the first press: a quiet hint inside the controller that the keys do something */
+.gamepad-body .gamepad-hint {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* While a story plays, the drifting texts step back so the panel reads first */
+.gamepad-scene-texts {
+  transition: opacity 240ms ease-out;
+}
+
+.gamepad-scene.has-story .gamepad-scene-texts {
+  opacity: 0.25;
+}
+
+/* Heard by screen readers only */
+.gamepad-scene-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- the story panel (GamepadStory.jsx) ----------
+   From 1280 px it sits at the right of the full-width scene, beside the controller; below that the scene grows to
+   hold it under the controller. Readable first: the site's sans serif, real contrast, a solid background. The
+   breakpoints follow LevelUpBand.css, the only page that shows the scene. */
+.gamepad-story {
+  position: absolute;
+  inset: 46px 10px 10px;
+  z-index: 2;
+  overflow: auto;
+  padding: 12px 14px 14px;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--text-primary, #f2f5f9);
+  background: rgba(10, 16, 32, 0.94);
+  border: 1px solid #33427a;
+  border-radius: 14px;
+  box-shadow: 4px 5px 0 #3b1d8f;
+}
+
+/* Below 1280 px a story needs more room than the scene's box (a 960 px wide scene is only 366 px tall): the box
+   grows to fit it, the controller moves up under the pause button and the panel opens below it, like a screen
+   showing the keys' output, every key still in reach. (A media query: an element cannot query its own size.) */
+@media (max-width: 1279px) {
+  .gamepad-scene.has-story {
+    aspect-ratio: auto;
+    padding: 46px 10px 14px;
+  }
+
+  .gamepad-scene.has-story .gamepad-story {
+    position: relative;
+    inset: auto;
+    max-width: 560px;
+    margin: 16px auto 0;
+    overflow: visible;
+  }
+
+  .gamepad-scene.has-story .gamepad-scene-pad {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    margin: 16px auto 0;
+    transform: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .gamepad-story {
+    inset: auto;
+    top: 50%;
+    right: 2.5%;
+    width: min(440px, 31%); /* clear of the controller (the middle 30%) at every width */
+    max-height: calc(100% - 32px);
+    transform: translateY(-50%);
+    padding: 14px 16px 16px;
+    font-size: 14px;
+  }
+}
+
+.gamepad-story-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.gamepad-story-brand {
+  font-weight: 700;
+  font-size: 0.9em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--brand-run, linear-gradient(90deg, #8b5cf6, #ec4899, #22d3ee));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gamepad-story-chip {
+  padding: 2px 8px;
+  font-size: 0.78em;
+  font-weight: 600;
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.14);
+  border-radius: 999px;
+}
+
+.gamepad-story-close {
+  margin-left: auto;
+  width: 28px;
+  height: 28px;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-secondary, #a3b1c6);
+  background: transparent;
+  border: 1px solid #33427a;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.gamepad-story-close:hover { color: var(--text-primary, #f2f5f9); }
+.gamepad-story-close:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+
+.gamepad-story p { margin: 0; }
+
+.gamepad-story-label {
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #93a4c3;
+}
+
+.gamepad-story-headache,
+.gamepad-story-question {
+  margin-top: 2px !important;
+  font-size: 1.08em;
+  font-weight: 600;
+}
+
+.gamepad-story-headache.is-solved {
+  color: #93a4c3;
+  text-decoration: line-through;
+  text-decoration-color: #f472b6;
+}
+
+.gamepad-story-stage {
+  margin-top: 10px !important;
+  font-weight: 600;
+  color: #67e8f9;
+}
+
+.gamepad-story-stage.is-done {
+  color: #4ade80;
+  letter-spacing: 0.02em;
+}
+
+.gamepad-story-fix {
+  margin-top: 8px !important;
+  padding-left: 10px;
+  border-left: 3px solid #4ade80;
+}
+
+/* The bar and the Level Up mark at its tip, both moved by transforms */
+.gamepad-story-progress {
+  position: relative;
+  margin: 6px 10px 2px 0;
+  height: 16px;
+}
+
+.gamepad-story-track {
+  position: absolute;
+  inset: 4px 0;
+  overflow: hidden;
+  background: #1b2547;
+  border-radius: 999px;
+}
+
+.gamepad-story-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8b5cf6, #ec4899, #22d3ee);
+  transform-origin: left center;
+  transition-property: transform;
+  transition-timing-function: ease-out;
+}
+
+.gamepad-story-runner {
+  position: absolute;
+  inset: 0;
+  transition-property: transform;
+  transition-timing-function: ease-out;
+  pointer-events: none;
+}
+
+.gamepad-story-runner .lu-mark {
+  position: absolute;
+  top: 0;
+  left: -6px;
+}
+
+.gamepad-story-sql {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.86em;
+  line-height: 1.45;
+  white-space: pre;
+  color: #dbe5f3;
+  background: #0b1122;
+  border: 1px solid #26335f;
+  border-radius: 8px;
+}
+
+.gamepad-story-sql b {
+  font-weight: 600;
+  color: #c4b5fd;
+}
+
+.gamepad-story-table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+
+.gamepad-story-table caption {
+  margin-bottom: 4px;
+  font-size: 0.82em;
+  text-align: left;
+  color: #93a4c3;
+}
+
+.gamepad-story-table th,
+.gamepad-story-table td {
+  padding: 4px 8px;
+  text-align: left;
+  border-bottom: 1px solid #26335f;
+}
+
+.gamepad-story-table th {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-weight: 600;
+  font-size: 0.9em;
+  color: #c4b5fd;
+}
+
+.gamepad-story-win {
+  margin-top: 10px;
+}
+
+.gamepad-story-saved,
+.gamepad-story-insight {
+  font-weight: 600;
+}
+
+.gamepad-story--automation.is-leveled .gamepad-story-stage {
+  font-size: 1.12em;
+  background: linear-gradient(90deg, #8b5cf6, #ec4899, #22d3ee);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gamepad-story-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gamepad-story-rewards li {
+  padding: 3px 9px;
+  font-size: 0.88em;
+  font-weight: 700;
+  color: #fde047;
+  background: rgba(253, 224, 71, 0.1);
+  border: 1px solid rgba(253, 224, 71, 0.35);
+  border-radius: 999px;
+  animation: gamepad-reward-in 260ms ease-out both;
+}
+
+@keyframes gamepad-reward-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.gamepad-story-skill {
+  margin-top: 8px !important;
+  font-size: 0.9em;
+  color: #a3b1c6;
+}
+
+.gamepad-story-skill strong { color: #f2f5f9; }
 
 /* Small and quiet: it must be findable, not compete with the headline. Top left, the one corner the gamepad never
    reaches, at any width. */
@@ -106,7 +477,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gamepad-key {
+  .gamepad-key,
+  .gamepad-btn,
+  .gamepad-story-fill,
+  .gamepad-story-runner,
+  .gamepad-scene-texts {
     transition: none;
+  }
+
+  .gamepad-story-rewards li {
+    animation: none;
   }
 }

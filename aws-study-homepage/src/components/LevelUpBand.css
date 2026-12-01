@@ -43,6 +43,7 @@
 }
 
 .levelup-band-scene {
+  --pad-w: 74%; /* a bigger controller on a phone, so its keys are easy to press */
   max-width: 440px;
   margin: 0 auto;
 }
