@@ -159,7 +159,7 @@ const Stage = ({ steps, step, children }) => (
   </div>
 );
 
-export const GamepadStory = ({ story, onClose }) => {
+export const GamepadStory = React.forwardRef(({ story, onClose }, ref) => {
   const swapId = useId();
   // SQL: once the result is in, the visitor can look at the query again (it gives way to the result after 2.8 s,
   // and a visitor who prefers reduced motion, or uses a screen reader, would otherwise never meet it)
@@ -173,7 +173,7 @@ export const GamepadStory = ({ story, onClose }) => {
   const leveled = step >= LAST_STEP;
   const progress = <Progress value={value} ms={step < 0 ? 0 : now.ms} label={group === 'sql' ? 'Query progress' : 'Level-up progress'} />;
   return (
-    <section className={`gamepad-story gamepad-story--${group}${leveled ? ' is-leveled' : ''}`} aria-label="Level up story">
+    <section ref={ref} className={`gamepad-story gamepad-story--${group}${leveled ? ' is-leveled' : ''}`} aria-label="Level up story">
       <header className="gamepad-story-head">
         <LevelUpMark size={16} />
         <span className="gamepad-story-brand">Level Up</span>
@@ -231,4 +231,5 @@ export const GamepadStory = ({ story, onClose }) => {
       )}
     </section>
   );
-};
+});
+GamepadStory.displayName = 'GamepadStory';

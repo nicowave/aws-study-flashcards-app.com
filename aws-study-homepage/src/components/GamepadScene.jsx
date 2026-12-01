@@ -13,7 +13,8 @@ import './GamepadScene.css';
 // - Drawn on a canvas plus a small inline SVG, never an image, so the h1 stays the Largest Contentful Paint.
 // - The box has a fixed aspect ratio, so nothing around it moves while it draws or resizes. A story's panel opens
 //   beside the controller in a wide box (from 1280 px) and under the box below that, at its full height from the
-//   press (GamepadStory.jsx), so the page moves at most once, at the visitor's own press.
+//   press (GamepadStory.jsx), so the page moves at most once, at the visitor's own press; under the box, the page
+//   scrolls the panel into view.
 // - "calm" (the default): fewer, slower, smaller and dimmer particles, and a softer light, than "lively".
 // - WCAG 2.2.2: a visible button that says what it will do, "Pause animation" or "Play animation", with a
 //   matching icon (the state is in the words, not only in a colour; the name always equals the text).
@@ -605,7 +606,17 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
   const sceneRef = useRef(null);
   const pausedRef = useRef(paused);
   const pressedRef = useRef(null); // the key that started the story: focus goes back to it when the story closes
+  const panelRef = useRef(null);
   const { story, play, close } = useGamepadStory({ reduced });
+
+  // Below 1280 px the panel opens under the scene, often under the fold (at 1024 x 768 only its top edge showed): with
+  // each press, the page scrolls just enough to show the whole panel, or its start if it is taller than the window.
+  // The page's scroll-padding keeps it clear of the sticky header, and its scroll-behavior makes the move smooth, or
+  // instant under reduced motion. Focus stays on the key. A panel already in view (beside the controller from
+  // 1280 px, or after an earlier press) does not move the page.
+  useEffect(() => {
+    if (story?.id) panelRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [story?.id]);
 
   useEffect(() => {
     const scene = createScene({
@@ -659,7 +670,7 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
         )}
         <Gamepad ref={padRef} ids={ids} onPress={press} hint={!touched} />
       </div>
-      <GamepadStory key={story?.id} story={story} onClose={closeStory} />
+      <GamepadStory key={story?.id} ref={panelRef} story={story} onClose={closeStory} />
       {/* The start and the end of each story, for screen readers (the panel itself is not read out as it changes) */}
       <p className="gamepad-scene-status" role="status">{announcementOf(story)}</p>
     </div>

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, renderHook, screen, within, fireEvent, act } from '@testing-library/react';
 import GamepadScene from './GamepadScene';
 import { TIMELINE, LAST_STEP, Query, useGamepadStory } from './GamepadStory';
-import { AUTOMATIONS, INVESTIGATIONS, rewardsFor } from '../data/gamepadStories';
+import { AUTOMATIONS, INVESTIGATIONS, REWARDS } from '../data/gamepadStories';
 
 // The game controller's keys play a short level-up story in a panel (GamepadStory.jsx). Only the story's
 // timeouts are faked: the scene's canvas draws nothing in jsdom (setup.js), so no frames are involved.
@@ -18,6 +18,8 @@ const finish = () => act(() => { vi.advanceTimersByTime(TIMELINE.automation[LAST
 // visible (jest-dom follows the inline visibility up the tree)
 const stage = (story) => [...story.querySelectorAll('.gamepad-story-stage > p')].filter((p) => p.style.visibility !== 'hidden').map((p) => p.textContent);
 const seen = (story, text) => within(story).getByText(text);
+// The rewards each kind of story may show, written out rather than asked of the code under test
+const FITS = { automation: [...REWARDS.any, ...REWARDS.automation], sql: [...REWARDS.any, ...REWARDS.sql] };
 // A small seeded random (mulberry32), so a test that shuffles is the same every run
 const seeded = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -82,7 +84,7 @@ describe('the game controller keys', () => {
     expect(story).toHaveTextContent(`Built with skills from ${shown.skill}`);
     const rewards = within(story).getAllByRole('listitem').map((li) => li.textContent);
     expect(rewards).toHaveLength(3);
-    for (const r of rewards) expect(rewardsFor('automation')).toContain(r);
+    for (const r of rewards) expect(FITS.automation).toContain(r);
   });
 
   it('</> modernizes an old way of working', () => {
@@ -113,15 +115,19 @@ describe('the game controller keys', () => {
     expect(seen(story, shown.insight)).toBeVisible();
     const rewards = within(story).getAllByRole('listitem').map((li) => li.textContent);
     expect(rewards[0]).toBe('+XP: data skills leveled up');
-    expect(rewardsFor('sql')).toContain(rewards[1]); // never an automation's reward
+    expect(FITS.sql).toContain(rewards[1]); // never an automation's reward
     expect(status()).toHaveTextContent(`Query complete. ${shown.insight}`);
   });
 
   it('SQL keeps the query within reach once the result is in', () => {
     render(<GamepadScene />);
     fireEvent.click(key(SQL));
-    const story = panel();
-    act(() => { vi.advanceTimersByTime(TIMELINE.sql[LAST_STEP].at + 100); });
+    let story = panel();
+    act(() => { vi.advanceTimersByTime(TIMELINE.sql[2].at - 1); });
+    expect(within(story).queryByRole('button', { name: 'See the query' })).toBeNull();
+    act(() => { vi.advanceTimersByTime(1); }); // the result is in: the button comes with it
+    expect(within(story).getByRole('button', { name: 'See the query' })).toBeVisible();
+    act(() => { vi.advanceTimersByTime(TIMELINE.sql[LAST_STEP].at); });
     const query = story.querySelector('.gamepad-story-sql');
     const peek = within(story).getByRole('button', { name: 'See the query' });
     expect(peek).toHaveAttribute('aria-controls', story.querySelector('.gamepad-story-swap').id);
@@ -131,6 +137,36 @@ describe('the game controller keys', () => {
     fireEvent.click(within(story).getByRole('button', { name: 'See the result' }));
     expect(query).not.toBeVisible();
     expect(within(story).getByRole('table')).toBeVisible();
+
+    // A new investigation starts again from its own result, whatever the last one showed
+    fireEvent.click(within(story).getByRole('button', { name: 'See the query' }));
+    fireEvent.click(key(SQL));
+    act(() => { vi.advanceTimersByTime(TIMELINE.sql[LAST_STEP].at + 100); });
+    story = panel();
+    expect(within(story).getByRole('table')).toBeVisible();
+    expect(within(story).getByRole('button', { name: 'See the query' })).toBeVisible();
+  });
+
+  it('brings the panel into view with each press (it opens under the scene below 1280 px), and leaves the focus on the key', () => {
+    const scrolled = [];
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Element.prototype.scrollIntoView = function scrollIntoView(options) { scrolled.push({ el: this, options }); };
+    try {
+      render(<GamepadScene />);
+      expect(scrolled).toHaveLength(0);
+      const sql = key(SQL);
+      sql.focus();
+      fireEvent.click(sql);
+      expect(scrolled).toEqual([{ el: panel(), options: { block: 'nearest' } }]);
+      expect(document.activeElement).toBe(sql);
+      fireEvent.click(key(CHORE));
+      expect(scrolled).toHaveLength(2);
+      fireEvent.click(within(panel()).getByRole('button', { name: 'Close the level-up story' }));
+      expect(scrolled).toHaveLength(2); // closing does not move the page
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, 'scrollIntoView', had);
+      else delete Element.prototype.scrollIntoView;
+    }
   });
 
   it('highlights every SQL keyword in every query', () => {
@@ -186,7 +222,7 @@ describe('the game controller keys', () => {
           expect(item.id, `seed ${seed}, ${kind}, press ${i + 1}`).not.toBe(before);
           before = item.id;
           // and only rewards that fit the kind of story (an investigation saves no evenings)
-          for (const r of rewards) expect(rewardsFor(group), `${kind}: ${r}`).toContain(r);
+          for (const r of rewards) expect(FITS[group], `${kind}: ${r}`).toContain(r);
         }
       }
     }

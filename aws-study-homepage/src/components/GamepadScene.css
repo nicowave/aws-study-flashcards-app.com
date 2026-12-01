@@ -200,6 +200,7 @@
   border: 1px solid #33427a;
   border-radius: 14px;
   box-shadow: 4px 5px 0 #3b1d8f;
+  scroll-margin-bottom: 16px; /* scrolled into view with its hard shadow, not cut at the window's edge */
 }
 
 /* From 1280 px: over the box, 32 px right of the controller (its width is --pad-w, centred), 32 px from the edge */
