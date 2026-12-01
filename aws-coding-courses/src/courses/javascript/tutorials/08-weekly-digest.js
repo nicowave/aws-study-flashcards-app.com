@@ -1298,7 +1298,7 @@ Pressing **Test with the sample event** works on the practice account as it is: 
       minutes: 75,
       body: `Deploy the digest on your own account and put it on a schedule: a table with sample sessions for you and two made-up people, the function, a test run by hand, and then EventBridge Scheduler, with a weekly schedule and a one-time schedule that fires in a few minutes so you can watch it work.
 
-**Before you start:** the AWS command line signed in (see *Start here*), Node.js 22 or newer, and \`zip\`. If you kept Tutorial 7's \`StudyTracker\` table, delete it first (its cleanup command is at the end of that tutorial): this one has another index.
+**Before you start:** the AWS command line signed in (see *Start here*), Node.js 24 or newer, and \`zip\`. If you kept Tutorial 7's \`StudyTracker\` table, delete it first (its cleanup command is at the end of that tutorial): this one has another index.
 
 1. **A folder, and your settings.** Put your four files from the *Send it, once* step in it (\`index.mjs\`, \`mail.mjs\`, \`week.mjs\`, \`summary.mjs\`). Use your own address for \`EMAIL\`. If you open a new terminal later, run this block again.
 
@@ -1392,7 +1392,7 @@ aws iam put-role-policy --role-name weekly-digest-function \\
   --policy-name weekly-digest --policy-document file://digest-policy.json
 \`\`\`
 
-6. **The function**, on Node.js 24, with a minute to work through everyone. (The practice runs like Node.js 22; everything the modules use, \`Object.groupBy\` and \`formatRange\` included, is in both.)
+6. **The function**, on Node.js 24, with a minute to work through everyone. (The practice runs like Node.js 24; \`Object.groupBy\` and \`formatRange\`, which the modules use, are in Node.js 24 and in current browsers.)
 
 \`\`\`sh
 zip function.zip index.mjs mail.mjs week.mjs summary.mjs

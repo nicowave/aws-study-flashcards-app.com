@@ -1,7 +1,9 @@
 // The practice runner for server-side JavaScript and TypeScript: runs the
-// learner's files as ES modules (like Node.js 22 on Lambda), as a script or
-// as a Lambda invocation with a test event, plus a console that remembers
-// variables between lines. Shared by the browser worker and the Node tests.
+// learner's files as ES modules (like Node.js 24 on Lambda; nodeTest.js says
+// how far that holds), as a script or as a Lambda invocation with a test
+// event, plus a console that remembers variables between lines. A handler gets
+// (event, context) and no callback: Lambda's Node.js 24 has no callback
+// handlers either. Shared by the browser worker and the Node tests.
 //
 // Requests and results are plain objects:
 //   reset({ scenario })               scenario: { aws, web, env, clock }
@@ -138,8 +140,10 @@ export const createJsRunner = ({ importModule = (url) => import(/* @vite-ignore 
     argv: ['/usr/local/bin/node', '/var/task/index.mjs'],
     exitCode: undefined,
     platform: 'linux',
-    version: 'v22.12.0',
-    versions: { node: '22.12.0' },
+    // The latest Node.js 24 release on nodejs.org/dist (read 2026-11-30); Lambda's
+    // nodejs24.x may report a nearby patch release, as AWS updates it on its own schedule.
+    version: 'v24.23.0',
+    versions: { node: '24.23.0' },
     cwd: () => '/var/task',
     exit(code = 0) { throw new ExitSignal(code); },
     memoryUsage: () => ({ rss: 52428800, heapUsed: 8388608, heapTotal: 16777216 }),

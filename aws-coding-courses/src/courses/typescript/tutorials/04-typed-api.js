@@ -1198,7 +1198,7 @@ interface StoredItem extends Omit<ProgressItem, 'position'> {
       kind: 'build',
       title: 'Build it for real',
       minutes: 75,
-      body: `Deploy the typed API to your own AWS account, call it from your terminal with the typed client, then break the contract on purpose and watch the build refuse. You need Node.js 22 or newer and the AWS command line signed in (*Start here*: that sign-in has every permission the deploy needs). If you did Tutorial 3's Build step and kept the \`CDKToolkit\` stack, the account is already bootstrapped for the CDK.
+      body: `Deploy the typed API to your own AWS account, call it from your terminal with the typed client, then break the contract on purpose and watch the build refuse. You need Node.js 24 or newer and the AWS command line signed in (*Start here*: that sign-in has every permission the deploy needs). If you did Tutorial 3's Build step and kept the \`CDKToolkit\` stack, the account is already bootstrapped for the CDK.
 
 1. **A CDK project, with the function's packages.** The folder's name becomes the stack's name, so call it \`study-api\`:
 
@@ -1227,7 +1227,7 @@ The fifth is new. It calls the deployed API the way the page would:
 ${TRY_IT.trim()}
 \`\`\`
 
-3. **The stack.** Replace everything in \`lib/study-api-stack.ts\` with this. It's Tutorial 3's stack with four changes: \`NodejsFunction\` builds the function from TypeScript, the function runs on Node.js 24, \`/progress/{deckId}\` also answers GET, and the table has no fixed name, so it can live next to Tutorial 3's.
+3. **The stack.** Replace everything in \`lib/study-api-stack.ts\` with this. It's Tutorial 3's stack with three changes: \`NodejsFunction\` builds the function from TypeScript, \`/progress/{deckId}\` also answers GET, and the table has no fixed name, so it can live next to Tutorial 3's.
 
 \`\`\`lib/study-api-stack.ts
 ${STACK.trim()}
@@ -1235,7 +1235,7 @@ ${STACK.trim()}
 
 Three notes on that file:
 
-- **The runtime.** Lambda supports each Node.js version for a limited time. Read on 2026-11-28: Node.js 22, which Tutorial 3 used, until May 30, 2027, and Node.js 24 until April 30, 2028. Older tutorials and answers online still say \`nodejs18.x\` or \`nodejs20.x\`, which are no longer in Lambda's list of supported runtimes. Check that list (*Lambda runtimes* in the AWS documentation) before you copy a runtime from anywhere, this page included.
+- **The runtime.** Lambda supports each Node.js version for a limited time. Read on 2026-11-30: Node.js 24, which this course uses, until April 30, 2028, the newer Node.js 26 until April 30, 2029, and Node.js 22 until May 30, 2027. Older tutorials and answers online still say \`nodejs18.x\` or \`nodejs20.x\`, which are no longer in Lambda's list of supported runtimes. Check that list (*Lambda runtimes* in the AWS documentation) before you copy a runtime from anywhere, this page included.
 - **The AWS SDK.** With a runtime named like this, \`NodejsFunction\` leaves the AWS SDK out of the file it builds, and the function uses the copy Lambda provides. Adding \`bundling: { bundleAwsSDK: true }\` packs your own version in, which is what AWS recommends for production.
 - **Permissions.** \`grantReadWriteData\` allows every kind of read and write on this one table, and nothing else in the account. The function uses three of them. For the tightest permissions, replace that line with \`table.grant(fn, 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query');\`.
 

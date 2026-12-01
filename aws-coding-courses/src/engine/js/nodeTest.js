@@ -1,10 +1,28 @@
-// node:test and node:assert for the practice runner, behaving like Node.js 22:
-// test / it / describe, the four hooks, mock.fn and mock.method, and the
-// assertions most tests use. Results print like `node --test` does in a
-// terminal (the "spec" reporter). Anything this subset lacks says so by name
-// instead of failing in a confusing way.
+// node:test and node:assert for the practice runner, behaving like Node.js 24
+// (nodejs24.x, the Lambda runtime the lessons deploy to): test / it /
+// describe, the four hooks, mock.fn and mock.method, and the assertions most
+// tests use. Results print like `node --test` does in a terminal (the "spec"
+// reporter). Anything this subset lacks says so by name instead of failing in
+// a confusing way.
 //
-// Known differences from Node.js 22 (left as they are; each is rare in a lesson):
+// The messages and the printed shape were copied from Node.js 22.23. Read
+// against the Node.js 23 and 24 changelogs on 2026-11-30 (nodejs.org/en/blog/
+// release/v24.0.0 and doc/changelogs/CHANGELOG_V23.md / _V24.md): the assert
+// message and diff changes of 23.x (Myers diff, partial comparisons) were
+// backported to 22.x before 22.23, spec was already the reporter printed here,
+// and 24's "subtests are awaited automatically" concerns t.test, which isn't
+// included. Two 24.x-only fixes touch what this subset does: #61587 (loose
+// deepEqual of arrays holding undefined and null) and #62282 (a suite error
+// sets a non-zero exit code). As far as their titles show, this subset already
+// behaves the 24 way on both: loose deepEqual treats undefined and null alike
+// in arrays too, and a describe that throws fails the run. The messages stay
+// as copied from 22.23. Not re-measured on a real Node.js 24: if a message
+// turns out to differ, Node.js 24 is right.
+//
+// Known differences from Node.js 24 (left as they are; each is rare in a lesson):
+//  - Language features and globals new in Node.js 24 (URLPattern,
+//    RegExp.escape, Error.isError, Float16Array, `using` declarations) work
+//    only where the learner's browser has them; Node.js 24 always does.
 //  - A promise that rejects unhandled while its test is still running fails
 //    that test in Node; here it goes unnoticed. After the test has ended, only
 //    a late assert.rejects / assert.doesNotReject is noticed (Node's warning

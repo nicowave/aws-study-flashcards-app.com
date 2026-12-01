@@ -1512,7 +1512,7 @@ Storing objects under \`uploads/\`, and listing that prefix. (\`arn:aws:s3:::…
       minutes: 75,
       body: `Deploy photo notes on your own AWS account with the AWS command line: a private bucket with CORS, a user pool, the function with its narrow role, and the API. Then upload a real photo, first with curl and then from your page.
 
-**Before you start:** the AWS command line signed in with the admin sign-in from *Start here* (these steps create things in S3, Cognito, IAM, Lambda and API Gateway, and that sign-in is allowed to), Node.js 22 or newer with \`npm\` (\`node --version\`; install it from [nodejs.org](https://nodejs.org) if it's missing), and \`zip\`. On Ubuntu or the Windows Subsystem for Linux: \`sudo apt install -y zip\`.
+**Before you start:** the AWS command line signed in with the admin sign-in from *Start here* (these steps create things in S3, Cognito, IAM, Lambda and API Gateway, and that sign-in is allowed to), Node.js 24 or newer with \`npm\` (\`node --version\`; install it from [nodejs.org](https://nodejs.org) if it's missing or older), and \`zip\`. On Ubuntu or the Windows Subsystem for Linux: \`sudo apt install -y zip\`.
 
 1. **A folder, and your settings.**
 
@@ -1600,7 +1600,7 @@ npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
 zip -qr function.zip index.mjs upload-rules.mjs package.json node_modules
 sleep 10
 FUNCTION_ARN=$(aws lambda create-function --function-name photo-uploads-api \\
-  --runtime nodejs22.x --handler index.handler --role "$ROLE_ARN" \\
+  --runtime nodejs24.x --handler index.handler --role "$ROLE_ARN" \\
   --zip-file fileb://function.zip --timeout 10 \\
   --environment "Variables={BUCKET_NAME=$BUCKET}" \\
   --query FunctionArn --output text)

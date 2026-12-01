@@ -395,6 +395,9 @@ export class Runtime {
   constructor(name) { this.name = name; }
   toString() { return this.name; }
 }
+Runtime.NODEJS_26_X = new Runtime('nodejs26.x');
+// NODEJS_LATEST is nodejs24.x in aws-cdk-lib 2.278.0 (aws-lambda/lib/runtime.js, read offline 2026-11-30).
+Runtime.NODEJS_LATEST = new Runtime('nodejs24.x');
 Runtime.NODEJS_24_X = new Runtime('nodejs24.x');
 Runtime.NODEJS_22_X = new Runtime('nodejs22.x');
 Runtime.NODEJS_20_X = new Runtime('nodejs20.x');
@@ -445,10 +448,12 @@ export class Function extends Construct {
   grantInvoke(grantee) { grant(grantee, ['lambda:InvokeFunction'], [this.functionArn]); }
 }
 
+// With no runtime, a project made by `cdk init` gets NODEJS_LATEST (the
+// LAMBDA_NODEJS_USE_LATEST_RUNTIME flag in its cdk.json; without that flag the real one picks nodejs16.x).
 export class NodejsFunction extends Function {
   constructor(scope, id, props = {}) {
     const { entry, handler, ...rest } = props;
-    super(scope, id, { ...rest, runtime: props.runtime || Runtime.NODEJS_22_X, handler: `index.${handler || 'handler'}`, code: Code.fromAsset(entry || `lambda/${id}.ts`) });
+    super(scope, id, { ...rest, runtime: props.runtime || Runtime.NODEJS_LATEST, handler: `index.${handler || 'handler'}`, code: Code.fromAsset(entry || `lambda/${id}.ts`) });
   }
 }
 

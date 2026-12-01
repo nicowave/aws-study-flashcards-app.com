@@ -29,7 +29,7 @@ export class StudyStack extends Stack {
     });
 
     const fn = new lambda.Function(this, 'ProgressFunction', {
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       handler: 'index.handler',
       code: lambda.Code.fromAsset('lambda'),
       timeout: Duration.seconds(10),

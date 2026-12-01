@@ -606,7 +606,7 @@ On your computer, the same thing is \`npx tsx ops.ts usage team-assets\`.`,
       minutes: 45,
       body: `Install \`ops\` on your computer and point it at your own AWS account. You'll need the AWS command line signed in (*Start here*).
 
-1. **Node.js 22.** Check with \`node --version\`. If it's missing or older, install it with the Node Version Manager:
+1. **Node.js 24.** Check with \`node --version\`. If it's missing or older, install it with the Node Version Manager:
 
 On a Mac only, first make sure the file the installer writes to exists:
 
@@ -623,7 +623,7 @@ curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
 Close and reopen the terminal, then:
 
 \`\`\`sh
-nvm install 22
+nvm install 24
 \`\`\`
 
 2. **A project with the four SDK packages, and TypeScript:**

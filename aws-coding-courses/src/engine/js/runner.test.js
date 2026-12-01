@@ -45,6 +45,11 @@ try { await fetch('https://slow.example.com', { signal: AbortSignal.timeout(50) 
     expect(res.stdout).toBe('Progress 200 true\nTypeError Failed to fetch\nTimeoutError\n');
     expect(res.web.log).toHaveLength(3);
   });
+
+  it('reports a Node.js 24 version, as the console label says', async () => {
+    const res = await run('console.log(process.version, process.versions.node);');
+    expect(res.stdout).toMatch(/^v24\.\d+\.\d+ 24\.\d+\.\d+\n$/);
+  });
 });
 
 describe('Buffer in the browser worker', () => {
@@ -618,7 +623,7 @@ class TrackerStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
     const table = new dynamodb.Table(this, 'Progress', { partitionKey: { name: 'userId', type: dynamodb.AttributeType.STRING }, billingMode: dynamodb.BillingMode.PAY_PER_REQUEST, removalPolicy: RemovalPolicy.DESTROY });
-    const fn = new lambda.Function(this, 'Api', { runtime: lambda.Runtime.NODEJS_22_X, handler: 'index.handler', code: lambda.Code.fromAsset('lambda'), timeout: Duration.seconds(10), environment: { TABLE: table.tableName } });
+    const fn = new lambda.Function(this, 'Api', { runtime: lambda.Runtime.NODEJS_24_X, handler: 'index.handler', code: lambda.Code.fromAsset('lambda'), timeout: Duration.seconds(10), environment: { TABLE: table.tableName } });
     table.grantReadWriteData(fn);
     new CfnOutput(this, 'TableName', { value: table.tableName });
   }
@@ -635,7 +640,7 @@ app.synth();`, { path: 'app.ts' });
     expect(res.transcript.some((c) => c.text.includes('Synthesized stack StudyTracker'))).toBe(true);
   });
 
-  it('knows the Node.js 24 runtime, and still suggests NODEJS_22_X for NODEJS_22', async () => {
+  it('knows the Node.js 24 and 26 runtimes, and suggests the _X name for a name without it', async () => {
     const stack = (runtime) => `import { App, Stack } from 'aws-cdk-lib';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
@@ -648,9 +653,30 @@ app.synth();`;
     expect(res.error).toBeNull();
     const fn = Object.values(res.cdk.stacks.S.Resources).find((x) => x.Type === 'AWS::Lambda::Function');
     expect(fn.Properties).toMatchObject({ Runtime: 'nodejs24.x', Handler: 'index.handler' });
+    const newest = await run(stack('NODEJS_26_X'), { path: 'app.ts' });
+    expect(newest.diagnostics).toEqual([]);
+    expect(Object.values(newest.cdk.stacks.S.Resources).find((x) => x.Type === 'AWS::Lambda::Function').Properties.Runtime).toBe('nodejs26.x');
     // TypeScript tutorial 3's hint relies on this suggestion
-    const typo = await run(stack('NODEJS_22'), { path: 'app.ts' });
-    expect(typo.diagnostics.map((d) => d.message).join(' ')).toMatch(/Did you mean 'NODEJS_22_X'\?/);
+    const typo = await run(stack('NODEJS_24'), { path: 'app.ts' });
+    expect(typo.diagnostics.map((d) => d.message).join(' ')).toMatch(/Did you mean 'NODEJS_24_X'\?/);
+    const older = await run(stack('NODEJS_22'), { path: 'app.ts' });
+    expect(older.diagnostics.map((d) => d.message).join(' ')).toMatch(/Did you mean 'NODEJS_22_X'\?/);
+  });
+
+  it('has Runtime.NODEJS_LATEST, and a NodejsFunction without a runtime gets it (nodejs24.x, as in aws-cdk-lib 2.278.0)', async () => {
+    const src = (props) => `import { App, Stack } from 'aws-cdk-lib';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
+import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
+const app = new App();
+const stack = new Stack(app, 'S');
+void lambda;
+new NodejsFunction(stack, 'Fn', { entry: 'src/handler.ts', handler: 'handler'${props} });
+app.synth();`;
+    for (const props of [', runtime: lambda.Runtime.NODEJS_LATEST', '']) {
+      const res = await run(src(props), { path: 'app.ts' });
+      expect(res.diagnostics).toEqual([]);
+      expect(Object.values(res.cdk.stacks.S.Resources).find((x) => x.Type === 'AWS::Lambda::Function').Properties.Runtime).toBe('nodejs24.x');
+    }
   });
 
   it('turns a wrong CDK prop into a type error', async () => {
@@ -689,7 +715,7 @@ export class Study extends Stack {
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST, removalPolicy,
     });
     const fn = new lambda.Function(this, 'ProgressFunction', {
-      runtime: lambda.Runtime.NODEJS_22_X, handler: 'index.handler', code: lambda.Code.fromAsset('lambda'),
+      runtime: lambda.Runtime.NODEJS_24_X, handler: 'index.handler', code: lambda.Code.fromAsset('lambda'),
       timeout: Duration.seconds(10), environment: { TABLE_NAME: table.tableName, STAGE: props.stage },
     });
     table.grantReadWriteData(fn);
@@ -789,7 +815,7 @@ new s3.Bucket(stack, 'Plain');
 new s3.Bucket(stack, 'AclsOnly', { blockPublicAccess: s3.BlockPublicAccess.BLOCK_ACLS_ONLY, removalPolicy: RemovalPolicy.DESTROY });
 new s3.Bucket(stack, 'Custom', { blockPublicAccess: new s3.BlockPublicAccess({ blockPublicAcls: true, ignorePublicAcls: true }), removalPolicy: RemovalPolicy.RETAIN_ON_UPDATE_OR_DELETE });
 const t = new dynamodb.Table(stack, 'T', { partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING } });
-const fn = new lambda.Function(stack, 'F', { runtime: lambda.Runtime.NODEJS_22_X, handler: 'index.handler', code: lambda.Code.fromInline('x') });
+const fn = new lambda.Function(stack, 'F', { runtime: lambda.Runtime.NODEJS_24_X, handler: 'index.handler', code: lambda.Code.fromInline('x') });
 t.grantReadData(fn);
 t.grant(fn, 'dynamodb:PutItem');
 console.log(JSON.stringify(Template.fromStack(stack).toJSON().Resources));`, { path: 'app.ts' });
@@ -853,7 +879,8 @@ return r.tests.filter((t) => !t.ok).map((t) => t.name);`,
 });
 
 // node:test and node:assert (nodeTest.js): the same answers and the same
-// printed shape as `node --test --test-reporter=spec` on Node.js 22.
+// printed shape as `node --test --test-reporter=spec` on Node.js 22.23 (the
+// runner is described as Node.js 24: the top of nodeTest.js says why).
 describe('node:test and node:assert', () => {
   const TESTS = `import { test, describe, it, before, beforeEach, afterEach, after, mock } from 'node:test';
 import assert from 'node:assert/strict';

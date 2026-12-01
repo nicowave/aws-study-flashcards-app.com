@@ -530,8 +530,8 @@ const checkLearners = ({ invoke, probe, probeError }) => {
 };
 
 const checkSummary = ({ invoke, probe, probeError }) => {
-  // Lambda's Node.js 22 has Object.groupBy; a browser older than it doesn't (the practice runs in the browser)
-  if (/groupBy is not a function/.test(`${invoke?.error?.message ?? ''} ${probe?.november?.error ?? ''}`)) return 'Your browser is older than Object.groupBy (Lambda\'s Node.js 22 has it, so your code is right for Lambda). To pass here, group with reduce instead: sessions.reduce((groups, s) => { (groups[s.deckId] ||= []).push(s); return groups; }, {}).';
+  // Lambda's Node.js 24 has Object.groupBy; a browser older than it doesn't (the practice runs in the browser)
+  if (/groupBy is not a function/.test(`${invoke?.error?.message ?? ''} ${probe?.november?.error ?? ''}`)) return 'Your browser is older than Object.groupBy (Lambda\'s Node.js 24 has it, so your code is right for Lambda). To pass here, group with reduce instead: sessions.reduce((groups, s) => { (groups[s.deckId] ||= []).push(s); return groups; }, {}).';
   if (!invoke || invoke.error || probeError || !probe) return null;
   const { november, october } = probe;
   if (crashed(november)) return `The function failed: ${november.error || 'status 500'}. Press Test with the sample event to see the error and its line.`;
@@ -1005,7 +1005,7 @@ new Set(list.map((s) => s.studiedAt.slice(0, 10))).size
 
 ### Grouping
 
-**\`Object.groupBy(array, fn)\`** puts the elements into groups, by what \`fn\` returns for each, and gives back an object with one array per group. It's in Node.js since version 21, so the \`nodejs22.x\` Lambda runtime has it (on older runtimes, \`reduce\` does the same job):
+**\`Object.groupBy(array, fn)\`** puts the elements into groups, by what \`fn\` returns for each, and gives back an object with one array per group. It's in Node.js since version 21, so the \`nodejs24.x\` Lambda runtime has it (on older runtimes, \`reduce\` does the same job):
 
 \`\`\`js
 const byDeck = Object.groupBy(list, (s) => s.deckId);
@@ -1135,7 +1135,7 @@ The Query in the hint also has \`ProjectionExpression: 'studiedAt, deckId, minut
       minutes: 60,
       body: `Create the tracker's table with its index on your own AWS account, fill it with sample sessions, deploy the function from the last practice step, and ask it the three questions. Then compare what a Query and a Scan read, on real DynamoDB.
 
-**Before you start:** the AWS command line signed in (see *Start here*), Node.js 22 or newer (\`node --version\`, as in Tutorial 6), and \`zip\` (on Ubuntu or the Windows Subsystem for Linux: \`sudo apt install -y zip\`). This is a new table, \`StudyTracker\`, next to anything you kept from Tutorial 4.
+**Before you start:** the AWS command line signed in (see *Start here*), Node.js 24 or newer (\`node --version\`, as in Tutorial 6), and \`zip\` (on Ubuntu or the Windows Subsystem for Linux: \`sudo apt install -y zip\`). This is a new table, \`StudyTracker\`, next to anything you kept from Tutorial 4.
 
 1. **A folder, and your settings.** Put your finished \`index.mjs\` from the *A month in numbers* step in it. If you close the terminal later, come back here and run this block again: the commands below use \`REGION\` and \`ACCOUNT\`.
 
@@ -1262,14 +1262,14 @@ aws iam put-role-policy --role-name study-history-api \\
   --policy-name study-tracker-read --policy-document file://read.json
 \`\`\`
 
-6. **The function.** The Node.js 22 runtime includes the AWS SDK for JavaScript v3, \`paginateQuery\` included, so the zip holds one file. A new role takes a few seconds before Lambda can use it, hence the pause. The first line finds the role again, in case this is a new terminal.
+6. **The function.** The Node.js 24 runtime includes the AWS SDK for JavaScript v3, \`paginateQuery\` included, so the zip holds one file. A new role takes a few seconds before Lambda can use it, hence the pause. The first line finds the role again, in case this is a new terminal.
 
 \`\`\`sh
 ROLE_ARN=$(aws iam get-role --role-name study-history-api --query Role.Arn --output text)
 zip function.zip index.mjs
 sleep 10
 aws lambda create-function --function-name study-history-api \\
-  --runtime nodejs22.x --handler index.handler --role "$ROLE_ARN" \\
+  --runtime nodejs24.x --handler index.handler --role "$ROLE_ARN" \\
   --zip-file fileb://function.zip --timeout 10 \\
   --environment "Variables={TABLE_NAME=StudyTracker}" > /dev/null
 aws lambda wait function-active-v2 --function-name study-history-api

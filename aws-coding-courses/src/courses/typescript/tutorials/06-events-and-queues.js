@@ -885,7 +885,7 @@ send.mock.mockImplementationOnce(async () => { throw new Error('ProvisionedThrou
       kind: 'build',
       title: 'Build it for real',
       minutes: 75,
-      body: `Deploy the two functions and the queues to your own AWS account, send events through, then send a poison message and watch it reach the dead-letter queue. You need Node.js 22 or newer and the AWS command line signed in (*Start here*). If you kept the \`CDKToolkit\` stack from Tutorial 3, the account is already bootstrapped. If \`cdk deploy\` says the account isn't bootstrapped, run \`npx cdk bootstrap\` once and deploy again.
+      body: `Deploy the two functions and the queues to your own AWS account, send events through, then send a poison message and watch it reach the dead-letter queue. You need Node.js 24 or newer and the AWS command line signed in (*Start here*). If you kept the \`CDKToolkit\` stack from Tutorial 3, the account is already bootstrapped. If \`cdk deploy\` says the account isn't bootstrapped, run \`npx cdk bootstrap\` once and deploy again.
 
 1. **A CDK project, with the functions' packages.** The folder's name becomes the stack's name:
 
