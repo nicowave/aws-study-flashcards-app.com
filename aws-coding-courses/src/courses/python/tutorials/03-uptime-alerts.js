@@ -784,7 +784,7 @@ aws lambda create-function \\
   --function-name site-checker \\
   --runtime python3.13 \\
   --handler lambda_function.lambda_handler \\
-  --role arn:aws:iam::$ACCOUNT:role/site-checker-role \\
+  --role arn:aws:iam::\${ACCOUNT}:role/site-checker-role \\
   --zip-file fileb://function.zip \\
   --timeout 60 \\
   --environment file://env.json
