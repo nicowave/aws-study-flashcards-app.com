@@ -1,14 +1,14 @@
 # Launch: React for AWS (react.)
 
-The course site will answer at **react.aws-study-flashcards-app.com**. The code is ready for it: the backend lists the site (under both names) and the plan `react-for-aws`, `./deploy.sh react` deploys it once the site exists, and the hub and every course footer show it as "coming soon". What the code does **not** have yet is every lesson: today the course is Start here, the short free Tutorial 1 (a first component) and the paid Tutorials 2 (the flashcard page as components) and 3 (data from an API). Tutorials 4 and 5 (forms and Cognito sign-in, shipping it to AWS) are still to come (`docs/courses-roadmap.md`, "React for AWS"). Launch when they are written and merged.
+The course site will answer at **react.aws-study-flashcards-app.com**. The code is ready for it: the backend lists the site (under both names) and the plan `react-for-aws`, `./deploy.sh react` deploys it once the site exists, and the hub and every course footer show it as "coming soon". What the code does **not** have yet is every lesson: today the course is Start here, the short free Tutorial 1 (a first component) and the paid Tutorials 2 (the flashcard page as components), 3 (data from an API) and 4 (forms, sign-in with Cognito and protected pages). Tutorial 5 (shipping it to AWS) is still to come (`docs/courses-roadmap.md`, "React for AWS"). Launch when it is written and merged.
 
 The steps below need your AWS and Stripe accounts, in order. Run everything from the repo root on your Mac, with the **default** AWS profile.
 
 **What is public, and when:**
 
 - **Already, on the next routine deploy** (no step needed): the hub shows React for AWS as a "coming soon" card (no link, no tutorial count), the hub footer and every course site's "More courses" footer list it as coming soon, and the Pro card counts it ("All 7 coding courses included"). This is how Tech Spanish was shown before its launch. If you'd rather not show it yet, say so before the next `./deploy.sh hub` or course deploy.
-- **After step 1:** every `./deploy.sh all` publishes the course site at react.aws-study-flashcards-app.com: Start here, the free Tutorial 1, and the paid Tutorials 2 and 3 (locked until bought). Nothing links to it until step 5, but anyone with the address can open it. Step 1 can be done before the lessons are finished.
-- **After step 2:** the course **can be bought** ($11/month or $69/year, renewing) from that site. Do step 2 only once paid tutorials are merged and deployed: before that, a buyer would pay for a subscription with no paid content (the unlock card names the published tutorials, “The flashcard page, as components” and “Data from an API” so far, and promises "the next tutorials as each one is published").
+- **After step 1:** every `./deploy.sh all` publishes the course site at react.aws-study-flashcards-app.com: Start here, the free Tutorial 1, and the paid Tutorials 2 to 4 (locked until bought). Nothing links to it until step 5, but anyone with the address can open it. Step 1 can be done before the lessons are finished.
+- **After step 2:** the course **can be bought** ($11/month or $69/year, renewing) from that site. Do step 2 only once paid tutorials are merged and deployed: before that, a buyer would pay for a subscription with no paid content (the unlock card names the published tutorials, “The flashcard page, as components”, “Data from an API” and “Forms, sign-in and protected pages” so far, and promises "the next tutorials as each one is published").
 
 ## Decisions already made in the code
 
@@ -144,9 +144,10 @@ ls aws-coding-courses/dist/react/assets | grep react-19
 ```
 
 - The site answers `200` (the levelupstudyhub.com name comes later, see "Later").
-- A tutorial's address (`/first-component` for Tutorial 1, `/flashcard-components` for Tutorial 2, `/data-from-api` for Tutorial 3) answers `200` (not `404`), and its page names the same bundle as `aws-coding-courses/dist/react/assets/`.
+- A tutorial's address (`/first-component` for Tutorial 1, `/flashcard-components` for Tutorial 2, `/data-from-api` for Tutorial 3, `/forms-and-sign-in` for Tutorial 4) answers `200` (not `404`), and its page names the same bundle as `aws-coding-courses/dist/react/assets/`.
 - The React runtime file listed by the last command answers `200` at `https://react.aws-study-flashcards-app.com/assets/<that file name>`.
 - In a browser: Tutorial 1's practice step runs (the preview shows the page, and the answer passes), and signing in keeps you signed in on the other study sites.
+- Tutorial 4's Build step, once on a real account (the lesson's claims there were read in the docs, not seen): an HTTP API's JWT authorizer refusing an **expired** token, for a request with an `Origin` header, answers 401 **with** `access-control-allow-origin` (the API Gateway CORS page only says the headers are added "to the response from an integration"). If the header is missing, the page's refresh-on-401 can't run in a browser: rewrite the lesson to refresh before `exp` as the main path (the checks already accept that style) and keep the 401 as the fallback. Also run the step's other boxes as written: `create-user-pool` with `AllowAdminCreateUserOnly=true`, `read -rs PW` in zsh and bash, and the console path (SPA app type, token expiration, self-registration off).
 - Once paid tutorials exist (they must, before step 2): a Pro account opens them, and a test purchase (monthly) unlocks them. Refund it and cancel the subscription in the Stripe Dashboard afterwards.
 
 ## Checklist
@@ -157,6 +158,7 @@ ls aws-coding-courses/dist/react/assets | grep react-19
 - [ ] `npm ci` in `aws-backend/lambda/callables`; `cdk diff` shows only the changes step 2 explains; `cdk deploy` done
 - [ ] Share image built; `./deploy.sh hub` (step 3)
 - [ ] `./deploy.sh react` (step 4)
+- [ ] Tutorial 4's Build step tried on a real account: CORS headers on the authorizer's 401 for an expired token (step 6)
 - [ ] `live: true` in the hub's `courses.js` and in `courseSites.js`; the footer test updated; `llms.txt`; `./deploy.sh hub` and `./deploy.sh all` (step 5)
 - [ ] Checks in step 6 pass, test purchase refunded
 

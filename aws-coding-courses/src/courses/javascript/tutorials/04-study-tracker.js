@@ -819,7 +819,7 @@ After an hour the API answers **401**. Then the page should send the person back
 
 | Where | Survives a reload | Risk |
 |---|---|---|
-| A variable (this page) | No: sign in again | Lowest: nothing else can read it |
+| A variable (this page) | No: sign in again | Lowest: nothing is left to take later (a script injected into the page can still use it while the page is open) |
 | \`sessionStorage\` | Yes, in this tab | Any script on the page can read it |
 | \`localStorage\` | Yes, in every tab, for good | Same, and it stays around |
 
