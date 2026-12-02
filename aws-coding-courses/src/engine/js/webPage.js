@@ -213,6 +213,152 @@ function pageShim(config, inspect, makeFakeFetch, installLoopGuard, makePresigne
   window.fetch = pretendFetch;
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // React pages: a pretend address bar. A sandboxed preview's address is about:srcdoc, where
+  // history.pushState('/decks/x') throws, and a followed link would load another page into the
+  // frame. So the page gets its own history and location, starting at config.address: the
+  // learner's files see them as history, location, window.history and window.location (see
+  // moduleLoader), a link the page doesn't handle itself is noted as a full page load (or a new
+  // tab, with a modifier key), and Back / Forward (the course's buttons, or the probe) move
+  // through the entries and fire popstate, as a browser does.
+  const address = config.address ? (() => {
+    const entries = [{ url: new URL(config.address).href, state: null }];
+    let index = 0;
+    const loads = [];
+    const origin = new URL(entries[0].url).origin;
+    const current = () => new URL(entries[index].url);
+    const tell = () => send({ type: 'address', url: entries[index].url, back: index > 0, forward: index < entries.length - 1 });
+    const pathOf = (url) => { const u = new URL(url); return u.pathname + u.search + u.hash; };
+    const copy = (state) => {
+      if (state === undefined || state === null) return null;
+      try { return structuredClone(state); } catch (e) { return JSON.parse(JSON.stringify(state)); }
+    };
+    const refuse = (href, what) => new DOMException(`Failed to execute '${what}' on 'History': A history state object with URL '${href}' cannot be created in a document with origin '${origin}' and URL '${entries[index].url}'.`, 'SecurityError');
+    const resolve = (url, what) => {
+      let next;
+      // An address the URL parser refuses (pushState(null, '', '//')) is a SecurityError in a browser too
+      try { next = new URL(String(url), entries[index].url); } catch (e) { throw refuse(String(url), what); }
+      if (next.origin !== origin) {
+        throw refuse(next.href, what);
+      }
+      return next.href;
+    };
+    const withoutHash = (url) => { const u = new URL(url); u.hash = ''; return u.href; };
+    const moved = (from) => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: entries[index].state }));
+      if (withoutHash(from) === withoutHash(entries[index].url) && new URL(from).hash !== current().hash) {
+        window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: from, newURL: entries[index].url }));
+      }
+      tell();
+    };
+    // A new entry, then popstate: a fragment link, or the probe's visit()
+    const pushAndMove = (href) => {
+      const from = entries[index].url;
+      entries.splice(index + 1);
+      entries.push({ url: href, state: null });
+      index += 1;
+      moved(from);
+    };
+    // A real browser would ask the server for the page and start the app again
+    const fullLoad = (url, how) => {
+      loads.push({ url: pathOf(url), how });
+      console.warn(`(practice page) ${how} to ${pathOf(url)} would load the whole page again: the browser asks the server for that address and your app starts from scratch, losing its state. The preview stays where it is.`);
+    };
+    const go = (delta) => {
+      setTimeout(() => {
+        if (delta === 0) { fullLoad(entries[index].url, 'Reloading'); return; }
+        const to = index + delta;
+        if (to < 0 || to >= entries.length) return;
+        const from = entries[index].url;
+        index = to;
+        moved(from);
+      }, 0);
+    };
+    const history = {
+      get length() { return entries.length; },
+      get state() { return entries[index].state; },
+      scrollRestoration: 'auto',
+      pushState(state, unused, url) {
+        const href = url === undefined || url === null ? entries[index].url : resolve(url, 'pushState');
+        entries.splice(index + 1);
+        entries.push({ url: href, state: copy(state) });
+        index += 1;
+        tell();
+      },
+      replaceState(state, unused, url) {
+        const href = url === undefined || url === null ? entries[index].url : resolve(url, 'replaceState');
+        entries[index] = { url: href, state: copy(state) };
+        tell();
+      },
+      back() { go(-1); },
+      forward() { go(1); },
+      go(n) { go(Number(n) || 0); },
+    };
+    const navigate = (url, how) => {
+      const href = new URL(String(url), entries[index].url).href;
+      if (withoutHash(href) === withoutHash(entries[index].url) && new URL(href).hash) pushAndMove(href);
+      else fullLoad(href, how);
+    };
+    const location = {
+      toString: () => entries[index].url,
+      assign: (url) => navigate(url, 'location.assign()'),
+      replace: (url) => navigate(url, 'location.replace()'),
+      reload: () => fullLoad(entries[index].url, 'location.reload()'),
+    };
+    for (const key of ['href', 'origin', 'protocol', 'host', 'hostname', 'port', 'pathname', 'search', 'hash']) {
+      Object.defineProperty(location, key, {
+        enumerable: true,
+        get: () => current()[key],
+        set: (value) => {
+          if (key === 'origin') return;
+          if (key === 'href') { navigate(value, 'Setting location.href'); return; }
+          const next = current();
+          next[key] = value;
+          navigate(next.href, `Setting location.${key}`);
+        },
+      });
+    }
+    // window, as the learner's files see it: the same window, with this location and history
+    const bound = new Map();
+    const pageWindow = new Proxy(window, {
+      get(target, key) {
+        if (key === 'location') return location;
+        if (key === 'history') return history;
+        if (key === 'window' || key === 'self' || key === 'globalThis') return pageWindow;
+        const value = Reflect.get(target, key);
+        // Methods such as addEventListener must still be called on the real window
+        if (typeof value === 'function' && typeof key === 'string' && /^[a-z]/.test(key)) {
+          if (!bound.has(key) || bound.get(key)[0] !== value) bound.set(key, [value, value.bind(target)]);
+          return bound.get(key)[1];
+        }
+        return value;
+      },
+      set(target, key, value) { target[key] = value; return true; },
+    });
+    try { Object.defineProperty(window, 'history', { value: history, configurable: true }); } catch (e) { /* the modules still get it */ }
+    // A link the page didn't handle (no preventDefault): a new tab with a modifier key, else a full load
+    window.addEventListener('click', (e) => {
+      if (e.defaultPrevented || !e.target || !e.target.closest) return;
+      const a = e.target.closest('a[href]');
+      if (!a || a.hasAttribute('download')) return;
+      e.preventDefault();
+      const href = new URL(a.getAttribute('href'), entries[index].url).href;
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (a.target && a.target !== '_self')) {
+        loads.push({ url: pathOf(href), how: 'new tab' });
+        return;
+      }
+      navigate(href, 'Following the link');
+    });
+    window.addEventListener('load', tell);
+    return {
+      history, location, window: pageWindow, loads, go,
+      path: () => pathOf(entries[index].url),
+      entries: () => ({ index, paths: entries.map((x) => pathOf(x.url)) }),
+      visit: (path) => pushAndMove(resolve(path, 'pushState')),
+    };
+  })() : null;
+  window.__practiceAddress = address;
+
   const $ = (sel) => {
     const el = document.querySelector(sel);
     if (!el) throw new Error(`The page has no element matching ${sel}`);
@@ -247,7 +393,20 @@ function pageShim(config, inspect, makeFakeFetch, installLoopGuard, makePresigne
     all: (sel) => [...document.querySelectorAll(sel)],
     text: (sel) => { const el = document.querySelector(sel); return el ? el.textContent.replace(/\s+/g, ' ').trim() : null; },
     exists: (sel) => !!document.querySelector(sel),
-    click: async (sel) => { $(sel).click(); await sleep(30); },
+    // click(sel), or click(sel, { ctrlKey: true }) for a click with a modifier key (a dispatched MouseEvent)
+    click: async (sel, init) => {
+      if (init) $(sel).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, button: 0, ...init }));
+      else $(sel).click();
+      await sleep(30);
+    },
+    // React pages' pretend address bar (see address above): where the page is, its history,
+    // the full page loads and new tabs it asked for, and Back / Forward / an address reached by them
+    address: () => (address ? address.path() : null),
+    entries: () => (address ? address.entries() : null),
+    loads: address ? address.loads : [],
+    back: async () => { if (address) address.go(-1); await sleep(40); },
+    forward: async () => { if (address) address.go(1); await sleep(40); },
+    visit: async (path) => { if (address) address.visit(path); await sleep(40); },
     type: async (sel, value) => {
       const el = $(sel);
       // Through the element type's own setter, as typing does: React keeps its own copy of el.value
@@ -331,6 +490,7 @@ function pageShim(config, inspect, makeFakeFetch, installLoopGuard, makePresigne
         send({ type: 'eval-result', id: msg.id, error: `Uncaught ${e && e.name ? `${e.name}: ${e.message}` : inspect(e, 1)}`, tip: tipFor(String(e && e.message)) });
       }
     }
+    if (msg.type === 'nav' && address) address.go(Number(msg.go) || 0);
     if (msg.type === 'probe') {
       const AsyncFunction = (async () => {}).constructor;
       try {
@@ -372,7 +532,10 @@ function moduleLoader(paths, css, entry, imports) {
     if (cache[path]) return cache[path].exports;
     var module = { exports: {} };
     cache[path] = module;
-    defs[path].call(module.exports, function (spec) { return req(path, spec); }, module, module.exports);
+    // The page's pretend address bar (pageShim), under the names the file uses
+    var a = window.__practiceAddress;
+    defs[path].call(module.exports, function (spec) { return req(path, spec); }, module, module.exports,
+      a ? a.window : window, a ? a.location : window.location, a ? a.history : window.history);
     return module.exports;
   };
   var req = function (from, spec) {
@@ -491,7 +654,10 @@ const buildReactPage = ({ files, compiled, lineMaps, columnMaps, libs, htmlPath 
     imports[path] = {};
     text.split('\n').forEach((l, i) => { for (const m of l.matchAll(/\brequire\("([^"]+)"\)/g)) imports[path][m[1]] ??= i + 1; });
     ranges.push({ path, rel: line + 1, relEnd: line + lines, map: lineMaps[path] || null, cols: columnMaps[path] || null, shifts: shifts.length ? shifts : null });
-    block += `__practiceDefine(${JSON.stringify(path)}, function (require, module, exports) {\n${text}\n});\n`;
+    // window, location and history come in under internal names and are declared in an outer
+    // function, so a file's own top-level `const history = ...` shadows them instead of being
+    // a redeclaration (a SyntaxError for the whole page). Both wrapper lines stay one line each.
+    block += `__practiceDefine(${JSON.stringify(path)}, function (require, module, exports, __practiceWindow, __practiceLocation, __practiceHistory) { var window = __practiceWindow, location = __practiceLocation, history = __practiceHistory; return (function () {\n${text}\n}).call(this); });\n`;
     line += lines + 2; // the wrapper's first and last lines
   }
   block = block.replace('IMPORTS);\n', () => `${JSON.stringify(imports)});\n`);
@@ -512,12 +678,17 @@ export const syntaxErrors = (diagnostics) => diagnostics
   .filter((d) => d.kind === 'syntax' && d.category === 'error')
   .map((d) => ({ text: `SyntaxError: ${d.text}`, file: d.file, line: d.line, tip: d.tip }));
 
+// Where a React page starts (its pretend address bar): Vite's dev server, unless the step says (scenario.url)
+export const DEFAULT_ADDRESS = 'http://localhost:5173/';
+
 /**
  * files: the learner's sources ({ 'index.html', 'style.css', 'app.js' or 'app.ts' }).
  * compiled: JavaScript for .ts files ({ 'app.ts': '...' }).
+ * url: a React page's starting address (scenario.url), for its pretend address bar.
  * Returns the full HTML for the preview frame.
  */
-export const buildPage = ({ files, compiled = {}, lineMaps = {}, columnMaps = {}, storage = {}, web = {}, tips = [], runId = 0, role = 'view', react = false, libs = [] }) => {
+
+export const buildPage = ({ files, compiled = {}, lineMaps = {}, columnMaps = {}, storage = {}, web = {}, tips = [], runId = 0, role = 'view', react = false, libs = [], url = null }) => {
   const compiledOrSource = (path) => (path.endsWith('.ts') ? compiled[path] ?? '' : files[path] ?? '');
   const htmlPath = Object.keys(files).find((p) => p === 'index.html') || Object.keys(files).find((p) => p.endsWith('.html'));
   let scriptFiles = [];
@@ -556,7 +727,10 @@ export const buildPage = ({ files, compiled = {}, lineMaps = {}, columnMaps = {}
     }
   }
 
-  const config = { storage, web, runId, role, persist: role === 'view', loopLimit: LOOP_LIMIT_MS, tips: tips.map(([re, tip]) => [re.source, tip]), ranges: reactRanges, modulesScript: MODULES_SCRIPT };
+  const config = {
+    storage, web, runId, role, persist: role === 'view', loopLimit: LOOP_LIMIT_MS, tips: tips.map(([re, tip]) => [re.source, tip]), ranges: reactRanges, modulesScript: MODULES_SCRIPT,
+    address: react ? url || DEFAULT_ADDRESS : null,
+  };
   const shim = `<script>(${pageShim})(${JSON.stringify(config).replace(/<\//g, '<\\/').replace(/<(s)(cript[\s/>])/gi, (m, s1, rest) => `<\\u00${s1.charCodeAt(0).toString(16)}${rest}`)}, ${inspect}, ${makeFakeFetch}, ${installLoopGuard}, ${makePresigner}, ${unguardColumn});</script>`;
   html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => `${m}\n${shim}`) : `${shim}\n${html}`;
 

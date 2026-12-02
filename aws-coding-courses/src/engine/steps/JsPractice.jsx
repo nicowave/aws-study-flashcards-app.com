@@ -84,6 +84,8 @@ export const WebPracticeArea = forwardRef(({ step, storageId, done, onDone }, re
   const [page, setPage] = useState(null);
   const [checkPage, setCheckPage] = useState(null); // hidden copy the check runs in
   const [busy, setBusy] = useState(false);
+  // A React page's pretend address bar (scenario.url): where the preview is, and whether Back / Forward can move
+  const [where, setWhere] = useState(null);
   const isTs = runLangFor(step) === 'ts';
   const isReact = step.runtime === 'react';
   const tsStatus = useStatus(tsCompiler);
@@ -129,6 +131,8 @@ export const WebPracticeArea = forwardRef(({ step, storageId, done, onDone }, re
         log.current.errors.push({ text: msg.text, file: msg.file, line: msg.line });
         out.current?.print('err', msg.text);
         if (msg.tip) out.current?.print('tip', `Tip: ${msg.tip}`);
+      } else if (msg.type === 'address') {
+        setWhere({ url: msg.url, back: !!msg.back, forward: !!msg.forward });
       } else if (msg.type === 'storage') {
         storage.current = msg.data;
         try { localStorage.setItem(storageKey, JSON.stringify(msg.data)); } catch { /* private mode */ }
@@ -179,13 +183,14 @@ export const WebPracticeArea = forwardRef(({ step, storageId, done, onDone }, re
       // Both copies start from the same files and saved data
       const pageFor = (role) => buildPage({
         files: sources, compiled: prepared.compiled, lineMaps: prepared.lineMaps, columnMaps: prepared.columnMaps, storage: storage.current, web: scenario.web || {}, tips: TIPS, runId, role,
-        react: isReact, libs: runtime ? [runtime] : [],
+        react: isReact, libs: runtime ? [runtime] : [], url: scenario.url || null,
       }).html;
       const viewHtml = pageFor('view');
       const checkHtml = step.probe ? pageFor('probe') : null;
       log.current = { console: [], errors: [] };
       const ready = waitFor(`ready-${runId}`, 8000);
       setCheckPage(null);
+      setWhere(null);
       setPage({ html: viewHtml, id: runId });
       const readyMsg = await ready;
       // loaded: false when a React page's files couldn't be read (the page has said why)
@@ -278,7 +283,13 @@ export const WebPracticeArea = forwardRef(({ step, storageId, done, onDone }, re
       <div className="web-preview">
         <div className="web-preview-bar">
           <span className="dots"><i /><i /><i /></span>
-          <span className="web-preview-title">Page preview</span>
+          {isReact && scenario.url ? (
+            <span className="web-preview-title web-preview-address">
+              <button type="button" className="link-btn" aria-label="Back (in the preview)" disabled={!where?.back} onClick={() => frame.current?.contentWindow?.postMessage({ __practiceParent: true, type: 'nav', go: -1 }, '*')}>←</button>
+              <button type="button" className="link-btn" aria-label="Forward (in the preview)" disabled={!where?.forward} onClick={() => frame.current?.contentWindow?.postMessage({ __practiceParent: true, type: 'nav', go: 1 }, '*')}>→</button>
+              <span className="web-preview-url"><span className="sr-only">Address of the preview: </span>{where?.url || scenario.url}</span>
+            </span>
+          ) : <span className="web-preview-title">Page preview</span>}
           <button type="button" className="code-btn run-code" onClick={() => !busy && run()}>{busy ? 'Running…' : '▶ Run'}</button>
         </div>
         {page && <iframe key={page.id} ref={frame} title="Page preview" sandbox="allow-scripts allow-modals allow-forms" srcDoc={page.html} />}

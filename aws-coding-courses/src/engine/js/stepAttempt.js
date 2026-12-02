@@ -24,7 +24,7 @@ export const jsAttempt = async (step, code) => {
   const scenario = scenarioOf(step);
   const files = filesFor(step, code);
   if (PAGE_RUNTIMES.includes(step.runtime)) {
-    const r = await runWebPage({ files, storage: scenario.storage, web: scenario.web, probe: step.probe, react: step.runtime === 'react' });
+    const r = await runWebPage({ files, storage: scenario.storage, web: scenario.web, probe: step.probe, react: step.runtime === 'react', url: scenario.url });
     return {
       result: r.result, diagnostics: r.diagnostics, probe: r.probe, probeError: r.probeError,
       verdict: step.check({ result: r.result, probe: r.probe, probeError: r.probeError, files, diagnostics: r.diagnostics, kind: 'run', sources: files }),

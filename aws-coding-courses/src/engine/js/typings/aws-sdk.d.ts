@@ -183,14 +183,14 @@ declare module '@aws-sdk/client-s3' {
     [Symbol.asyncIterator](): AsyncIterator<Uint8Array>;
   }
   export interface GetObjectCommandOutput extends MetadataBearer {
-    Body?: StreamingBody; ContentLength?: number; ContentType?: string; ETag?: string; LastModified?: Date; Metadata?: Record<string, string>;
+    Body?: StreamingBody; ContentLength?: number; ContentType?: string; CacheControl?: string; ETag?: string; LastModified?: Date; Metadata?: Record<string, string>;
   }
   export class GetObjectCommand extends Command<{ Bucket: string; Key: string }, GetObjectCommandOutput> {}
   export class HeadObjectCommand extends Command<{ Bucket: string; Key: string }, Omit<GetObjectCommandOutput, 'Body'>> {}
-  export interface PutObjectCommandInput { Bucket: string; Key: string; Body?: string | Uint8Array; ContentType?: string; ContentLength?: number; CacheControl?: string; Metadata?: Record<string, string>; }
+  export interface PutObjectCommandInput { Bucket: string; Key: string; Body?: string | Uint8Array; ContentType?: string; ContentLength?: number; CacheControl?: string; Metadata?: Record<string, string>; IfNoneMatch?: string; }
   export class PutObjectCommand extends Command<PutObjectCommandInput, MetadataBearer & { ETag?: string }> {}
   export class DeleteObjectCommand extends Command<{ Bucket: string; Key: string }, MetadataBearer> {}
-  export interface CopyObjectCommandInput { Bucket: string; Key: string; CopySource: string; ContentType?: string; Metadata?: Record<string, string>; MetadataDirective?: 'COPY' | 'REPLACE'; }
+  export interface CopyObjectCommandInput { Bucket: string; Key: string; CopySource: string; ContentType?: string; CacheControl?: string; Metadata?: Record<string, string>; MetadataDirective?: 'COPY' | 'REPLACE'; }
   export class CopyObjectCommand extends Command<CopyObjectCommandInput, MetadataBearer & { CopyObjectResult?: { ETag?: string; LastModified?: Date } }> {}
 }
 

@@ -373,6 +373,95 @@ export default function App() {
   });
 });
 
+// The pretend address bar (webPage.js): a sandboxed preview is at about:srcdoc, where
+// pushState to a path throws and a followed link would load another page into the frame
+describe('React pages: the pretend address bar', () => {
+  const ROUTER = `import { useEffect, useState } from 'react';
+export default function App() {
+  const [path, setPath] = useState(window.location.pathname);
+  useEffect(() => {
+    const onPop = (e) => { setPath(location.pathname); window.lastState = e.state; };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const go = (e, to) => { e.preventDefault(); history.pushState({ to }, '', to); setPath(window.location.pathname); };
+  return (
+    <main>
+      <p id="path">{path}</p>
+      <a id="good" href="/decks/storage" onClick={(e) => go(e, '/decks/storage')}>Storage</a>
+      <a id="plain" href="/decks/compute">Compute</a>
+      <a id="far" href="https://example.com/x">Elsewhere</a>
+      <a id="frag" href="#cards">Cards</a>
+      <button id="out" onClick={() => history.pushState(null, '', 'https://example.com/')}>x</button>
+    </main>
+  );
+}
+`;
+  const probe = `const s = {};
+s.start = [practice.address(), practice.text('#path')];
+await practice.click('#good');
+s.pushed = [practice.address(), practice.text('#path'), practice.entries()];
+await practice.back();
+s.back = [practice.address(), practice.text('#path')];
+await practice.forward();
+s.forward = [practice.address(), practice.text('#path'), window.lastState];
+await practice.click('#plain');
+await practice.click('#plain', { ctrlKey: true });
+await practice.click('#far');
+s.after = [practice.address(), practice.loads.map((l) => l.how + ' ' + l.url)];
+await practice.click('#frag');
+s.frag = [practice.address(), practice.entries().paths.length];
+await practice.visit('/no/such/page');
+s.visit = [practice.address(), practice.text('#path')];
+try { await practice.click('#out'); } catch (e) { s.out = e.name; }
+s.warned = practice.console.some((l) => /\\(practice page\\) Following the link to \\/decks\\/compute would load the whole page again/.test(l.text));
+return s;`;
+  it('give the page its own history and location, starting at scenario.url', async () => {
+    const res = await runWebPage({ react: true, files: page(ROUTER), probe, url: 'https://d111111abcdef8.cloudfront.net/decks/networking' });
+    const p = res.probe;
+    expect(p.start).toEqual(['/decks/networking', '/decks/networking']);
+    expect(p.pushed[0]).toBe('/decks/storage');
+    expect(p.pushed[1]).toBe('/decks/storage');
+    expect(p.pushed[2]).toEqual({ index: 1, paths: ['/decks/networking', '/decks/storage'] });
+    expect(p.back).toEqual(['/decks/networking', '/decks/networking']);
+    expect(p.forward).toEqual(['/decks/storage', '/decks/storage', { to: '/decks/storage' }]);
+    // A link the page doesn't handle is a full page load (not followed), a modifier click a new tab
+    expect(p.after).toEqual(['/decks/storage', ['Following the link /decks/compute', 'new tab /decks/compute', 'Following the link /x']]);
+    expect(p.frag).toEqual(['/decks/storage#cards', 3]);
+    expect(p.visit).toEqual(['/no/such/page', '/no/such/page']);
+    // pushState to another origin throws, as a browser's does (React reports the click's error)
+    expect(res.result.errors.map((e) => e.text).join('\n')).toMatch(/SecurityError[\s\S]*cannot be created in a document with origin 'https:\/\/d111111abcdef8\.cloudfront\.net'/);
+    expect(p.warned).toBe(true);
+  });
+
+  it('refuse an address the URL parser can\'t read with a SecurityError, as a browser does', async () => {
+    const app = `export default function App() {
+  return <button id="b" onClick={() => history.pushState(null, '', '//')}>x</button>;
+}
+`;
+    const res = await runWebPage({ react: true, files: page(app), probe: "try { await practice.click('#b'); } catch (e) { /* reported */ } return 1;", url: 'http://localhost:5173/decks/compute' });
+    const text = res.result.errors.map((e) => e.text).join('\n');
+    expect(text).toMatch(/SecurityError[\s\S]*pushState/);
+    expect(text).not.toMatch(/Invalid URL/);
+  });
+
+  it('let a file declare its own top-level history, location or window', async () => {
+    const app = `const history = { name: 'mine' };
+const location = 'here';
+export default function App() { return <p>{history.name} {location}</p>; }
+`;
+    const res = await runWebPage({ react: true, files: page(app), probe: 'return document.querySelector("p").textContent' });
+    expect(res.result.errors).toEqual([]);
+    expect(res.result.loaded).toBe(true);
+    expect(res.probe).toBe('mine here');
+  });
+
+  it('start at Vite\'s dev server address when the step names none', async () => {
+    const res = await runWebPage({ react: true, files: page('export default function App() { return <p>{window.location.href} {location.origin}</p>; }\n'), probe: 'return document.querySelector("p").textContent' });
+    expect(res.probe).toBe('http://localhost:5173/ http://localhost:5173');
+  });
+});
+
 describe('React fixture steps', () => {
   it('are well formed', () => {
     expect(tutorialProblems(fixture)).toEqual([]);
