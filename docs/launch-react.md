@@ -105,16 +105,16 @@ It runs the course tests, builds `COURSE=react` (the build ships the React pract
 
 ## 5. Show it
 
-The course copy already matches the finished course (outcomes, FAQ, `pricingLede`, no `labels` override, `hours: 16` in `meta.json`). What is left for this step is the hub card's counts, below.
+The course copy already matches the finished course (outcomes, FAQ, `pricingLede`, no `labels` override, `hours: 16` in `meta.json`). **Every code change of this step is in the launch pull request** ("React for AWS: launch switch"): the hub card's counts and `live: true`, the course footers' `live: true`, the footer test and `llms.txt`. Merge it only after steps 1 to 4 (the site answers and the course is deployed): from the next `./deploy.sh hub` on, the hub and every course footer link to react., and before step 1 that link would lead nowhere.
 
 Then switch the course from "coming soon" to a link, and deploy the hub and the course sites:
 
 - `aws-study-homepage/src/data/courses.js`: `OTHER_COURSES` → React for AWS → `live: true`, plus `tutorials: 5` and `hours: 16` (the numbered tutorials and the course's `meta.json` hours, as the other courses count them). `live` lists it in the hub footer, the search-engine tags and the crawler copy (`vite.config.js`); `tutorials` and `hours` give "N tutorials · about H hours" on the card and in the crawler copy (`courseSize()`; with either missing, both leave the line out). The search-engine tags use `hours` only.
 - `aws-coding-courses/src/shared/courseSites.js`: React for AWS → `live: true` (the "More courses" footer on every course site).
 - `aws-coding-courses/src/courses/courses.test.js`: the footer test expects React to be coming soon; change it with the flag.
-- `aws-study-homepage/public/llms.txt`: add it under "Other courses" (the section Tech Spanish's launch adds; create it if Tech Spanish has not launched yet):
+- `aws-study-homepage/public/llms.txt`: list it with the other coding courses (it is one: a practice editor, a free first tutorial, the same price). The launch pull request adds this line under "Coding courses":
   ```
-  - [React for AWS](https://react.aws-study-flashcards-app.com/): React components, state and data from an API, sign-in with Amazon Cognito and hosting on AWS, practised with React 19 in the browser. Start here and Tutorial 1 are free; $11/month or $69/year, renews automatically, or included in Pro.
+  - [React for AWS](https://react.aws-study-flashcards-app.com/): the flashcard page as React components, data from an API with loading and error states, sign-in with Amazon Cognito and protected pages, then routes, hosting on Amazon S3 and CloudFront and a deploy pipeline with GitHub Actions, practised with React 19 in the browser.
   ```
 
 ```bash
@@ -155,7 +155,7 @@ ls aws-coding-courses/dist/react/assets | grep react-19
 ## Checklist
 
 - [ ] Lessons written and merged (Tutorial 5, the last, is written; tick this when its pull request merges); course copy and `hours` updated
-- [ ] The hub card's counts, `tutorials: 5` and `hours: 16` (step 5)
+- [ ] Launch pull request (hub card's counts `tutorials: 5` and `hours: 16`, `live: true` in the hub's `courses.js` and in `courseSites.js`, the footer test, `llms.txt`) merged after steps 1 to 4 (step 5)
 - [ ] Site created with `create-course-site.mjs --apply`; `REACT_DIST_ID` in `deploy.sh`; CLAUDE.md Apps table filled in (step 1)
 - [ ] Paid tutorials merged and deployed, then Stripe prices created; both `STRIPE_PRICE_REACT_COURSE_*` lines in `aws-backend/.env`, Tech Spanish's commented out unless it launches too (step 2)
 - [ ] `npm ci` in `aws-backend/lambda/callables`; `cdk diff` shows only the changes step 2 explains; `cdk deploy` done
@@ -163,7 +163,7 @@ ls aws-coding-courses/dist/react/assets | grep react-19
 - [ ] `./deploy.sh react` (step 4)
 - [ ] Tutorial 4's Build step tried on a real account: CORS headers on the authorizer's 401 for an expired token (step 6)
 - [ ] Tutorial 5's router steps tried in real browsers, and its Build step on a real account (step 6)
-- [ ] `live: true` in the hub's `courses.js` and in `courseSites.js`; the footer test updated; `llms.txt`; `./deploy.sh hub` and `./deploy.sh all` (step 5)
+- [ ] `./deploy.sh hub` and `./deploy.sh all` after that merge (step 5)
 - [ ] Checks in step 6 pass, test purchase refunded
 
 ## Later (not needed to launch)

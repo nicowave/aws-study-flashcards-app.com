@@ -9,7 +9,7 @@ export const COURSE_SITES = [
   { id: 'typescript-for-aws', title: 'TypeScript for AWS', url: 'https://typescript.levelupstudyhub.com', live: true },
   { id: 'tech-spanish', title: 'Tech Spanish ↔ Tech English', url: 'https://spanish.aws-study-flashcards-app.com', live: false },
   // Old name until react.levelupstudyhub.com exists (docs/launch-react.md)
-  { id: 'react-for-aws', title: 'React for AWS', url: 'https://react.aws-study-flashcards-app.com', live: false },
+  { id: 'react-for-aws', title: 'React for AWS', url: 'https://react.aws-study-flashcards-app.com', live: true },
 ];
 
 /** The other course sites, for one course's footer. */
