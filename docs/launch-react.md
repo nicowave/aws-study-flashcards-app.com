@@ -155,8 +155,8 @@ ls aws-coding-courses/dist/react/assets | grep react-19
 ## Checklist
 
 - [x] Lessons written and merged (Tutorial 5 merged 2026-12-04, #146); course copy and `hours` updated
-- [ ] Launch pull request (hub card's counts `tutorials: 5` and `hours: 16`, `live: true` in the hub's `courses.js` and in `courseSites.js`, the footer test, `llms.txt`) merged after steps 1 to 4 (step 5)
-- [ ] Site created with `create-course-site.mjs --apply`; `REACT_DIST_ID` in `deploy.sh`; CLAUDE.md Apps table filled in (step 1)
+- [x] Launch pull request (hub card's counts `tutorials: 5` and `hours: 16`, `live: true` in the hub's `courses.js` and in `courseSites.js`, the footer test, `llms.txt`) merged (#147; step 5)
+- [x] Site created with `create-course-site.mjs --apply`; `REACT_DIST_ID` in `deploy.sh` (`E1K1K0IH4R6SRT`); CLAUDE.md Apps table filled in (step 1)
 - [ ] Paid tutorials merged and deployed, then Stripe prices created; both `STRIPE_PRICE_REACT_COURSE_*` lines in `aws-backend/.env`, Tech Spanish's commented out unless it launches too (step 2)
 - [ ] `npm ci` in `aws-backend/lambda/callables`; `cdk diff` shows only the changes step 2 explains; `cdk deploy` done
 - [ ] Share image built; `./deploy.sh hub` (step 3)
