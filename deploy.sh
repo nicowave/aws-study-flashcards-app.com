@@ -547,9 +547,9 @@ spanish_dist_id() { dist_id_for "$SPANISH_DIST_ID" "spanish.aws-study-flashcards
 # Old name only: spanish.levelupstudyhub.com does not exist yet (docs/launch-tech-spanish.md)
 deploy_spanish() { deploy_new_course tech-spanish spanish "$(spanish_dist_id)"; }
 
-# React for AWS (COURSE=react). Not created yet: docs/launch-react.md step 1 makes the site with
-# scripts/create-course-site.mjs, which prints the CloudFront id: write it in REACT_DIST_ID.
-# Until then the id is looked up by the site's name, and "all" skips the site while it has none.
+# React for AWS (COURSE=react). Its site was made by scripts/create-course-site.mjs (docs/launch-react.md
+# step 1), which printed this CloudFront id. With REACT_DIST_ID empty the id is looked up by the
+# site's name, and "all" skips the site while it has none (scripts/deploy.test.mjs tests both).
 REACT_DIST_ID="E1K1K0IH4R6SRT"
 react_dist_id() { dist_id_for "$REACT_DIST_ID" "react.aws-study-flashcards-app.com"; }
 
