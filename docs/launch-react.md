@@ -154,7 +154,7 @@ ls aws-coding-courses/dist/react/assets | grep react-19
 
 ## Checklist
 
-- [ ] Lessons written and merged (Tutorial 5, the last, is written; tick this when its pull request merges); course copy and `hours` updated
+- [x] Lessons written and merged (Tutorial 5 merged 2026-12-04, #146); course copy and `hours` updated
 - [ ] The hub card's counts, `tutorials: 5` and `hours: 16` (step 5)
 - [ ] Site created with `create-course-site.mjs --apply`; `REACT_DIST_ID` in `deploy.sh`; CLAUDE.md Apps table filled in (step 1)
 - [ ] Paid tutorials merged and deployed, then Stripe prices created; both `STRIPE_PRICE_REACT_COURSE_*` lines in `aws-backend/.env`, Tech Spanish's commented out unless it launches too (step 2)
