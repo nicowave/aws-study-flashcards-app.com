@@ -550,7 +550,7 @@ deploy_spanish() { deploy_new_course tech-spanish spanish "$(spanish_dist_id)"; 
 # React for AWS (COURSE=react). Not created yet: docs/launch-react.md step 1 makes the site with
 # scripts/create-course-site.mjs, which prints the CloudFront id: write it in REACT_DIST_ID.
 # Until then the id is looked up by the site's name, and "all" skips the site while it has none.
-REACT_DIST_ID=""
+REACT_DIST_ID="E1K1K0IH4R6SRT"
 react_dist_id() { dist_id_for "$REACT_DIST_ID" "react.aws-study-flashcards-app.com"; }
 
 # Old name only: react.levelupstudyhub.com does not exist yet (docs/launch-react.md).
