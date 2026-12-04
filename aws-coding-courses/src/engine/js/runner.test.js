@@ -121,6 +121,54 @@ const TABLES = {
 };
 
 describe('pretend AWS SDK v3', () => {
+  it('gives back the earlier invalidation for a CallerReference used again, as CloudFront does', async () => {
+    const res = await run(`import { CloudFrontClient, CreateInvalidationCommand } from '@aws-sdk/client-cloudfront';
+const cf = new CloudFrontClient({});
+const batch = (ref, paths) => new CreateInvalidationCommand({ DistributionId: 'E2EXAMPLE', InvalidationBatch: { CallerReference: ref, Paths: { Quantity: paths.length, Items: paths } } });
+const a = await cf.send(batch('deploy', ['/*']));
+const b = await cf.send(batch('deploy', ['/*']));
+try { await cf.send(batch('deploy', ['/index.html'])); } catch (e) { console.log(e.name, e.$metadata.httpStatusCode); }
+console.log(a.Invalidation.Id === b.Invalidation.Id);`, { scenario: TABLES });
+    expect(res.stdout).toBe('InvalidationBatchAlreadyExists 409\ntrue\n');
+    expect(res.aws.cloudfront.E2EXAMPLE.invalidations).toHaveLength(1);
+  });
+
+  it('notes when each call started and ended, so a probe can tell one after another from all at once', async () => {
+    const res = await run(`import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+const s3 = new S3Client({});
+await s3.send(new PutObjectCommand({ Bucket: 'assets', Key: 'a', Body: 'a' }));
+await Promise.all(['b', 'c'].map((Key) => s3.send(new PutObjectCommand({ Bucket: 'assets', Key, Body: Key }))));`, {
+      scenario: TABLES,
+      probe: 'return practice.state.calls.map((c) => [c.input.Key, c.started, c.ended]);',
+    });
+    const [a, b, c] = res.probe.value;
+    expect(a[2]).toBeLessThan(b[1]);
+    expect(c[1]).toBeLessThan(b[2]);
+    // Not in the snapshot
+    expect(Object.keys(res.aws.calls[0])).toEqual(['service', 'command', 'region', 'input']);
+  });
+
+  it('keeps an object\'s Cache-Control, as S3 does, and shows it in the snapshot', async () => {
+    const res = await run(`import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, CopyObjectCommand } from '@aws-sdk/client-s3';
+const s3 = new S3Client({});
+await s3.send(new PutObjectCommand({ Bucket: 'assets', Key: 'index.html', Body: '<p>hi</p>', ContentType: 'text/html', CacheControl: 'no-cache' }));
+await s3.send(new PutObjectCommand({ Bucket: 'assets', Key: 'plain.txt', Body: 'x' }));
+const head = await s3.send(new HeadObjectCommand({ Bucket: 'assets', Key: 'index.html' }));
+const got = await s3.send(new GetObjectCommand({ Bucket: 'assets', Key: 'index.html' }));
+const plain = await s3.send(new HeadObjectCommand({ Bucket: 'assets', Key: 'plain.txt' }));
+await s3.send(new CopyObjectCommand({ Bucket: 'assets', Key: 'kept.html', CopySource: 'assets/index.html' }));
+await s3.send(new CopyObjectCommand({ Bucket: 'assets', Key: 'new.html', CopySource: 'assets/index.html', MetadataDirective: 'REPLACE', CacheControl: 'max-age=60' }));
+console.log(head.CacheControl, got.CacheControl, 'CacheControl' in plain);`, { scenario: { aws: { s3: { assets: { 'old.js': { body: 'x', contentType: 'text/javascript', cacheControl: 'max-age=31536000' } } } } } });
+    expect(res.stdout).toBe('no-cache no-cache false\n');
+    const objects = res.aws.s3.assets;
+    expect(objects['index.html']).toMatchObject({ contentType: 'text/html', cacheControl: 'no-cache' });
+    expect(objects['plain.txt'].cacheControl).toBeUndefined();
+    expect(objects['kept.html'].cacheControl).toBe('no-cache');
+    expect(objects['new.html'].cacheControl).toBe('max-age=60');
+    expect(objects['old.js'].cacheControl).toBe('max-age=31536000');
+    expect(res.aws.calls.find((c) => c.command === 'PutObjectCommand').input).toMatchObject({ Key: 'index.html', CacheControl: 'no-cache' });
+  });
+
   it('stores and reads items with the document client, with conditions and updates', async () => {
     const res = await run(`import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, PutCommand, GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';

@@ -61,6 +61,8 @@ class Command {
 
 const CLIENT_NAMES = {};
 
+let callTick = 0;
+
 class BaseClient {
   constructor(config = {}) {
     this.config = { region: config.region || STATE.region, ...config };
@@ -76,11 +78,17 @@ class BaseClient {
       throw new TypeError(`${command.constructor.name} is a ${service} command, but it was sent to a ${this.constructor.name}. Send it with a ${CLIENT_NAMES[service]}.`);
     }
     const call = { service, command: command.constructor.name, region: this.config.region, input: summary(command.input) };
+    // When the call started and ended, on one counter: a probe can tell calls made one after
+    // another from calls in flight together (not enumerable, so snapshots stay as they were)
+    Object.defineProperty(call, 'started', { value: ++callTick, writable: true });
     STATE.calls.push(call);
     await new Promise((r) => setTimeout(r, 0)); // a real call is never synchronous
     currentCall = call;
     let out;
-    try { out = await command.constructor.run(command.input, this); } finally { currentCall = null; }
+    try { out = await command.constructor.run(command.input, this); } finally {
+      currentCall = null;
+      Object.defineProperty(call, 'ended', { value: ++callTick, writable: true });
+    }
     return { $metadata: metadata(command.constructor.status || 200), ...out };
   }
 
@@ -834,7 +842,9 @@ const etag = (bytes) => {
   return `"${(h >>> 0).toString(16).padStart(8, '0')}${bytes.length.toString(16).padStart(8, '0')}"`;
 };
 
-const object = (data, contentType = 'application/octet-stream', meta = {}, modified = new Date()) => ({ data, type: contentType, meta: { ...meta }, modified, etag: etag(data) });
+// cacheControl: the Cache-Control S3 sends with the object (CloudFront and browsers follow it); undefined when none was set
+const object = (data, contentType = 'application/octet-stream', meta = {}, modified = new Date(), cacheControl = undefined) => ({ data, type: contentType, meta: { ...meta }, modified, etag: etag(data), cacheControl });
+const cacheOf = (o) => (o.cacheControl !== undefined ? { CacheControl: o.cacheControl } : {});
 
 const body = (bytes) => ({
   transformToString: async (encoding = 'utf-8') => new TextDecoder(encoding).decode(bytes),
@@ -884,18 +894,23 @@ export const GetObjectCommand = makeCommand('GetObjectCommand', 's3', (input) =>
   required('s3', 'GetObjectCommand', input, ['Bucket', 'Key']);
   const o = bucket(input.Bucket)[input.Key];
   if (!o) fail('s3', 'NoSuchKey', 'The specified key does not exist.', 404);
-  return { Body: body(o.data), ContentLength: o.data.length, ContentType: o.type, ETag: o.etag, LastModified: o.modified, Metadata: { ...o.meta } };
+  return { Body: body(o.data), ContentLength: o.data.length, ContentType: o.type, ...cacheOf(o), ETag: o.etag, LastModified: o.modified, Metadata: { ...o.meta } };
 });
 export const HeadObjectCommand = makeCommand('HeadObjectCommand', 's3', (input) => {
   required('s3', 'HeadObjectCommand', input, ['Bucket', 'Key']);
   const o = bucket(input.Bucket)[input.Key];
   if (!o) fail('s3', 'NotFound', 'UnknownError', 404); // HEAD has no body, so the SDK only knows "NotFound"
-  return { ContentLength: o.data.length, ContentType: o.type, ETag: o.etag, LastModified: o.modified, Metadata: { ...o.meta } };
+  return { ContentLength: o.data.length, ContentType: o.type, ...cacheOf(o), ETag: o.etag, LastModified: o.modified, Metadata: { ...o.meta } };
 });
 export const PutObjectCommand = makeCommand('PutObjectCommand', 's3', (input) => {
   required('s3', 'PutObjectCommand', input, ['Bucket', 'Key']);
-  const o = object(toBytes(input.Body), input.ContentType || 'application/octet-stream', input.Metadata);
-  bucket(input.Bucket)[input.Key] = o;
+  // S3 stores binary/octet-stream when no Content-Type is sent (the CLI reference's get-object example shows it)
+  const o = object(toBytes(input.Body), input.ContentType || 'binary/octet-stream', input.Metadata, new Date(), input.CacheControl);
+  const objects = bucket(input.Bucket);
+  // A conditional write (IfNoneMatch: '*') refuses a key that is already there with 412 (S3 User
+  // Guide, conditional writes, read 2026-12-02); the message is the S3 error code list's wording
+  if (input.IfNoneMatch === '*' && input.Key in objects) fail('s3', 'PreconditionFailed', 'At least one of the preconditions that you specified did not hold.', 412);
+  objects[input.Key] = o;
   return { ETag: o.etag };
 });
 export const DeleteObjectCommand = makeCommand('DeleteObjectCommand', 's3', (input) => {
@@ -908,7 +923,8 @@ export const CopyObjectCommand = makeCommand('CopyObjectCommand', 's3', (input) 
   const [srcBucket, ...rest] = decodeURIComponent(String(input.CopySource).replace(/^\//, '')).split('/');
   const src = bucket(srcBucket)[rest.join('/')];
   if (!src) fail('s3', 'NoSuchKey', 'The specified key does not exist.', 404);
-  const o = object(src.data, input.ContentType || src.type, input.MetadataDirective === 'REPLACE' ? input.Metadata : src.meta);
+  const replace = input.MetadataDirective === 'REPLACE';
+  const o = object(src.data, input.ContentType || src.type, replace ? input.Metadata : src.meta, new Date(), replace ? input.CacheControl : src.cacheControl);
   bucket(input.Bucket)[input.Key] = o;
   return { CopyObjectResult: { ETag: o.etag, LastModified: o.modified } };
 });
@@ -1062,6 +1078,15 @@ export const CreateInvalidationCommand = makeCommand('CreateInvalidationCommand'
   if (!batch.CallerReference) fail('cloudfront', 'InvalidArgument', 'CallerReference is required');
   if (batch.Paths?.Quantity !== items.length) fail('cloudfront', 'InconsistentQuantities', 'The value of Quantity and the size of Items don\'t match.');
   if (items.some((p) => !String(p).startsWith('/'))) fail('cloudfront', 'InvalidArgument', 'Your request contains one or more invalid invalidation paths.');
+  // A CallerReference already used: the same paths give back that invalidation (no new one is
+  // made), other paths are refused (API Reference, InvalidationBatch)
+  const earlier = (d.invalidations || []).find((x) => x.InvalidationBatch.CallerReference === batch.CallerReference);
+  if (earlier) {
+    if (JSON.stringify(earlier.InvalidationBatch.Paths.Items) === JSON.stringify(items)) {
+      return { Location: `https://cloudfront.amazonaws.com/2020-05-31/distribution/${d.id}/invalidation/${earlier.Id}`, Invalidation: earlier };
+    }
+    fail('cloudfront', 'InvalidationBatchAlreadyExists', `An invalidation batch with the CallerReference ${batch.CallerReference} already exists, with other paths.`, 409);
+  }
   const Id = `I${requestId().replace(/-/g, '').slice(0, 13)}`;
   const inv = { Id, Status: 'InProgress', CreateTime: new Date(), InvalidationBatch: { Paths: { Quantity: items.length, Items: [...items] }, CallerReference: batch.CallerReference } };
   d.invalidations = [...(d.invalidations || []), inv];
@@ -1552,7 +1577,7 @@ export const reset = (scenario = {}) => {
     const o = typeof v === 'string' ? { body: v } : v;
     // { size } makes an object of that many bytes without spelling out its contents
     const data = o.size !== undefined ? new Uint8Array(o.size) : encoder.encode(o.body || '');
-    const made = object(data, o.contentType || 'text/plain', o.metadata, o.modified ? new Date(o.modified) : new Date());
+    const made = object(data, o.contentType || 'text/plain', o.metadata, o.modified ? new Date(o.modified) : new Date(), o.cacheControl);
     if (o.size !== undefined) made.sized = true;
     return [k, made];
   }))]));
@@ -1577,7 +1602,7 @@ export const snapshot = () => ({
   account: STATE.account,
   dynamodb: Object.fromEntries(Object.entries(STATE.dynamodb || {}).map(([name, t]) => [name, plain(t.items)])),
   s3: Object.fromEntries(Object.entries(STATE.s3 || {}).map(([b, objects]) => [b, Object.fromEntries(Object.entries(objects).map(([k, o]) => [k, {
-    size: o.data.length, contentType: o.type, metadata: { ...o.meta }, ...(o.data.length <= 20000 && !o.sized ? { text: new TextDecoder().decode(o.data) } : {}),
+    size: o.data.length, contentType: o.type, ...(o.cacheControl !== undefined ? { cacheControl: o.cacheControl } : {}), metadata: { ...o.meta }, ...(o.data.length <= 20000 && !o.sized ? { text: new TextDecoder().decode(o.data) } : {}),
   }]))])),
   ses: { sent: plain(STATE.ses?.sent || []) },
   cloudfront: Object.fromEntries((STATE.cloudfront?.distributions || []).map((d) => [d.id, { invalidations: plain(d.invalidations || []) }])),

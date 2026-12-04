@@ -3,14 +3,10 @@
 // every course footer show it as coming soon (live: false).
 //
 // Start here, the free Tutorial 1 (a first component), Tutorial 2 (the
-// flashcard page as components), Tutorial 3 (data from an API) and Tutorial 4
-// (forms, sign-in with Cognito and protected pages). Tutorial 5 (shipping it to
-// AWS) comes in its own pull request, as docs/courses-roadmap.md ("React for
-// AWS") numbers them.
-// Update the copy below (outcomes,
-// FAQ, pricingLede, hours) as they land. Drop the 'unlock.allTutorials' label
-// once every planned tutorial is published: until then the default ("All 1
-// tutorials, including ...") would read as if the course were complete.
+// flashcard page as components), Tutorial 3 (data from an API), Tutorial 4
+// (forms, sign-in with Cognito and protected pages) and Tutorial 5 (shipping it
+// to AWS: routes, S3 and CloudFront, a deploy pipeline): every planned tutorial,
+// so the unlock card uses the default "All N tutorials, including ..." line.
 import meta from './meta.json';
 import { siblingsOf } from '../../shared/courseSites';
 import startHere from '../../shared/startHere';
@@ -19,6 +15,7 @@ import firstComponent from './tutorials/01-first-component';
 import flashcardComponents from './tutorials/02-flashcard-components';
 import dataFromApi from './tutorials/03-data-from-api';
 import signIn from './tutorials/04-sign-in';
+import shipIt from './tutorials/05-ship-it';
 
 const course = {
   ...meta,
@@ -45,25 +42,23 @@ upload: dist/index.html to s3://my-flashcards-site/index.html`,
     'Load data from an API with **effects**, and show loading and error states a user can trust',
     'Read React\'s error messages and fix the bug they point at',
     'Add sign-in with **Amazon Cognito**, and keep pages for signed-in users only',
-    'Build the app and host it on **AWS**, with the cache and routing rules a single-page app needs',
+    'Give every page its own address, and host the app on **AWS** (S3 and CloudFront) with the cache and routing rules a single-page app needs',
+    'Deploy it on every push with **GitHub Actions**, signed in to AWS with OpenID Connect: no keys anywhere',
   ],
-  // More tutorials are on the way: name the ones published, and say the rest follow
-  labels: {
-    'unlock.allTutorials': (count, titles) => `${titles}, and the next tutorials as each one is published`,
-  },
   pricingLede: 'Every tutorial with every practice task, quiz, flashcard deck and real-AWS project. Pay monthly or yearly and cancel anytime. Also included in Pro, with every other course and certification game.',
   faq: [
     { q: 'Do I need to know JavaScript first?', a: 'Yes. React is JavaScript, so you should be able to write functions, work with arrays and objects, and call an API with `fetch`. The [JavaScript course](https://js.aws-study-flashcards-app.com) teaches exactly that. TypeScript helps but isn\'t required.' },
-    { q: 'Is it the real React?', a: 'Yes: React 19 runs in your browser, the development build, so you see the same warnings and error messages as in your own app. Your files are laid out the way a new Vite project lays them out. The only pretend parts are the APIs your pages call.' },
+    { q: 'Is it the real React?', a: 'Yes: React 19 runs in your browser, the development build, so you see the same warnings and error messages as in your own app. Your files are laid out the way a new Vite project lays them out. The only pretend parts are the APIs your pages call, the preview\'s address bar, and the AWS account the deploy steps practise on.' },
     { q: 'Do I need an AWS account?', a: 'Not to start. The **Build it** steps use your own AWS account, and *Start here* shows how to set one up with a budget alert.' },
     pricingFaq(),
     { q: 'Is this an official AWS course?', a: 'No. Level Up Study Hub is an independent study site by Nico Tek Solutions. AWS is a trademark of Amazon.com, Inc.' },
   ],
   afterCourse: `**Next steps:**
-- Put the app on GitHub, with its address on AWS in the README: it shows you can ship, not just code.
+- Put the app's address on AWS in its repository's README: it shows you can ship, not just code.
+- Give it a domain of your own: an alternate domain name on the CloudFront distribution, with a certificate from AWS Certificate Manager.
 - Practice for the exam with the [Developer Associate study game](https://developer.aws-study-flashcards-app.com).`,
   siblings: siblingsOf(meta.id),
-  tutorials: [startHere, firstComponent, flashcardComponents, dataFromApi, signIn],
+  tutorials: [startHere, firstComponent, flashcardComponents, dataFromApi, signIn, shipIt],
 };
 
 export default course;
