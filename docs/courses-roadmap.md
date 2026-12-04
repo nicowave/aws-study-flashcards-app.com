@@ -111,7 +111,7 @@ Outline confirmed by the owner on 2026-12-01 (five tutorials; Tutorial 1 stays a
 | 2 | The flashcard page, as components | Same app as JavaScript 1, so the only new thing is React: components, props, lists and keys, state, lifting state up, localStorage | [x] 2026-12-01 (#141) |
 | 3 | Data from an API: effects, loading and error states | The status dashboard's lessons, the React way | [x] 2026-12-01 (#142) |
 | 4 | Forms, sign-in with Cognito and protected pages | What every real app has | [x] 2026-12-02 (#145) |
-| 5 | Ship it: build, S3 + CloudFront, a pipeline | Hosting a single-page app is where AWS comes in (routing fallbacks, cache rules) | [ ] in review |
+| 5 | Ship it: build, S3 + CloudFront, a pipeline | Hosting a single-page app is where AWS comes in (routing fallbacks, cache rules) | [x] 2026-12-04 (#146) |
 
 **What it needs before a tutorial can be written:**
 
@@ -119,7 +119,7 @@ Outline confirmed by the owner on 2026-12-01 (five tutorials; Tutorial 1 stays a
 - **Code:** a course folder, site id and plan wired the way Tech Spanish was (backend lists, `deploy.sh`, hub card as "coming soon").
 - **Owner:** the name (`react.`), the site (`create-course-site.mjs`), Stripe prices, `cdk deploy`, deploys.
 
-**Engine, started 2026-12-01 (owner moved React up after the December plan was done):** the `react` practice runtime merged (#137). The course scaffold (plan `react-for-aws`, site react. not created yet, coming soon on the hub, backend lists in code only, launch runbook `docs/launch-react.md`) merged (#139). Tutorials 2 (#141), 3 (#142) and 4 (#145) merged; Tutorial 5, the last, in review. After it merges the course is complete and the owner's launch steps in `docs/launch-react.md` are unblocked.
+**Engine, started 2026-12-01 (owner moved React up after the December plan was done):** the `react` practice runtime merged (#137). The course scaffold (plan `react-for-aws`, site react. not created yet, coming soon on the hub, backend lists in code only, launch runbook `docs/launch-react.md`) merged (#139). Tutorials 2 (#141), 3 (#142), 4 (#145) and 5 (#146) merged: the course is complete. Next are the owner's launch steps in `docs/launch-react.md`.
 
 **Feasibility trial, 2026-11-30** (a throwaway prototype, not merged): feasible, about 1.5 to 2.5 weeks of engine work.
 
@@ -223,3 +223,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-01: React Tutorial 3 merged (#142). zsh fix in review: 36 Build-it lines in Python 3-7, JavaScript 3, 4, 7, 8 and TypeScript 3 now write `${ACCOUNT}:`; `shellBlocks.test.js` checks every course (code boxes and command-like inline code).
 - 2026-12-02: zsh fix merged (#144); owner to deploy python, js, typescript. React Tutorial 4 (forms, Cognito sign-in, protected pages) in review; it also corrects JavaScript Tutorial 4's token-storage table (memory is not out of reach of an injected script).
 - 2026-12-02: React Tutorial 4 merged (#145); owner to deploy js. React Tutorial 5 (ship it: router, CloudFront Function fallback, cache rules, deploy script, GitHub Actions with OIDC) in review, with a pretend address bar for React practice pages and CacheControl in the pretend S3. The React course is complete once it merges.
+- 2026-12-04: React Tutorial 5 merged (#146): React for AWS is complete (5 tutorials, 16 hours). Owner: launch steps in `docs/launch-react.md`.
