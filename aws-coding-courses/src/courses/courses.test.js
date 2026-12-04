@@ -170,12 +170,13 @@ describe('course footers', () => {
   const react = COURSE_SITES.find((s) => s.id === 'react-for-aws');
 
   it('are written with the public name, except Tech Spanish and React, which only have the old one', () => {
-    expect(liveSites.map((s) => s.id)).toEqual(['bash-for-aws', 'python-for-aws', 'javascript-for-aws', 'typescript-for-aws']);
+    expect(liveSites.map((s) => s.id)).toEqual(['bash-for-aws', 'python-for-aws', 'javascript-for-aws', 'typescript-for-aws', 'react-for-aws']);
     expect(liveSites.map((s) => s.url)).toEqual([
       'https://bash.levelupstudyhub.com',
       'https://python.levelupstudyhub.com',
       'https://js.levelupstudyhub.com',
       'https://typescript.levelupstudyhub.com',
+      'https://react.aws-study-flashcards-app.com',
     ]);
     expect(spanish.url).toBe('https://spanish.aws-study-flashcards-app.com');
     expect(react.url).toBe('https://react.aws-study-flashcards-app.com');
@@ -196,8 +197,9 @@ describe('course footers', () => {
     }
   });
 
-  it('show React for AWS as coming soon until its site exists (docs/launch-react.md)', () => {
-    expect(react.live).toBe(false);
+  it('link to React for AWS, live since its launch (docs/launch-react.md), and keep Tech Spanish coming soon until its site exists', () => {
+    expect(react.live).toBe(true);
+    expect(spanish.live).toBe(false);
   });
 });
 

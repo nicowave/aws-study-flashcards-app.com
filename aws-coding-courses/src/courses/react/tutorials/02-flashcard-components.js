@@ -705,6 +705,9 @@ const checkState = ({ result, probe, probeError }) => {
 const LIFT_PROBE = `const score = () => practice.text('.score');
 const front = () => practice.text('article.flashcard .front');
 const knownRows = () => practice.all('ul.card-list > li.known').map((li) => li.dataset.id);
+// A set call made while rendering (onKnow() instead of onKnow) is applied in a later render:
+// on a slow machine it isn't on screen yet when the probe starts, so wait for React to finish
+await practice.settle();
 const s = { start: score() };
 await practice.click('#know');
 s.know = { score: score(), front: front(), rows: knownRows(), value: practice.$('progress') ? practice.$('progress').getAttribute('value') : null, card: practice.$('article.flashcard').className };
