@@ -166,6 +166,15 @@
   --depth: 1.1cqi;
 }
 
+/* A skill key is a tenth of the controller's width: 24 px from a 375 px phone, about 21 px on narrower ones. There an
+   invisible circle around it answers a finger too, 24 px across (WCAG 2.5.8), clear of the next key's circle */
+.gamepad-btn--skill::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc(50% - 12px));
+  border-radius: 50%;
+}
+
 .gamepad-btn-icon {
   width: 52%;
   height: 52%;
@@ -176,7 +185,8 @@
 .gamepad-btn--auto { --key: #f472b6; --key-edge: #a8326f; }
 .gamepad-btn--data { --key: #67e8f9; --key-edge: #1a8fa6; }
 
-/* PAUSE and RUN: small dark keys in the middle, as a controller's menu keys are */
+/* PAUSE and RUN: small dark keys in the middle, as a controller's menu keys are. Flat, not the round keys' light top:
+   RUN's green letters need 4.5:1 behind every pixel (5.35:1 on #34447a, 4.86:1 on the ring they touch on a phone) */
 .gamepad-btn--pill {
   --key: #34447a;
   --key-edge: #141b36;
@@ -184,7 +194,8 @@
   font-size: max(10px, 2.3cqi); /* never below 10 px, though the drawing is small on a phone */
   letter-spacing: 0.06em;
   color: #4ade80;
-  box-shadow: 0 var(--depth) 0 var(--key-edge), inset 0 0 0 1px #4a5b96;
+  background: var(--key);
+  box-shadow: 0 var(--depth) 0 var(--key-edge), inset 0 0 0 1px #3b4a80;
 }
 
 .gamepad-btn--pause {
@@ -196,12 +207,12 @@
   height: max(10px, 3.2cqi);
 }
 
-/* The pills are short on a phone (11 px): an invisible margin above and below makes them easier to hit, at least
-   24 px tall (WCAG 2.5.8), without reaching the next key */
+/* The pills are short on a phone (10 px): an invisible margin below them makes them easier to hit, 24 px tall or more
+   (WCAG 2.5.8). Below only: above RUN is the Modernize key, and there is only the controller's body under them */
 .gamepad-btn--pill::after {
   content: '';
   position: absolute;
-  inset: -7px -1px;
+  inset: 0 -1px -15px;
 }
 
 .gamepad-btn:hover {
@@ -217,7 +228,7 @@
 
 .gamepad-btn--pill:active,
 .gamepad-btn--pill.is-pressed {
-  box-shadow: 0 0 0 var(--key-edge), inset 0 0 0 1px #4a5b96;
+  box-shadow: 0 0 0 var(--key-edge), inset 0 0 0 1px #3b4a80;
 }
 
 .gamepad-btn:focus-visible {
@@ -239,7 +250,7 @@
   font-weight: 600;
   line-height: 1.15;
   white-space: nowrap;
-  overflow: hidden;
+  overflow: visible; /* with a reader's own wider text spacing (WCAG 1.4.12) the words may run past the glass, never cut */
   pointer-events: none;
 }
 
@@ -264,6 +275,13 @@
 .gamepad-screen .gamepad-hint {
   font-family: 'IBM Plex Sans', system-ui, sans-serif;
   color: #9fb0d0;
+}
+
+/* Drawn, not the ▸ character: no web font here has it, and a phone's fallback font would decide its width */
+.gamepad-hint-arrow {
+  width: 0.42em;
+  height: 0.7em;
+  margin-right: 0.4em;
 }
 
 /* While a story plays, the drifting texts step back so the panel reads first */

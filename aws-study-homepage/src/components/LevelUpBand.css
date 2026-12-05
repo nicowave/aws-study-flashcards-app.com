@@ -35,7 +35,8 @@
 }
 
 .levelup-band-stage {
-  --pad-w: 74%; /* a bigger controller on a phone, so its keys are easy to press */
+  --pad-w: max(74%, 212px); /* a bigger controller on a phone, so its keys are easy to press; never under 212 px, so
+                               the mission screen's words fit its glass on the narrowest phones (280 px) */
   padding: 0 24px;
 }
 
@@ -49,10 +50,15 @@
   margin: 0 auto;
 }
 
-/* The narrowest phones: 16 px at the sides, so the pause and mute buttons keep room on one row */
+/* The narrowest phones: 16 px at the sides, so the pause and mute buttons keep room on one row, and 10 px around the
+   lockup (260 px wide), so a 280 px folded phone never scrolls sideways for it */
 @media (max-width: 329px) {
   .levelup-band-stage {
     padding: 0 16px;
+  }
+
+  .levelup-band-head {
+    padding: 0 10px;
   }
 }
 

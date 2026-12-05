@@ -46,7 +46,8 @@ export const AUTOMATIONS = [
 ];
 
 // Rewards: `any` fit every story; the others only the kind of story they name (an investigation saves no evenings,
-// and an AI fix is no script): automation for Automate and Modernize, ai for AI, sql for Data (GamepadStory.jsx KINDS)
+// and an AI fix or a new sign-in is no script): automation for Automate, modernize for Modernize, ai for AI, sql for
+// Data (GamepadStory.jsx KINDS)
 export const REWARDS = {
   any: [
     "+250,000,000 points",
@@ -65,6 +66,13 @@ export const REWARDS = {
     "New badge: Automation hero",
     "Secret level found: a free afternoon",
     "Power-up: a long, calm coffee break",
+  ],
+  modernize: [
+    "New badge: Modernizer",
+    "Achievement: legacy level cleared",
+    "Power-up: the new way just works",
+    "Upgrade complete: welcome to today",
+    "Combo x2: faster and simpler!",
   ],
   ai: [
     "New badge: AI whisperer",

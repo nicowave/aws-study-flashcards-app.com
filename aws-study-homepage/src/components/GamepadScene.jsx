@@ -521,7 +521,7 @@ const keyBox = ([cx, cy, w, h]) => ({
 });
 const BODY = 'M112,40C176,22 384,22 448,40C514,58 548,152 550,222C552,268 510,284 480,260C462,246 448,234 412,232L148,232'
   + 'C112,234 98,246 80,260C50,284 8,268 10,222C12,152 46,58 112,40Z';
-const SKILL = 56; // a skill key's width: 24 px even on a phone (WCAG 2.5.8)
+const SKILL = 56; // a skill key's width: 24 px from a 375 px phone (narrower: a 24 px hit circle, GamepadScene.css)
 export const SKILL_KEYS = [ // in reading order: top to bottom, left to right (the keyboard's order too)
   { key: 'ai', kind: 'ai', at: [432, 88], name: 'AI', label: 'AI: solve a work problem with AI' },
   { key: 'modern', kind: 'modernize', at: [380, 140], name: 'MODERNIZE', label: 'Modernize an old way of working' },
@@ -584,6 +584,11 @@ const SkillIcon = ({ name }) => (
 export const XP_PER_STORY = 250;
 const SCREEN_NAMES = { ...Object.fromEntries(SKILL_KEYS.map((k) => [k.key, k.name])), run: 'SURPRISE' };
 const KEY_OF_KIND = Object.fromEntries(SKILL_KEYS.map((k) => [k.kind, k.key]));
+const HintArrow = () => (
+  <svg className="gamepad-hint-arrow" viewBox="0 0 3 5" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+    <path d="M0 0H1V1H2V2H3V3H2V4H1V5H0Z" fill="currentColor" />
+  </svg>
+);
 const MissionScreen = ({ aim, story, wins, hint }) => {
   const done = story && story.step >= LAST_STEP;
   const [tone, title] = aim ? [aim, SCREEN_NAMES[aim]]
@@ -593,13 +598,13 @@ const MissionScreen = ({ aim, story, wins, hint }) => {
     <div className="gamepad-screen" style={keyBox(SCREEN_AT)} aria-hidden="true">
       <span className={`gamepad-screen-title gamepad-screen--${tone}`}>{title}</span>
       {hint
-        ? <span className="gamepad-screen-sub gamepad-hint">▸ Try a button</span>
+        ? <span className="gamepad-screen-sub gamepad-hint"><HintArrow />Try a button</span>
         : <span className="gamepad-screen-sub">XP {(wins * XP_PER_STORY).toLocaleString('en-US')}</span>}
     </div>
   );
 };
 
-// The d-pad: one button over the whole well (47 px across even on a phone, so a finger finds it). It steers the
+// The d-pad: one button over the whole well (at least 40 px across on any phone, 47 px from a 380 px one, so a finger finds it). It steers the
 // controller: pressed, the controller slides the way the pressed arm points (a click, a tap or an arrow key) and
 // springs back on release; under a mouse it leans that way a little first, and that arm lights up. Under reduced
 // motion only the arm lights (GamepadScene.css). Enter or Space, and a screen reader's click, make it hop.

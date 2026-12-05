@@ -38,7 +38,7 @@ export const LAST_STEP = 3;
 export const KINDS = {
   ai: { group: 'automation', chip: 'AI solution', rewards: 'ai' },
   chore: { group: 'automation', chip: 'Automation', rewards: 'automation' },
-  modernize: { group: 'automation', chip: 'Modernization', rewards: 'automation' },
+  modernize: { group: 'automation', chip: 'Modernization', rewards: 'modernize' },
   sql: { group: 'sql', chip: 'Data investigation', rewards: 'sql' },
 };
 const ANY = Object.keys(KINDS);

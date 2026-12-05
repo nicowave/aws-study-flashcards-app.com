@@ -10,9 +10,7 @@ describe('the game controller stories', () => {
   it('has enough of each kind, each with a unique id', () => {
     for (const kind of ['ai', 'chore', 'modernize']) expect(AUTOMATIONS.filter((s) => s.kind === kind).length, kind).toBeGreaterThanOrEqual(6);
     expect(INVESTIGATIONS.length).toBeGreaterThanOrEqual(6);
-    expect(rewardsFor('automation').length).toBeGreaterThanOrEqual(8);
-    expect(rewardsFor('ai').length).toBeGreaterThanOrEqual(8);
-    expect(rewardsFor('sql').length).toBeGreaterThanOrEqual(8);
+    for (const set of ['automation', 'modernize', 'ai', 'sql']) expect(rewardsFor(set).length, set).toBeGreaterThanOrEqual(8);
     const ids = [...AUTOMATIONS, ...INVESTIGATIONS].map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -30,14 +28,14 @@ describe('the game controller stories', () => {
       }
     }
     for (const r of Object.values(REWARDS).flat()) expect(r.length, r).toBeLessThanOrEqual(LIMITS.reward);
-    expect(Object.keys(REWARDS).sort()).toEqual(['ai', 'any', 'automation', 'sql']);
+    expect(Object.keys(REWARDS).sort()).toEqual(['ai', 'any', 'automation', 'modernize', 'sql']);
   });
 
   it('keeps each reward to the kind of story it fits, in one list only', () => {
-    expect(rewardsFor('automation')).toEqual([...REWARDS.any, ...REWARDS.automation]);
-    expect(rewardsFor('sql')).toEqual([...REWARDS.any, ...REWARDS.sql]);
-    for (const set of ['automation', 'ai', 'sql']) {
-      for (const other of ['automation', 'ai', 'sql'].filter((o) => o !== set)) {
+    const SETS = ['automation', 'modernize', 'ai', 'sql'];
+    for (const set of SETS) expect(rewardsFor(set)).toEqual([...REWARDS.any, ...REWARDS[set]]);
+    for (const set of SETS) {
+      for (const other of SETS.filter((o) => o !== set)) {
         for (const r of REWARDS[set]) expect(rewardsFor(other), `${set} in ${other}: ${r}`).not.toContain(r);
       }
     }

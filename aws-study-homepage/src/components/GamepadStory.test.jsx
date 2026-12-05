@@ -22,7 +22,7 @@ const finish = () => act(() => { vi.advanceTimersByTime(TIMELINE.automation[LAST
 const stage = (story) => [...story.querySelectorAll('.gamepad-story-stage > p')].filter((p) => p.style.visibility !== 'hidden').map((p) => p.textContent);
 const seen = (story, text) => within(story).getByText(text);
 // The rewards each kind of story may show, written out rather than asked of the code under test
-const FITS = { automation: [...REWARDS.any, ...REWARDS.automation], ai: [...REWARDS.any, ...REWARDS.ai], sql: [...REWARDS.any, ...REWARDS.sql] };
+const FITS = Object.fromEntries(['automation', 'modernize', 'ai', 'sql'].map((set) => [set, [...REWARDS.any, ...REWARDS[set]]]));
 // A small seeded random (mulberry32), so a test that shuffles is the same every run
 const seeded = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -482,17 +482,26 @@ describe('the skill diamond, the mission screen and the PAUSE key', () => {
   });
 
   it('Data plays an investigation, and RUN, given time, every kind of story', () => {
+    vi.spyOn(Math, 'random').mockImplementation(seeded(7));
     render(<GamepadScene />);
     fireEvent.click(key(SQL));
     expect(within(panel()).getByText('Data investigation')).toBeTruthy();
-    const random = seeded(7);
-    const { result } = renderHook(() => useGamepadStory({ reduced: true, random }));
-    const kinds = new Set();
+    // Pressed on the controller (the button's own kind), each story's chip says which kind it is
+    const chips = new Set();
     for (let i = 0; i < 40; i += 1) {
-      act(() => { result.current.play('any'); });
-      kinds.add(result.current.story.kind);
+      fireEvent.click(key(RUN));
+      chips.add(Object.values(KINDS).map((k) => k.chip).find((chip) => within(panel()).queryByText(chip)));
     }
-    expect([...kinds].sort()).toEqual(['ai', 'chore', 'modernize', 'sql']);
+    expect([...chips].sort()).toEqual(Object.values(KINDS).map((k) => k.chip).sort());
+  });
+
+  it('counts the XP at once when the visitor prefers reduced motion (the story shows its end at once)', () => {
+    reduced(true);
+    render(<GamepadScene />);
+    fireEvent.click(key(AI));
+    expect([title(), sub()]).toEqual(['LEVEL UP!', `XP ${XP_PER_STORY}`]);
+    fireEvent.click(key(SQL));
+    expect(sub()).toBe(`XP ${2 * XP_PER_STORY}`);
   });
 
   it('keeps every skill key a round button with its own icon and name, and no two in one place', () => {
@@ -511,7 +520,7 @@ describe('the skill diamond, the mission screen and the PAUSE key', () => {
   it('screen: says to try a button, names the key under the mouse or the keyboard focus, follows the story and counts XP', () => {
     render(<GamepadScene />);
     expect(document.querySelector('.gamepad-screen')).toHaveAttribute('aria-hidden', 'true'); // the keys' names and the status line say it all
-    expect([title(), sub()]).toEqual(['READY', '▸ Try a button']);
+    expect([title(), sub()]).toEqual(['READY', 'Try a button']); // after a drawn arrow
     fireEvent.pointerEnter(key(MODERNIZE), { pointerType: 'mouse' });
     expect(title()).toBe('MODERNIZE');
     fireEvent.pointerLeave(key(MODERNIZE));
@@ -534,13 +543,26 @@ describe('the skill diamond, the mission screen and the PAUSE key', () => {
     act(() => { vi.advanceTimersByTime(10000); });
     expect(sub()).toBe(`XP ${2 * XP_PER_STORY}`);
 
-    // Closed before its end: no XP either
+    // Closed before its end, from the keyboard: no XP either, and the focus, back on RUN, is the keyboard's
+    // (:focus-visible), so the screen names it
     fireEvent.click(key(RUN));
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Close the level-up story' }));
+    fireEvent.keyDown(within(panel()).getByRole('button', { name: 'Close the level-up story' }), { key: 'Escape' });
     act(() => { vi.advanceTimersByTime(10000); });
-    // (the focus is back on RUN, from the keyboard in jsdom: the screen names it)
     expect([title(), sub()]).toEqual(['SURPRISE', `XP ${2 * XP_PER_STORY}`]);
     act(() => { key(RUN).blur(); });
+    expect(title()).toBe('READY');
+  });
+
+  it('screen: closing with the mouse gives the focus back to the key without naming it (no :focus-visible)', () => {
+    // jsdom counts every focus as :focus-visible; a browser does not after a click
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function match(selector) {
+      return selector === ':focus-visible' ? false : matches.call(this, selector);
+    });
+    render(<GamepadScene />);
+    fireEvent.click(key(RUN), { detail: 1 });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Close the level-up story' }), { detail: 1 });
+    expect(document.activeElement).toBe(key(RUN));
     expect(title()).toBe('READY');
   });
 
