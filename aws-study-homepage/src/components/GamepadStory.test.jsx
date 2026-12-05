@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, renderHook, screen, within, fireEvent, act } from '@testing-library/react';
-import GamepadScene, { dpadDirection, dpadLean, fromPointer, panelScroll } from './GamepadScene';
-import { TIMELINE, LAST_STEP, Query, useGamepadStory } from './GamepadStory';
+import GamepadScene, { SKILL_KEYS, XP_PER_STORY, dpadDirection, dpadLean, fromPointer, panelScroll } from './GamepadScene';
+import { KINDS, TIMELINE, LAST_STEP, Query, useGamepadStory } from './GamepadStory';
 import { AUTOMATIONS, INVESTIGATIONS, REWARDS } from '../data/gamepadStories';
 
 // The game controller's keys play a short level-up story in a panel (GamepadStory.jsx). Only the story's
@@ -11,7 +11,8 @@ import { AUTOMATIONS, INVESTIGATIONS, REWARDS } from '../data/gamepadStories';
 const key = (name) => screen.getByRole('button', { name });
 const CHORE = /automate a work chore/i;
 const MODERNIZE = /modernize an old way of working/i;
-const SQL = /sql: investigate a problem with data/i;
+const SQL = /data: investigate a problem with data/i;
+const AI = /ai: solve a work problem with ai/i;
 const RUN = /run: surprise me/i;
 const panel = () => screen.queryByRole('region', { name: 'Level up story' });
 const status = () => document.querySelector('.gamepad-scene-status');
@@ -21,7 +22,7 @@ const finish = () => act(() => { vi.advanceTimersByTime(TIMELINE.automation[LAST
 const stage = (story) => [...story.querySelectorAll('.gamepad-story-stage > p')].filter((p) => p.style.visibility !== 'hidden').map((p) => p.textContent);
 const seen = (story, text) => within(story).getByText(text);
 // The rewards each kind of story may show, written out rather than asked of the code under test
-const FITS = { automation: [...REWARDS.any, ...REWARDS.automation], sql: [...REWARDS.any, ...REWARDS.sql] };
+const FITS = { automation: [...REWARDS.any, ...REWARDS.automation], ai: [...REWARDS.any, ...REWARDS.ai], sql: [...REWARDS.any, ...REWARDS.sql] };
 // A small seeded random (mulberry32), so a test that shuffles is the same every run
 const seeded = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -48,7 +49,7 @@ afterEach(() => {
 describe('the game controller keys', () => {
   it('are real buttons that say what they do, with a hint until the first press', () => {
     const { container } = render(<GamepadScene />);
-    for (const name of [CHORE, MODERNIZE, SQL, RUN]) expect(key(name).tagName).toBe('BUTTON');
+    for (const name of [AI, CHORE, MODERNIZE, SQL, RUN]) expect(key(name).tagName).toBe('BUTTON');
     expect(container.querySelector('.gamepad-hint')).toHaveTextContent('Try a button');
     fireEvent.click(key(RUN));
     expect(container.querySelector('.gamepad-hint')).toBeNull();
@@ -395,15 +396,15 @@ describe('the game controller keys', () => {
   it('never shows the same story twice in a row, also when a new round starts, and gives rewards that fit it', () => {
     for (let seed = 1; seed <= 20; seed += 1) {
       const { result } = renderHook(() => useGamepadStory({ reduced: true, random: seeded(seed) }));
-      for (const kind of ['chore', 'modernize', 'sql']) {
+      for (const kind of ['ai', 'chore', 'modernize', 'sql']) {
         let before = null;
         for (let i = 0; i < 30; i += 1) {
           act(() => { result.current.play(kind); });
-          const { item, group, rewards } = result.current.story;
+          const { item, rewards } = result.current.story;
           expect(item.id, `seed ${seed}, ${kind}, press ${i + 1}`).not.toBe(before);
           before = item.id;
           // and only rewards that fit the kind of story (an investigation saves no evenings)
-          for (const r of rewards) expect(FITS[group], `${kind}: ${r}`).toContain(r);
+          for (const r of rewards) expect(FITS[KINDS[kind].rewards], `${kind}: ${r}`).toContain(r);
         }
       }
     }
@@ -442,10 +443,133 @@ describe('the game controller keys', () => {
     expect(panel().querySelector('.gamepad-story-sql')).toBeVisible();
   });
 
-  it('puts the pause and mute buttons before the keys, as they are on screen (top left), then the d-pad, the leftmost key', () => {
+  it('puts the pause and mute buttons before the keys, as they are on screen (top left), then the controller from left to right', () => {
     render(<GamepadScene />);
-    const buttons = screen.getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'));
-    expect(buttons.slice(0, 3)).toEqual(['Pause animation', 'Mute sounds', 'D-pad: moves the picture of the controller']);
+    const buttons = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') || b.textContent);
+    expect(buttons).toEqual([
+      'Pause animation', 'Mute sounds', 'D-pad: moves the picture of the controller',
+      'Pause: pauses the animation', 'Run: surprise me with a level-up',
+      // the skill diamond top to bottom, left to right: AI, Modernize, Automate, Data
+      'AI: solve a work problem with AI', 'Modernize an old way of working', 'Automate a work chore', 'Data: investigate a problem with data',
+    ]);
+  });
+});
+
+describe('the skill diamond, the mission screen and the PAUSE key', () => {
+  // jsdom has no PointerEvent: a mouse event that also carries the pointer's type stands in for it
+  class PointerEvent extends MouseEvent {
+    constructor(type, init = {}) {
+      super(type, init);
+      this.pointerType = init.pointerType ?? '';
+    }
+  }
+  beforeEach(() => { vi.stubGlobal('PointerEvent', PointerEvent); });
+  const title = () => document.querySelector('.gamepad-screen-title').textContent;
+  const sub = () => document.querySelector('.gamepad-screen-sub').textContent;
+
+  it('AI plays a problem AI takes off someone\'s hands, and names the AI Practitioner certification at the end', () => {
+    render(<GamepadScene />);
+    fireEvent.click(key(AI));
+    const story = panel();
+    expect(within(story).getByText('AI solution')).toBeTruthy();
+    const shown = AUTOMATIONS.find((s) => s.kind === 'ai' && within(story).queryByText(s.headache));
+    expect(shown).toBeTruthy();
+    finish();
+    expect(story.querySelector('.gamepad-story-foot')).toHaveTextContent('Built with skills from AWS AI Practitioner');
+    const rewards = [...story.querySelectorAll('.gamepad-story-rewards li')].map((li) => li.textContent);
+    for (const r of rewards) expect(FITS.ai, r).toContain(r); // no "Genius script!" for an AI fix
+    expect(seen(story, shown.fix)).toBeVisible();
+  });
+
+  it('Data plays an investigation, and RUN, given time, every kind of story', () => {
+    render(<GamepadScene />);
+    fireEvent.click(key(SQL));
+    expect(within(panel()).getByText('Data investigation')).toBeTruthy();
+    const random = seeded(7);
+    const { result } = renderHook(() => useGamepadStory({ reduced: true, random }));
+    const kinds = new Set();
+    for (let i = 0; i < 40; i += 1) {
+      act(() => { result.current.play('any'); });
+      kinds.add(result.current.story.kind);
+    }
+    expect([...kinds].sort()).toEqual(['ai', 'chore', 'modernize', 'sql']);
+  });
+
+  it('keeps every skill key a round button with its own icon and name, and no two in one place', () => {
+    render(<GamepadScene />);
+    const places = new Set();
+    for (const { key: id, label } of SKILL_KEYS) {
+      const button = key(label);
+      expect(button).toHaveAttribute('data-key', id);
+      expect(button).toHaveAttribute('title', label);
+      expect(button.querySelector('svg.gamepad-btn-icon')).toHaveAttribute('aria-hidden', 'true');
+      places.add(`${button.style.left},${button.style.top}`);
+    }
+    expect(places.size).toBe(SKILL_KEYS.length);
+  });
+
+  it('screen: says to try a button, names the key under the mouse or the keyboard focus, follows the story and counts XP', () => {
+    render(<GamepadScene />);
+    expect(document.querySelector('.gamepad-screen')).toHaveAttribute('aria-hidden', 'true'); // the keys' names and the status line say it all
+    expect([title(), sub()]).toEqual(['READY', '▸ Try a button']);
+    fireEvent.pointerEnter(key(MODERNIZE), { pointerType: 'mouse' });
+    expect(title()).toBe('MODERNIZE');
+    fireEvent.pointerLeave(key(MODERNIZE));
+    expect(title()).toBe('READY');
+    act(() => { key(SQL).focus(); }); // from the keyboard (:focus-visible)
+    expect(title()).toBe('DATA');
+    act(() => { key(SQL).blur(); });
+
+    fireEvent.click(key(AI));
+    expect([title(), sub()]).toEqual(['AI', 'XP 0']); // the hint has done its job
+    finish();
+    expect([title(), sub()]).toEqual(['LEVEL UP!', `XP ${XP_PER_STORY}`]);
+
+    // A story replaced before its end earns nothing; the one that replaced it does, once
+    fireEvent.click(key(SQL));
+    expect(title()).toBe('DATA');
+    fireEvent.click(key(CHORE));
+    expect(title()).toBe('AUTOMATE');
+    finish();
+    act(() => { vi.advanceTimersByTime(10000); });
+    expect(sub()).toBe(`XP ${2 * XP_PER_STORY}`);
+
+    // Closed before its end: no XP either
+    fireEvent.click(key(RUN));
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Close the level-up story' }));
+    act(() => { vi.advanceTimersByTime(10000); });
+    // (the focus is back on RUN, from the keyboard in jsdom: the screen names it)
+    expect([title(), sub()]).toEqual(['SURPRISE', `XP ${2 * XP_PER_STORY}`]);
+    act(() => { key(RUN).blur(); });
+    expect(title()).toBe('READY');
+  });
+
+  it('screen: a click leaves the story on the screen, not the name of the key it clicked', () => {
+    render(<GamepadScene />);
+    fireEvent.pointerEnter(key(AI), { pointerType: 'mouse' });
+    fireEvent.click(key(AI));
+    finish();
+    expect(title()).toBe('LEVEL UP!');
+  });
+
+  it('PAUSE on the controller pauses the scene as the Pause animation button does, and says what it will do next', () => {
+    render(<GamepadScene />);
+    const pause = screen.getByRole('button', { name: 'Pause: pauses the animation' });
+    fireEvent.click(pause);
+    expect(screen.getByRole('button', { name: 'Play animation' })).toBeTruthy(); // one state, two buttons
+    expect(pause).toHaveAccessibleName('Play: plays the animation again');
+    fireEvent.click(screen.getByRole('button', { name: 'Play animation' }));
+    expect(pause).toHaveAccessibleName('Pause: pauses the animation');
+    expect(pause.dataset.key).toBeUndefined(); // the scene never presses it: it is not a story key
+  });
+
+  it('under reduced motion has no PAUSE key (nothing moves), and RUN takes the middle', () => {
+    reduced(true);
+    render(<GamepadScene />);
+    expect(screen.queryByRole('button', { name: /pause/i })).toBeNull();
+    const run = key(RUN);
+    const middle = parseFloat(run.style.left) + parseFloat(run.style.width) / 2;
+    expect(middle).toBeCloseTo(50, 0);
   });
 });
 

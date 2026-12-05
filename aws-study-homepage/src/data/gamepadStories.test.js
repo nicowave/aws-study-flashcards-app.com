@@ -8,10 +8,10 @@ const LIMITS = { headache: 60, fix: 66, saved: 42, reward: 44, topic: 22, questi
 
 describe('the game controller stories', () => {
   it('has enough of each kind, each with a unique id', () => {
-    expect(AUTOMATIONS.filter((s) => s.kind === 'chore').length).toBeGreaterThanOrEqual(6);
-    expect(AUTOMATIONS.filter((s) => s.kind === 'modernize').length).toBeGreaterThanOrEqual(6);
+    for (const kind of ['ai', 'chore', 'modernize']) expect(AUTOMATIONS.filter((s) => s.kind === kind).length, kind).toBeGreaterThanOrEqual(6);
     expect(INVESTIGATIONS.length).toBeGreaterThanOrEqual(6);
     expect(rewardsFor('automation').length).toBeGreaterThanOrEqual(8);
+    expect(rewardsFor('ai').length).toBeGreaterThanOrEqual(8);
     expect(rewardsFor('sql').length).toBeGreaterThanOrEqual(8);
     const ids = [...AUTOMATIONS, ...INVESTIGATIONS].map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -19,24 +19,28 @@ describe('the game controller stories', () => {
 
   it('keeps every automation short and names a real course or certification', () => {
     for (const s of AUTOMATIONS) {
-      expect(['chore', 'modernize']).toContain(s.kind);
+      expect(['ai', 'chore', 'modernize']).toContain(s.kind);
       expect(s.headache.length, s.id).toBeLessThanOrEqual(LIMITS.headache);
       expect(s.fix.length, s.id).toBeLessThanOrEqual(LIMITS.fix);
       expect(s.saved.length, s.id).toBeLessThanOrEqual(LIMITS.saved);
       expect(SKILLS, s.id).toContain(s.skill);
+      if (s.kind === 'ai') expect(s.skill, s.id).toBe('AWS AI Practitioner'); // the one course or certification about AI
       for (const text of [s.headache, s.fix, s.saved]) {
         expect(text, s.id).not.toMatch(/[.!]$/); // short lines, no full stop or shout at the end
       }
     }
     for (const r of Object.values(REWARDS).flat()) expect(r.length, r).toBeLessThanOrEqual(LIMITS.reward);
-    expect(Object.keys(REWARDS).sort()).toEqual(['any', 'automation', 'sql']);
+    expect(Object.keys(REWARDS).sort()).toEqual(['ai', 'any', 'automation', 'sql']);
   });
 
   it('keeps each reward to the kind of story it fits, in one list only', () => {
     expect(rewardsFor('automation')).toEqual([...REWARDS.any, ...REWARDS.automation]);
     expect(rewardsFor('sql')).toEqual([...REWARDS.any, ...REWARDS.sql]);
-    for (const r of REWARDS.automation) expect(rewardsFor('sql'), r).not.toContain(r);
-    for (const r of REWARDS.sql) expect(rewardsFor('automation'), r).not.toContain(r);
+    for (const set of ['automation', 'ai', 'sql']) {
+      for (const other of ['automation', 'ai', 'sql'].filter((o) => o !== set)) {
+        for (const r of REWARDS[set]) expect(rewardsFor(other), `${set} in ${other}: ${r}`).not.toContain(r);
+      }
+    }
     const all = Object.values(REWARDS).flat();
     expect(new Set(all).size).toBe(all.length);
   });

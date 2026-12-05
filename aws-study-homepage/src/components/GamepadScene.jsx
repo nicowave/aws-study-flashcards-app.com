@@ -4,11 +4,12 @@ import { GamepadStory, LAST_STEP, announcementOf, useGamepadStory } from './Game
 import { createGamepadSound, readSoundOn, saveSoundOn } from './gamepadSound';
 import './GamepadScene.css';
 
-// The home page's Level Up band (LevelUpBand.jsx): an original game controller in the Level Up colours, a modern
-// take on the retro look, with code, 0s and 1s, SQL and "level up" messages rising from it into a soft light.
-// In a wide box the messages also tell what studying here leads to: work done, problems solved. Its keys are real
-// buttons that play a short level-up story in a panel ({ } and </> a work headache automated or modernized, SQL a
-// data investigation, RUN any of them: GamepadStory.jsx, stories in data/gamepadStories.js), and its d-pad steers it.
+// The home page's Level Up band (LevelUpBand.jsx): an original modern game controller in the Level Up colours,
+// with code, 0s and 1s, SQL and "level up" messages rising from it into a soft light. In a wide box the messages
+// also tell what studying here leads to: work done, problems solved. Its skill keys are real buttons that play a
+// short level-up story in a panel (AI a problem AI solves, Automate a chore, Modernize an old way of working, Data a
+// data investigation, RUN any of them: GamepadStory.jsx, stories in data/gamepadStories.js), its mission screen
+// says what a key does and counts the XP earned, its PAUSE key pauses the scene, and its d-pad steers it.
 //
 // Secondary to the headline, and gentle by design:
 // - Drawn on a canvas plus a small inline SVG, never an image, so the h1 stays the Largest Contentful Paint.
@@ -60,7 +61,7 @@ const WIDE_MESSAGES = RESULTS.flatMap((line, i) => [line, MESSAGES[i % MESSAGES.
 const WIDE_PX = 640; // from this box width, the longer lines join in
 const CODE = ['SELECT * FROM skills', 'WHERE level > 1', 'INSERT INTO resume', 'UPDATE career SET level = level + 1', 'JOIN certifications', 'ORDER BY xp DESC', 'COMMIT;', 'GROUP BY domain', 'aws s3 sync', 'git push', 'npm run build', 'if (ready) deploy()', 'chmod +x', '200 OK'];
 const COLOURS = ['#fde047', '#67e8f9', '#f472b6', '#a78bfa', '#4ade80', '#f2f5f9'];
-const KEYS = ['a', 'b', 'run', 'sql', 'pad'];
+const KEYS = ['ai', 'modern', 'auto', 'data', 'run', 'pad']; // the keys the scene presses as messages leave, in turn
 const PRESS_MS = 220;
 const MSG_HOLD = 0.14; // the share of a message's life it spends still above the pad (about 1.3 s)
 
@@ -506,44 +507,121 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
   };
 }
 
-// The controller: a modern take on the retro look (rounded body and keys, flat colours, a hard violet shadow, the
-// Level Up mark). Its keys are real buttons: { } and </> play a work headache being automated or modernized, SQL a
-// data investigation, RUN any of them (GamepadStory.jsx). The d-pad moves the controller (DPAD_AT below).
-const KEYS_AT = { // in the drawing's 320 x 150 units: centre x, centre y, width, height
-  sql: [141, 96, 38, 17],
-  run: [183, 96, 38, 17],
-  b: [236, 88, 34, 34],
-  a: [275, 61, 34, 34],
-};
+// The controller: an original modern controller in the Level Up colours (grips, shoulder bumpers, flat colours, a
+// hard violet shadow), not any console maker's design. Left, the d-pad: four separate arms in a round well, which
+// moves the controller (DPAD_AT below). Right, the skill diamond: four round keys that each play a story in the side
+// panel (GamepadStory.jsx), AI on top, Modernize left, Automate right, Data below. Between them the mission screen
+// (MissionScreen), the Level Up mark, and two small keys: PAUSE (the scene's own pause, as a controller key) and RUN
+// (any story). A fifth skill, Map (spatial analysis), waits for a GIS course to back it.
+// Everything is placed in the drawing's own units (VIEW): the keys are HTML buttons over the SVG.
+const VIEW = { x: 0, y: 16, w: 560, h: 268 }; // the drawing's viewBox: the body, its shadow, and a little room above
+const pct = (n) => `${+(n * 100).toFixed(4)}%`;
 const keyBox = ([cx, cy, w, h]) => ({
-  left: `${((cx - w / 2) / 320) * 100}%`, top: `${((cy - h / 2) / 150) * 100}%`, width: `${(w / 320) * 100}%`, height: `${(h / 150) * 100}%`,
+  left: pct((cx - w / 2 - VIEW.x) / VIEW.w), top: pct((cy - h / 2 - VIEW.y) / VIEW.h), width: pct(w / VIEW.w), height: pct(h / VIEW.h),
 });
-const KEY_BUTTONS = [
-  { key: 'sql', kind: 'sql', text: 'SQL', label: 'SQL: investigate a problem with data' },
-  { key: 'run', kind: 'any', text: 'RUN', label: 'Run: surprise me with a level-up' },
-  { key: 'b', kind: 'chore', text: '{ }', label: 'Automate a work chore' },
-  { key: 'a', kind: 'modernize', text: '</>', label: 'Modernize an old way of working' },
+const BODY = 'M112,40C176,22 384,22 448,40C514,58 548,152 550,222C552,268 510,284 480,260C462,246 448,234 412,232L148,232'
+  + 'C112,234 98,246 80,260C50,284 8,268 10,222C12,152 46,58 112,40Z';
+const SKILL = 56; // a skill key's width: 24 px even on a phone (WCAG 2.5.8)
+export const SKILL_KEYS = [ // in reading order: top to bottom, left to right (the keyboard's order too)
+  { key: 'ai', kind: 'ai', at: [432, 88], name: 'AI', label: 'AI: solve a work problem with AI' },
+  { key: 'modern', kind: 'modernize', at: [380, 140], name: 'MODERNIZE', label: 'Modernize an old way of working' },
+  { key: 'auto', kind: 'chore', at: [484, 140], name: 'AUTOMATE', label: 'Automate a work chore' },
+  { key: 'data', kind: 'sql', at: [432, 192], name: 'DATA', label: 'Data: investigate a problem with data' },
 ];
+const PILLS_AT = { pause: [238, 183, 68, 26], run: [322, 183, 68, 26] };
+const RUN_ALONE_AT = [280, 183, 68, 26]; // under reduced motion there is no animation to pause: RUN takes the middle
+const SCREEN_AT = [276, 71, 192, 66];
+const RUN_LABEL = 'Run: surprise me with a level-up';
 const MARK_16 = MARK.sprites.s16;
 
-// The d-pad: one button over the whole cross (46 px across even on a phone, so a finger finds it). It steers the
-// controller: pressed, the controller slides the way the pressed arm points (a click, a tap or an arrow key) and
-// springs back on release; under a mouse it leans that way a little first, and that arm's arrow lights up. Under
-// reduced motion only the arrow lights (GamepadScene.css). Enter or Space, and a screen reader's click, make it hop.
-// It only moves a picture, and its name says so: a screen reader user knows nothing else happens.
-const DPAD_AT = [71, 78, 64, 64];
-const ARROWS = {
-  up: 'M71 51L75.5 57H66.5Z',
-  down: 'M71 105L75.5 99H66.5Z',
-  left: 'M44 78L50 73.5V82.5Z',
-  right: 'M98 78L92 73.5V82.5Z',
+// The skill keys' icons, drawn in the key's own ink (currentColor) in a 24 x 24 box
+const GEAR = (() => {
+  const points = [];
+  for (let i = 0; i < 8; i += 1) {
+    for (const [r, da] of [[7.6, -15], [10.6, -8], [10.6, 8], [7.6, 15]]) {
+      const a = ((i * 45 + da) * Math.PI) / 180;
+      points.push(`${(12 + r * Math.cos(a)).toFixed(2)},${(12 + r * Math.sin(a)).toFixed(2)}`);
+    }
+  }
+  return `M${points.join('L')}ZM15.2,12A3.2,3.2 0 1 0 8.8,12A3.2,3.2 0 1 0 15.2,12Z`;
+})();
+const ICONS = {
+  ai: (
+    <>
+      <path d="M11,4C12.4,10.6 13.4,11.6 20,13C13.4,14.4 12.4,15.4 11,22C9.6,15.4 8.6,14.4 2,13C8.6,11.6 9.6,10.6 11,4Z" />
+      <path d="M19,1.5C19.5,3.8 19.9,4.2 22.2,4.7C19.9,5.2 19.5,5.6 19,8C18.5,5.6 18.1,5.2 15.8,4.7C18.1,4.2 18.5,3.8 19,1.5Z" />
+    </>
+  ),
+  auto: <path d={GEAR} fillRule="evenodd" />,
+  data: (
+    <g fill="none" stroke="currentColor" strokeWidth="2.2">
+      <rect x="3" y="4.5" width="18" height="15" rx="2.4" />
+      <path d="M3,9.6H21M3,14.6H21M9.6,9.6V19.5" />
+    </g>
+  ),
+  modern: (
+    <>
+      <path d="M5,12A7,7 0 0 1 16.95,7.05M19,12A7,7 0 0 1 7.05,16.95" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M19.4,9.5L18.7,3.9L13.8,8.8ZM4.6,14.5L5.3,20.1L10.2,15.2Z" />
+    </>
+  ),
 };
+// PAUSE's own glyph: two bars, or a triangle while paused (smooth, as the rest of the controller is drawn)
+const PillGlyph = ({ play }) => (
+  <svg className="gamepad-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+    {play ? <path d="M8,5.5Q8,4 9.3,4.8L19,11.1Q20.2,12 19,12.9L9.3,19.2Q8,20 8,18.5Z" /> : <path d="M6,5.5Q6,4 7.5,4H9.5Q11,4 11,5.5V18.5Q11,20 9.5,20H7.5Q6,20 6,18.5ZM13,5.5Q13,4 14.5,4H16.5Q18,4 18,5.5V18.5Q18,20 16.5,20H14.5Q13,20 13,18.5Z" />}
+  </svg>
+);
+const SkillIcon = ({ name }) => (
+  <svg className="gamepad-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">{ICONS[name]}</svg>
+);
+
+// The mission screen, in the middle of the controller: what a key does while the pointer or the focus is on it (so
+// the round keys need no printed words), the skill of the story playing, LEVEL UP! at its end, and the XP this visit
+// has earned (XP_PER_STORY a story). Before the first press it says to try a button. HTML over the drawing, so its
+// letters stay readable (never below 10 px) on a phone; hidden from screen readers, which hear the keys' names and
+// each story's start and end instead.
+export const XP_PER_STORY = 250;
+const SCREEN_NAMES = { ...Object.fromEntries(SKILL_KEYS.map((k) => [k.key, k.name])), run: 'SURPRISE' };
+const KEY_OF_KIND = Object.fromEntries(SKILL_KEYS.map((k) => [k.kind, k.key]));
+const MissionScreen = ({ aim, story, wins, hint }) => {
+  const done = story && story.step >= LAST_STEP;
+  const [tone, title] = aim ? [aim, SCREEN_NAMES[aim]]
+    : story ? (done ? ['win', 'LEVEL UP!'] : [KEY_OF_KIND[story.kind], SCREEN_NAMES[KEY_OF_KIND[story.kind]]])
+      : ['idle', 'READY'];
+  return (
+    <div className="gamepad-screen" style={keyBox(SCREEN_AT)} aria-hidden="true">
+      <span className={`gamepad-screen-title gamepad-screen--${tone}`}>{title}</span>
+      {hint
+        ? <span className="gamepad-screen-sub gamepad-hint">▸ Try a button</span>
+        : <span className="gamepad-screen-sub">XP {(wins * XP_PER_STORY).toLocaleString('en-US')}</span>}
+    </div>
+  );
+};
+
+// The d-pad: one button over the whole well (47 px across even on a phone, so a finger finds it). It steers the
+// controller: pressed, the controller slides the way the pressed arm points (a click, a tap or an arrow key) and
+// springs back on release; under a mouse it leans that way a little first, and that arm lights up. Under reduced
+// motion only the arm lights (GamepadScene.css). Enter or Space, and a screen reader's click, make it hop.
+// It only moves a picture, and its name says so: a screen reader user knows nothing else happens.
+const DPAD_AT = [128, 140, 108, 108];
+const ARMS = { up: 0, right: 90, down: 180, left: 270 }; // each arm is the "up" arm turned this far
+const ARM = 'M-12,-16L-12,-40Q-12,-46 -6,-46L6,-46Q12,-46 12,-40L12,-16L0,-6Z';
+const ARROW = 'M0,-41L-5.5,-32.5H5.5Z';
 const ARROW_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 
 // A held Enter repeats its keydown, and each one clicks the button again (a story and a blip 30 times a second):
 // cancelling the repeats leaves one press, as a held arrow already is. Space clicks only when it is let go.
 const holdIsOnePress = (e) => {
   if (e.repeat && e.key === 'Enter') e.preventDefault();
+};
+// The focus came from the keyboard (a click focuses a key too, and the screen should then follow the story)
+const keyboardFocus = (el) => {
+  try {
+    return el.matches(':focus-visible');
+  } catch {
+    return false;
+  }
 };
 const MOVE_MS = 200; // a quick click still shows the whole slide before the controller springs back
 
@@ -586,9 +664,10 @@ export const dpadLean = (x, y, rect, current) => {
   return next;
 };
 
-const Gamepad = React.forwardRef(({ ids, onPress, hint, sound }, ref) => {
+const Gamepad = React.forwardRef(({ ids, onPress, hint, sound, paused, onPause, story, wins }, ref) => {
   const [move, setMove] = useState(null);
   const [lean, setLean] = useState(null);
+  const [aim, setAim] = useState(null); // the key under the pointer or with the focus: the screen says what it does
   const since = useRef(0);
   const timer = useRef(0);
   const held = useRef([]); // the arrow keys down, oldest first: the last one steers
@@ -607,7 +686,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound }, ref) => {
   const lit = move || lean;
   return (
   <div ref={ref} className="gamepad-scene-pad" data-move={move || undefined} data-lean={!move && lean ? lean : undefined}>
-    <svg className="gamepad-body" viewBox="0 0 320 150" role="img" aria-label="Retro game controller">
+    <svg className="gamepad-body" viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} role="img" aria-label="Game controller">
       <defs>
         <linearGradient id={ids.run} x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="#8b5cf6" />
@@ -618,35 +697,40 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound }, ref) => {
           <stop offset="0" stopColor="#2e3b6e" />
           <stop offset="1" stopColor="#1a2243" />
         </linearGradient>
-        <clipPath id={ids.clip}><rect x="8" y="8" width="304" height="128" rx="28" /></clipPath>
       </defs>
-      {/* A hard shadow down and to the right, as the logo has */}
-      <rect x="14" y="15" width="304" height="128" rx="28" fill="#3b1d8f" />
-      <rect x="8" y="8" width="304" height="128" rx="28" fill={`url(#${ids.body})`} />
-      <rect x="8" y="8" width="304" height="7" fill={`url(#${ids.run})`} clipPath={`url(#${ids.clip})`} />
-      <rect x="8.75" y="8.75" width="302.5" height="126.5" rx="27.25" fill="none" stroke="#4a5b96" strokeWidth="1.5" />
-      <path d="M40 19H280" stroke="#ffffff" strokeOpacity=".09" strokeWidth="2" strokeLinecap="round" />
-      <rect x="24" y="28" width="272" height="94" rx="18" fill="#0d1428" stroke="#27335e" />
+      {/* The shoulder bumpers, half hidden behind the body; then a hard shadow down and to the right, as the logo has */}
+      <path d="M44,92C54,66 76,47 116,35M516,92C506,66 484,47 444,35" fill="none" stroke="#2c3a6c" strokeWidth="22" strokeLinecap="round" />
+      <path d="M40,84C51,62 72,45 108,34M520,84C509,62 488,45 452,34" fill="none" stroke="#4a5b96" strokeWidth="2" strokeLinecap="round" />
+      <path d={BODY} transform="translate(6 8)" fill="#3b1d8f" />
+      <path d={BODY} fill={`url(#${ids.body})`} stroke="#4a5b96" strokeWidth="2" />
+      <path d="M150,36C210,27 350,27 410,36" fill="none" stroke="#ffffff" strokeOpacity=".09" strokeWidth="2" strokeLinecap="round" />
+      {/* The d-pad's well and its four arms, each with its arrow (the lit one shows where the controller goes) */}
+      <circle cx={DPAD_AT[0]} cy={DPAD_AT[1]} r="54" fill="#121a36" stroke="#26335f" strokeWidth="1.5" />
       <g className="gamepad-key" data-key="pad">
-        <rect x="59" y="49" width="24" height="64" rx="7" fill="#131a33" />
-        <rect x="39" y="69" width="64" height="24" rx="7" fill="#131a33" />
-        <rect x="59" y="46" width="24" height="64" rx="7" fill="#3a4c82" />
-        <rect x="39" y="66" width="64" height="24" rx="7" fill="#3a4c82" />
-        <circle cx="71" cy="78" r="6.5" fill="#26335f" />
-        {Object.entries(ARROWS).map(([dir, d]) => (
-          <path key={dir} className={`gamepad-arrow${lit === dir ? ' is-lit' : ''}`} data-dir={dir} d={d} fill="#c9d6ee" />
+        <g transform={`translate(${DPAD_AT[0]} ${DPAD_AT[1] + 3})`} fill="#0b1124">
+          {Object.values(ARMS).map((turn) => <path key={turn} d={ARM} transform={`rotate(${turn})`} />)}
+        </g>
+        {Object.entries(ARMS).map(([dir, turn]) => (
+          <g key={dir} className={`gamepad-arm${lit === dir ? ' is-lit' : ''}`} transform={`translate(${DPAD_AT[0]} ${DPAD_AT[1]}) rotate(${turn})`}>
+            <path className="gamepad-arm-cap" d={ARM} fill="#34457d" stroke="#4a5b96" />
+            <path className={`gamepad-arrow${lit === dir ? ' is-lit' : ''}`} data-dir={dir} d={ARROW} fill="#c9d6ee" />
+          </g>
         ))}
+        <circle cx={DPAD_AT[0]} cy={DPAD_AT[1]} r="5" fill="#26335f" />
       </g>
+      {/* The mission screen's glass, framed in the brand's run of colours (its words are HTML: MissionScreen) */}
+      <rect x={SCREEN_AT[0] - SCREEN_AT[2] / 2} y={SCREEN_AT[1] - SCREEN_AT[3] / 2} width={SCREEN_AT[2]} height={SCREEN_AT[3]} rx="11" fill="#070b16" stroke={`url(#${ids.run})`} strokeWidth="2.5" />
+      {/* The skill keys sit in shallow sockets */}
+      {SKILL_KEYS.map(({ key, at: [cx, cy] }) => <circle key={key} cx={cx} cy={cy + 1} r={SKILL / 2 + 4} fill="#121a36" />)}
+      {/* The Level Up mark and name, printed on the controller as a console prints its maker's */}
       <g className="gamepad-brand">
-        <svg x="113" y="40" width="12" height="14" viewBox={`0 0 ${MARK_16.w} ${MARK_16.h}`} shapeRendering="crispEdges">
+        <svg x="222" y="123" width="18" height="21" viewBox={`0 0 ${MARK_16.w} ${MARK_16.h}`} shapeRendering="crispEdges">
           {MARK_16.rects.map(([x, y, w, h, ch]) => <rect key={`${x},${y},${ch}`} x={x} y={y} width={w} height={h} fill={MARK.colors[ch]} />)}
         </svg>
-        <text x="131" y="48" fontSize="14" fill={`url(#${ids.run})`} letterSpacing="1.4">LEVEL UP</text>
+        <text x="248" y="135" fontSize="16" fill={`url(#${ids.run})`} letterSpacing="1.6">LEVEL UP</text>
       </g>
     </svg>
-    {/* Until the first press, a quiet hint inside the controller (out of the messages' way). HTML, not SVG text, so
-        it keeps a readable size on a phone, where the drawing is small (GamepadScene.css). The keys say the rest. */}
-    {hint && <span className="gamepad-hint" aria-hidden="true">▸ Try a button</span>}
+    <MissionScreen aim={aim} story={story} wins={wins} hint={hint} />
     <button
       type="button"
       className="gamepad-dpad"
@@ -703,19 +787,40 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound }, ref) => {
         letGo();
       }}
     />
-    {KEY_BUTTONS.map((b) => (
+    {/* PAUSE: the scene's own Pause, as a key on the controller (not there under reduced motion: nothing moves) */}
+    {onPause && (
+      <button
+        type="button"
+        className="gamepad-btn gamepad-btn--pill gamepad-btn--pause"
+        style={keyBox(PILLS_AT.pause)}
+        aria-label={paused ? 'Play: plays the animation again' : 'Pause: pauses the animation'}
+        title={paused ? 'Play the animation' : 'Pause the animation'}
+        onClick={onPause}
+        onKeyDown={holdIsOnePress}
+      >
+        <PillGlyph play={paused} />
+      </button>
+    )}
+    {[{ key: 'run', kind: 'any', label: RUN_LABEL }, ...SKILL_KEYS].map((b) => (
       <button
         key={b.key}
         type="button"
-        className={`gamepad-btn gamepad-btn--${b.key}`}
+        className={`gamepad-btn gamepad-btn--${b.at ? 'skill' : 'pill'} gamepad-btn--${b.key}`}
         data-key={b.key}
-        style={keyBox(KEYS_AT[b.key])}
+        style={keyBox(b.at ? [...b.at, SKILL, SKILL] : onPause ? PILLS_AT.run : RUN_ALONE_AT)}
         aria-label={b.label}
         title={b.label}
-        onClick={(e) => onPress(b.kind, e.currentTarget, fromPointer(e))}
+        onClick={(e) => {
+          setAim(null); // the screen follows the story now, until the pointer or the focus moves to another key
+          onPress(b.kind, e.currentTarget, fromPointer(e));
+        }}
         onKeyDown={holdIsOnePress}
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setAim(b.key); }}
+        onPointerLeave={() => setAim((k) => (k === b.key ? null : k))}
+        onFocus={(e) => { if (keyboardFocus(e.currentTarget)) setAim(b.key); }}
+        onBlur={() => setAim((k) => (k === b.key ? null : k))}
       >
-        <span aria-hidden="true">{b.text}</span>
+        {b.at ? <SkillIcon name={b.key} /> : <span aria-hidden="true">RUN</span>}
       </button>
     ))}
   </div>
@@ -815,7 +920,7 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
   const [paused, setPaused] = useState(false);
   const [touched, setTouched] = useState(false);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const ids = { run: `gamepad-run-${uid}`, body: `gamepad-body-${uid}`, clip: `gamepad-clip-${uid}` };
+  const ids = { run: `gamepad-run-${uid}`, body: `gamepad-body-${uid}` };
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
   const lightRef = useRef(null);
@@ -825,7 +930,7 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
   const pressedRef = useRef(null); // the key that started the story: focus goes back to it when the story closes
   const panelRef = useRef(null);
   const pointerRef = useRef(false); // the press came from a mouse or a finger (revealPanel)
-  const { story, play, close } = useGamepadStory({ reduced });
+  const { story, wins, play, close } = useGamepadStory({ reduced });
   const [soundOn, setSoundOn] = useState(readSoundOn);
   const soundRef = useRef(null);
   if (!soundRef.current) soundRef.current = createGamepadSound();
@@ -911,7 +1016,10 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
             {soundOn ? 'Mute sounds' : 'Unmute sounds'}
           </button>
         </div>
-        <Gamepad ref={padRef} ids={ids} onPress={press} hint={!touched} sound={sound} />
+        <Gamepad
+          ref={padRef} ids={ids} onPress={press} hint={!touched} sound={sound} story={story} wins={wins}
+          paused={paused} onPause={reduced ? null : () => setPaused((p) => !p)}
+        />
       </div>
       <GamepadStory key={story?.id} ref={panelRef} story={story} onClose={closeStory} />
       {/* The start and the end of each story, for screen readers (the panel itself is not read out as it changes) */}

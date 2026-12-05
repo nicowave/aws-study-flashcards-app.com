@@ -41,14 +41,14 @@
   will-change: transform;
 }
 
-/* The controller: an SVG body with real buttons on top, placed in the drawing's own units (KEYS_AT). Sizes inside it
-   follow its width (container units), so the keys keep their shape from a phone to a wide screen. */
+/* The controller: an SVG body with real buttons on top, placed in the drawing's own units (VIEW, SKILL_KEYS). Sizes
+   inside it follow its width (container units), so the keys keep their shape from a phone to a wide screen. */
 .gamepad-scene-pad {
   position: absolute;
   left: 50%;
   bottom: 7%;
   width: var(--pad-w, 62%);
-  aspect-ratio: 320 / 150;
+  aspect-ratio: 560 / 268; /* VIEW */
   transform: translateX(-50%);
   container-type: inline-size;
 }
@@ -73,21 +73,27 @@
 .gamepad-scene-pad[data-move="left"] { translate: -6% 0; }
 .gamepad-scene-pad[data-move="right"] { translate: 6% 0; }
 
+/* The arm the controller goes (pressed) or would go (a hovering mouse) lights up, its arrow dark on it */
+.gamepad-arm-cap,
 .gamepad-arrow {
   transition: fill 120ms linear;
 }
 
-.gamepad-arrow.is-lit {
+.gamepad-arm.is-lit .gamepad-arm-cap {
   fill: #67e8f9;
 }
 
-/* The d-pad's one button covers the whole cross; it shows only its focus ring */
+.gamepad-arrow.is-lit {
+  fill: #070b16;
+}
+
+/* The d-pad's one button covers the whole well; it shows only its focus ring */
 .gamepad-dpad {
   position: absolute;
   padding: 0;
   background: transparent;
   border: 0;
-  border-radius: 22%;
+  border-radius: 50%;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   /* A finger on the d-pad presses it, as on a real controller: it never starts a page scroll there, which used to
@@ -126,21 +132,21 @@
   filter: brightness(1.2);
 }
 
-/* The keys: round or pill, a top highlight and a solid edge below for depth; pressed, they sink onto that edge */
+/* The keys: round (the skills) or pill (PAUSE, RUN), a top highlight and a solid edge below for depth; pressed, they
+   sink onto that edge */
 .gamepad-btn {
   --key: #67e8f9;
   --key-edge: #1aa5bd;
-  --depth: 1cqi;
+  --depth: 0.9cqi;
   position: absolute;
   display: grid;
   place-items: center;
   padding: 0;
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-weight: 600;
-  font-size: max(10px, 4cqi); /* never below 10 px, though the drawing is small on a phone */
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-weight: 700;
   line-height: 1;
-  color: #0b1220;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--key) 78%, #ffffff) 0%, var(--key) 55%);
+  color: #070b16;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--key) 74%, #ffffff) 0%, var(--key) 55%);
   border: 0;
   border-radius: 999px;
   box-shadow: 0 var(--depth) 0 var(--key-edge), inset 0 0.35cqi 0 rgba(255, 255, 255, 0.45);
@@ -150,32 +156,53 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.gamepad-btn span {
+.gamepad-btn span,
+.gamepad-btn svg {
   pointer-events: none;
 }
 
-.gamepad-btn--sql,
-.gamepad-btn--run {
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
-  font-weight: 700;
-  font-size: max(10px, 2.9cqi);
-  letter-spacing: 0.04em;
-  --depth: 0.8cqi;
+/* The skill diamond: AI violet, Modernize amber, Automate pink, Data cyan, each with its icon in dark ink */
+.gamepad-btn--skill {
+  --depth: 1.1cqi;
 }
 
-/* The pill keys are short on a phone (12 px): an invisible margin above and below makes them easier to hit, at
-   least 24 px tall (WCAG 2.5.8), without reaching the next key */
-.gamepad-btn--sql::after,
-.gamepad-btn--run::after {
+.gamepad-btn-icon {
+  width: 52%;
+  height: 52%;
+}
+
+.gamepad-btn--ai { --key: #a78bfa; --key-edge: #5b3fc4; }
+.gamepad-btn--modern { --key: #fbbf24; --key-edge: #a16207; }
+.gamepad-btn--auto { --key: #f472b6; --key-edge: #a8326f; }
+.gamepad-btn--data { --key: #67e8f9; --key-edge: #1a8fa6; }
+
+/* PAUSE and RUN: small dark keys in the middle, as a controller's menu keys are */
+.gamepad-btn--pill {
+  --key: #34447a;
+  --key-edge: #141b36;
+  --depth: 0.7cqi;
+  font-size: max(10px, 2.3cqi); /* never below 10 px, though the drawing is small on a phone */
+  letter-spacing: 0.06em;
+  color: #4ade80;
+  box-shadow: 0 var(--depth) 0 var(--key-edge), inset 0 0 0 1px #4a5b96;
+}
+
+.gamepad-btn--pause {
+  color: #c9d6ee;
+}
+
+.gamepad-btn--pause .gamepad-btn-icon {
+  width: auto;
+  height: max(10px, 3.2cqi);
+}
+
+/* The pills are short on a phone (11 px): an invisible margin above and below makes them easier to hit, at least
+   24 px tall (WCAG 2.5.8), without reaching the next key */
+.gamepad-btn--pill::after {
   content: '';
   position: absolute;
   inset: -7px -1px;
 }
-
-.gamepad-btn--sql { --key: #a78bfa; --key-edge: #5b3fc4; }
-.gamepad-btn--run { --key: #4ade80; --key-edge: #178a4a; }
-.gamepad-btn--b { --key: #f472b6; --key-edge: #a8326f; }
-.gamepad-btn--a { --key: #67e8f9; --key-edge: #1a8fa6; }
 
 .gamepad-btn:hover {
   filter: brightness(1.08);
@@ -188,26 +215,55 @@
   filter: brightness(1.12);
 }
 
+.gamepad-btn--pill:active,
+.gamepad-btn--pill.is-pressed {
+  box-shadow: 0 0 0 var(--key-edge), inset 0 0 0 1px #4a5b96;
+}
+
 .gamepad-btn:focus-visible {
   outline: 2px solid var(--brand-spark, #67e8f9);
   outline-offset: 3px;
 }
 
-/* Until the first press: a quiet hint inside the controller that the keys do something. At (162, 68) in the
-   drawing's units, between the d-pad and the round keys; never below 10 px. */
-.gamepad-hint {
+/* The mission screen (MissionScreen in GamepadScene.jsx): two short lines on the controller's glass, never below
+   10 px. The first says what a key does, the skill playing or LEVEL UP!, in the colour of its key; the second the
+   XP earned, or, before the first press, a quiet hint that the keys do something. */
+.gamepad-screen {
   position: absolute;
-  left: 50.6%;
-  top: 45.3%;
-  transform: translate(-50%, -50%);
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
-  font-size: max(10px, 2.7cqi);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.7cqi;
+  padding: 0 1.6cqi;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.02em;
+  line-height: 1.15;
   white-space: nowrap;
-  color: #9fb0d0;
+  overflow: hidden;
   pointer-events: none;
+}
+
+.gamepad-screen-title {
+  font-size: max(10px, 3.4cqi);
+  letter-spacing: 0.04em;
+  color: #f2f5f9;
+}
+
+.gamepad-screen--ai { color: #c4b5fd; }
+.gamepad-screen--modern { color: #fcd34d; }
+.gamepad-screen--auto { color: #f9a8d4; }
+.gamepad-screen--data { color: #67e8f9; }
+.gamepad-screen--run,
+.gamepad-screen--win { color: #4ade80; }
+
+.gamepad-screen-sub {
+  font-size: max(10px, 2.6cqi);
+  color: #fde047;
+}
+
+.gamepad-screen .gamepad-hint {
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  color: #9fb0d0;
 }
 
 /* While a story plays, the drifting texts step back so the panel reads first */
@@ -722,6 +778,7 @@
     transition: none;
   }
 
+  .gamepad-arm-cap,
   .gamepad-arrow,
   .gamepad-key,
   .gamepad-btn,

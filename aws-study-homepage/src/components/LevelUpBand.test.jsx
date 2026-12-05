@@ -30,7 +30,7 @@ describe('LevelUpBand', () => {
     const line = container.querySelector('.levelup-band-title');
     const scene = container.querySelector('.gamepad-scene.levelup-band-scene');
     expect(scene).not.toBeNull();
-    expect(within(scene).getByRole('img', { name: 'Retro game controller' })).toBeInTheDocument();
+    expect(within(scene).getByRole('img', { name: 'Game controller' })).toBeInTheDocument();
     expect(within(scene).getByRole('button', { name: 'Pause animation' })).toBeInTheDocument();
     expect(line.compareDocumentPosition(scene) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
