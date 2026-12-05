@@ -2,8 +2,11 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { LevelUpMark } from './LevelUpLogo';
 import { AUTOMATIONS, INVESTIGATIONS, rewardsFor } from '../data/gamepadStories';
 
-// What the game controller's buttons play (GamepadScene.jsx): a short "level up" story in a panel over the scene,
-// so a visitor sees in a few seconds what learning here leads to at work.
+// What the game controller's buttons play (GamepadScene.jsx): a short "level up" story in a side panel, so a
+// visitor sees in a few seconds what learning here leads to at work. Laid out like an app's side panel: a header
+// bar, then the story in labelled parts with room between them (the problem and its progress bar, the fix, the
+// result), and on an automation the skill it took at the foot. From 1280 px it is docked to the scene's right edge, as tall
+// as the scene; on narrower screens it opens under the scene (GamepadScene.css).
 //   { }  a chore, automated        </>  an old process, modernized
 //   SQL  a data investigation      RUN  any of them
 // Plain HTML, not canvas: crisp at any size, readable, and a screen reader hears the start and the end of each
@@ -182,52 +185,69 @@ export const GamepadStory = React.forwardRef(({ story, onClose }, ref) => {
       </header>
       {group === 'automation' ? (
         <>
-          <p className="gamepad-story-label">Work headache</p>
-          <p className={`gamepad-story-headache${done ? ' is-solved' : ''}`}>{item.headache}</p>
-          <Stage steps={steps} step={step} />
-          {progress}
-          <Later as="p" className="gamepad-story-fix" shown={step >= 1}>{item.fix}</Later>
-          <Later className="gamepad-story-win" shown={leveled}>
-            <p className="gamepad-story-saved">{item.saved}</p>
-            <ul className="gamepad-story-rewards">
-              {rewards.map((r, i) => <li key={r} style={{ animationDelay: `${i * 220}ms` }}>{r}</li>)}
-            </ul>
+          <div className="gamepad-story-body">
+            <div className="gamepad-story-part">
+              <p className="gamepad-story-label">Work headache</p>
+              <p className={`gamepad-story-headache${done ? ' is-solved' : ''}`}>{item.headache}</p>
+              <div className="gamepad-story-run">
+                <Stage steps={steps} step={step} />
+                {progress}
+              </div>
+            </div>
+            <Later className="gamepad-story-part" shown={step >= 1}>
+              <p className="gamepad-story-label">The fix</p>
+              <p className="gamepad-story-fix">{item.fix}</p>
+            </Later>
+            <Later className="gamepad-story-part gamepad-story-win" shown={leveled}>
+              <p className="gamepad-story-label">Result</p>
+              <p className="gamepad-story-saved">{item.saved}</p>
+              <ul className="gamepad-story-rewards">
+                {rewards.map((r, i) => <li key={r} style={{ animationDelay: `${i * 220}ms` }}>{r}</li>)}
+              </ul>
+            </Later>
+          </div>
+          <Later className="gamepad-story-foot" shown={leveled}>
             <p className="gamepad-story-skill">Built with skills from <strong>{item.skill}</strong></p>
           </Later>
         </>
       ) : (
-        <>
-          <p className="gamepad-story-label">{item.topic}</p>
-          <p className="gamepad-story-question">{item.question}</p>
-          <Stage steps={steps} step={step}>
-            <Later as="button" type="button" className="gamepad-story-peek" shown={done} aria-controls={swapId} onClick={() => setPeek((p) => !p)}>
-              {peek ? 'See the result' : 'See the query'}
-            </Later>
-          </Stage>
-          {progress}
-          {/* The query, then the result in its place: one cell, as tall as the taller of the two */}
-          <div className="gamepad-story-swap" id={swapId}>
-            <Later shown={!done || peek}><Query sql={item.sql} /></Later>
-            <Later shown={done && !peek}>
-              <table className="gamepad-story-table">
-                <caption>Result (sample data)</caption>
-                <thead>
-                  <tr>{item.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {item.rows.map((row) => <tr key={row.join('|')}>{row.map((cell, i) => <td key={i}>{cell}</td>)}</tr>)}
-                </tbody>
-              </table>
-            </Later>
+        <div className="gamepad-story-body">
+          <div className="gamepad-story-part">
+            <p className="gamepad-story-label">{item.topic}</p>
+            <p className="gamepad-story-question">{item.question}</p>
           </div>
-          <Later className="gamepad-story-win" shown={leveled}>
+          <div className="gamepad-story-part">
+            <Stage steps={steps} step={step}>
+              <Later as="button" type="button" className="gamepad-story-peek" shown={done} aria-controls={swapId} onClick={() => setPeek((p) => !p)}>
+                {peek ? 'See the result' : 'See the query'}
+              </Later>
+            </Stage>
+            {progress}
+            {/* The query, then the result in its place: one cell, as tall as the taller of the two */}
+            <div className="gamepad-story-swap" id={swapId}>
+              <Later shown={!done || peek}><Query sql={item.sql} /></Later>
+              <Later shown={done && !peek}>
+                <table className="gamepad-story-table">
+                  <caption>Result (sample data)</caption>
+                  <thead>
+                    <tr>{item.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {item.rows.map((row) => <tr key={row.join('|')}>{row.map((cell, i) => <td key={i}>{cell}</td>)}</tr>)}
+                  </tbody>
+                </table>
+              </Later>
+            </div>
+          </div>
+          <Later className="gamepad-story-part gamepad-story-win" shown={leveled}>
+            <p className="gamepad-story-label">Insight</p>
             <p className="gamepad-story-insight">{item.insight}</p>
             <ul className="gamepad-story-rewards">
               <li>+XP: data skills leveled up</li>
               <li style={{ animationDelay: '220ms' }}>{rewards[0]}</li>
             </ul>
           </Later>
-        </>
+        </div>
       )}
     </section>
   );
