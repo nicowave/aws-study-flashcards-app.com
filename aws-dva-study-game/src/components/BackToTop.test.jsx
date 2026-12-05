@@ -189,6 +189,27 @@ describe('BackToTop: it never covers what the visitor is using', () => {
     await waitFor(() => expect(steppedAside()).toBe(true));
   });
 
+  it('steps aside from the link or button that has keyboard focus, not from a whole section', async () => {
+    render(<div><button type="button">Close</button><section tabIndex={-1} aria-label="Results"><p>Score</p></section><BackToTop /></div>);
+    placeButton();
+    document.elementsFromPoint = () => [inPage(), document.body];
+    // Tab reached a close button that sits right under it
+    const close = screen.getByRole('button', { name: 'Close' });
+    close.getBoundingClientRect = () => ({ left: 310, top: 610, right: 340, bottom: 640, width: 30, height: 30 });
+    close.focus();
+    await waitFor(() => expect(steppedAside()).toBe(true));
+    // The page moved the focus to a whole section: only its corner is under the button, which comes back
+    const results = screen.getByRole('region', { name: 'Results' });
+    results.getBoundingClientRect = () => ({ left: 0, top: 200, right: 360, bottom: 700, width: 360, height: 500 });
+    results.focus();
+    await waitFor(() => expect(steppedAside()).toBe(false));
+    // and a focused button only partly under it, most of it in sight, keeps it there too
+    close.getBoundingClientRect = () => ({ left: 120, top: 610, right: 320, bottom: 650, width: 200, height: 40 });
+    close.focus();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(steppedAside()).toBe(false);
+  });
+
   it('stays over ordinary page content, which scrolls out from under it', async () => {
     render(<div><main><a href="/next">Next lesson</a></main><BackToTop /></div>);
     placeButton();
