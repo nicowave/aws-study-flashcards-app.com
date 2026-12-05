@@ -233,50 +233,40 @@
 }
 
 /* ---------- the story panel (GamepadStory.jsx) ----------
+   Laid out like an app's side panel: a header bar (the brand line on top), the story in labelled parts with room
+   and a thin line between them, and on an automation the skill it took at the foot.
    Outside the scene's box (GamepadScene.jsx), so the box never changes: below 1280 px the panel opens under it,
-   from 1280 px it sits over the box's right side, beside the controller. Either way it has its full height from
-   the press, so nothing moves while the story plays. Readable first: the site's sans serif, real contrast, a solid
-   background. The breakpoint follows LevelUpBand.css, the only page that shows the scene. */
+   from 1280 px it is docked to the box's right edge, as tall as the box, 32 px clear of the controller. Either way
+   it has its full height from the press, so nothing moves while the story plays. Readable first: the site's sans
+   serif, real contrast, a solid background. The breakpoint follows LevelUpBand.css, the only page that shows the
+   scene. */
 .gamepad-story {
   position: relative;
   z-index: 2;
-  max-width: 560px;
-  margin: 12px auto 0;
-  padding: 12px 14px 14px;
+  max-width: 640px;
+  margin: 16px auto 0;
   font-family: 'IBM Plex Sans', system-ui, sans-serif;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 14px;
+  line-height: 1.45;
   text-align: left;
   color: var(--text-primary, #f2f5f9);
-  background: rgba(10, 16, 32, 0.94);
+  background: #0a1020;
   border: 1px solid #33427a;
   border-radius: 14px;
   box-shadow: 4px 5px 0 #3b1d8f;
+  overflow: hidden; /* the header's brand line follows the corners */
   scroll-margin-bottom: 16px; /* scrolled into view with its hard shadow, not cut at the window's edge */
 }
 
-/* From 1280 px: over the box, 32 px right of the controller (its width is --pad-w, centred), 32 px from the edge */
-@media (min-width: 1280px) {
-  .gamepad-story {
-    position: absolute;
-    top: 50%;
-    left: calc(50% + var(--pad-w, 62%) / 2 + 32px);
-    width: min(440px, calc(50% - var(--pad-w, 62%) / 2 - 64px));
-    max-width: none;
-    max-height: calc(100% - 32px);
-    margin: 0;
-    overflow: auto;
-    transform: translateY(-50%);
-    padding: 14px 16px 16px;
-    font-size: 14px;
-  }
-}
+.gamepad-story p { margin: 0; }
 
 .gamepad-story-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 10px;
+  padding: 13px 16px 11px;
+  background: linear-gradient(90deg, #8b5cf6, #ec4899, #22d3ee) top / 100% 3px no-repeat, #0d1428;
+  border-bottom: 1px solid #222d55;
 }
 
 .gamepad-story-brand {
@@ -291,8 +281,8 @@
 }
 
 .gamepad-story-chip {
-  padding: 2px 8px;
-  font-size: 0.78em;
+  padding: 2px 10px;
+  font-size: 0.8em;
   font-weight: 600;
   color: #c4b5fd;
   background: rgba(139, 92, 246, 0.14);
@@ -300,11 +290,12 @@
 }
 
 .gamepad-story-close {
+  flex: none;
   margin-left: auto;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   font: inherit;
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1;
   color: var(--text-secondary, #a3b1c6);
   background: transparent;
@@ -313,24 +304,36 @@
   cursor: pointer;
 }
 
-.gamepad-story-close:hover { color: var(--text-primary, #f2f5f9); }
+.gamepad-story-close:hover { color: var(--text-primary, #f2f5f9); border-color: #a78bfa; }
 .gamepad-story-close:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
 
-.gamepad-story p { margin: 0; }
+/* The story's parts: each a group with room above and below, a thin line between two */
+.gamepad-story-body {
+  padding: 2px 16px 4px;
+}
+
+.gamepad-story-part {
+  padding: 14px 0;
+}
+
+.gamepad-story-part + .gamepad-story-part {
+  border-top: 1px solid #1d2850;
+}
 
 .gamepad-story-label {
-  font-size: 0.78em;
+  margin-bottom: 6px !important;
+  font-size: 0.76em;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #93a4c3;
 }
 
 .gamepad-story-headache,
 .gamepad-story-question {
-  margin-top: 2px !important;
-  font-size: 1.08em;
+  font-size: 1.12em;
   font-weight: 600;
+  line-height: 1.4;
 }
 
 .gamepad-story-headache.is-solved {
@@ -339,12 +342,17 @@
   text-decoration-color: #f472b6;
 }
 
+/* Under the headache, the bar that solves it */
+.gamepad-story-run {
+  margin-top: 14px;
+}
+
 /* The bar's words: every step's in one grid cell, so the row is as tall as the longest from the start */
 .gamepad-story-stagerow {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
-  margin-top: 10px;
+  margin-bottom: 6px;
 }
 
 .gamepad-story-stage {
@@ -356,6 +364,7 @@
 
 .gamepad-story-stage > p {
   grid-area: 1 / 1;
+  align-self: center;
   justify-self: start; /* as wide as its words, so the last step's colour run spans them, not the panel */
 }
 
@@ -367,7 +376,7 @@
 /* SQL: back to the query, or to the result, once the result is in */
 .gamepad-story-peek {
   flex: none;
-  padding: 3px 9px;
+  padding: 4px 11px;
   font: inherit;
   font-size: 0.82em;
   font-weight: 600;
@@ -384,6 +393,7 @@
 /* The query and the result in one grid cell: the cell is as tall as the taller from the start */
 .gamepad-story-swap {
   display: grid;
+  margin-top: 12px;
 }
 
 .gamepad-story-swap > * {
@@ -402,8 +412,8 @@
 }
 
 .gamepad-story-fix {
-  margin-top: 8px !important;
-  padding-left: 10px;
+  padding-left: 12px;
+  font-size: 1.02em;
   border-left: 3px solid #4ade80;
 }
 
@@ -412,8 +422,7 @@
    would otherwise make the panel scroll sideways. */
 .gamepad-story-progress {
   position: relative;
-  margin: 6px 0 2px;
-  height: 16px;
+  height: 18px;
   overflow: hidden;
 }
 
@@ -443,20 +452,20 @@
 
 .gamepad-story-runner .lu-mark {
   position: absolute;
-  top: 1px;
+  top: 2px;
   left: -6px;
 }
 
 .gamepad-story-sql {
-  margin: 8px 0 0;
-  padding: 8px 10px;
+  margin: 0;
+  padding: 9px 11px;
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 0.86em;
   line-height: 1.45;
   white-space: pre-wrap; /* lines are short enough for a 360 px phone (gamepadStories.js); narrower, they wrap */
   overflow-wrap: anywhere;
   color: #dbe5f3;
-  background: #0b1122;
+  background: #070c1a;
   border: 1px solid #26335f;
   border-radius: 8px;
 }
@@ -468,7 +477,6 @@
 
 .gamepad-story-table {
   width: 100%;
-  margin-top: 8px;
   border-collapse: collapse;
   font-size: 0.92em;
 }
@@ -494,13 +502,10 @@
   color: #c4b5fd;
 }
 
-.gamepad-story-win {
-  margin-top: 10px;
-}
-
 .gamepad-story-saved,
 .gamepad-story-insight {
-  font-weight: 600;
+  font-size: 1.06em;
+  font-weight: 700;
 }
 
 /* "You did it! You leveled up!": the colour run, from a violet light enough for 4.5:1 on the panel */
@@ -515,15 +520,15 @@
 .gamepad-story-rewards {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0 0;
+  gap: 8px;
+  margin: 10px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .gamepad-story-rewards li {
-  padding: 3px 9px;
-  font-size: 0.88em;
+  padding: 3px 10px;
+  font-size: 0.86em;
   font-weight: 700;
   color: #fde047;
   background: rgba(253, 224, 71, 0.1);
@@ -541,13 +546,135 @@
   to { opacity: 1; transform: none; }
 }
 
+/* The foot: the course or certification the fix takes (automations) */
+.gamepad-story-foot {
+  padding: 12px 16px;
+  background: #0d1428;
+  border-top: 1px solid #222d55;
+}
+
 .gamepad-story-skill {
-  margin-top: 8px !important;
-  font-size: 0.9em;
+  font-size: 0.92em;
   color: #a3b1c6;
 }
 
 .gamepad-story-skill strong { color: #f2f5f9; }
+
+/* From 1280 px: docked to the scene's right edge, as tall as the scene (between its top and bottom lines), as wide
+   as the room right of the controller less 32 px (its width is --pad-w, centred), 560 px at most. It wipes in from
+   the edge. The header and the foot stay put; a story longer than the room would scroll in between (none does:
+   below 1440 px, where the scene is shorter, the panel is a little denser). */
+@media (min-width: 1280px) {
+  .gamepad-story {
+    position: absolute;
+    top: 1px;
+    right: 0;
+    bottom: 1px;
+    display: flex;
+    flex-direction: column;
+    width: min(560px, calc(50% - var(--pad-w, 62%) / 2 - 32px));
+    max-width: none;
+    margin: 0;
+    font-size: 14px;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    box-shadow: -4px 0 0 #3b1d8f;
+    overflow: visible; /* the hard shadow, outside the left edge */
+    animation: gamepad-story-dock 240ms ease-out;
+  }
+
+  .gamepad-story-head {
+    padding: 11px 20px 9px;
+  }
+
+  .gamepad-story-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 20px;
+    overflow-y: auto;
+  }
+
+  .gamepad-story-part {
+    padding: 10px 0;
+  }
+
+  .gamepad-story-label {
+    margin-bottom: 5px !important;
+  }
+
+  .gamepad-story-peek {
+    padding: 2px 10px;
+  }
+
+  .gamepad-story-run {
+    margin-top: 10px;
+  }
+
+  .gamepad-story-stagerow {
+    margin-bottom: 4px;
+  }
+
+  .gamepad-story-swap {
+    margin-top: 10px;
+  }
+
+  .gamepad-story-sql {
+    padding: 8px 10px;
+    line-height: 1.4;
+  }
+
+  .gamepad-story-table th,
+  .gamepad-story-table td {
+    padding: 3px 8px;
+  }
+
+  .gamepad-story-rewards {
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .gamepad-story-rewards li {
+    padding: 2px 9px;
+    font-size: 0.84em;
+  }
+
+  .gamepad-story-foot {
+    padding: 10px 20px;
+  }
+}
+
+/* From 1440 px the scene is taller (549 to 560 px): the panel's full size and room */
+@media (min-width: 1440px) {
+  .gamepad-story {
+    font-size: 15px;
+  }
+
+  .gamepad-story-head {
+    padding: 14px 22px 12px;
+  }
+
+  .gamepad-story-body {
+    padding: 2px 22px;
+  }
+
+  .gamepad-story-part {
+    padding: 14px 0;
+  }
+
+  .gamepad-story-run {
+    margin-top: 12px;
+  }
+
+  .gamepad-story-foot {
+    padding: 13px 22px;
+  }
+}
+
+/* A wipe, not a slide: a box moved past the page's right edge would make the page scroll sideways */
+@keyframes gamepad-story-dock {
+  from { clip-path: inset(0 0 0 100%); }
+  to { clip-path: inset(0 0 0 -8px); }
+}
 
 /* Pause and Mute: small and quiet, they must be findable, not compete with the headline. Top left, the one corner
    the gamepad never reaches, at any width. */
@@ -641,6 +768,7 @@
     transition: none;
   }
 
+  .gamepad-story,
   .gamepad-story-later.is-shown .gamepad-story-rewards li {
     animation: none;
   }

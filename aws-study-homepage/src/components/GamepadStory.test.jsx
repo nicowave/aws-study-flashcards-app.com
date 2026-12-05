@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { render, renderHook, screen, within, fireEvent, act } from '@testing-library/react';
 import GamepadScene, { dpadDirection, dpadLean } from './GamepadScene';
 import { TIMELINE, LAST_STEP, Query, useGamepadStory } from './GamepadStory';
@@ -86,6 +88,48 @@ describe('the game controller keys', () => {
     const rewards = within(story).getAllByRole('listitem').map((li) => li.textContent);
     expect(rewards).toHaveLength(3);
     for (const r of rewards) expect(FITS.automation).toContain(r);
+  });
+
+  it('lays a story out like a side panel: a header bar, labelled parts in order, the skill at the foot', () => {
+    render(<GamepadScene />);
+    const labels = (story) => [...story.querySelectorAll('.gamepad-story-body > .gamepad-story-part')]
+      .map((part) => part.querySelector('.gamepad-story-label')?.textContent ?? null);
+    fireEvent.click(key(CHORE));
+    let story = panel();
+    const head = story.querySelector('.gamepad-story-head');
+    expect(head).toHaveTextContent('Level Up');
+    expect(within(head).getByRole('button', { name: 'Close the level-up story' })).toBeTruthy();
+    expect(labels(story)).toEqual(['Work headache', 'The fix', 'Result']);
+    // The bar sits with the headache it solves; the rewards with the result; the skill at the foot, after the body
+    const [problem, , result] = story.querySelectorAll('.gamepad-story-part');
+    expect(within(problem).getByRole('progressbar')).toBeTruthy();
+    expect(result.querySelectorAll('.gamepad-story-rewards > li')).toHaveLength(3); // hidden until the level up
+    const foot = story.querySelector('.gamepad-story-body + .gamepad-story-foot');
+    expect(foot).toHaveTextContent(/^Built with skills from /);
+
+    fireEvent.click(key(SQL));
+    story = panel();
+    const shown = INVESTIGATIONS.find((q) => within(story).queryByText(q.question));
+    expect(labels(story)).toEqual([shown.topic, null, 'Insight']); // the query part is named by its bar's words
+    const query = story.querySelectorAll('.gamepad-story-part')[1];
+    expect(within(query).getByRole('progressbar')).toBeTruthy();
+    expect(query.querySelector('.gamepad-story-swap')).toBeTruthy();
+    expect(story.querySelector('.gamepad-story-foot')).toBeNull(); // no course teaches SQL, so no skill to name
+  });
+
+  it('docks the panel to the scene\'s right edge from 1280 px, as tall as the scene, and wipes it in without a slide', () => {
+    const css = readFileSync(join(process.cwd(), 'src/components/GamepadScene.css'), 'utf8');
+    const wide = css.slice(css.indexOf('@media (min-width: 1280px)'));
+    const panelRule = /\.gamepad-story \{([^}]*)\}/.exec(wide)[1];
+    for (const rule of ['position: absolute;', 'top: 1px;', 'right: 0;', 'bottom: 1px;', 'animation: gamepad-story-dock']) {
+      expect(panelRule).toContain(rule);
+    }
+    // A box moved past the page's right edge, even for a moment, would make the page scroll sideways
+    const dock = /@keyframes gamepad-story-dock \{([\s\S]*?)\n\}/.exec(css)[1];
+    expect(dock).toMatch(/clip-path/);
+    expect(dock).not.toMatch(/transform|translate/);
+    const still = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(still).toMatch(/\.gamepad-story,\s*\n\s*\.gamepad-story-later\.is-shown \.gamepad-story-rewards li \{\s*animation: none;/);
   });
 
   it('</> modernizes an old way of working', () => {

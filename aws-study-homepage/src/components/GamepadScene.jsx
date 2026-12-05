@@ -13,7 +13,7 @@ import './GamepadScene.css';
 // Secondary to the headline, and gentle by design:
 // - Drawn on a canvas plus a small inline SVG, never an image, so the h1 stays the Largest Contentful Paint.
 // - The box has a fixed aspect ratio, so nothing around it moves while it draws or resizes. A story's panel opens
-//   beside the controller in a wide box (from 1280 px) and under the box below that, at its full height from the
+//   docked to a wide box's right edge (from 1280 px) and under the box below that, at its full height from the
 //   press (GamepadStory.jsx), so the page moves at most once, at the visitor's own press; under the box, the page
 //   scrolls the panel into view.
 // - "calm" (the default): fewer, slower, smaller and dimmer particles, and a softer light, than "lively".
@@ -813,8 +813,8 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
   };
 
   // The panel is outside the scene's box: below 1280 px it opens under the box, and the box keeps its shape (the
-  // controller stays under the visitor's pointer, nothing in the box is cut off). From 1280 px it sits over the
-  // box's right side (GamepadScene.css). Escape closes it from anywhere in the wrapper.
+  // controller stays under the visitor's pointer, nothing in the box is cut off). From 1280 px it is docked to the
+  // box's right edge, as tall as the box (GamepadScene.css). Escape closes it from anywhere in the wrapper.
   return (
     <div className="gamepad-scene-wrap" onKeyDown={(e) => { if (e.key === 'Escape' && story) closeStory(); }}>
       <div
