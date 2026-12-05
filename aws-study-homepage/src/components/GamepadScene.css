@@ -97,8 +97,8 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   /* A finger on the d-pad presses it, as on a real controller: it never starts a page scroll there, which used to
-     slide the picture and play its swoosh while the visitor only meant to scroll (46 px; the rest of the band
-     scrolls as usual) */
+     slide the picture and play its swoosh while the visitor only meant to scroll (only the d-pad's own box,
+     DPAD_AT: at least 40 px across, about 41 px on the narrowest phones; the rest of the band scrolls as usual) */
   touch-action: none;
 }
 

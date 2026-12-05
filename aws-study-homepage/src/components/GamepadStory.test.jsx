@@ -23,6 +23,8 @@ const stage = (story) => [...story.querySelectorAll('.gamepad-story-stage > p')]
 const seen = (story, text) => within(story).getByText(text);
 // The rewards each kind of story may show, written out rather than asked of the code under test
 const FITS = Object.fromEntries(['automation', 'modernize', 'ai', 'sql'].map((set) => [set, [...REWARDS.any, ...REWARDS[set]]]));
+// Which reward set each kind of story draws from, written out here so a wrong `rewards` in KINDS fails the test
+const SET_OF = { ai: 'ai', chore: 'automation', modernize: 'modernize', sql: 'sql' };
 // A small seeded random (mulberry32), so a test that shuffles is the same every run
 const seeded = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -404,7 +406,7 @@ describe('the game controller keys', () => {
           expect(item.id, `seed ${seed}, ${kind}, press ${i + 1}`).not.toBe(before);
           before = item.id;
           // and only rewards that fit the kind of story (an investigation saves no evenings)
-          for (const r of rewards) expect(FITS[KINDS[kind].rewards], `${kind}: ${r}`).toContain(r);
+          for (const r of rewards) expect(FITS[SET_OF[kind]], `${kind}: ${r}`).toContain(r);
         }
       }
     }
