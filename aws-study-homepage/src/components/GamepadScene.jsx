@@ -694,7 +694,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound }, ref) => {
         if (move) letGo();
       }}
       onClick={(e) => {
-        if (e.detail !== 0) {
+        if (fromPointer(e)) {
           sound?.unlock(); // a finger already steered on pointer down; a phone lets sound start only now
           return;
         }
@@ -712,7 +712,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound }, ref) => {
         style={keyBox(KEYS_AT[b.key])}
         aria-label={b.label}
         title={b.label}
-        onClick={(e) => onPress(b.kind, e.currentTarget, e.detail > 0)} // detail: 0 from a keyboard or a screen reader
+        onClick={(e) => onPress(b.kind, e.currentTarget, fromPointer(e))}
         onKeyDown={holdIsOnePress}
       >
         <span aria-hidden="true">{b.text}</span>
@@ -746,33 +746,64 @@ const PlayGlyph = () => (
   </svg>
 );
 
-// How far the page scrolls when a story opens in the panel under the scene (below 1280 px), in pixels. The panel's end
-// comes into view (16 px above the window's bottom, room for its hard shadow), but the page never scrolls so far that
-// the controller's buttons (keyTop: the highest of them, the pressed one included) slide under the sticky header (the
-// page's scroll-padding-top: the header plus 16 px), nor the panel's start: a panel taller than the room shows its
-// start, and the rest is a scroll away. The focused key stays in sight (WCAG 2.4.11), and so does every key a mouse
-// or a finger may want next.
-export const panelScroll = ({ panelTop, panelBottom, keyTop = panelTop, view, pad = 0, margin = 16 }) =>
-  Math.max(0, Math.min(panelBottom + margin - view, keyTop - pad, panelTop - pad));
+// How far the page scrolls when a story opens, in pixels (pad: the page's scroll-padding-top, the sticky header plus
+// 16 px). The largest of three aims:
+// - The whole panel (its end 16 px above the window's bottom, room for its hard shadow), as far as the controller's
+//   buttons allow: never so far that the highest of them (keyTop) slides under the header, nor the panel's start.
+//   Every key a mouse or a finger may want next stays in sight.
+// - At least the story's first part (firstBottom: the headache or the question) when that aim stops short of it, as on
+//   a landscape phone, where the header takes up to half of the window. A pointer press lets the keys go under the
+//   header for it; a keyboard press keeps the focused key's bottom edge in sight below the header (WCAG 2.4.11).
+// - The pressed key above the window's bottom (a keyboard press while the browser's own focus scroll is still under
+//   way), never with its top under the header.
+// The panel's start goes under the header only for that last aim: a panel taller than the room shows its start, and
+// the rest is a scroll away.
+export const panelScroll = ({
+  panelTop, panelBottom, firstBottom = panelBottom, keyTop = panelTop, pressedTop = keyTop, pressedBottom = pressedTop,
+  view, pad = 0, margin = 16, byPointer = false,
+}) => Math.max(
+  0,
+  Math.min(panelBottom + margin - view, keyTop - pad, panelTop - pad),
+  Math.min(firstBottom + margin - view, panelTop - pad, byPointer ? Infinity : pressedBottom - pad),
+  Math.min(pressedBottom + 8 - view, pressedTop - pad),
+);
+
+// A press from a mouse, a finger or a pen, told apart from one from a keyboard or an assistive technology, which
+// clicks with no pointer: React Aria's rule (isVirtualClick). Mostly a click's detail (0 from Enter or Space), but
+// JAWS and NVDA in Firefox click with a detail of 1 (Firefox marks them mozInputSource 0), and TalkBack's clicks
+// carry a pointerType and buttons 1 (a finger's click has buttons 0).
+export const fromPointer = (e) => {
+  const n = e?.nativeEvent ?? e ?? {};
+  if (n.mozInputSource === 0 && n.isTrusted) return false;
+  if (n.pointerType && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)) {
+    return !(n.type === 'click' && n.buttons === 1);
+  }
+  return n.detail > 0 || Boolean(n.pointerType);
+};
 
 // From 1280 px the panel is docked beside the controller (position: absolute in GamepadScene.css), as tall as the scene:
-// a press from a mouse or a finger never moves the page there, so the next key stays under the pointer (on a short
-// laptop window the story's last lines may then be a scroll away, like the scene's own bottom). A press from a
-// keyboard or a screen reader has no pointer to lose: it scrolls by the same rule as below 1280 px, so the story's end
-// comes into view with the keys still in sight. Smooth under the page's scroll-behavior (instant under reduced motion).
+// a press from a pointer never moves the page there, so the next key stays under it (on a short laptop window the
+// story's last lines may then be a scroll away, like the scene's own bottom). A press from a keyboard or a screen
+// reader has no pointer to lose: it scrolls by the same rule as below 1280 px, so the story's end comes into view with
+// the keys still in sight. Smooth under the page's scroll-behavior (instant under reduced motion).
 const revealPanel = (panel, key, byPointer) => {
   if (!panel || typeof window.scrollBy !== 'function') return;
   const docked = window.getComputedStyle(panel).position === 'absolute';
   if (docked && byPointer) return;
   const p = panel.getBoundingClientRect();
-  const keys = key?.isConnected ? [...(key.closest('.gamepad-scene-pad')?.querySelectorAll('button') ?? [key])] : [];
+  const pressed = key?.isConnected ? key.getBoundingClientRect() : null;
+  const keys = pressed ? [...(key.closest('.gamepad-scene-pad')?.querySelectorAll('button') ?? [key])] : [];
   const by = panelScroll({
     panelTop: p.top,
     panelBottom: p.bottom,
+    firstBottom: panel.querySelector('.gamepad-story-part')?.getBoundingClientRect().bottom ?? p.bottom,
     keyTop: keys.length ? Math.min(...keys.map((b) => b.getBoundingClientRect().top)) : p.top,
+    pressedTop: pressed?.top ?? p.top,
+    pressedBottom: pressed?.bottom ?? p.top,
     view: window.innerHeight,
     pad: parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0,
     margin: docked ? 0 : 16, // the docked panel's hard shadow is on its left
+    byPointer,
   });
   if (by > 0) window.scrollBy({ top: by });
 };

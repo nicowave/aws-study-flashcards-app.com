@@ -582,6 +582,7 @@
     border-radius: 0;
     box-shadow: -4px 0 0 #3b1d8f;
     overflow: visible; /* the hard shadow, outside the left edge */
+    scroll-margin-bottom: 0; /* no shadow below it to make room for */
     animation: gamepad-story-dock 240ms ease-out;
   }
 

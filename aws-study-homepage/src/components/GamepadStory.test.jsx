@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, renderHook, screen, within, fireEvent, act } from '@testing-library/react';
-import GamepadScene, { dpadDirection, dpadLean, panelScroll } from './GamepadScene';
+import GamepadScene, { dpadDirection, dpadLean, fromPointer, panelScroll } from './GamepadScene';
 import { TIMELINE, LAST_STEP, Query, useGamepadStory } from './GamepadStory';
 import { AUTOMATIONS, INVESTIGATIONS, REWARDS } from '../data/gamepadStories';
 
@@ -193,10 +193,11 @@ describe('the game controller keys', () => {
   });
 
   // jsdom has no layout: the panel and the key get the boxes a 1024 x 600 window would give them, the sticky header
-  // ends 72 px down (scroll-padding-top 88 px), and every scrollBy is recorded
-  const layout = ({ docked = false, keyTop = 300, panelTop = 420, panelHeight = 460 } = {}) => {
+  // ends 72 px down (scroll-padding-top 88 px), and every scrollBy is recorded. The story's first part (its headache or
+  // question) ends firstHeight px below the panel's top.
+  const layout = ({ docked = false, keyTop = 300, panelTop = 420, panelHeight = 460, firstHeight = 120, view = 600, pad = 88 } = {}) => {
     const scrolled = [];
-    vi.stubGlobal('innerHeight', 600);
+    vi.stubGlobal('innerHeight', view);
     vi.spyOn(window, 'scrollBy').mockImplementation((options) => { scrolled.push(options); });
     // scrollIntoView moved the page too (jsdom has none): any call counts as a move
     const had = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
@@ -212,13 +213,14 @@ describe('the game controller keys', () => {
     });
     vi.spyOn(window, 'getComputedStyle').mockImplementation((el, ...rest) => {
       const real = style(el, ...rest);
-      if (el === document.documentElement) return swap(real, 'scrollPaddingTop', '88px');
+      if (el === document.documentElement) return swap(real, 'scrollPaddingTop', `${pad}px`);
       if (el.classList?.contains('gamepad-story')) return swap(real, 'position', docked ? 'absolute' : 'relative');
       return real;
     });
     const rect = Element.prototype.getBoundingClientRect;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function box() {
       if (this.classList.contains('gamepad-story')) return { top: panelTop, bottom: panelTop + panelHeight, left: 0, right: 640, width: 640, height: panelHeight };
+      if (this.classList.contains('gamepad-story-part')) return { top: panelTop + 40, bottom: panelTop + firstHeight, left: 0, right: 640, width: 640, height: firstHeight - 40 };
       // The d-pad stands 30 px higher than the keys, as on a phone
       if (this.classList.contains('gamepad-dpad')) return { top: keyTop - 30, bottom: keyTop + 16, left: 0, right: 46, width: 46, height: 46 };
       if (this.tagName === 'BUTTON' && this.closest('.gamepad-scene-pad')) return { top: keyTop, bottom: keyTop + 40, left: 0, right: 40, width: 40, height: 40 };
@@ -281,13 +283,52 @@ describe('the game controller keys', () => {
     expect(document.activeElement).toBe(sql);
   });
 
-  it('works out the scroll from the panel, the key, the window and the header', () => {
-    const at = { panelTop: 420, panelBottom: 880, keyTop: 300, view: 600, pad: 88 };
-    expect(panelScroll(at)).toBe(212); // held back by the key
-    expect(panelScroll({ ...at, keyTop: 900 })).toBe(296); // the whole panel, 16 px above the window's bottom
-    expect(panelScroll({ ...at, panelBottom: 1400, keyTop: 900 })).toBe(332); // a panel taller than the room: its start
-    expect(panelScroll({ ...at, panelBottom: 500 })).toBe(0); // already in view
-    expect(panelScroll({ ...at, keyTop: 60 })).toBe(0); // the key is already at the header: never further
+  it('shows the start of the story on a landscape phone, past the keys for a tap, the focused key kept for a keyboard', () => {
+    // 844 x 340: the header's line is 134 px down, so the panel's end can't show and the d-pad (the highest button, at
+    // 150) allows 16 px, which leaves the story's first part (450) under the window's bottom
+    const scrolled = layout({ view: 340, pad: 134, keyTop: 180, panelTop: 330, panelHeight: 470, firstHeight: 120 });
+    render(<GamepadScene />);
+    fireEvent.click(key(SQL), { detail: 1 });
+    expect(scrolled).toEqual([{ top: 126 }]); // the first part ends 16 px above the window's bottom
+    const chore = key(CHORE);
+    chore.focus();
+    fireEvent.click(chore); // a keyboard's press: the key's bottom edge stays below the header (WCAG 2.4.11)
+    expect(scrolled).toEqual([{ top: 126 }, { top: 86 }]);
+    expect(document.activeElement).toBe(chore);
+  });
+
+  it('works out the scroll from the panel, the keys, the window and the header', () => {
+    // A 600 px window, the header's line 88 px down; the highest button at 300, the pressed key at 330 to 370
+    const at = { panelTop: 420, panelBottom: 880, firstBottom: 540, keyTop: 300, pressedTop: 330, pressedBottom: 370, view: 600, pad: 88 };
+    expect(panelScroll(at)).toBe(212); // held back by the highest button
+    expect(panelScroll({ ...at, byPointer: true })).toBe(212); // the story's first part is in view by then
+    expect(panelScroll({ ...at, panelBottom: 700 })).toBe(116); // the whole panel, 16 px above the window's bottom
+    expect(panelScroll({ ...at, panelTop: 300, panelBottom: 500, firstBottom: 420 })).toBe(0); // already in view
+    expect(panelScroll({ ...at, keyTop: 60, pressedTop: 90, pressedBottom: 130 })).toBe(0); // the keys at the header
+    // Docked beside the controller and taller than the room: its start stops at the header's line
+    const docked = { ...at, panelTop: 200, panelBottom: 1000, firstBottom: 320, margin: 0 };
+    expect(panelScroll(docked)).toBe(112);
+    // A landscape phone: past the keys for the story's first part, but not past the focused key's bottom edge
+    const phone = { panelTop: 330, panelBottom: 800, firstBottom: 450, keyTop: 150, pressedTop: 190, pressedBottom: 220, view: 340, pad: 134 };
+    expect(panelScroll({ ...phone, byPointer: true })).toBe(126);
+    expect(panelScroll(phone)).toBe(86);
+    // A keyboard's press while the browser was still scrolling to the focused key: it comes up from under the
+    // window's bottom (8 px above it), the panel's start held back no longer (1280 x 450, docked)
+    const late = { panelTop: 309, panelBottom: 795, firstBottom: 429, keyTop: 632, pressedTop: 685, pressedBottom: 705, view: 450, pad: 87, margin: 0 };
+    expect(panelScroll(late)).toBe(263);
+  });
+
+  it('tells a pointer press from a keyboard or an assistive technology', () => {
+    expect(fromPointer({ detail: 1 })).toBe(true); // a mouse, a finger or a pen
+    expect(fromPointer({ nativeEvent: { detail: 2 } })).toBe(true); // React's event: the browser's inside
+    expect(fromPointer({ detail: 0, pointerType: 'mouse' })).toBe(true);
+    expect(fromPointer({ detail: 0 })).toBe(false); // Enter, Space or a screen reader
+    expect(fromPointer({ detail: 0, pointerType: '' })).toBe(false); // Chrome's click from a key
+    expect(fromPointer({ detail: 1, mozInputSource: 0, isTrusted: true })).toBe(false); // JAWS or NVDA in Firefox
+    Object.defineProperty(window.navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 15)', configurable: true });
+    onTestFinished(() => { delete window.navigator.userAgent; });
+    expect(fromPointer({ type: 'click', detail: 1, pointerType: 'touch', buttons: 1 })).toBe(false); // TalkBack
+    expect(fromPointer({ type: 'click', detail: 1, pointerType: 'touch', buttons: 0 })).toBe(true); // a finger
   });
 
   it('highlights every SQL keyword in every query', () => {
