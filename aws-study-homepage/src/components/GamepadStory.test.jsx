@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, renderHook, screen, within, fireEvent, act } from '@testing-library/react';
-import GamepadScene, { dpadDirection, dpadLean } from './GamepadScene';
+import GamepadScene, { dpadDirection, dpadLean, panelScroll } from './GamepadScene';
 import { TIMELINE, LAST_STEP, Query, useGamepadStory } from './GamepadStory';
 import { AUTOMATIONS, INVESTIGATIONS, REWARDS } from '../data/gamepadStories';
 
@@ -192,26 +192,102 @@ describe('the game controller keys', () => {
     expect(within(story).getByRole('button', { name: 'See the query' })).toBeVisible();
   });
 
-  it('brings the panel into view with each press (it opens under the scene below 1280 px), and leaves the focus on the key', () => {
+  // jsdom has no layout: the panel and the key get the boxes a 1024 x 600 window would give them, the sticky header
+  // ends 72 px down (scroll-padding-top 88 px), and every scrollBy is recorded
+  const layout = ({ docked = false, keyTop = 300, panelTop = 420, panelHeight = 460 } = {}) => {
     const scrolled = [];
+    vi.stubGlobal('innerHeight', 600);
+    vi.spyOn(window, 'scrollBy').mockImplementation((options) => { scrolled.push(options); });
+    // scrollIntoView moved the page too (jsdom has none): any call counts as a move
     const had = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
-    Element.prototype.scrollIntoView = function scrollIntoView(options) { scrolled.push({ el: this, options }); };
-    try {
-      render(<GamepadScene />);
-      expect(scrolled).toHaveLength(0);
-      const sql = key(SQL);
-      sql.focus();
-      fireEvent.click(sql);
-      expect(scrolled).toEqual([{ el: panel(), options: { block: 'nearest' } }]);
-      expect(document.activeElement).toBe(sql);
-      fireEvent.click(key(CHORE));
-      expect(scrolled).toHaveLength(2);
-      fireEvent.click(within(panel()).getByRole('button', { name: 'Close the level-up story' }));
-      expect(scrolled).toHaveLength(2); // closing does not move the page
-    } finally {
+    Element.prototype.scrollIntoView = function scrollIntoView(options) { scrolled.push({ intoView: options }); };
+    onTestFinished(() => {
       if (had) Object.defineProperty(Element.prototype, 'scrollIntoView', had);
       else delete Element.prototype.scrollIntoView;
-    }
+    });
+    const style = window.getComputedStyle;
+    // The real declaration with one value swapped (a copy would lose its methods, which the role queries use)
+    const swap = (real, name, value) => new Proxy(real, {
+      get: (target, prop) => (prop === name ? value : typeof target[prop] === 'function' ? target[prop].bind(target) : target[prop]),
+    });
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, ...rest) => {
+      const real = style(el, ...rest);
+      if (el === document.documentElement) return swap(real, 'scrollPaddingTop', '88px');
+      if (el.classList?.contains('gamepad-story')) return swap(real, 'position', docked ? 'absolute' : 'relative');
+      return real;
+    });
+    const rect = Element.prototype.getBoundingClientRect;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function box() {
+      if (this.classList.contains('gamepad-story')) return { top: panelTop, bottom: panelTop + panelHeight, left: 0, right: 640, width: 640, height: panelHeight };
+      // The d-pad stands 30 px higher than the keys, as on a phone
+      if (this.classList.contains('gamepad-dpad')) return { top: keyTop - 30, bottom: keyTop + 16, left: 0, right: 46, width: 46, height: 46 };
+      if (this.tagName === 'BUTTON' && this.closest('.gamepad-scene-pad')) return { top: keyTop, bottom: keyTop + 40, left: 0, right: 40, width: 40, height: 40 };
+      return rect.call(this);
+    });
+    return scrolled;
+  };
+
+  it('brings the panel into view with each press below 1280 px, and leaves the focus on the key', () => {
+    const scrolled = layout({ keyTop: 300, panelTop: 420, panelHeight: 240 });
+    render(<GamepadScene />);
+    expect(scrolled).toHaveLength(0);
+    const sql = key(SQL);
+    sql.focus();
+    fireEvent.click(sql); // a click with detail 0: Enter, Space or a screen reader
+    expect(scrolled).toEqual([{ top: 76 }]); // its end, 660, comes to 16 px above the window's bottom
+    expect(document.activeElement).toBe(sql);
+    fireEvent.click(key(CHORE), { detail: 1 }); // a mouse's click: the panel under the scene needs the scroll all the same
+    expect(scrolled).toEqual([{ top: 76 }, { top: 76 }]); // once per press
+  });
+
+  it('stops scrolling before the buttons of the controller go under the sticky header (WCAG 2.4.11)', () => {
+    // The panel's end is 296 px below the window, but the d-pad, the highest button, is 182 px below the header's
+    // line (88 px): the pressed key, 30 px lower, stays in sight with the rest
+    const scrolled = layout({ keyTop: 300, panelTop: 420, panelHeight: 460 });
+    render(<GamepadScene />);
+    const sql = key(SQL);
+    sql.focus();
+    fireEvent.click(sql);
+    expect(scrolled).toEqual([{ top: 182 }]);
+    expect(document.activeElement).toBe(sql);
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Close the level-up story' }));
+    expect(scrolled).toHaveLength(1); // closing does not move the page
+  });
+
+  it('leaves the page where it is when the panel is already in view', () => {
+    const scrolled = layout({ keyTop: 120, panelTop: 300, panelHeight: 280 }); // ends at 580: 20 px to spare
+    render(<GamepadScene />);
+    fireEvent.click(key(SQL));
+    expect(panel()).toBeInTheDocument();
+    expect(scrolled).toHaveLength(0);
+  });
+
+  it('never moves the page under a mouse or a finger for the panel docked beside the controller (from 1280 px)', () => {
+    const scrolled = layout({ docked: true, keyTop: 300, panelTop: 200, panelHeight: 460 }); // its end 60 px below
+    render(<GamepadScene />);
+    fireEvent.click(key(SQL), { detail: 1 });
+    fireEvent.click(key(CHORE), { detail: 2 });
+    expect(panel()).toBeInTheDocument();
+    expect(scrolled).toHaveLength(0);
+  });
+
+  it("brings the docked panel's end into view for a keyboard's press, with the keys still in sight", () => {
+    const scrolled = layout({ docked: true, keyTop: 300, panelTop: 200, panelHeight: 460 });
+    render(<GamepadScene />);
+    const sql = key(SQL);
+    sql.focus();
+    fireEvent.click(sql);
+    expect(scrolled).toEqual([{ top: 60 }]); // to the window's bottom: its hard shadow is on its left
+    expect(document.activeElement).toBe(sql);
+  });
+
+  it('works out the scroll from the panel, the key, the window and the header', () => {
+    const at = { panelTop: 420, panelBottom: 880, keyTop: 300, view: 600, pad: 88 };
+    expect(panelScroll(at)).toBe(212); // held back by the key
+    expect(panelScroll({ ...at, keyTop: 900 })).toBe(296); // the whole panel, 16 px above the window's bottom
+    expect(panelScroll({ ...at, panelBottom: 1400, keyTop: 900 })).toBe(332); // a panel taller than the room: its start
+    expect(panelScroll({ ...at, panelBottom: 500 })).toBe(0); // already in view
+    expect(panelScroll({ ...at, keyTop: 60 })).toBe(0); // the key is already at the header: never further
   });
 
   it('highlights every SQL keyword in every query', () => {

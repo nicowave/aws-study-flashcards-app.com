@@ -712,7 +712,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound }, ref) => {
         style={keyBox(KEYS_AT[b.key])}
         aria-label={b.label}
         title={b.label}
-        onClick={(e) => onPress(b.kind, e.currentTarget)}
+        onClick={(e) => onPress(b.kind, e.currentTarget, e.detail > 0)} // detail: 0 from a keyboard or a screen reader
         onKeyDown={holdIsOnePress}
       >
         <span aria-hidden="true">{b.text}</span>
@@ -746,6 +746,37 @@ const PlayGlyph = () => (
   </svg>
 );
 
+// How far the page scrolls when a story opens in the panel under the scene (below 1280 px), in pixels. The panel's end
+// comes into view (16 px above the window's bottom, room for its hard shadow), but the page never scrolls so far that
+// the controller's buttons (keyTop: the highest of them, the pressed one included) slide under the sticky header (the
+// page's scroll-padding-top: the header plus 16 px), nor the panel's start: a panel taller than the room shows its
+// start, and the rest is a scroll away. The focused key stays in sight (WCAG 2.4.11), and so does every key a mouse
+// or a finger may want next.
+export const panelScroll = ({ panelTop, panelBottom, keyTop = panelTop, view, pad = 0, margin = 16 }) =>
+  Math.max(0, Math.min(panelBottom + margin - view, keyTop - pad, panelTop - pad));
+
+// From 1280 px the panel is docked beside the controller (position: absolute in GamepadScene.css), as tall as the scene:
+// a press from a mouse or a finger never moves the page there, so the next key stays under the pointer (on a short
+// laptop window the story's last lines may then be a scroll away, like the scene's own bottom). A press from a
+// keyboard or a screen reader has no pointer to lose: it scrolls by the same rule as below 1280 px, so the story's end
+// comes into view with the keys still in sight. Smooth under the page's scroll-behavior (instant under reduced motion).
+const revealPanel = (panel, key, byPointer) => {
+  if (!panel || typeof window.scrollBy !== 'function') return;
+  const docked = window.getComputedStyle(panel).position === 'absolute';
+  if (docked && byPointer) return;
+  const p = panel.getBoundingClientRect();
+  const keys = key?.isConnected ? [...(key.closest('.gamepad-scene-pad')?.querySelectorAll('button') ?? [key])] : [];
+  const by = panelScroll({
+    panelTop: p.top,
+    panelBottom: p.bottom,
+    keyTop: keys.length ? Math.min(...keys.map((b) => b.getBoundingClientRect().top)) : p.top,
+    view: window.innerHeight,
+    pad: parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0,
+    margin: docked ? 0 : 16, // the docked panel's hard shadow is on its left
+  });
+  if (by > 0) window.scrollBy({ top: by });
+};
+
 const GamepadScene = ({ mode = 'calm', className = '' }) => {
   const reduced = useReducedMotion();
   const [paused, setPaused] = useState(false);
@@ -760,6 +791,7 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
   const pausedRef = useRef(paused);
   const pressedRef = useRef(null); // the key that started the story: focus goes back to it when the story closes
   const panelRef = useRef(null);
+  const pointerRef = useRef(false); // the press came from a mouse or a finger (revealPanel)
   const { story, play, close } = useGamepadStory({ reduced });
   const [soundOn, setSoundOn] = useState(readSoundOn);
   const soundRef = useRef(null);
@@ -777,12 +809,10 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
   }, [story, sound]);
 
   // Below 1280 px the panel opens under the scene, often under the fold (at 1024 x 768 only its top edge showed): with
-  // each press, the page scrolls just enough to show the whole panel, or its start if it is taller than the window.
-  // The page's scroll-padding keeps it clear of the sticky header, and its scroll-behavior makes the move smooth, or
-  // instant under reduced motion. Focus stays on the key. A panel already in view (beside the controller from
-  // 1280 px, or after an earlier press) does not move the page.
+  // each press, the page scrolls to show it, as far as the controller's keys allow (revealPanel; from 1280 px only for
+  // a keyboard's press). Focus stays on the key. A panel already in view does not move the page.
   useEffect(() => {
-    if (story?.id) panelRef.current?.scrollIntoView?.({ block: 'nearest' });
+    if (story?.id) revealPanel(panelRef.current, pressedRef.current, pointerRef.current);
   }, [story?.id]);
 
   useEffect(() => {
@@ -801,8 +831,9 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
     sceneRef.current?.setPaused(paused);
   }, [paused]);
 
-  const press = (kind, key) => {
+  const press = (kind, key, byPointer = false) => {
     pressedRef.current = key;
+    pointerRef.current = byPointer;
     setTouched(true);
     sound?.key(key?.dataset?.key);
     play(kind);

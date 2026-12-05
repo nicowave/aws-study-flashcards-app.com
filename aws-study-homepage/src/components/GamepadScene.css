@@ -255,7 +255,7 @@
   border-radius: 14px;
   box-shadow: 4px 5px 0 #3b1d8f;
   overflow: hidden; /* the header's brand line follows the corners */
-  scroll-margin-bottom: 16px; /* scrolled into view with its hard shadow, not cut at the window's edge */
+  scroll-margin-bottom: 16px; /* focus or find in page brings it into view with its hard shadow (a press: panelScroll) */
 }
 
 .gamepad-story p { margin: 0; }
@@ -264,7 +264,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 13px 16px 11px;
+  padding: 11px 16px 9px;
   background: linear-gradient(90deg, #8b5cf6, #ec4899, #22d3ee) top / 100% 3px no-repeat, #0d1428;
   border-bottom: 1px solid #222d55;
 }
@@ -307,13 +307,15 @@
 .gamepad-story-close:hover { color: var(--text-primary, #f2f5f9); border-color: #a78bfa; }
 .gamepad-story-close:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
 
-/* The story's parts: each a group with room above and below, a thin line between two */
+/* The story's parts: each a group with room above and below, a thin line between two. The spacing is the dense
+   one wherever the panel is shorter than the room it would like: under the scene (below 1280 px, where each 10 px
+   is 10 px less to scroll on a phone) and docked beside a scene less than 549 px tall (1280 to 1439 px). */
 .gamepad-story-body {
   padding: 2px 16px 4px;
 }
 
 .gamepad-story-part {
-  padding: 14px 0;
+  padding: 10px 0;
 }
 
 .gamepad-story-part + .gamepad-story-part {
@@ -321,7 +323,7 @@
 }
 
 .gamepad-story-label {
-  margin-bottom: 6px !important;
+  margin-bottom: 5px !important;
   font-size: 0.76em;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -344,7 +346,7 @@
 
 /* Under the headache, the bar that solves it */
 .gamepad-story-run {
-  margin-top: 14px;
+  margin-top: 10px;
 }
 
 /* The bar's words: every step's in one grid cell, so the row is as tall as the longest from the start */
@@ -352,7 +354,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .gamepad-story-stage {
@@ -393,7 +395,7 @@
 /* The query and the result in one grid cell: the cell is as tall as the taller from the start */
 .gamepad-story-swap {
   display: grid;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 .gamepad-story-swap > * {
@@ -458,10 +460,10 @@
 
 .gamepad-story-sql {
   margin: 0;
-  padding: 9px 11px;
+  padding: 8px 10px;
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 0.86em;
-  line-height: 1.45;
+  line-height: 1.4;
   white-space: pre-wrap; /* lines are short enough for a 360 px phone (gamepadStories.js); narrower, they wrap */
   overflow-wrap: anywhere;
   color: #dbe5f3;
@@ -490,7 +492,7 @@
 
 .gamepad-story-table th,
 .gamepad-story-table td {
-  padding: 4px 8px;
+  padding: 3px 8px;
   text-align: left;
   border-bottom: 1px solid #26335f;
 }
@@ -520,15 +522,15 @@
 .gamepad-story-rewards {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 10px 0 0;
+  gap: 6px;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .gamepad-story-rewards li {
-  padding: 3px 10px;
-  font-size: 0.86em;
+  padding: 2px 9px;
+  font-size: 0.84em;
   font-weight: 700;
   color: #fde047;
   background: rgba(253, 224, 71, 0.1);
@@ -548,7 +550,7 @@
 
 /* The foot: the course or certification the fix takes (automations) */
 .gamepad-story-foot {
-  padding: 12px 16px;
+  padding: 10px 16px;
   background: #0d1428;
   border-top: 1px solid #222d55;
 }
@@ -584,7 +586,7 @@
   }
 
   .gamepad-story-head {
-    padding: 11px 20px 9px;
+    padding-inline: 20px;
   }
 
   .gamepad-story-body {
@@ -594,52 +596,13 @@
     overflow-y: auto;
   }
 
-  .gamepad-story-part {
-    padding: 10px 0;
-  }
-
-  .gamepad-story-label {
-    margin-bottom: 5px !important;
-  }
-
+  /* A mouse's target: the phone's taller one is for fingers */
   .gamepad-story-peek {
     padding: 2px 10px;
   }
 
-  .gamepad-story-run {
-    margin-top: 10px;
-  }
-
-  .gamepad-story-stagerow {
-    margin-bottom: 4px;
-  }
-
-  .gamepad-story-swap {
-    margin-top: 10px;
-  }
-
-  .gamepad-story-sql {
-    padding: 8px 10px;
-    line-height: 1.4;
-  }
-
-  .gamepad-story-table th,
-  .gamepad-story-table td {
-    padding: 3px 8px;
-  }
-
-  .gamepad-story-rewards {
-    gap: 6px;
-    margin-top: 8px;
-  }
-
-  .gamepad-story-rewards li {
-    padding: 2px 9px;
-    font-size: 0.84em;
-  }
-
   .gamepad-story-foot {
-    padding: 10px 20px;
+    padding-inline: 20px;
   }
 }
 
