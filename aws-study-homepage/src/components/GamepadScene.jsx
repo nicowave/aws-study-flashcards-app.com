@@ -756,13 +756,15 @@ const PlayGlyph = () => (
 //   header for it; a keyboard press keeps the focused key's bottom edge in sight below the header (WCAG 2.4.11).
 // - The pressed key above the window's bottom (a keyboard press while the browser's own focus scroll is still under
 //   way), never with its top under the header.
-// The panel's start goes under the header only for that last aim: a panel taller than the room shows its start, and
-// the rest is a scroll away.
+// A panel taller than the room shows its start, and the rest is a scroll away. The page scrolls up only for a docked
+// panel whose start is above the header's line (the browser's own focus scroll, Tab, can leave it there): back down to
+// it, as far as keeping the pressed key 8 px above the window's bottom allows. Its start goes under the header only
+// for the last aim.
 export const panelScroll = ({
   panelTop, panelBottom, firstBottom = panelBottom, keyTop = panelTop, pressedTop = keyTop, pressedBottom = pressedTop,
   view, pad = 0, margin = 16, byPointer = false,
 }) => Math.max(
-  0,
+  Math.min(0, Math.max(panelTop - pad, pressedBottom + 8 - view)),
   Math.min(panelBottom + margin - view, keyTop - pad, panelTop - pad),
   Math.min(firstBottom + margin - view, panelTop - pad, byPointer ? Infinity : pressedBottom - pad),
   Math.min(pressedBottom + 8 - view, pressedTop - pad),
@@ -805,7 +807,7 @@ const revealPanel = (panel, key, byPointer) => {
     margin: docked ? 0 : 16, // the docked panel's hard shadow is on its left
     byPointer,
   });
-  if (by > 0) window.scrollBy({ top: by });
+  if (by !== 0) window.scrollBy({ top: by });
 };
 
 const GamepadScene = ({ mode = 'calm', className = '' }) => {

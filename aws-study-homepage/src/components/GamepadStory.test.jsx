@@ -283,6 +283,20 @@ describe('the game controller keys', () => {
     expect(document.activeElement).toBe(sql);
   });
 
+  it("scrolls back up to the docked panel's start for a keyboard's press after the browser's focus scroll hid it", () => {
+    // 1366 x 657 after Tab: the browser centred the key, and the scene's top, with the docked panel's, is 127 px above
+    // the header's line
+    const scrolled = layout({ docked: true, view: 657, pad: 88, keyTop: 361, panelTop: -39, panelHeight: 518 });
+    render(<GamepadScene />);
+    const sql = key(SQL);
+    sql.focus();
+    fireEvent.click(sql);
+    expect(scrolled).toEqual([{ top: -127 }]);
+    expect(document.activeElement).toBe(sql);
+    fireEvent.click(key(CHORE), { detail: 1 }); // a mouse's press beside the docked panel still never moves the page
+    expect(scrolled).toHaveLength(1);
+  });
+
   it('shows the start of the story on a landscape phone, past the keys for a tap, the focused key kept for a keyboard', () => {
     // 844 x 340: the header's line is 134 px down, so the panel's end can't show and the d-pad (the highest button, at
     // 150) allows 16 px, which leaves the story's first part (450) under the window's bottom
@@ -316,6 +330,11 @@ describe('the game controller keys', () => {
     // window's bottom (8 px above it), the panel's start held back no longer (1280 x 450, docked)
     const late = { panelTop: 309, panelBottom: 795, firstBottom: 429, keyTop: 632, pressedTop: 685, pressedBottom: 705, view: 450, pad: 87, margin: 0 };
     expect(panelScroll(late)).toBe(263);
+    // Docked with its start above the header's line (after Tab): back down to it, the pressed key kept 8 px above the
+    // window's bottom
+    const up = { panelTop: -39, panelBottom: 479, firstBottom: 81, keyTop: 361, pressedTop: 361, pressedBottom: 401, view: 657, pad: 88, margin: 0 };
+    expect(panelScroll(up)).toBe(-127);
+    expect(panelScroll({ ...up, view: 450 })).toBe(-41);
   });
 
   it('tells a pointer press from a keyboard or an assistive technology', () => {
