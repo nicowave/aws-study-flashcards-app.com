@@ -568,6 +568,35 @@ describe('the skill diamond, the mission screen and the PAUSE key', () => {
     expect(title()).toBe('READY');
   });
 
+  it('screen: names the key again when its story closes with the keyboard focus or the mouse still on it', () => {
+    render(<GamepadScene />);
+    act(() => { key(AI).focus(); }); // from the keyboard (:focus-visible)
+    fireEvent.click(key(AI)); // Enter: the screen follows the story
+    finish();
+    expect(title()).toBe('LEVEL UP!');
+    fireEvent.keyDown(key(AI), { key: 'Escape' }); // the focus never left the key: no focus event comes
+    expect(document.activeElement).toBe(key(AI));
+    expect(title()).toBe('AI');
+    act(() => { key(AI).blur(); });
+    expect(title()).toBe('READY');
+  });
+
+  it('screen: names the key under the mouse again when its story closes', () => {
+    // jsdom counts every focus as :focus-visible; a browser does not after a click
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function match(selector) {
+      return selector === ':focus-visible' ? false : matches.call(this, selector);
+    });
+    render(<GamepadScene />);
+    fireEvent.pointerEnter(key(SQL), { pointerType: 'mouse' });
+    fireEvent.click(key(SQL), { detail: 1 });
+    finish();
+    fireEvent.keyDown(key(SQL), { key: 'Escape' }); // the mouse has not moved: no pointer event comes
+    expect(title()).toBe('DATA');
+    fireEvent.pointerLeave(key(SQL));
+    expect(title()).toBe('READY');
+  });
+
   it('screen: a click leaves the story on the screen, not the name of the key it clicked', () => {
     render(<GamepadScene />);
     fireEvent.pointerEnter(key(AI), { pointerType: 'mouse' });
@@ -600,7 +629,7 @@ describe('the skill diamond, the mission screen and the PAUSE key', () => {
 describe('the d-pad', () => {
   const DPAD = 'D-pad: moves the picture of the controller';
   const pad = () => document.querySelector('.gamepad-scene-pad');
-  const lit = () => [...document.querySelectorAll('.gamepad-arrow.is-lit')].map((a) => a.dataset.dir);
+  const lit = () => [...document.querySelectorAll('.gamepad-arm.is-lit .gamepad-arrow')].map((a) => a.dataset.dir);
   const BOX = { left: 0, top: 0, width: 100, height: 100 };
 
   it('knows which arm a point is on, and leans steadily near a diagonal', () => {

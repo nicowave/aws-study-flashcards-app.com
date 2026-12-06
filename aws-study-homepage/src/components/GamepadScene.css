@@ -790,7 +790,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* The d-pad only lights its arrow: the controller stays where it is */
+  /* The d-pad only lights its arm: the controller stays where it is */
   .gamepad-scene-pad {
     translate: none !important;
     transition: none;

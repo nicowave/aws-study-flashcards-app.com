@@ -595,11 +595,13 @@ const MissionScreen = ({ aim, story, wins, hint }) => {
     : story ? (done ? ['win', 'LEVEL UP!'] : [KEY_OF_KIND[story.kind], SCREEN_NAMES[KEY_OF_KIND[story.kind]]])
       : ['idle', 'READY'];
   return (
+    // Keyed by their words: new words come in a new line of text, which is no layout shift, where centred words
+    // changing length in place would count as one on every hover
     <div className="gamepad-screen" style={keyBox(SCREEN_AT)} aria-hidden="true">
-      <span className={`gamepad-screen-title gamepad-screen--${tone}`}>{title}</span>
+      <span key={title} className={`gamepad-screen-title gamepad-screen--${tone}`}>{title}</span>
       {hint
         ? <span className="gamepad-screen-sub gamepad-hint"><HintArrow />Try a button</span>
-        : <span className="gamepad-screen-sub">XP {(wins * XP_PER_STORY).toLocaleString('en-US')}</span>}
+        : <span key={wins} className="gamepad-screen-sub">XP {(wins * XP_PER_STORY).toLocaleString('en-US')}</span>}
     </div>
   );
 };
@@ -673,6 +675,11 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound, paused, onPause, 
   const [move, setMove] = useState(null);
   const [lean, setLean] = useState(null);
   const [aim, setAim] = useState(null); // the key under the pointer or with the focus: the screen says what it does
+  // Which key the mouse is over and which has the keyboard's focus, kept while the screen follows a story: when the
+  // story closes (Escape, with the focus still on the key and the mouse not moved, sends no new event) it names it again
+  const hovered = useRef(null);
+  const focused = useRef(null);
+  useEffect(() => { if (!story) setAim(hovered.current ?? focused.current); }, [story]);
   const since = useRef(0);
   const timer = useRef(0);
   const held = useRef([]); // the arrow keys down, oldest first: the last one steers
@@ -820,10 +827,16 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound, paused, onPause, 
           onPress(b.kind, e.currentTarget, fromPointer(e));
         }}
         onKeyDown={holdIsOnePress}
-        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setAim(b.key); }}
-        onPointerLeave={() => setAim((k) => (k === b.key ? null : k))}
-        onFocus={(e) => { if (keyboardFocus(e.currentTarget)) setAim(b.key); }}
-        onBlur={() => setAim((k) => (k === b.key ? null : k))}
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') { hovered.current = b.key; setAim(b.key); } }}
+        onPointerLeave={() => {
+          if (hovered.current === b.key) hovered.current = null;
+          setAim((k) => (k === b.key ? null : k));
+        }}
+        onFocus={(e) => { if (keyboardFocus(e.currentTarget)) { focused.current = b.key; setAim(b.key); } }}
+        onBlur={() => {
+          if (focused.current === b.key) focused.current = null;
+          setAim((k) => (k === b.key ? null : k));
+        }}
       >
         {b.at ? <SkillIcon name={b.key} /> : <span aria-hidden="true">RUN</span>}
       </button>

@@ -5,8 +5,10 @@
 // - it only shows once the visitor has scrolled down, so short pages never get it;
 // - it steps aside while someone types (on a phone the keyboard leaves little room, and the
 //   practice terminal's input line is at the bottom), whenever a control that stays put on
-//   screen (a dialog, a banner, a bottom bar) is under it, so it never covers one, and when it would
-//   hide most of the link or button that has keyboard focus (WCAG 2.4.11: focus stays in sight);
+//   screen (a dialog, a banner, a bottom bar) is under it, so it never covers one;
+// - it turns see-through when it would cover a quarter or more of the link or button that has
+//   keyboard focus (WCAG 2.4.11: focus stays in sight), yet stays the next stop for Tab, so a page
+//   whose last link sits under it can still Tab to it;
 // - the scroll is smooth, or instant when the visitor asked for less motion;
 // - keyboard focus moves to the top with the page, instead of staying on a button that goes away.
 //
@@ -71,15 +73,21 @@ const overFocus = (button) => {
   return w > 0 && h > 0 && w * h >= (a.width * a.height) / 4;
 };
 
+// No entrance animation either: it would show the button for a moment over the focused control
+const CLEAR = { opacity: 0, pointerEvents: 'none', animation: 'none' };
+
 const BackToTop = ({ label = 'Back to top', showAfter = SHOW_AFTER, onBeforeScroll }) => {
   const [scrolled, setScrolled] = useState(false);
+  // false (shown), 'hidden' (gone, also from screen readers and Tab) or 'clear' (see-through, clicks pass
+  // through it, still reached with Tab: once it has the focus it covers nothing and shows again)
   const [aside, setAside] = useState(false);
   const button = useRef(null);
 
   const look = useCallback(() => {
     setScrolled(window.scrollY > showAfter);
     const own = button.current;
-    setAside(isTyping(document.activeElement) || (own ? overFocus(own) || overFixedControl(own) : false));
+    if (isTyping(document.activeElement) || (own && overFixedControl(own))) setAside('hidden');
+    else setAside(own && overFocus(own) ? 'clear' : false);
   }, [showAfter]);
 
   useEffect(() => {
@@ -130,7 +138,7 @@ const BackToTop = ({ label = 'Back to top', showAfter = SHOW_AFTER, onBeforeScro
       aria-label={label}
       title={label}
       onClick={toTop}
-      style={aside ? { visibility: 'hidden' } : undefined}
+      style={aside === 'hidden' ? { visibility: 'hidden' } : aside === 'clear' ? CLEAR : undefined}
     >
       <LevelUpMark size={28} />
     </button>,
