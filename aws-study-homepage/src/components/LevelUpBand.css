@@ -2,7 +2,7 @@
    The hero follows it (homepage.css: .levelup-band + .hero).
    Phone: the scene is a small 4:3 box. From 640 px: a wider 16:9 box. From 960 px: the full width of the page,
    edge to edge, at most 560 px tall. Every box has a fixed shape (GamepadScene.css), so nothing moves while it
-   draws or resizes; a story's panel opens under it (beside the controller from 1280 px). The scene's shape and
+   draws or resizes; a story's panel opens under it (docked to its right edge from 1280 px). The scene's shape and
    the controller's width are set on the stage, so the panel reads them too. */
 .levelup-band {
   position: relative;
@@ -84,7 +84,7 @@
   }
 
   .levelup-band-stage .gamepad-story {
-    max-width: 560px;
+    max-width: 640px;
   }
 }
 
