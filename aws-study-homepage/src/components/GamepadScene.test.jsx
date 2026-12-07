@@ -85,7 +85,7 @@ afterEach(() => {
 describe('GamepadScene', () => {
   it('shows a gamepad with a short accessible name over a decorative canvas', () => {
     const { container } = render(<GamepadScene />);
-    expect(screen.getByRole('img', { name: 'Retro game controller' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Game controller' })).toBeInTheDocument();
     expect(container.querySelector('canvas.gamepad-scene-texts')).toHaveAttribute('aria-hidden', 'true');
     expect(container.querySelector('canvas.gamepad-scene-light')).toHaveAttribute('aria-hidden', 'true');
     // The first frame is drawn at once: the light and some rising text

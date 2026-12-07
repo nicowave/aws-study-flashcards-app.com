@@ -4,8 +4,11 @@
 // Why it is more than a link to #top:
 // - it only shows once the visitor has scrolled down, so short pages never get it;
 // - it steps aside while someone types (on a phone the keyboard leaves little room, and the
-//   practice terminal's input line is at the bottom) and whenever a control that stays put on
+//   practice terminal's input line is at the bottom), whenever a control that stays put on
 //   screen (a dialog, a banner, a bottom bar) is under it, so it never covers one;
+// - it turns see-through when it would cover a quarter or more of the link or button that has
+//   keyboard focus (WCAG 2.4.11: focus stays in sight), yet stays the next stop for Tab, so a page
+//   whose last link sits under it can still Tab to it;
 // - the scroll is smooth, or instant when the visitor asked for less motion;
 // - keyboard focus moves to the top with the page, instead of staying on a button that goes away.
 //
@@ -55,14 +58,36 @@ const overFixedControl = (button) => {
   return false;
 };
 
+// True when the button would cover a quarter or more of the element that has keyboard focus: a link or a
+// close button the visitor just reached with Tab must not vanish behind it. A whole section given the focus
+// (a heading or a results area, after a page change) is far bigger: a corner of it under the button hides
+// nothing, and the button stays.
+const overFocus = (button) => {
+  const el = document.activeElement;
+  if (!el || el === document.body || el === document.documentElement || el === button || el.contains(button)) return false;
+  const a = el.getBoundingClientRect();
+  const b = button.getBoundingClientRect();
+  if (!a.width || !a.height || !b.width || !b.height) return false;
+  const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return w > 0 && h > 0 && w * h >= (a.width * a.height) / 4;
+};
+
+// No entrance animation either: it would show the button for a moment over the focused control
+const CLEAR = { opacity: 0, pointerEvents: 'none', animation: 'none' };
+
 const BackToTop = ({ label = 'Back to top', showAfter = SHOW_AFTER, onBeforeScroll }) => {
   const [scrolled, setScrolled] = useState(false);
+  // false (shown), 'hidden' (gone, also from screen readers and Tab) or 'clear' (see-through, clicks pass
+  // through it, still reached with Tab: once it has the focus it covers nothing and shows again)
   const [aside, setAside] = useState(false);
   const button = useRef(null);
 
   const look = useCallback(() => {
     setScrolled(window.scrollY > showAfter);
-    setAside(isTyping(document.activeElement) || (button.current ? overFixedControl(button.current) : false));
+    const own = button.current;
+    if (isTyping(document.activeElement) || (own && overFixedControl(own))) setAside('hidden');
+    else setAside(own && overFocus(own) ? 'clear' : false);
   }, [showAfter]);
 
   useEffect(() => {
@@ -113,7 +138,7 @@ const BackToTop = ({ label = 'Back to top', showAfter = SHOW_AFTER, onBeforeScro
       aria-label={label}
       title={label}
       onClick={toTop}
-      style={aside ? { visibility: 'hidden' } : undefined}
+      style={aside === 'hidden' ? { visibility: 'hidden' } : aside === 'clear' ? CLEAR : undefined}
     >
       <LevelUpMark size={28} />
     </button>,

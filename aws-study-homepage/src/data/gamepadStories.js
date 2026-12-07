@@ -19,14 +19,24 @@ export const SKILLS = [
   'AWS Developer – Associate',
 ];
 
-// The { } button plays a chore, </> a modernize story, RUN any story.
+// The skill buttons: Automate plays a chore, Modernize a modernize story, AI a problem AI takes off someone's
+// hands, RUN any story. AI stories name the AI Practitioner certification: its exam covers reading documents,
+// sorting text by topic and mood, speech to text, translation, image labels, summaries and assistants that answer
+// from a team's own documents (the AI study game's cards cite the AWS pages), and keeping a person checking the work.
 export const AUTOMATIONS = [
   { id: "merge-store-sheets", kind: "chore", headache: "Copy-pasting 30 store spreadsheets into one weekly report", fix: "A Python script merges them all before anyone logs in", saved: "5 hours back every Monday", skill: "Python for AWS" },
   { id: "rename-inspection-photos", kind: "chore", headache: "Renaming 600 site inspection photos by hand, one by one", fix: "A Bash loop names them all by site and date in seconds", saved: "A whole afternoon back every week", skill: "Bash for AWS" },
   { id: "friday-status-email", kind: "chore", headache: "Writing the same road repair status email every Friday", fix: "A scheduled cloud function sends it with this week's numbers", saved: "Friday afternoons back", skill: "JavaScript for AWS" },
   { id: "check-servers-one-by-one", kind: "chore", headache: "Logging in to 20 servers one by one to check disk space", fix: "One Bash script checks them all and flags the full ones", saved: "An hour back every morning", skill: "Bash for AWS" },
-  { id: "retype-scanned-invoices", kind: "chore", headache: "Re-typing 200 scanned invoices into the accounts system", fix: "An AI service reads each invoice, and people just check it", saved: "No more typing marathons", skill: "AWS AI Practitioner" },
+  { id: "check-site-links", kind: "chore", headache: "Clicking through 40 website links after every update", fix: "A Bash script checks every link with curl and lists broken ones", saved: "Broken links found before visitors do", skill: "Bash for AWS" },
   { id: "donor-thank-you-notes", kind: "chore", headache: "Writing 300 donor thank-you notes one at a time", fix: "A Python script fills in each name and gift from one list", saved: "A week back, every note still personal", skill: "Python for AWS" },
+  { id: "retype-scanned-invoices", kind: "ai", headache: "Re-typing 200 scanned invoices into the accounts system", fix: "An AI service reads each invoice, and people just check it", saved: "No more typing marathons", skill: "AWS AI Practitioner" },
+  { id: "sort-support-emails", kind: "ai", headache: "Reading 2,000 support emails by hand to find the urgent ones", fix: "An AI service sorts each email by topic and mood, urgent first", saved: "Urgent customers answered in minutes", skill: "AWS AI Practitioner" },
+  { id: "type-up-call-notes", kind: "ai", headache: "Typing up notes after every hour-long team call", fix: "AI turns each recording into text and a short summary", saved: "Notes ready before the next meeting", skill: "AWS AI Practitioner" },
+  { id: "read-long-report", kind: "ai", headache: "Reading a 40-page report to find the 3 things that matter", fix: "A generative AI model sums it up and points to the pages", saved: "A morning of reading in five minutes", skill: "AWS AI Practitioner" },
+  { id: "translate-safety-guide", kind: "ai", headache: "Translating one safety guide into 6 languages by hand", fix: "AI drafts every translation, and a native speaker checks it", saved: "Every crew reads it in their own language", skill: "AWS AI Practitioner" },
+  { id: "pole-photos", kind: "ai", headache: "Looking through 5,000 field photos for damaged power poles", fix: "An image model flags the photos that need a second look", saved: "Only the photos that matter get opened", skill: "AWS AI Practitioner" },
+  { id: "new-staff-questions", kind: "ai", headache: "Answering the same 20 questions from new staff every week", fix: "An AI assistant answers from the team handbook, with links", saved: "New staff get answers at any hour", skill: "AWS AI Practitioner" },
   { id: "paper-patient-forms", kind: "modernize", headache: "Patients fill in the same paper form at every visit", fix: "A secure web form keeps answers, so next time they just confirm", saved: "No more clipboards in the waiting room", skill: "TypeScript for AWS" },
   { id: "faxed-delivery-slips", kind: "modernize", headache: "Faxing signed delivery slips to head office every night", fix: "A web app lets drivers send a phone photo of each slip", saved: "The fax machine retires with honors", skill: "JavaScript for AWS" },
   { id: "budget-sheet-ping-pong", kind: "modernize", headache: "One budget sheet emailed around as v7_final_FINAL.xlsx", fix: "A small web app holds one budget that each team updates", saved: "No more \"which version is right?\"", skill: "TypeScript for AWS" },
@@ -35,7 +45,9 @@ export const AUTOMATIONS = [
   { id: "paper-approval-chain", kind: "modernize", headache: "Supply requests wait a week for five signatures on paper", fix: "A cloud workflow sends each request to the next approver", saved: "Approved the same day, not next week", skill: "AWS Developer – Associate" },
 ];
 
-// Rewards: `any` fit every story; the others only the kind of story they name (an investigation saves no evenings)
+// Rewards: `any` fit every story; the others only the kind of story they name (an investigation saves no evenings,
+// and an AI fix or a new sign-in is no script): automation for Automate, modernize for Modernize, ai for AI, sql for
+// Data (GamepadStory.jsx KINDS)
 export const REWARDS = {
   any: [
     "+250,000,000 points",
@@ -55,6 +67,19 @@ export const REWARDS = {
     "Secret level found: a free afternoon",
     "Power-up: a long, calm coffee break",
   ],
+  modernize: [
+    "New badge: Modernizer",
+    "Achievement: legacy level cleared",
+    "Power-up: the new way just works",
+    "Upgrade complete: welcome to today",
+    "Combo x2: faster and simpler!",
+  ],
+  ai: [
+    "New badge: AI whisperer",
+    "Power-up: your own AI sidekick",
+    "Combo x5: busywork deleted!",
+    "Achievement: responsible AI",
+  ],
   sql: [
     "New badge: Data detective",
     "Mystery solved in 3 rows",
@@ -62,9 +87,9 @@ export const REWARDS = {
     "Combo x3: question, query, answer!",
   ],
 };
-export const rewardsFor = (group) => [...REWARDS.any, ...REWARDS[group]];
+export const rewardsFor = (set) => [...REWARDS.any, ...REWARDS[set]];
 
-// The SQL button plays an investigation: a question, the query, a 3-row sample result and what it means.
+// The Data button plays an investigation: a question, the SQL query, a 3-row sample result and what it means.
 export const INVESTIGATIONS = [
   {
     id: "storm-outages",

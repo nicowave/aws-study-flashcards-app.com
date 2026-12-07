@@ -36,9 +36,11 @@ class FakeAudioContext {
 }
 
 const key = (name) => screen.getByRole('button', { name });
-const SQL = /sql: investigate a problem with data/i;
+const SQL = /data: investigate a problem with data/i;
 const CHORE = /automate a work chore/i;
 const MODERNIZE = /modernize an old way of working/i;
+const AI = /ai: solve a work problem with ai/i;
+const RUN = /run: surprise me/i;
 const DPAD = 'D-pad: moves the picture of the controller';
 const firstHz = () => audio.notes.map((n) => n.hz[0]);
 
@@ -62,11 +64,21 @@ describe('the game controller sounds', () => {
     expect(audio.contexts).toHaveLength(0); // nothing is made, let alone played, before a press
     fireEvent.click(key(SQL));
     expect(audio.contexts).toHaveLength(1);
-    expect(firstHz()).toEqual(KEY_SOUNDS.sql[1]);
+    expect(firstHz()).toEqual(KEY_SOUNDS.data[1]);
     audio.notes = [];
     fireEvent.click(key(CHORE));
-    expect(firstHz()).toEqual(KEY_SOUNDS.b[1]);
+    expect(firstHz()).toEqual(KEY_SOUNDS.auto[1]);
     expect(audio.contexts).toHaveLength(1); // one audio for the whole scene
+    // Every key has notes of its own
+    const played = [];
+    for (const [name, id] of [[AI, 'ai'], [MODERNIZE, 'modern'], [CHORE, 'auto'], [SQL, 'data'], [RUN, 'run']]) {
+      audio.notes = [];
+      fireEvent.click(key(name));
+      expect(firstHz(), id).toEqual(KEY_SOUNDS[id][1]);
+      played.push(KEY_SOUNDS[id].join(' '));
+    }
+    expect(new Set(played).size).toBe(played.length);
+    expect(Object.keys(KEY_SOUNDS).sort()).toEqual(['ai', 'auto', 'data', 'modern', 'run']);
   });
 
   it('the d-pad swooshes the way it slides, once per press, not while a held key repeats; Enter makes it hop', () => {
@@ -162,7 +174,7 @@ describe('the game controller sounds', () => {
     render(<GamepadScene />);
     await act(async () => { fireEvent.click(key(SQL)); });
     expect(audio.contexts[0].resumes).toBe(1);
-    expect(firstHz()).toEqual(KEY_SOUNDS.sql[1]);
+    expect(firstHz()).toEqual(KEY_SOUNDS.data[1]);
   });
 
   it.each(['interrupted', 'suspended'])('never pile up presses while the audio is %s and cannot start, so nothing bursts out later', async (stopped) => {

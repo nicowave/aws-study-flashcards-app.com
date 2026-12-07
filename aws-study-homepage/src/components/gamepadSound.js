@@ -5,7 +5,7 @@
 // start sound only then), never on their own: the scene's own animated key presses stay silent. Quiet by design;
 // "Mute sounds" turns them off and is remembered in this browser (STORE_KEY, a per-visitor convenience).
 //
-//   SQL, RUN, { }, </>  a short blip each, in its own notes
+//   AI, Automate, Modernize, Data, RUN  a short blip each, in its own notes
 //   d-pad               a swoosh the way the controller slides; a hop (Enter, Space, a screen reader's click)
 //   a story's end       a level-up arpeggio (an automation) or a two-note chime (an investigation's insight)
 
@@ -17,10 +17,11 @@ const N = { C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, B5: 987.77,
 
 // Each key: [wave, notes, ms per note]. Square waves are loud for their level, so they get a lower peak (PEAK).
 export const KEY_SOUNDS = {
-  sql: ['triangle', [N.E5, N.A5], 60],
+  ai: ['triangle', [N.G5, N.C6], 60],
+  auto: ['square', [N.D5], 75],
+  modern: ['square', [N.G5], 75],
+  data: ['triangle', [N.E5, N.A5], 60],
   run: ['square', [N.C5, N.G5], 55],
-  b: ['square', [N.D5], 75],
-  a: ['square', [N.G5], 75],
 };
 // The d-pad: a short glide, from and to (Hz)
 export const MOVE_SOUNDS = { up: [380, 620], down: [620, 380], left: [470, 400], right: [400, 470] };

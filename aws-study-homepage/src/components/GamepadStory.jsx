@@ -6,9 +6,10 @@ import { AUTOMATIONS, INVESTIGATIONS, rewardsFor } from '../data/gamepadStories'
 // visitor sees in a few seconds what learning here leads to at work. Laid out like an app's side panel: a header
 // bar, then the story in labelled parts with room between them (the problem and its progress bar, the fix, the
 // result), and on an automation the skill it took at the foot. From 1280 px it is docked to the scene's right edge, as tall
-// as the scene; on narrower screens it opens under the scene (GamepadScene.css).
-//   { }  a chore, automated        </>  an old process, modernized
-//   SQL  a data investigation      RUN  any of them
+// as the scene; on narrower screens it opens under the scene (GamepadScene.css). The controller's skill buttons:
+//   AI         a problem AI takes off someone's hands     Automate  a chore, automated
+//   Modernize  an old process, modernized                 Data      a data investigation (SQL)
+//   RUN        any of them
 // Plain HTML, not canvas: crisp at any size, readable, and a screen reader hears the start and the end of each
 // story through a status line. Under reduced motion a story shows its end at once, with no moving bar.
 // Every part of a story is in the panel from the press, invisible until its moment (Later), so the panel has its
@@ -32,11 +33,15 @@ export const TIMELINE = {
 };
 export const LAST_STEP = 3;
 
-const KINDS = {
-  chore: { group: 'automation', chip: 'Automation' },
-  modernize: { group: 'automation', chip: 'Modernization' },
-  sql: { group: 'sql', chip: 'SQL investigation' },
+// Each kind of story (the skill button that plays it): how it plays (TIMELINE), what its panel's chip says, and
+// which rewards fit it (REWARDS in data/gamepadStories.js)
+export const KINDS = {
+  ai: { group: 'automation', chip: 'AI solution', rewards: 'ai' },
+  chore: { group: 'automation', chip: 'Automation', rewards: 'automation' },
+  modernize: { group: 'automation', chip: 'Modernization', rewards: 'modernize' },
+  sql: { group: 'sql', chip: 'Data investigation', rewards: 'sql' },
 };
+const ANY = Object.keys(KINDS);
 
 const shuffled = (list, random) => {
   const copy = [...list];
@@ -64,9 +69,12 @@ const makePicker = (random) => {
   };
 };
 
-// The story state and its clock. play(kind) starts one (another press restarts), close() ends it.
+// The story state and its clock. play(kind) starts one (another press restarts), close() ends it. wins counts the
+// stories that reached their end this visit (the controller's screen turns them into XP); one replaced or closed
+// before its end does not count.
 export const useGamepadStory = ({ reduced, random = Math.random } = {}) => {
   const [story, setStory] = useState(null);
+  const [wins, setWins] = useState(0);
   const timers = useRef([]);
   const pick = useRef(null);
   if (!pick.current) pick.current = makePicker(random);
@@ -78,18 +86,22 @@ export const useGamepadStory = ({ reduced, random = Math.random } = {}) => {
 
   const play = useCallback((requested) => {
     clear();
-    const kind = requested === 'any' ? ['chore', 'modernize', 'sql'][Math.floor(random() * 3)] : requested;
+    const kind = requested === 'any' ? ANY[Math.floor(random() * ANY.length)] : requested;
     const item = pick.current(kind);
     if (!item) return;
-    const { group } = KINDS[kind];
-    const base = { kind, group, item, rewards: shuffled(rewardsFor(group), random).slice(0, 3), id: `${kind}-${item.id}-${Date.now()}` };
+    const { group, rewards } = KINDS[kind];
+    const base = { kind, group, item, rewards: shuffled(rewardsFor(rewards), random).slice(0, 3), id: `${kind}-${item.id}-${Date.now()}` };
     if (reduced) {
       setStory({ ...base, step: LAST_STEP });
+      setWins((n) => n + 1);
       return;
     }
     setStory({ ...base, step: -1 });
     TIMELINE[group].forEach((s, i) => {
-      timers.current.push(window.setTimeout(() => setStory((cur) => (cur && cur.id === base.id ? { ...cur, step: i } : cur)), s.at));
+      timers.current.push(window.setTimeout(() => {
+        setStory((cur) => (cur && cur.id === base.id ? { ...cur, step: i } : cur));
+        if (i === LAST_STEP) setWins((n) => n + 1); // a story replaced or closed before now took this timer with it
+      }, s.at));
     });
   }, [reduced, random]);
 
@@ -99,7 +111,7 @@ export const useGamepadStory = ({ reduced, random = Math.random } = {}) => {
   }, []);
 
   useEffect(() => clear, []);
-  return { story, play, close };
+  return { story, wins, play, close };
 };
 
 // What a screen reader hears: the start, and the end
