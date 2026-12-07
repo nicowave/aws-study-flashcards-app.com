@@ -395,6 +395,27 @@ describe('the game controller keys', () => {
     expect(ids.size).toBe(chores.length);
   });
 
+  it("plays a story asked for by name (the attract mode's squashed card), and the next press of that key shows another", () => {
+    for (let seed = 1; seed <= 10; seed += 1) {
+      const { result } = renderHook(() => useGamepadStory({ reduced: true, random: seeded(seed) }));
+      for (const [kind, pool] of [['ai', AUTOMATIONS.filter((s) => s.kind === 'ai')], ['sql', INVESTIGATIONS]]) {
+        const wanted = pool[seed % pool.length];
+        act(() => { result.current.play(kind); }); // a round already under way
+        act(() => { result.current.play(kind, wanted); });
+        expect(result.current.story.item).toBe(wanted);
+        expect(result.current.story.kind).toBe(kind);
+        // It is taken out of the round: the rest of the round never shows it, and the next press is another story
+        const seen = [];
+        for (let i = 0; i < pool.length - 1; i += 1) {
+          act(() => { result.current.play(kind); });
+          seen.push(result.current.story.item);
+        }
+        expect(seen[0]).not.toBe(wanted);
+        expect(seen.filter((s) => s === wanted).length).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
   it('never shows the same story twice in a row, also when a new round starts, and gives rewards that fit it', () => {
     for (let seed = 1; seed <= 20; seed += 1) {
       const { result } = renderHook(() => useGamepadStory({ reduced: true, random: seeded(seed) }));

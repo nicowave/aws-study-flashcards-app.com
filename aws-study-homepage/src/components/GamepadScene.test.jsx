@@ -1,10 +1,12 @@
-import { StrictMode } from 'react';
+import { Profiler, StrictMode } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import GamepadScene from './GamepadScene';
+import { BAND_COLOURS, CARD_LABEL, cardAt } from './problemCards';
+import { AUTOMATIONS, INVESTIGATIONS } from '../data/gamepadStories';
 
 // jsdom cannot draw, so these tests hand the scene a pretend 2D context and drive the animation frames
 // by hand: every requestAnimationFrame callback waits in `frames` until a test runs it.
@@ -13,18 +15,20 @@ let ctx;
 let observers;
 
 // The pretend context also keeps what a test needs to look at: each text drawn with the transform it was drawn
-// with (`drawn`), and every shadow blur asked for (`blurs`).
+// with (`drawn`), each rectangle filled with a colour (`rects`), and every shadow blur asked for (`blurs`).
 const fakeContext = () => {
   const c = {
     transform: [1, 0, 0, 1, 0, 0],
     drawn: [],
+    rects: [],
     blurs: [],
-    clearRect: vi.fn(), fillRect: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
+    clearRect: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
     save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(), drawImage: vi.fn(),
     measureText: vi.fn(() => ({ width: 40 })),
     createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
   };
   c.setTransform = vi.fn((...m) => { c.transform = m; });
+  c.fillRect = vi.fn((x, y, w, h) => { if (typeof c.fillStyle === 'string') c.rects.push({ x, y, w, h, fill: c.fillStyle, alpha: c.globalAlpha }); });
   c.fillText = vi.fn((text) => { c.drawn.push({ text, transform: c.transform, font: c.font, alpha: c.globalAlpha }); });
   Object.defineProperty(c, 'shadowBlur', { get: () => c.blurs.at(-1) ?? 0, set: (v) => { c.blurs.push(v); } });
   return c;
@@ -55,6 +59,16 @@ const mediaQueries = (reduced) => vi.spyOn(window, 'matchMedia').mockImplementat
   return mq;
 });
 const box = (width, height) => ({ x: 0, y: 0, top: 0, left: 0, right: width, bottom: height, width, height });
+const rect = (left, top, width, height) => ({ x: left, y: top, left, top, width, height, right: left + width, bottom: top + height });
+// A real layout, element by element: the box, the controller (its top edge is the card slot's bottom) and the Pause / Mute
+// row (6 px under it is the slot's top). The default is a 390 px phone's: a 342 x 256.5 box
+const layoutRects = ({ scene = rect(0, 0, 342, 256.5), pad = rect(45, 117.3, 252, 120.6), controls = rect(8, 11, 200, 28) } = {}) => {
+  HTMLElement.prototype.getBoundingClientRect.mockImplementation(function where() {
+    if (this.classList.contains('gamepad-scene-pad')) return pad;
+    if (this.classList.contains('gamepad-scene-controls')) return controls;
+    return scene;
+  });
+};
 const runFrame = (t) => act(() => { const cb = frames.pop(); cb?.(t); });
 const setHidden = (value) => {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
@@ -172,7 +186,7 @@ describe('GamepadScene', () => {
     // its measured width times that scale (transform[0]; the pixel ratio is 1 here).
     HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(200, 150));
     ctx.measureText.mockImplementation((text) => ({ width: text.length * 40 }));
-    render(<GamepadScene mode="lively" />);
+    render(<GamepadScene mode="lively" attract={false} />);
     expect(ctx.drawn.some(({ text }) => text.startsWith('Automate redundant process'))).toBe(true);
     for (const { text, transform } of ctx.drawn) {
       const half = (text.length * 40 * transform[0]) / 2;
@@ -187,7 +201,7 @@ describe('GamepadScene', () => {
     const play = () => { for (let t = 0; t < 20000; t += 34) runFrame(t); };
 
     HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(1200, 460));
-    const wide = render(<GamepadScene mode="lively" />);
+    const wide = render(<GamepadScene mode="lively" attract={false} />);
     play();
     expect(results(ctx.drawn)).toContain('GDP analysis of 7 developing countries... DONE!');
     expect(new Set(results(ctx.drawn)).size).toBeGreaterThan(3);
@@ -198,7 +212,7 @@ describe('GamepadScene', () => {
     HTMLCanvasElement.prototype.getContext.mockReturnValue(ctx);
     HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(400, 300));
     frames = [];
-    render(<GamepadScene mode="lively" />);
+    render(<GamepadScene mode="lively" attract={false} />);
     play();
     expect(ctx.drawn.some(({ text }) => text === 'Level Unlocked!')).toBe(true);
     expect(results(ctx.drawn)).toEqual([]);
@@ -248,7 +262,7 @@ describe('GamepadScene', () => {
     let current = null;
     ctx.clearRect.mockImplementation(() => { current = []; frameTexts.push(current); });
     ctx.fillText.mockImplementation((text) => { current?.push({ text, font: ctx.font, alpha: ctx.globalAlpha, t: [...ctx.transform] }); });
-    render(<GamepadScene />);
+    render(<GamepadScene attract={false} />);
     for (let t = 0; t < 30000; t += 34) runFrame(t);
 
     let readableFrames = 0;
@@ -277,7 +291,7 @@ describe('GamepadScene', () => {
     let current = null;
     ctx.clearRect.mockImplementation(() => { current = []; frameTexts.push(current); });
     ctx.fillText.mockImplementation((text) => { current?.push({ text, font: ctx.font, alpha: ctx.globalAlpha, x: ctx.transform[4], y: ctx.transform[5] }); });
-    render(<GamepadScene />);
+    render(<GamepadScene attract={false} />);
     for (let t = 0; t < 20000; t += 34) runFrame(t);
     // Follow each line of code (longer than 3 letters, so it is told apart) from one drawing to the next
     let followed = 0;
@@ -432,5 +446,422 @@ describe('GamepadScene', () => {
     render(<GamepadScene />);
     expect(screen.getByRole('img', { name: /game controller/i })).toBeInTheDocument();
     expect(requestAnimationFrame).not.toHaveBeenCalled();
+  });
+});
+
+// The attract mode (attract.js, problemCards.js): until the visitor's first press, the scene shows a work problem on a
+// card above the controller, rings and presses the key that fixes it, and bursts the card. These tests give the scene
+// a real layout (layoutRects: a 390 px phone unless said otherwise) and run its frames 20 ms apart, so the attract
+// mode's clock is exactly 600 (where card 0 starts) plus the time run.
+describe('the attract mode', () => {
+  const MESSAGE_TEXTS = ['Level Unlocked!', 'Level Up', '+1000 Points', 'Automate redundant process COMPLETE!', 'You just got Promoted!', 'GENIUS Mode Unlocked!', 'Bug squashed!', 'Deploy successful'];
+  const CARD_TEXTS = new Set([...AUTOMATIONS, ...INVESTIGATIONS].map((s) => s.card));
+  const STEP = 20;
+  let now;
+  // The loop's first frame only starts the clock (its time since the last frame is 0)
+  const begin = () => { now = 1000; runFrame(now); };
+  const advance = (ms, each) => {
+    const end = now + ms;
+    while (now < end) {
+      now += STEP;
+      runFrame(now);
+      each?.(now);
+    }
+  };
+  const keyOf = (container, key) => container.querySelector(`[data-key="${key}"]`);
+  const glass = (container) => [...container.querySelectorAll('.gamepad-screen > span')].map((s) => s.textContent);
+  // Every drawing, in order: its texts and its coloured rectangles (the light's gradient left out)
+  const recordDrawings = () => {
+    const list = [];
+    let current = null;
+    ctx.clearRect.mockImplementation(() => { current = []; list.push(current); });
+    ctx.fillText.mockImplementation((text) => { current?.push({ op: 'text', text, font: ctx.font, fill: ctx.fillStyle, alpha: ctx.globalAlpha, t: [...ctx.transform] }); });
+    ctx.fillRect.mockImplementation((x, y, w, h) => { if (typeof ctx.fillStyle === 'string') current?.push({ op: 'rect', x, y, w, h, fill: ctx.fillStyle, alpha: ctx.globalAlpha }); });
+    return list;
+  };
+  const plateOf = (drawing) => drawing.find((d) => d.op === 'rect' && d.fill === '#0a1020');
+  const squaresIn = (drawing) => drawing.filter((d) => d.op === 'rect' && BAND_COLOURS.includes(d.fill));
+  const pointer = (el, type, pointerType = 'mouse') => {
+    const e = new Event(type);
+    Object.defineProperty(e, 'pointerType', { value: pointerType });
+    act(() => { el.dispatchEvent(e); });
+  };
+
+  beforeEach(() => layoutRects());
+
+  it('opens on a problem card in the first frame, with no rising message, and the glass says DEMO', () => {
+    const { container } = render(<GamepadScene />);
+    const texts = ctx.drawn.map((d) => d.text);
+    expect(texts).toContain(CARD_LABEL);
+    expect(texts).toContain('200 invoices retyped by hand');
+    expect(texts.filter((t) => MESSAGE_TEXTS.includes(t))).toEqual([]);
+    expect(ctx.drawn.at(-1).text).toBe('200 invoices retyped by hand'); // the card is drawn last
+    expect(glass(container)).toEqual(['DEMO', 'Try a button']);
+    expect(container.querySelector('.gamepad-screen-title')).toHaveClass('gamepad-screen--demo');
+  });
+
+  it('rings and presses the card\'s key on its own, silently, then the card goes poof and its payoff rises', () => {
+    const AudioContext = vi.fn();
+    vi.stubGlobal('AudioContext', AudioContext);
+    const drawings = recordDrawings();
+    const { container } = render(<GamepadScene />);
+    const ai = keyOf(container, 'ai');
+    begin();
+    const seen = [];
+    advance(4400, (t) => seen.push([t - 1000, ai.getAttribute('data-demo')]));
+    const first = (state) => seen.find(([, d]) => d === state)?.[0];
+    expect(first('ring')).toBe(2400);
+    expect(first('press')).toBe(3000);
+    expect(seen.filter(([, d]) => d === 'press').length * STEP).toBe(220);
+    expect(seen.at(-1)[1]).toBe(null);
+    expect(drawings.some((d) => squaresIn(d).length > 0)).toBe(true);
+    expect(drawings.flat().some((d) => d.text === 'Squashed with AI · +500')).toBe(true);
+    expect(AudioContext).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: 'Level up story' })).not.toBeInTheDocument();
+    expect(glass(container)).toEqual(['DEMO', 'Try a button']); // no XP from the demo
+  });
+
+  it('demo-presses only the four skill keys, clockwise from the top, once every 8 s', () => {
+    const { container } = render(<GamepadScene />);
+    begin();
+    const presses = [];
+    let before = null;
+    advance(60000, () => {
+      const marked = [...container.querySelectorAll('[data-demo]')];
+      expect(marked.length).toBeLessThanOrEqual(1);
+      const el = marked[0];
+      if (el) expect(el).toHaveClass('gamepad-btn--skill');
+      const pressed = el?.getAttribute('data-demo') === 'press' ? el.getAttribute('data-key') : null;
+      if (pressed && pressed !== before) presses.push(pressed);
+      before = pressed;
+      expect(container.querySelector('.is-pressed')).toBe(null);
+    });
+    expect(presses).toEqual(['ai', 'auto', 'data', 'modern', 'ai', 'auto', 'data', 'modern']);
+  });
+
+  it('never draws over a readable card: code and squares behind it are faint, and it is never on screen with a payoff', () => {
+    const cases = [
+      { scene: rect(0, 0, 1440, 549), pad: rect(504, 302.6, 432, 207), controls: rect(17, 17, 400, 28) },
+      {},
+    ];
+    for (const layout of cases) {
+      layoutRects(layout);
+      ctx = fakeContext();
+      HTMLCanvasElement.prototype.getContext.mockReturnValue(ctx);
+      ctx.measureText.mockImplementation((text) => ({ width: text.length * 18 }));
+      frames = [];
+      const drawings = recordDrawings();
+      const { unmount } = render(<GamepadScene />);
+      begin();
+      advance(60000);
+      let checked = 0;
+      for (const drawing of drawings) {
+        const plate = plateOf(drawing);
+        const payoff = drawing.find((d) => d.op === 'text' && /^Squashed with/.test(d.text) && d.alpha >= 0.05);
+        if (plate && plate.alpha / 0.94 >= 0.05) expect(payoff).toBeUndefined();
+        if (!plate) continue;
+        // The card last: after its shadow, only the card's own words
+        const from = drawing.findIndex((d) => d.fill === '#3b1d8f');
+        for (const d of drawing.slice(from).filter((x) => x.op === 'text')) expect(d.text === CARD_LABEL || CARD_TEXTS.has(d.text)).toBe(true);
+        if (plate.alpha < 0.94 * 0.5) continue;
+        checked += 1;
+        const over = (l, t, r, b) => r > plate.x && l < plate.x + plate.w && b > plate.y && t < plate.y + plate.h;
+        for (const code of drawing.slice(0, from).filter((d) => d.op === 'text' && d.font.startsWith('500'))) {
+          const s = code.t[0];
+          const half = (code.text.length * 18 * s) / 2;
+          if (over(code.t[4] - half, code.t[5] - 16 * s, code.t[4] + half, code.t[5] + 16 * s)) expect(code.alpha).toBeLessThanOrEqual(0.12 * 0.8 * 0.6 + 1e-9);
+        }
+        for (const sq of squaresIn(drawing)) if (over(sq.x, sq.y, sq.x + sq.w, sq.y + sq.h)) expect(sq.alpha).toBeLessThanOrEqual(0.9 * 0.12 + 1e-9);
+      }
+      expect(checked).toBeGreaterThan(100);
+      unmount();
+    }
+  });
+
+  it('is invisible to assistive technology: no name, role, state or focus changes, nothing announced', () => {
+    const { container } = render(<GamepadScene />);
+    const wrap = container.querySelector('.gamepad-scene-wrap');
+    const observer = new MutationObserver(() => {});
+    observer.observe(wrap, { attributes: true, subtree: true, childList: true, characterData: true });
+    const focused = document.activeElement;
+    begin();
+    advance(8000);
+    const changes = observer.takeRecords().filter((r) => !r.target.classList?.contains('gamepad-scene-light'));
+    observer.disconnect();
+    expect(new Set(changes.map((r) => `${r.type} ${r.attributeName}`))).toEqual(new Set(['attributes data-demo']));
+    expect(screen.getByRole('status')).toHaveTextContent('');
+    expect(document.activeElement).toBe(focused);
+    expect(screen.queryByRole('region', { name: 'Level up story' })).not.toBeInTheDocument();
+  });
+
+  it("a visitor's press of the card's key squashes it and opens that card's story", async () => {
+    const user = userEvent.setup();
+    const drawings = recordDrawings();
+    const { container } = render(<GamepadScene />);
+    const scene = container.querySelector('.gamepad-scene');
+    begin();
+    advance(1000);
+    await user.click(keyOf(container, 'ai'));
+    const panel = screen.getByRole('region', { name: 'Level up story' });
+    expect(within(panel).getByText(cardAt(0).item.headache)).toBeInTheDocument();
+    expect(scene).toHaveAttribute('data-squash');
+    expect(scene).toHaveClass('has-story');
+    const from = drawings.length;
+    advance(880);
+    expect(scene).toHaveAttribute('data-squash');
+    advance(40);
+    expect(scene).not.toHaveAttribute('data-squash');
+    const after = drawings.slice(from);
+    expect(after.some((d) => squaresIn(d).length > 0)).toBe(true);
+    expect(after.flat().some((d) => d.text === 'You squashed it!')).toBe(true);
+    expect(after.flat().some((d) => /\+500/.test(d.text ?? ''))).toBe(false);
+    // No more cards and no more demo presses; the messages come back a little after the press
+    const later = drawings.length;
+    advance(30000, () => expect(container.querySelector('[data-demo]')).toBe(null));
+    expect(drawings.slice(later).flat().some((d) => d.text === CARD_LABEL)).toBe(false);
+    expect(drawings.slice(later).flat().some((d) => MESSAGE_TEXTS.includes(d.text))).toBe(true);
+  });
+
+  it('brings the messages back about 3.2 s after a press, and never before', async () => {
+    const user = userEvent.setup();
+    const drawings = recordDrawings();
+    const { container } = render(<GamepadScene />);
+    begin();
+    advance(1000);
+    await user.click(keyOf(container, 'ai'));
+    const from = drawings.length;
+    advance(3100);
+    expect(drawings.slice(from).flat().some((d) => MESSAGE_TEXTS.includes(d.text))).toBe(false);
+    advance(600);
+    expect(drawings.slice(from).flat().some((d) => MESSAGE_TEXTS.includes(d.text))).toBe(true);
+  });
+
+  it('RUN squashes whatever card is on show', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<GamepadScene />);
+    begin();
+    advance(8000); // card 1: Automate's
+    await user.click(screen.getByRole('button', { name: 'Run: surprise me with a level-up' }));
+    expect(within(screen.getByRole('region', { name: 'Level up story' })).getByText(cardAt(1).item.headache)).toBeInTheDocument();
+    expect(container.querySelector('.gamepad-scene')).toHaveAttribute('data-squash');
+  });
+
+  it('another key lets the card go without a burst; the d-pad too, with no story', async () => {
+    const user = userEvent.setup();
+    let drawings = recordDrawings();
+    const first = render(<GamepadScene />);
+    begin();
+    advance(1000);
+    await user.click(keyOf(first.container, 'data'));
+    expect(first.container.querySelector('.gamepad-scene')).not.toHaveAttribute('data-squash');
+    const from = drawings.length;
+    advance(200);
+    const after = drawings.slice(from);
+    expect(after.some((d) => squaresIn(d).length > 0)).toBe(false);
+    expect(plateOf(after.at(-1))).toBeUndefined(); // gone within 160 ms
+    expect(screen.getByRole('region', { name: 'Level up story' })).toBeInTheDocument(); // Data's own story, as always
+    first.unmount();
+
+    ctx = fakeContext();
+    HTMLCanvasElement.prototype.getContext.mockReturnValue(ctx);
+    frames = [];
+    drawings = recordDrawings();
+    const second = render(<GamepadScene />);
+    begin();
+    advance(1000);
+    fireEvent.keyDown(screen.getByRole('button', { name: /^D-pad/ }), { key: 'ArrowUp' });
+    expect(glass(second.container)).toEqual(['READY', 'Try a button']);
+    advance(10000);
+    expect(screen.queryByRole('region', { name: 'Level up story' })).not.toBeInTheDocument();
+    expect(drawings.slice(-200).flat().some((d) => d.text === CARD_LABEL)).toBe(false);
+  });
+
+  it('Pause freezes the demo and takes the ring off; Play brings it back where it was; Mute changes nothing', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<GamepadScene />);
+    const ai = keyOf(container, 'ai');
+    begin();
+    advance(2500);
+    expect(ai).toHaveAttribute('data-demo', 'ring');
+    await user.click(screen.getByRole('button', { name: 'Pause animation' }));
+    expect(ai).not.toHaveAttribute('data-demo');
+    expect(glass(container)[0]).toBe('DEMO'); // paused, not ended
+    await user.click(screen.getByRole('button', { name: 'Play animation' }));
+    begin(); // the loop starts again: its first frame only restarts the clock
+    advance(STEP);
+    expect(ai).toHaveAttribute('data-demo', 'ring');
+    await user.click(screen.getByRole('button', { name: 'Mute sounds' }));
+    expect(ai).toHaveAttribute('data-demo', 'ring');
+    advance(480);
+    expect(ai).toHaveAttribute('data-demo', 'press'); // 600 ms of ring in all, the pause not counted
+  });
+
+  it('holds the next demo press while a mouse is over the controller, or the keyboard\'s focus is in it', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<GamepadScene />);
+    const pad = container.querySelector('.gamepad-scene-pad');
+    const ai = keyOf(container, 'ai');
+    begin();
+    advance(1000);
+    pointer(pad, 'pointerenter');
+    advance(6000, () => expect(ai).not.toHaveAttribute('data-demo'));
+    pointer(pad, 'pointerleave');
+    advance(STEP);
+    expect(ai).toHaveAttribute('data-demo', 'ring');
+    advance(600);
+    expect(ai).toHaveAttribute('data-demo', 'press');
+
+    // A finger has no hover: no hold
+    pointer(pad, 'pointerenter', 'touch');
+    advance(8000);
+    expect(keyOf(container, 'auto').getAttribute('data-demo')).not.toBe(null);
+
+    // Tab into the controller: the card waits until the focus leaves it (a press already under way finishes first)
+    advance(4000); // card 1's press is over; card 2 comes, and waits, while the focus is in the controller
+    while (!pad.contains(document.activeElement)) await user.tab();
+    advance(8000, () => expect(container.querySelector('[data-demo]')).toBe(null));
+    while (pad.contains(document.activeElement)) await user.tab({ shift: true });
+    advance(STEP);
+    expect(keyOf(container, 'data')).toHaveAttribute('data-demo', 'ring');
+  });
+
+  it('waits off screen and in a hidden tab, and never catches up', () => {
+    const { container } = render(<GamepadScene />);
+    const ai = keyOf(container, 'ai');
+    const [io] = observers.intersection;
+    begin();
+    advance(2500);
+    expect(ai).toHaveAttribute('data-demo', 'ring');
+    act(() => io.callback([{ isIntersecting: false }]));
+    expect(ai).not.toHaveAttribute('data-demo');
+    act(() => io.callback([{ isIntersecting: true, intersectionRatio: 1 }]));
+    now += 60000; // a minute away
+    runFrame(now);
+    expect(ai).toHaveAttribute('data-demo', 'ring'); // where it was, not a minute on
+    setHidden(true);
+    expect(ai).not.toHaveAttribute('data-demo');
+    setHidden(false);
+    now += 60000;
+    runFrame(now);
+    let presses = 0;
+    let before = null;
+    advance(8000, () => {
+      const d = container.querySelector('[data-demo="press"]');
+      if (d && d !== before) presses += 1;
+      before = d;
+    });
+    expect(presses).toBe(1);
+  });
+
+  it('drops the card with no burst or press when a resize leaves no room, and the messages come back', () => {
+    const drawings = recordDrawings();
+    const { container } = render(<GamepadScene />);
+    begin();
+    advance(1000);
+    HTMLElement.prototype.getBoundingClientRect.mockReturnValue(rect(0, 0, 342, 256.5)); // the controls' bottom below the pad's top
+    act(() => observers.resize[0].callback([]));
+    expect(glass(container)).toEqual(['READY', 'Try a button']);
+    const from = drawings.length;
+    advance(10000, () => expect(container.querySelector('[data-demo]')).toBe(null));
+    const after = drawings.slice(from).flat();
+    expect(after.some((d) => d.text === CARD_LABEL || (d.op === 'rect' && BAND_COLOURS.includes(d.fill)))).toBe(false);
+    expect(after.some((d) => MESSAGE_TEXTS.includes(d.text))).toBe(true);
+
+    // Room again: the card comes back where it was, and the messages make way
+    layoutRects();
+    act(() => observers.resize[0].callback([]));
+    expect(glass(container)).toEqual(['DEMO', 'Try a button']);
+    expect(drawings.at(-1).filter((d) => MESSAGE_TEXTS.includes(d.text))).toEqual([]);
+  });
+
+  it('never renders React for a frame or a card', () => {
+    const commits = vi.fn();
+    render(<Profiler id="scene" onRender={commits}><GamepadScene /></Profiler>);
+    const mounted = commits.mock.calls.length;
+    begin();
+    advance(24000);
+    expect(commits.mock.calls.length).toBe(mounted);
+  });
+
+  it('plays no attract mode under reduced motion: the still picture is the same as before', () => {
+    window.matchMedia.mockRestore();
+    mediaQueries(true);
+    const { container, unmount } = render(<GamepadScene />);
+    const still = ctx.drawn.map(({ text, transform, alpha }) => ({ text, transform, alpha }));
+    expect(still.map((d) => d.text)).not.toContain(CARD_LABEL);
+    expect(container.querySelector('[data-demo]')).toBe(null);
+    expect(glass(container)).toEqual(['READY', 'Try a button']);
+    unmount();
+    ctx = fakeContext();
+    HTMLCanvasElement.prototype.getContext.mockReturnValue(ctx);
+    render(<GamepadScene attract={false} />);
+    expect(ctx.drawn.map(({ text, transform, alpha }) => ({ text, transform, alpha }))).toEqual(still);
+  });
+
+  it('plays no attract mode where the canvas cannot draw', () => {
+    HTMLCanvasElement.prototype.getContext.mockReturnValue(null);
+    const { container } = render(<GamepadScene />);
+    expect(glass(container)).toEqual(['READY', 'Try a button']);
+    expect(container.querySelector('[data-demo]')).toBe(null);
+  });
+
+  it('runs one attract mode under StrictMode, and the scene thrown away leaves no ring and no listener', () => {
+    const added = vi.spyOn(EventTarget.prototype, 'addEventListener');
+    const removed = vi.spyOn(EventTarget.prototype, 'removeEventListener');
+    const { container } = render(<StrictMode><GamepadScene /></StrictMode>);
+    const pad = container.querySelector('.gamepad-scene-pad');
+    const count = (spy, type) => spy.mock.calls.filter(([t], i) => t === type && spy.mock.contexts[i] === pad).length;
+    for (const type of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) expect(count(added, type) - count(removed, type), type).toBe(1);
+    begin();
+    advance(2500);
+    expect([...container.querySelectorAll('[data-demo]')].map((el) => el.dataset.key)).toEqual(['ai']);
+  });
+
+  it('never starts again after a press, also when the scene is made again', () => {
+    const drawings = recordDrawings();
+    const { container, rerender } = render(<GamepadScene />);
+    begin();
+    advance(1000);
+    fireEvent.keyDown(screen.getByRole('button', { name: /^D-pad/ }), { key: 'ArrowLeft' });
+    rerender(<GamepadScene mode="lively" />);
+    expect(glass(container)).toEqual(['READY', 'Try a button']);
+    const from = drawings.length;
+    begin();
+    advance(10000, () => expect(container.querySelector('[data-demo]')).toBe(null));
+    expect(drawings.slice(from).flat().some((d) => d.text === CARD_LABEL)).toBe(false);
+  });
+
+  it('leaves no ring and no bright moment behind when it unmounts', async () => {
+    const user = userEvent.setup();
+    const ringing = render(<GamepadScene />);
+    const ai = keyOf(ringing.container, 'ai');
+    begin();
+    advance(2500);
+    expect(ai).toHaveAttribute('data-demo', 'ring');
+    ringing.unmount();
+    expect(ai).not.toHaveAttribute('data-demo');
+
+    frames = [];
+    const squashed = render(<GamepadScene />);
+    const scene = squashed.container.querySelector('.gamepad-scene');
+    begin();
+    advance(1000);
+    await user.click(keyOf(squashed.container, 'ai'));
+    expect(scene).toHaveAttribute('data-squash');
+    squashed.unmount();
+    expect(scene).not.toHaveAttribute('data-squash');
+  });
+
+  it('draws the demo ring dashed and near-white, out of the pointer\'s way, fading in and out, and keeps no old press rule', () => {
+    const css = readFileSync(join(process.cwd(), 'src/components/GamepadScene.css'), 'utf8');
+    const ring = /\n\.gamepad-btn--skill::before \{([^}]*)\}/.exec(css)[1];
+    expect(ring).toMatch(/border: 2px dashed #f2f5f9;/);
+    expect(ring).toMatch(/pointer-events: none;/);
+    expect(ring).toMatch(/opacity: 0;/);
+    expect(ring).toMatch(/transition: opacity 200ms linear;/);
+    expect(ring).not.toMatch(/transform|scale|animation/);
+    expect(css).toMatch(/\.gamepad-btn--skill\[data-demo\]::before \{\s*opacity: 0\.9;\s*\}/);
+    expect(css).toMatch(/\.gamepad-btn:active,\s*\.gamepad-btn--skill\[data-demo='press'\] \{/);
+    expect(css).not.toMatch(/is-pressed|\.gamepad-key\b/);
   });
 });

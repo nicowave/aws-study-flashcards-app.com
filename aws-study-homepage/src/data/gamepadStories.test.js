@@ -4,7 +4,7 @@ import { AUTOMATIONS, INVESTIGATIONS, REWARDS, SKILLS, rewardsFor } from './game
 // The rules a machine can check for the game controller's stories (the others are in the file's header):
 // short enough for the panel on a phone, real course names only, and SQL whose result really fits it.
 // A query line fits the panel on a 360 px phone (about 37 characters of the query's font), and a query 6 lines.
-const LIMITS = { headache: 60, fix: 66, saved: 42, reward: 44, topic: 22, question: 60, insight: 90, sqlLine: 36, sqlLines: 6, column: 12, cell: 14 };
+const LIMITS = { headache: 60, fix: 66, saved: 42, reward: 44, topic: 22, question: 60, insight: 90, sqlLine: 36, sqlLines: 6, column: 12, cell: 14, card: 30, found: 42 };
 
 describe('the game controller stories', () => {
   it('has enough of each kind, each with a unique id', () => {
@@ -67,6 +67,40 @@ describe('the game controller stories', () => {
       // A LIMIT keeps to the 3 rows shown
       const limit = /LIMIT (\d+)/.exec(q.sql);
       if (limit) expect(Number(limit[1]), q.id).toBe(3);
+    }
+  });
+
+  it('gives every story a short problem card for the attract mode', () => {
+    const stories = [...AUTOMATIONS, ...INVESTIGATIONS];
+    for (const s of stories) {
+      expect(typeof s.card, s.id).toBe('string');
+      expect(s.card.length, s.id).toBeLessThanOrEqual(LIMITS.card);
+      expect(s.card, s.id).toBe(s.card.trim());
+      // No course, no AWS, no SQL on a card: the card is the problem, the panel names the skill
+      for (const name of SKILLS) expect(s.card, s.id).not.toContain(name);
+      expect(s.card, s.id).not.toMatch(/\bAWS\b|\bSQL\b/i);
+    }
+    for (const s of AUTOMATIONS) expect(s.card, s.id).not.toMatch(/[.!?]$/);
+    for (const q of INVESTIGATIONS) expect(q.card, q.id).toMatch(/\?$/);
+    const cards = stories.map((s) => s.card);
+    expect(new Set(cards).size).toBe(cards.length);
+  });
+
+  it('keeps each card true to its story: every number on it is in the story', () => {
+    const numbers = (text) => text.match(/\d[\d,]*/g) ?? [];
+    for (const s of AUTOMATIONS) for (const n of numbers(s.card)) expect(s.headache, `${s.id}: ${n}`).toContain(n);
+    for (const q of INVESTIGATIONS) for (const n of numbers(q.card)) expect(q.question, `${q.id}: ${n}`).toContain(n);
+  });
+
+  it('gives every investigation a found line, taken from its insight, for a wide box', () => {
+    for (const q of INVESTIGATIONS) {
+      expect(q.found.length, q.id).toBeLessThanOrEqual(LIMITS.found);
+      expect(q.found, q.id).not.toMatch(/[.!?]$/);
+      for (const n of q.found.match(/\d+%?/g) ?? []) expect(q.insight, `${q.id}: ${n}`).toContain(n);
+      // Every name in it (a capital after the first word) is a name the insight uses
+      for (const name of q.found.split(/\s+/).slice(1).filter((word) => /^[A-Z]/.test(word))) {
+        expect(q.insight, `${q.id}: ${name}`).toContain(name.replace(/[':,]+.*$/, ''));
+      }
     }
   });
 

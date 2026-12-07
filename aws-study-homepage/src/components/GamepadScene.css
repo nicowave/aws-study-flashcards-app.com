@@ -120,18 +120,6 @@
   dominant-baseline: central;
 }
 
-/* A key goes down for 220 ms when a message leaves it: a small nudge, not a flash */
-.gamepad-key {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 80ms linear, filter 80ms linear;
-}
-
-.gamepad-key.is-pressed {
-  transform: translateY(2px);
-  filter: brightness(1.2);
-}
-
 /* The keys: round (the skills) or pill (PAUSE, RUN), a top highlight and a solid edge below for depth; pressed, they
    sink onto that edge */
 .gamepad-btn {
@@ -173,6 +161,30 @@
   position: absolute;
   inset: min(0px, calc(50% - 12px));
   border-radius: 50%;
+}
+
+/* The attract mode's demo (GamepadScene.jsx, attract.js): a dashed near-white ring lands on the key that fixes the
+   card, then the key goes down on its own for 220 ms (data-demo="ring", then "press"). Dashed and light, so it is
+   never taken for the keyboard's focus (a solid cyan line, further out). It only fades: no flash, no growing ring */
+.gamepad-btn--skill::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 2px dashed #f2f5f9;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 200ms linear;
+  pointer-events: none;
+}
+
+.gamepad-btn--skill[data-demo]::before {
+  opacity: 0.9;
+}
+
+@media (forced-colors: active) {
+  .gamepad-btn--skill::before {
+    border-color: CanvasText;
+  }
 }
 
 .gamepad-btn-icon {
@@ -220,14 +232,13 @@
 }
 
 .gamepad-btn:active,
-.gamepad-btn.is-pressed {
+.gamepad-btn--skill[data-demo='press'] {
   transform: translateY(calc(var(--depth) * 0.5));
   box-shadow: 0 0 0 var(--key-edge), inset 0 0.35cqi 0 rgba(255, 255, 255, 0.35);
   filter: brightness(1.12);
 }
 
-.gamepad-btn--pill:active,
-.gamepad-btn--pill.is-pressed {
+.gamepad-btn--pill:active {
   box-shadow: 0 0 0 var(--key-edge), inset 0 0 0 1px #3b4a80;
 }
 
@@ -266,6 +277,7 @@
 .gamepad-screen--data { color: #67e8f9; }
 .gamepad-screen--run,
 .gamepad-screen--win { color: #4ade80; }
+.gamepad-screen--demo { color: #9fb0d0; }
 
 .gamepad-screen-sub {
   font-size: max(10px, 2.6cqi);
@@ -291,6 +303,11 @@
 
 .gamepad-scene.has-story .gamepad-scene-texts {
   opacity: 0.25;
+}
+
+/* ...but not at once after the visitor squashed a card: its burst shows bright for 900 ms (data-squash) */
+.gamepad-scene.has-story[data-squash] .gamepad-scene-texts {
+  opacity: 1;
 }
 
 /* Heard by screen readers only */
@@ -798,7 +815,6 @@
 
   .gamepad-arm-cap,
   .gamepad-arrow,
-  .gamepad-key,
   .gamepad-btn,
   .gamepad-story-fill,
   .gamepad-story-runner,
