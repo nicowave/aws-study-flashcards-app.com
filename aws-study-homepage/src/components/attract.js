@@ -96,9 +96,10 @@ export const createAttract = ({ start = ATTRACT.firstAt } = {}) => {
   const now = () => {
     const state = attractAt(clock);
     if (!ended) return state;
-    // Ended: the card fades from where it was (dropped at once when the scene was not running); no ring, no press
+    // Ended: the card fades from where it was, still part way up if it was rising (the clock stopped there; dropped at
+    // once when the scene was not running); no ring, no press
     const fade = ended.live ? Math.max(0, 1 - ended.since / A.takeoverOutMs) : 0;
-    return { ...state, n: ended.n, cardAlpha: ended.from * fade, offset: 0, demo: null, squashable: false };
+    return { ...state, n: ended.n, cardAlpha: ended.from * fade, demo: null, squashable: false };
   };
 
   const end = (key, { live = true } = {}) => {

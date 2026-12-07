@@ -197,9 +197,14 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
   };
 
   // The card's slot: from 6 px under the Pause / Mute row to the controller's top edge (the pad's box starts on the
-  // transparent space above its body). No room for even a one-line card (a box under about 248 px wide): today's scene
+  // transparent space above its body). No room for even a one-line card (a box under about 248 px wide): today's scene.
+  // A scene with no attract mode (reduced motion switched on, or after a press) still says so once: a glass left on
+  // DEMO by the scene before it goes back to READY
   const measureSlot = () => {
-    if (!director) return;
+    if (!director) {
+      tell();
+      return;
+    }
     const b = box.getBoundingClientRect();
     const c = controls?.getBoundingClientRect();
     slotTop = c ? c.bottom - b.top + 6 : 0;
@@ -266,9 +271,17 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     ? cardLayout({ w, top: slotTop, bottom: slotBottom, textW: widthOf(card.text, CARD_FONTS.text), labelW: widthOf(CARD_LABEL, CARD_FONTS.label) })
     : null);
 
+  // Where a card stands now: one still rising into place is lower than its settled place (draw), so a press during its
+  // entry bursts it, or leaves its payoff, where it was drawn
+  const placedFor = (card) => {
+    const layout = layoutFor(card);
+    const off = layout ? Math.round(director.now().offset * layout.lift) : 0;
+    return off ? { ...layout, y: layout.y + off, cy: layout.cy + off } : layout;
+  };
+
   // The card bursts into pixel squares in the mark's colours (problemCards.js), kept as fractions of the box
   const spawnPoof = (n) => {
-    const layout = layoutFor(cardAt(n));
+    const layout = placedFor(cardAt(n));
     if (!layout) return;
     const count = mode === 'lively' ? 24 : 16;
     parts.push({ kind: 'poof', p: 0, life: POOF_MS, squares: poofSquares(layout, { count, seed: n, w, h }) });
@@ -277,7 +290,7 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
   // What a squashed card leaves: a message that holds where the card was, then rises into the light like the others.
   // Never counted in nextMsg, so the ambient messages come back in their order.
   const spawnPayoff = (card, byVisitor) => {
-    const layout = layoutFor(card);
+    const layout = placedFor(card);
     const { text, sub, colour } = payoffOf(card, { byVisitor, wide: w >= WIDE_PX });
     parts.push({
       kind: 'msg', text, sub, colour, p: 0, payoff: true, demo: !byVisitor,
@@ -598,8 +611,8 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     }
     if (frame) window.cancelAnimationFrame(frame);
     frame = 0;
-    // Stopped (paused, off screen, a hidden tab): no ring, no key down and no bright moment while nothing moves; they
-    // come back with the next frame, where they were
+    // Stopped (paused, off screen, a hidden tab): no ring and no key down while nothing moves (they come back with the
+    // next frame, where they were); a squash's bright moment cut short this way does not come back
     applyDemo(null);
     delete box.dataset.squash;
   };
@@ -673,10 +686,18 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
   };
   const onFocusOut = (e) => { if (!pad?.contains(e.relatedTarget)) focusHold = false; };
   if (director && pad) {
+    // A scene made again (reduced motion switched off) with the mouse or the keyboard's focus already there: no
+    // pointerenter or focusin comes for it
     try {
       hoverHold = pad.matches(':hover');
     } catch {
       hoverHold = false;
+    }
+    try {
+      const active = document.activeElement;
+      focusHold = Boolean(active && pad.contains(active) && active.matches(':focus-visible'));
+    } catch {
+      focusHold = false;
     }
     pad.addEventListener('pointerenter', onPointerEnter);
     pad.addEventListener('pointerleave', onPointerLeave);

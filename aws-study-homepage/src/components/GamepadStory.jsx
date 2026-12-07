@@ -53,22 +53,23 @@ const shuffled = (list, random) => {
 };
 
 // The next story of a kind: each press shows a different one until all have been seen, and a new round never
-// starts with the story just shown. A story asked for by name (the attract mode's card the visitor squashed) is
-// shown and taken out of the round, so the next press of that key shows another.
+// starts with the story just shown. A story asked for by name (the attract mode's card the visitor squashed, always
+// the page view's first press) is shown and taken out of the round, which starts with it if none is under way: that
+// key's next presses show every other story before it comes back.
 const makePicker = (random) => {
   const queues = {};
   const last = {};
   return (kind, wanted) => {
-    if (wanted) {
-      if (queues[kind]) queues[kind] = queues[kind].filter((s) => s !== wanted);
-      last[kind] = wanted;
-      return wanted;
-    }
     const pool = kind === 'sql' ? INVESTIGATIONS : AUTOMATIONS.filter((s) => s.kind === kind);
     if (!queues[kind]?.length) {
       const round = shuffled(pool, random);
       if (round.length > 1 && round[0] === last[kind]) round.push(round.shift());
       queues[kind] = round;
+    }
+    if (wanted) {
+      queues[kind] = queues[kind].filter((s) => s !== wanted);
+      last[kind] = wanted;
+      return wanted;
     }
     last[kind] = queues[kind].shift();
     return last[kind];

@@ -153,6 +153,14 @@ describe('the attract mode director', () => {
     expect(miss.now().cardAlpha).toBeCloseTo(0.5, 5);
     miss.advance(80);
     expect(miss.now().cardAlpha).toBe(0);
+
+    // A press while the card still rises: it stays at that height (a quarter of its lift below its place here)
+    for (const key of ['data', 'auto']) {
+      const rising = at(8000 + 300, key).director;
+      expect(rising.now().offset, key).toBeCloseTo(0.25, 10);
+      rising.advance(100);
+      expect(rising.now().offset, key).toBeCloseTo(0.25, 10);
+    }
   });
 
   it("a squash while the scene is stopped still names the card's story, but nothing bursts or rises", () => {

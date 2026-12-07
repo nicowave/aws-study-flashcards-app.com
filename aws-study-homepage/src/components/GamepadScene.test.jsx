@@ -798,6 +798,82 @@ describe('the attract mode', () => {
     expect(ctx.drawn.map(({ text, transform, alpha }) => ({ text, transform, alpha }))).toEqual(still);
   });
 
+  it('says READY again when reduced motion is switched on while a card shows (or the attract mode is turned off), DEMO once it is off again', () => {
+    const { container, rerender } = render(<GamepadScene />);
+    const reduce = queries.find((q) => q.media.includes('reduce') && q.listeners.length);
+    const setReduce = (on) => {
+      reduce.matches = on;
+      act(() => { reduce.listeners.forEach((fn) => fn()); });
+    };
+    begin();
+    advance(2500);
+    expect(glass(container)).toEqual(['DEMO', 'Try a button']);
+    expect(keyOf(container, 'ai')).toHaveAttribute('data-demo', 'ring');
+    setReduce(true);
+    expect(container.querySelector('.gamepad-scene')).toHaveClass('is-still');
+    expect(container.querySelector('[data-demo]')).toBe(null);
+    expect(glass(container)).toEqual(['READY', 'Try a button']);
+    setReduce(false); // nothing was pressed: the attract mode plays again
+    expect(glass(container)).toEqual(['DEMO', 'Try a button']);
+    rerender(<GamepadScene attract={false} />);
+    expect(glass(container)).toEqual(['READY', 'Try a button']);
+  });
+
+  it("holds the demo for the keyboard's focus already in the controller when the scene is made again", async () => {
+    window.matchMedia.mockRestore();
+    mediaQueries(true);
+    const user = userEvent.setup();
+    const { container } = render(<GamepadScene />);
+    const pad = container.querySelector('.gamepad-scene-pad');
+    while (!pad.contains(document.activeElement)) await user.tab();
+    const reduce = queries.find((q) => q.media.includes('reduce') && q.listeners.length);
+    reduce.matches = false;
+    act(() => { reduce.listeners.forEach((fn) => fn()); }); // reduced motion switched off: a scene with an attract mode
+    expect(glass(container)).toEqual(['DEMO', 'Try a button']);
+    begin();
+    advance(6000, () => expect(container.querySelector('[data-demo]')).toBe(null));
+    while (pad.contains(document.activeElement)) await user.tab({ shift: true });
+    advance(STEP);
+    expect(keyOf(container, 'ai')).toHaveAttribute('data-demo', 'ring');
+  });
+
+  it('fades or bursts a card pressed while it still rises where it was drawn, not at its settled place', async () => {
+    const user = userEvent.setup();
+    const centre = (rects) => rects.reduce((sum, r) => sum + r.y + r.h / 2, 0) / rects.length;
+    for (const [key, hit] of [['data', false], ['auto', true]]) {
+      ctx = fakeContext();
+      HTMLCanvasElement.prototype.getContext.mockReturnValue(ctx);
+      frames = [];
+      const drawings = recordDrawings();
+      const { container, unmount } = render(<GamepadScene />);
+      begin();
+      advance(1400);
+      const settled = plateOf(drawings.at(-1)); // card 0 in its place (every card's plate is the same size here)
+      advance(6300); // card 1 (Automate's), 300 ms into its turn: still a quarter of its 12 px lift below its place
+      const rising = plateOf(drawings.at(-1));
+      expect(rising.y - settled.y, key).toBe(3);
+      await user.click(keyOf(container, key));
+      const from = drawings.length;
+      advance(hit ? STEP : 100);
+      const after = drawings.slice(from);
+      if (hit) {
+        const squares = squaresIn(after[0]);
+        expect(squares.length).toBe(16);
+        // Around the plate as it was drawn: the burst's centre is the drawn plate's, not the settled one's
+        const drawn = rising.y + rising.h / 2;
+        expect(Math.abs(centre(squares) - drawn)).toBeLessThan(Math.abs(centre(squares) - (settled.y + settled.h / 2)));
+        advance(200); // the visitor's payoff, 160 ms after the press, starts there too
+        const payoff = drawings.slice(from).flat().find((d) => d.op === 'text' && d.text === 'You squashed it!');
+        expect(payoff.t[5]).toBeCloseTo(drawn, 5);
+      } else {
+        const plates = after.map(plateOf).filter(Boolean);
+        expect(plates.length, key).toBeGreaterThan(0);
+        for (const plate of plates) expect(plate.y, key).toBe(rising.y);
+      }
+      unmount();
+    }
+  });
+
   it('plays no attract mode where the canvas cannot draw', () => {
     HTMLCanvasElement.prototype.getContext.mockReturnValue(null);
     const { container } = render(<GamepadScene />);
