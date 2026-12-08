@@ -13,6 +13,14 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- IBM Plex, linked here (not @imported from global.css) so it downloads alongside the app's own CSS, not after it.
+         display=optional: the font is used only if it is ready within about 100 ms of the first text that needs it;
+         otherwise this visit keeps the system font and the next one has Plex from the cache. Not display=swap: a font
+         swapped in after the first paint moved the phone header's links between rows (CLS 0.146 at 390 px).
+         Tested in src/test/fonts.test.js. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=optional" />
     <meta name="description" content="GIS courses coming soon to Level Up Study Hub: understand GIS, build open-source web maps, and use GIS in real estate, city work and international development. Free tools, real data, no prior GIS needed." />
     <meta name="theme-color" content="#0d1117" />
     <link rel="canonical" href="%HUB_SITE%/gis/" />
