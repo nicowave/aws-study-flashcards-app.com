@@ -62,14 +62,14 @@ const untrack = (page) => {
 
 // react: a React page (runtime: 'react'), with the same runtime file the site serves, inlined
 // url: a React page's starting address (scenario.url)
-export const runWebPage = async ({ files, storage = {}, web = {}, probe, timeout = 8000, react = false, url = null }) => {
+export const runWebPage = async ({ files, storage = {}, web = {}, probe, timeout = 8000, react = false, url = null, libs: extraLibs = [] }) => {
   const prepared = await prepareFiles(files, { react });
   const refused = react ? syntaxErrors(prepared.diagnostics) : [];
   if (refused.length) {
     // A React page with a syntax error isn't run at all: the check sees why
     return { result: { console: [], errors: refused, loaded: false }, probe: undefined, probeError: probe ? 'NotRun' : undefined, storage, diagnostics: prepared.diagnostics };
   }
-  const libs = react ? [reactRuntimeCode()] : [];
+  const libs = react ? [reactRuntimeCode()] : extraLibs;
   const build = (role) => buildPage({ files, compiled: prepared.files, lineMaps: prepared.lineMaps, columnMaps: prepared.columnMaps, storage, web, tips: TIPS, role, react, libs, url }).html;
   const timer = (ms) => new Promise((r) => setTimeout(() => r(null), ms));
   const view = openPage(build('view'), storage);

@@ -725,6 +725,19 @@ export const buildPage = ({ files, compiled = {}, lineMaps = {}, columnMaps = {}
         html = html.replace('</body>', `<script data-file="${s.path}">\n${escapeScript(s.code)}\n</script></body>`);
       }
     }
+    // GIS TRIAL: libraries a step asks for (Leaflet: { js, css }) and the step's
+    // GeoJSON files, inlined at the end of <head>, so they exist before any page script runs.
+    // Data files are inert <script type="application/geo+json"> tags: the page (or the
+    // engine's own map script) reads them with JSON.parse, as if it had fetched them.
+    const head = [];
+    for (const lib of libs) {
+      if (lib.css) head.push(`<style data-lib>\n${lib.css}\n</style>`);
+      if (lib.js) head.push(`<script data-lib>\n${escapeScript(lib.js)}\n</script>`);
+    }
+    for (const path of Object.keys(files).filter((p) => p.endsWith('.geojson'))) {
+      head.push(`<script type="application/geo+json" data-file="${path}">${escapeScript(files[path])}</script>`);
+    }
+    if (head.length) html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, () => `${head.join('\n')}\n</head>`) : `${head.join('\n')}\n${html}`;
   }
 
   const config = {
