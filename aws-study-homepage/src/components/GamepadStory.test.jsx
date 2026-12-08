@@ -395,6 +395,43 @@ describe('the game controller keys', () => {
     expect(ids.size).toBe(chores.length);
   });
 
+  it("plays a story asked for by name (the attract mode's squashed card), then every other story of that key before it comes back", () => {
+    const pools = [
+      ['ai', AUTOMATIONS.filter((s) => s.kind === 'ai')],
+      ['chore', AUTOMATIONS.filter((s) => s.kind === 'chore')],
+      ['modernize', AUTOMATIONS.filter((s) => s.kind === 'modernize')],
+      ['sql', INVESTIGATIONS],
+    ];
+    const presses = (result, kind, count) => Array.from({ length: count }, () => {
+      act(() => { result.current.play(kind); });
+      return result.current.story.item;
+    });
+    for (let seed = 1; seed <= 20; seed += 1) {
+      for (const [kind, pool] of pools) {
+        const wanted = pool[seed % pool.length];
+        const label = `seed ${seed}, ${kind}`;
+        // As in the app: the squash is the page view's first press, so no round is under way yet
+        const fresh = renderHook(() => useGamepadStory({ reduced: true, random: seeded(seed) })).result;
+        act(() => { fresh.current.play(kind, wanted); });
+        expect(fresh.current.story.item, label).toBe(wanted);
+        expect(fresh.current.story.kind, label).toBe(kind);
+        const next = presses(fresh, kind, pool.length - 1);
+        expect(new Set(next).size, label).toBe(pool.length - 1);
+        expect(next, label).not.toContain(wanted);
+        expect(presses(fresh, kind, 1)[0], label).not.toBe(next.at(-1)); // the new round, as always, not the last one again
+
+        // Asked for in a round already under way: it leaves the rest of that round too
+        const { result } = renderHook(() => useGamepadStory({ reduced: true, random: seeded(seed) }));
+        act(() => { result.current.play(kind); });
+        const first = result.current.story.item;
+        act(() => { result.current.play(kind, wanted); });
+        expect(result.current.story.item, label).toBe(wanted);
+        const rest = pool.filter((s) => s !== first && s !== wanted);
+        expect(new Set(presses(result, kind, rest.length)), label).toEqual(new Set(rest));
+      }
+    }
+  });
+
   it('never shows the same story twice in a row, also when a new round starts, and gives rewards that fit it', () => {
     for (let seed = 1; seed <= 20; seed += 1) {
       const { result } = renderHook(() => useGamepadStory({ reduced: true, random: seeded(seed) }));

@@ -4,7 +4,8 @@ import GamepadScene from './GamepadScene';
 import './LevelUpBand.css';
 
 // The first thing on the home page, above the hero: the Level Up Study Hub logo, one line on why it is here, and
-// the gamepad scene. On a phone the scene is a small box; from 960 px it runs the full width of the page, and its
+// the gamepad scene. On a phone the scene is a small box; from 960 px it runs the full width of the page. Until the
+// visitor's first press it plays itself (the attract mode: work problems squashed by the key that fixes them); then its
 // messages tell what studying here leads to (GamepadScene: the longer lines join in a wide box).
 //
 // The line is a paragraph, not a heading: the hero's AWS headline stays the page's one h1, and the first heading a

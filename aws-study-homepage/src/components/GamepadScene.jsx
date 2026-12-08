@@ -2,6 +2,8 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { MARK } from './levelUpArt';
 import { GamepadStory, LAST_STEP, announcementOf, useGamepadStory } from './GamepadStory';
 import { createGamepadSound, readSoundOn, saveSoundOn } from './gamepadSound';
+import { ATTRACT, createAttract } from './attract';
+import { CARD_LABEL, POOF_MS, cardAt, cardLayout, paintCard, payoffOf, poofSquares, squareAt } from './problemCards';
 import './GamepadScene.css';
 
 // The home page's Level Up band (LevelUpBand.jsx): an original modern game controller in the Level Up colours,
@@ -10,6 +12,13 @@ import './GamepadScene.css';
 // short level-up story in a panel (AI a problem AI solves, Automate a chore, Modernize an old way of working, Data a
 // data investigation, RUN any of them: GamepadStory.jsx, stories in data/gamepadStories.js), its mission screen
 // says what a key does and counts the XP earned, its PAUSE key pauses the scene, and its d-pad steers it.
+//
+// Until the visitor's first press it plays itself, like an arcade cabinet's attract mode (attract.js, cards in
+// problemCards.js): a work problem appears on a small card above the controller, a dashed ring lands on the skill key
+// that fixes it, the key goes down on its own (silently), and the card goes poof in the mark's colours; its payoff
+// rises into the light. The glass says DEMO. A mouse over the controller, or the keyboard's focus in it, holds the
+// next demo press. The visitor's own press of that key (or RUN) squashes the card and opens that card's story; any
+// press or use of the d-pad ends the attract mode for the page view, and the usual messages come back.
 //
 // Secondary to the headline, and gentle by design:
 // - Drawn on a canvas plus a small inline SVG, never an image, so the h1 stays the Largest Contentful Paint.
@@ -22,8 +31,8 @@ import './GamepadScene.css';
 //   matching icon (the state is in the words, not only in a colour; the name always equals the text).
 // - Sound (gamepadSound.js): a blip for each key, a swoosh for the d-pad, a short jingle at a story's end. Sound starts
 //   only from a visitor's press; "Mute sounds" beside the pause button turns it off, remembered per browser.
-// - WCAG 2.3.1: nothing flashes. The light only "breathes" over about 16 s; a key press lights one key for
-//   220 ms at most once every 3 s.
+// - WCAG 2.3.1: nothing flashes. The light only "breathes" over about 16 s; a demo press puts one key down for 220 ms
+//   once every 8 s, only in the attract mode; a card's burst is a few small squares that only fade.
 // - prefers-reduced-motion: one still picture, no loop, no Pause button (Mute stays: sound is not motion); it follows
 //   the setting if it changes.
 // - Light on the processor: it moves every frame but draws at most 30 times a second, and only the texts: the light
@@ -31,9 +40,9 @@ import './GamepadScene.css';
 //   scale set on that canvas with each drawing (the compositor moves it; nothing is repainted). So the light's cost
 //   no longer grows with the box; the texts' canvas still does, within a pixel budget (MAX_PIXELS). Each text is
 //   measured once; no blurred shadows.
-// - Messages are drawn last, and code passing behind a message fades as much as the message can be read (by its size
-//   and how far it has faded in), smoothly by distance, so code never crosses a readable message's letters
-//   (in the still picture too).
+// - The card is drawn last, then the messages under it, and code (and a burst's squares) passing behind either fades as
+//   much as it can be read (a message by its size and how far it has faded in), smoothly by distance, so nothing
+//   crosses readable letters (in the still picture too). One readable text at a time while a card is on show.
 // - Starts only when a fifth of the box is on screen, and stops while less is or the tab is hidden; devicePixelRatio
 //   capped at 2 and followed when it changes (a window moved to another screen); every listener, observer and frame
 //   is removed on unmount.
@@ -61,9 +70,10 @@ const WIDE_MESSAGES = RESULTS.flatMap((line, i) => [line, MESSAGES[i % MESSAGES.
 const WIDE_PX = 640; // from this box width, the longer lines join in
 const CODE = ['SELECT * FROM skills', 'WHERE level > 1', 'INSERT INTO resume', 'UPDATE career SET level = level + 1', 'JOIN certifications', 'ORDER BY xp DESC', 'COMMIT;', 'GROUP BY domain', 'aws s3 sync', 'git push', 'npm run build', 'if (ready) deploy()', 'chmod +x', '200 OK'];
 const COLOURS = ['#fde047', '#67e8f9', '#f472b6', '#a78bfa', '#4ade80', '#f2f5f9'];
-const KEYS = ['ai', 'modern', 'auto', 'data', 'run', 'pad']; // the keys the scene presses as messages leave, in turn
-const PRESS_MS = 220;
 const MSG_HOLD = 0.14; // the share of a message's life it spends still above the pad (about 1.3 s)
+const PAYOFF_HOLD = 0.3; // a squashed card's payoff holds still where the card was for about 1.2 s
+const LEAVE_MS = 160; // a demo payoff still rising when the visitor takes over fades this fast
+const DEMO_KEYS = ['ai', 'modern', 'auto', 'data']; // the only keys the attract mode presses
 
 // calm: a third fewer bits, messages half as often, everything a little smaller and dimmer.
 // light: how bright the white-cyan core of the light is. In calm mode it stays below the headline and the buttons,
@@ -79,6 +89,7 @@ const CODE_FONT = '"IBM Plex Mono", ui-monospace, monospace';
 // Text is set at one size and scaled to each part's size, so the font is parsed once, not once per text per frame
 const BASE_PX = 32;
 const FONTS = { msg: `700 ${BASE_PX}px ${MSG_FONT}`, code: `500 ${BASE_PX}px ${CODE_FONT}`, bit: `500 ${BASE_PX}px ${CODE_FONT}` };
+const CARD_FONTS = { text: `700 ${BASE_PX}px ${MSG_FONT}`, label: `600 ${BASE_PX}px ${CODE_FONT}` };
 const DRAW_EVERY = 1000 / 30 - 1; // ms: at most 30 drawings a second, whatever the screen's refresh rate
 const LIGHT_PAD = 0.05; // the light's own canvas is this much larger on every side, so its "breathing" never shows an edge
 const LIGHT_DPR = 1; // the light is a soft gradient: one canvas pixel per CSS pixel is plenty, and a quarter of the memory at 2x
@@ -117,20 +128,31 @@ const useReducedMotion = () => {
 
 // The canvas side, outside React: it runs every frame and touches no state.
 // Positions are kept as fractions of the box, so a resize only rescales them.
-export function createScene({ box, canvas, light, pad, mode = 'calm', still = false, paused = false }) {
+export function createScene({ box, canvas, light, pad, mode = 'calm', still = false, paused = false, attract = false, onAttract }) {
   let ctx = null;
   try {
     ctx = canvas?.getContext ? canvas.getContext('2d') : null;
   } catch {
     ctx = null;
   }
-  if (!ctx) return { setPaused() {}, destroy() {} };
+  if (!ctx) {
+    onAttract?.(false);
+    return { setPaused() {}, destroy() {}, endAttract() { return null; } };
+  }
 
   const m = MODES[mode] || MODES.calm;
   const rand = seeded(20261130);
-  const keys = KEYS.map((name) => box.querySelector(`[data-key="${name}"]`));
-  const pressed = new Map(); // key element -> time to let go
   const canLoop = typeof window.requestAnimationFrame === 'function';
+  // The attract mode's director (attract.js): only where the scene moves. It is dormant while the box has no room for a
+  // card (slotTop..slotBottom, between the Pause / Mute row and the controller's top edge)
+  const director = attract && canLoop && !still ? createAttract() : null;
+  const controls = box.querySelector('.gamepad-scene-controls');
+  let room = false;
+  let slotTop = 0;
+  let slotBottom = 0;
+  let shown = null; // what onAttract was last told
+  let hoverHold = false; // a mouse or a pen over the controller...
+  let focusHold = false; // ...or the keyboard's focus in it: no demo press starts (attract.js)
   let w = 0;
   let h = 0;
   let dpr = 1;
@@ -171,32 +193,119 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     canvas.height = Math.max(1, Math.round(h * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     paintLightLayer();
+    measureSlot();
   };
 
-  const press = (index) => {
-    const key = keys[index % keys.length];
-    if (!key) return;
-    key.classList.add('is-pressed');
-    pressed.set(key, performance.now() + PRESS_MS);
+  // The card's slot: from 6 px under the Pause / Mute row to the controller's top edge (the pad's box starts on the
+  // transparent space above its body). No room for even a one-line card (a box under about 248 px wide): today's scene.
+  // A scene with no attract mode (reduced motion switched on, or after a press) still says so once: a glass left on
+  // DEMO by the scene before it goes back to READY
+  const measureSlot = () => {
+    if (!director) {
+      tell();
+      return;
+    }
+    const b = box.getBoundingClientRect();
+    const c = controls?.getBoundingClientRect();
+    slotTop = c ? c.bottom - b.top + 6 : 0;
+    slotBottom = padEdge * h;
+    const before = room;
+    room = cardLayout({ w, top: slotTop, bottom: slotBottom }) !== null;
+    if (!director.done && before !== room) {
+      if (room) {
+        parts = parts.filter((q) => q.kind !== 'msg' || q.payoff); // the card is back: the ambient messages make way
+      } else {
+        applyDemo(null); // the card and its ring go; the director waits, and the messages come back
+        sinceMsg = m.msgEvery * 0.7;
+      }
+    }
+    tell();
   };
-  const letGo = (now) => {
-    for (const [key, until] of pressed) {
-      if (now === undefined || now >= until) {
-        key.classList.remove('is-pressed');
-        pressed.delete(key);
+
+  // A card is on show: the director runs and the box has room
+  const showing = () => Boolean(director && !director.done && room);
+  const tell = () => {
+    const now = showing();
+    if (now !== shown) {
+      shown = now;
+      onAttract?.(now);
+    }
+  };
+
+  // The demo ring and press, on the real skill keys (data-demo, GamepadScene.css). Set or removed only where it differs,
+  // so it mends itself after anything else touched the key; null takes it off every key
+  const demoKeys = new Map();
+  const demoKey = (key) => {
+    let el = demoKeys.get(key);
+    if (!el?.isConnected) {
+      el = box.querySelector(`.gamepad-btn--skill[data-key="${key}"]`);
+      demoKeys.set(key, el);
+    }
+    return el;
+  };
+  const applyDemo = (want) => {
+    for (const key of DEMO_KEYS) {
+      const el = demoKey(key);
+      if (!el) continue;
+      const next = want && want.key === key ? want.demo : null;
+      if (el.getAttribute('data-demo') !== next) {
+        if (next) el.setAttribute('data-demo', next);
+        else el.removeAttribute('data-demo');
       }
     }
   };
 
-  // quiet: no key press (the first frame and the still picture press nothing)
-  const spawn = (kind, p = 0, quiet = false) => {
+  // A card's place and size, from the widths of its words (each measured once in its font, again when fonts arrive)
+  const widths = new Map();
+  const widthOf = (text, font) => {
+    const id = `${font}|${text}`;
+    let v = widths.get(id);
+    if (v == null) {
+      ctx.font = font;
+      v = ctx.measureText(text).width / BASE_PX;
+      widths.set(id, v);
+    }
+    return v;
+  };
+  const layoutFor = (card) => (room
+    ? cardLayout({ w, top: slotTop, bottom: slotBottom, textW: widthOf(card.text, CARD_FONTS.text), labelW: widthOf(CARD_LABEL, CARD_FONTS.label) })
+    : null);
+
+  // Where a card stands now: one still rising into place is lower than its settled place (draw), so a press during its
+  // entry bursts it, or leaves its payoff, where it was drawn
+  const placedFor = (card) => {
+    const layout = layoutFor(card);
+    const off = layout ? Math.round(director.now().offset * layout.lift) : 0;
+    return off ? { ...layout, y: layout.y + off, cy: layout.cy + off } : layout;
+  };
+
+  // The card bursts into pixel squares in the mark's colours (problemCards.js), kept as fractions of the box
+  const spawnPoof = (n) => {
+    const layout = placedFor(cardAt(n));
+    if (!layout) return;
+    const count = mode === 'lively' ? 24 : 16;
+    parts.push({ kind: 'poof', p: 0, life: POOF_MS, squares: poofSquares(layout, { count, seed: n, w, h }) });
+  };
+
+  // What a squashed card leaves: a message that holds where the card was, then rises into the light like the others.
+  // Never counted in nextMsg, so the ambient messages come back in their order.
+  const spawnPayoff = (card, byVisitor) => {
+    const layout = placedFor(card);
+    const { text, sub, colour } = payoffOf(card, { byVisitor, wide: w >= WIDE_PX });
+    parts.push({
+      kind: 'msg', text, sub, colour, p: 0, payoff: true, demo: !byVisitor,
+      x0: 0.5, rise: 0, x1: 0.5 + (rand() * 2 - 1) * 0.03, y1: 0.17 + rand() * 0.03, sway: 0, phase: 0,
+      y0: layout ? layout.cy / h : null, cardPx: layout?.textPx ?? 0, hold: PAYOFF_HOLD, life: ATTRACT.payoffMs,
+    });
+  };
+
+  const spawn = (kind, p = 0) => {
     let text;
     let colour;
     if (kind === 'msg') {
       const pool = w >= WIDE_PX ? WIDE_MESSAGES : MESSAGES;
       text = pool[nextMsg % pool.length];
       colour = COLOURS[nextMsg % COLOURS.length];
-      if (!quiet && animating()) press(nextMsg);
       nextMsg += 1;
     } else if (kind === 'code') {
       text = CODE[Math.floor(rand() * CODE.length)];
@@ -215,13 +324,14 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     });
   };
 
-  // A full scene at once: the first frame, and the still picture for reduced motion
+  // A full scene at once: the first frame, and the still picture for reduced motion. With a card on show, no messages:
+  // the card is the one thing to read
   const fill = () => {
     parts = [];
     nextMsg = 0;
-    const msgs = m.msgs + (wide >= 1.5 ? 1 : 0);
-    for (let i = 0; i < msgs; i++) spawn('msg', 0.08 + i * (0.9 / msgs), true);
-    for (let j = 0; j < Math.round(m.bits * more); j++) spawn(rand() < 0.3 ? 'code' : 'bit', rand() * 0.95, true);
+    const msgs = showing() ? 0 : m.msgs + (wide >= 1.5 ? 1 : 0);
+    for (let i = 0; i < msgs; i++) spawn('msg', 0.08 + i * (0.9 / msgs));
+    for (let j = 0; j < Math.round(m.bits * more); j++) spawn(rand() < 0.3 ? 'code' : 'bit', rand() * 0.95);
   };
 
   // The light and its rays on c, in box units, centred at (w / 2, 0.17 h) and filling x0..x1, y0..y1
@@ -315,6 +425,14 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     const unit = clamp(w / 900, 0.62, 1.25) * m.size;
     const msgUnit = Math.max(unit, 0.6); // in a small box the messages stay readable as they leave the pad
     const maxHalf = w / 2 - 8; // half the widest a text may be: the box less 8 px on each side
+    // The attract mode's card, if one is on show (measured before the texts set their fonts)
+    let card = null;
+    if (director && room) {
+      const state = director.now();
+      const c = state.cardAlpha > 0 ? cardAt(state.n) : null;
+      const layout = c && layoutFor(c);
+      if (layout) card = { c, layout, alpha: state.cardAlpha, offsetY: state.offset * layout.lift };
+    }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     // A crisp one-pixel shadow under the messages instead of a glow: sharper lettering, and cheap to draw
@@ -322,28 +440,35 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     ctx.shadowOffsetX = 0;
     ctx.shadowColor = '#0b1220';
     let font = '';
+    const setFont = (next) => {
+      if (next !== font) {
+        font = next;
+        ctx.font = font;
+      }
+    };
     parts.sort((a, b) => b.p - a.p);
     // Where everything goes this frame, before anything is drawn
     const items = [];
     for (const q of parts) {
-      // A message first holds above the pad, whole and readable, then rises; code rises at once.
-      // Quick off the pad, slow into the distance.
-      const go = q.kind === 'msg' ? Math.max(0, (q.p - MSG_HOLD) / (1 - MSG_HOLD)) : q.p;
+      if (q.kind === 'poof') continue;
+      // A message first holds above the pad (a payoff where its card was), whole and readable, then rises; code rises
+      // at once. Quick off the pad, slow into the distance.
+      const hold = q.hold ?? MSG_HOLD;
+      const go = q.kind === 'msg' ? Math.max(0, (q.p - hold) / (1 - hold)) : q.p;
       const e = 1 - (1 - go) ** 2.2;
-      const y0 = q.kind === 'msg' ? padEdge - 0.04 : padTop + q.rise;
+      const y0 = q.kind === 'msg' ? (q.y0 ?? padEdge - 0.04) : padTop + q.rise;
       const x = (q.x0 + (q.x1 - q.x0) * e + Math.sin(q.phase + q.p * 5) * q.sway * (1 - e)) * w;
       const y = (y0 + (q.y1 - y0) * e) * h;
       const scale = 1 - 0.86 * e;
-      const alpha = Math.min(1, q.p * 10) * (1 - q.p) ** 0.7 * m.dim;
-      let px = (q.kind === 'msg' ? 27 * msgUnit : (q.kind === 'code' ? 15 : 14) * unit) * scale;
+      const alpha = Math.min(1, q.p * 10) * (1 - q.p) ** 0.7 * m.dim * (q.fade ?? 1);
+      // A payoff is never smaller than the card it came from
+      let px = (q.kind === 'msg' ? Math.max(27 * msgUnit, 1.15 * (q.cardPx || 0)) : (q.kind === 'code' ? 15 : 14) * unit) * scale;
       if (px < 2.5 || alpha < 0.02) continue;
       // Width per pixel of size, measured once (and again when the real font arrives: onFonts)
       if (q.w1 == null) {
-        if (FONTS[q.kind] !== font) {
-          font = FONTS[q.kind];
-          ctx.font = font;
-        }
+        setFont(FONTS[q.kind]);
         q.w1 = ctx.measureText(q.text).width / BASE_PX;
+        q.sw1 = q.sub ? ctx.measureText(q.sub).width / BASE_PX : 0;
       }
       let half = (q.w1 * px) / 2 + 4;
       if (half > maxHalf && q.w1 > 0) {
@@ -352,44 +477,94 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
         half = maxHalf;
         if (px < 2.5) continue;
       }
-      items.push({ q, x: Math.max(half, Math.min(w - half, x)), y, px, half, alpha, scale });
+      // A payoff's second line, in a wide box: what the fix saved or found, smaller, under the first
+      const subPx = q.sub ? Math.min(0.6 * px, ((maxHalf - 4) * 2) / (q.sw1 || 1)) : 0;
+      const wideHalf = Math.max(half, q.sub ? (q.sw1 * subPx) / 2 + 4 : 0);
+      items.push({ q, x: Math.max(wideHalf, Math.min(w - wideHalf, x)), y, px, subPx, half, wideHalf, alpha, scale });
     }
     const msgAlpha = (it) => Math.min(1, it.alpha / m.dim) * (0.55 + 0.45 * m.dim);
-    // How much each message hides the code behind it: as much as it can be read, by its size and how far it has faded
-    // in. Both change a little each frame, so the code behind fades in and out smoothly.
-    const shown = items
+    // What code, bits and squares fade behind: each message as much as it can be read, by its size and how far it has
+    // faded in (both change a little each frame, so the code behind fades in and out smoothly), and the card as much as
+    // it is there
+    const occluders = items
       .filter((it) => it.q.kind === 'msg')
-      .map((it) => ({ ...it, k: clamp(msgAlpha(it) / 0.5, 0, 1) * smooth((it.scale - VEIL_FROM) / (VEIL_FULL - VEIL_FROM)) }))
-      .filter((it) => it.k > 0);
-    // Code fades as it nears a message, by its distance from the message's box across or up and down (no hard edge)
-    const veil = (it) => {
+      .map((it) => ({
+        x: it.x,
+        y: it.q.sub ? it.y + 0.36 * it.px : it.y,
+        hw: it.wideHalf,
+        hh: it.q.sub ? 0.96 * it.px : it.px * 0.6,
+        falloff: it.px * 1.2,
+        k: clamp(msgAlpha(it) / 0.5, 0, 1) * smooth((it.scale - VEIL_FROM) / (VEIL_FULL - VEIL_FROM)),
+      }))
+      .filter((o) => o.k > 0);
+    if (card) {
+      const { layout } = card;
+      occluders.push({
+        x: layout.cx, y: layout.cy + card.offsetY, hw: layout.width / 2, hh: layout.height / 2,
+        falloff: layout.textPx * 1.2, k: clamp(card.alpha / 0.5, 0, 1),
+      });
+    }
+    // Faded by distance from each one's box, across or up and down (no hard edge)
+    const veil = (x, y, hw, hh) => {
       let f = 1;
-      for (const msg of shown) {
-        const across = Math.abs(it.x - msg.x) - (msg.half + it.half);
-        const updown = Math.abs(it.y - msg.y) - (msg.px * 0.6 + it.px * 0.5);
-        const near = clamp(VEILED + Math.max(across, updown) / (msg.px * 1.2), VEILED, 1);
-        f = Math.min(f, 1 - msg.k * (1 - near));
+      for (const o of occluders) {
+        const across = Math.abs(x - o.x) - (o.hw + hw);
+        const updown = Math.abs(y - o.y) - (o.hh + hh);
+        const near = clamp(VEILED + Math.max(across, updown) / o.falloff, VEILED, 1);
+        f = Math.min(f, 1 - o.k * (1 - near));
       }
       return f;
     };
-    // Code and bits first, then the messages over them
-    for (const it of [...items.filter((i) => i.q.kind !== 'msg'), ...items.filter((i) => i.q.kind === 'msg')]) {
+    // Code and bits first
+    ctx.shadowOffsetY = 0;
+    for (const it of items) {
       const { q } = it;
-      if (FONTS[q.kind] !== font) {
-        font = FONTS[q.kind];
-        ctx.font = font;
-      }
-      ctx.globalAlpha = q.kind === 'msg' ? msgAlpha(it) : it.alpha * 0.8 * veil(it);
+      if (q.kind === 'msg') continue;
+      setFont(FONTS[q.kind]);
+      ctx.globalAlpha = it.alpha * 0.8 * veil(it.x, it.y, it.half, it.px * 0.5);
       ctx.fillStyle = q.colour;
-      ctx.shadowOffsetY = q.kind === 'msg' ? Math.round(dpr) : 0; // shadow offsets are in device pixels
       const s = it.px / BASE_PX;
       ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * it.x, dpr * it.y);
       ctx.fillText(q.text, 0, 0);
+    }
+    // Then a squashed card's squares
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const q of parts) {
+      if (q.kind !== 'poof') continue;
+      const ms = q.p * q.life;
+      for (const sq of q.squares) {
+        const at = squareAt(sq, ms, { w, h });
+        if (at.alpha <= 0) continue;
+        const r = at.side / 2;
+        ctx.globalAlpha = at.alpha * veil(at.x + r, at.y + r, r, r);
+        ctx.fillStyle = at.colour;
+        ctx.fillRect(at.x, at.y, at.side, at.side);
+      }
+    }
+    // Then the messages
+    for (const it of items) {
+      const { q } = it;
+      if (q.kind !== 'msg') continue;
+      setFont(FONTS.msg);
+      ctx.globalAlpha = msgAlpha(it);
+      ctx.fillStyle = q.colour;
+      ctx.shadowOffsetY = Math.round(dpr); // shadow offsets are in device pixels
+      const s = it.px / BASE_PX;
+      ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * it.x, dpr * it.y);
+      ctx.fillText(q.text, 0, 0);
+      if (q.sub && it.subPx >= 2.5) {
+        ctx.fillStyle = '#dbe5f3';
+        const ss = it.subPx / BASE_PX;
+        ctx.setTransform(dpr * ss, 0, 0, dpr * ss, dpr * it.x, dpr * (it.y + 0.6 * it.px + 0.6 * it.subPx));
+        ctx.fillText(q.sub, 0, 0);
+      }
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
     ctx.shadowOffsetY = 0;
     ctx.shadowColor = 'transparent';
+    // The card last: nothing is ever drawn over its words
+    if (card) paintCard(ctx, card.layout, card.c, { alpha: card.alpha, offsetY: card.offsetY, dpr, fonts: CARD_FONTS, basePx: BASE_PX });
   };
 
   const step = (t) => {
@@ -398,14 +573,25 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     const dt = Math.min(64, t - (last || t));
     last = t;
     sinceBit += dt;
-    sinceMsg += dt;
+    if (!showing()) sinceMsg += dt; // while a card is on show it is the one thing to read: no messages
     if (sinceBit > m.bitEvery / more) { sinceBit = 0; spawn(rand() < 0.3 ? 'code' : 'bit'); }
     if (sinceMsg > m.msgEvery) { sinceMsg = 0; spawn('msg'); }
-    for (let i = parts.length - 1; i >= 0; i--) {
-      parts[i].p += dt / parts[i].life;
-      if (parts[i].p >= 1) parts.splice(i, 1);
+    // The attract mode moves on with the scene's own clock (dormant while the box has no room for a card)
+    if (director && (room || director.done)) {
+      for (const event of director.advance(dt, { held: hoverHold || focusHold })) {
+        if (event.type === 'poof') spawnPoof(event.n);
+        else if (event.type === 'payoff') spawnPayoff(cardAt(event.n), event.by === 'visitor');
+        else if (event.type === 'bright-off') delete box.dataset.squash;
+      }
+      const state = director.now();
+      applyDemo(showing() && state.demo ? { key: cardAt(state.n).key, demo: state.demo } : null);
     }
-    letGo(t);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const q = parts[i];
+      q.p += dt / q.life;
+      if (q.fade != null) q.fade -= dt / LEAVE_MS; // a demo payoff leaving as the visitor takes over
+      if (q.p >= 1 || q.fade <= 0) parts.splice(i, 1);
+    }
     // Everything moves every frame; a picture is drawn at most 30 times a second (60, 120 Hz screens alike)
     if (t - drawnAt >= DRAW_EVERY) {
       drawnAt = t;
@@ -425,7 +611,10 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     }
     if (frame) window.cancelAnimationFrame(frame);
     frame = 0;
-    letGo();
+    // Stopped (paused, off screen, a hidden tab): no ring and no key down while nothing moves (they come back with the
+    // next frame, where they were); a squash's bright moment cut short this way does not come back
+    applyDemo(null);
+    delete box.dataset.squash;
   };
 
   // Resizing the canvas clears it, so draw again at once (also while the loop runs: no blank frame)
@@ -478,10 +667,43 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
   const onFonts = () => {
     if (!alive) return;
     for (const q of parts) q.w1 = null;
+    widths.clear();
     if (!frame) draw(last);
   };
   document.fonts?.load?.(`700 16px ${MSG_FONT}`).then(onFonts, () => {});
   document.fonts?.ready?.then(onFonts, () => {});
+
+  // The attract mode waits (no demo press starts) while a mouse or a pen is over the controller, or the keyboard's focus
+  // is in it: the card stays for the visitor to read and press
+  const onPointerEnter = (e) => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') hoverHold = true; };
+  const onPointerLeave = () => { hoverHold = false; };
+  const onFocusIn = (e) => {
+    try {
+      if (e.target?.matches?.(':focus-visible')) focusHold = true;
+    } catch {
+      // a browser without :focus-visible: no hold
+    }
+  };
+  const onFocusOut = (e) => { if (!pad?.contains(e.relatedTarget)) focusHold = false; };
+  if (director && pad) {
+    // A scene made again (reduced motion switched off) with the mouse or the keyboard's focus already there: no
+    // pointerenter or focusin comes for it
+    try {
+      hoverHold = pad.matches(':hover');
+    } catch {
+      hoverHold = false;
+    }
+    try {
+      const active = document.activeElement;
+      focusHold = Boolean(active && pad.contains(active) && active.matches(':focus-visible'));
+    } catch {
+      focusHold = false;
+    }
+    pad.addEventListener('pointerenter', onPointerEnter);
+    pad.addEventListener('pointerleave', onPointerLeave);
+    pad.addEventListener('focusin', onFocusIn);
+    pad.addEventListener('focusout', onFocusOut);
+  }
 
   measure();
   fill();
@@ -493,11 +715,37 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
       paused = Boolean(next);
       sync();
     },
+    // The visitor pressed a key (or used the d-pad): the attract mode ends for this page view. The card's own key, or
+    // RUN, while the card can be read squashes it: the scene bursts it (if the scene is running) and the answer names
+    // the card's story, for the panel to play. Anything else lets the card go.
+    endAttract(key) {
+      if (!alive || !director || director.done) return null;
+      const live = animating();
+      const { hit, card } = director.end(room ? key : null, { live });
+      applyDemo(null);
+      sinceMsg = 0; // the messages come back a little after the press
+      for (const q of parts) if (q.demo) q.fade = 1; // a demo payoff still rising fades fast: no "+500" beside the XP
+      if (hit !== null && live) {
+        spawnPoof(hit);
+        box.dataset.squash = ''; // the texts stay bright for the burst before the panel dims them (GamepadScene.css)
+      }
+      if (!live) {
+        parts = parts.filter((q) => !q.demo);
+        draw(last);
+      }
+      tell();
+      return hit !== null ? { kind: card.kind, item: card.item } : null;
+    },
     destroy() {
       alive = false;
       if (frame) window.cancelAnimationFrame(frame);
       frame = 0;
-      letGo();
+      applyDemo(null);
+      delete box.dataset.squash;
+      pad?.removeEventListener('pointerenter', onPointerEnter);
+      pad?.removeEventListener('pointerleave', onPointerLeave);
+      pad?.removeEventListener('focusin', onFocusIn);
+      pad?.removeEventListener('focusout', onFocusOut);
       resizeObserver?.disconnect();
       if (!resizeObserver) window.removeEventListener('resize', onResize);
       intersectionObserver?.disconnect();
@@ -578,9 +826,9 @@ const SkillIcon = ({ name }) => (
 
 // The mission screen, in the middle of the controller: what a key does while the pointer or the focus is on it (so
 // the round keys need no printed words), the skill of the story playing, LEVEL UP! at its end, and the XP this visit
-// has earned (XP_PER_STORY a story). Before the first press it says to try a button. HTML over the drawing, so its
-// letters stay readable (never below 10 px) on a phone; hidden from screen readers, which hear the keys' names and
-// each story's start and end instead.
+// has earned (XP_PER_STORY a story). Before the first press it says to try a button, under DEMO while the attract mode
+// plays (READY where it does not). HTML over the drawing, so its letters stay readable (never below 10 px) on a phone;
+// hidden from screen readers, which hear the keys' names and each story's start and end instead.
 export const XP_PER_STORY = 250;
 const SCREEN_NAMES = { ...Object.fromEntries(SKILL_KEYS.map((k) => [k.key, k.name])), run: 'SURPRISE' };
 const KEY_OF_KIND = Object.fromEntries(SKILL_KEYS.map((k) => [k.kind, k.key]));
@@ -589,11 +837,11 @@ const HintArrow = () => (
     <path d="M0 0H1V1H2V2H3V3H2V4H1V5H0Z" fill="currentColor" />
   </svg>
 );
-const MissionScreen = ({ aim, story, wins, hint }) => {
+const MissionScreen = ({ aim, story, wins, hint, demo }) => {
   const done = story && story.step >= LAST_STEP;
   const [tone, title] = aim ? [aim, SCREEN_NAMES[aim]]
     : story ? (done ? ['win', 'LEVEL UP!'] : [KEY_OF_KIND[story.kind], SCREEN_NAMES[KEY_OF_KIND[story.kind]]])
-      : ['idle', 'READY'];
+      : demo ? ['demo', 'DEMO'] : ['idle', 'READY'];
   return (
     // Keyed by their words: new words come in a new line of text, which is no layout shift, where centred words
     // changing length in place would count as one on every hover
@@ -671,7 +919,7 @@ export const dpadLean = (x, y, rect, current) => {
   return next;
 };
 
-const Gamepad = React.forwardRef(({ ids, onPress, hint, sound, paused, onPause, story, wins }, ref) => {
+const Gamepad = React.forwardRef(({ ids, onPress, onTakeOver, hint, sound, paused, onPause, story, wins, demo }, ref) => {
   const [move, setMove] = useState(null);
   const [lean, setLean] = useState(null);
   const [aim, setAim] = useState(null); // the key under the pointer or with the focus: the screen says what it does
@@ -718,7 +966,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound, paused, onPause, 
       <path d="M150,36C210,27 350,27 410,36" fill="none" stroke="#ffffff" strokeOpacity=".09" strokeWidth="2" strokeLinecap="round" />
       {/* The d-pad's well and its four arms, each with its arrow (the lit one shows where the controller goes) */}
       <circle cx={DPAD_AT[0]} cy={DPAD_AT[1]} r="54" fill="#121a36" stroke="#26335f" strokeWidth="1.5" />
-      <g className="gamepad-key" data-key="pad">
+      <g>
         <g transform={`translate(${DPAD_AT[0]} ${DPAD_AT[1] + 3})`} fill="#0b1124">
           {Object.values(ARMS).map((turn) => <path key={turn} d={ARM} transform={`rotate(${turn})`} />)}
         </g>
@@ -742,7 +990,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound, paused, onPause, 
         <text x="248" y="135" fontSize="16" fill={`url(#${ids.run})`} letterSpacing="1.6">LEVEL UP</text>
       </g>
     </svg>
-    <MissionScreen aim={aim} story={story} wins={wins} hint={hint} />
+    <MissionScreen aim={aim} story={story} wins={wins} hint={hint} demo={demo} />
     <button
       type="button"
       className="gamepad-dpad"
@@ -754,6 +1002,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound, paused, onPause, 
         // mouse over the centre, the way of the arm under it as the controller sits now
         const dir = (e.pointerType === 'mouse' && lean) || dpadDirection(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
         if (!dir) return;
+        onTakeOver?.(); // any use of the d-pad ends the attract mode
         e.currentTarget.setPointerCapture?.(e.pointerId); // the press keeps its direction while the controller slides
         steer(dir);
         sound?.move(dir);
@@ -772,6 +1021,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound, paused, onPause, 
         // With Alt, Ctrl or Cmd an arrow is the browser's or the system's (Back, Forward, ...): leave it to them
         if (!dir || e.altKey || e.ctrlKey || e.metaKey) return;
         e.preventDefault(); // the arrow steers the controller, not the page
+        onTakeOver?.();
         if (e.repeat && move === dir) return; // the key repeating while held
         held.current = [...held.current.filter((d) => d !== dir), dir];
         steer(dir);
@@ -794,6 +1044,7 @@ const Gamepad = React.forwardRef(({ ids, onPress, hint, sound, paused, onPause, 
           sound?.unlock(); // a finger already steered on pointer down; a phone lets sound start only now
           return;
         }
+        onTakeOver?.();
         steer('up');
         sound?.hop();
         letGo();
@@ -933,10 +1184,12 @@ const revealPanel = (panel, key, byPointer) => {
   if (by !== 0) window.scrollBy({ top: by });
 };
 
-const GamepadScene = ({ mode = 'calm', className = '' }) => {
+const GamepadScene = ({ mode = 'calm', className = '', attract = true }) => {
   const reduced = useReducedMotion();
   const [paused, setPaused] = useState(false);
   const [touched, setTouched] = useState(false);
+  const [demo, setDemo] = useState(false); // the attract mode is showing a card (told by the scene, only on a change)
+  const takenOverRef = useRef(false); // the visitor has pressed something: no attract mode again in this page view
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const ids = { run: `gamepad-run-${uid}`, body: `gamepad-body-${uid}` };
   const boxRef = useRef(null);
@@ -974,25 +1227,37 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
   useEffect(() => {
     const scene = createScene({
       box: boxRef.current, canvas: canvasRef.current, light: lightRef.current, pad: padRef.current, mode, still: reduced, paused: pausedRef.current,
+      attract: attract && !takenOverRef.current, onAttract: setDemo,
     });
     sceneRef.current = scene;
     return () => {
       scene.destroy();
       sceneRef.current = null;
     };
-  }, [mode, reduced]);
+  }, [mode, reduced, attract]);
 
   useEffect(() => {
     pausedRef.current = paused;
     sceneRef.current?.setPaused(paused);
   }, [paused]);
 
+  // The visitor's first press ends the attract mode for good. The answer is the card the press squashed, if it did
+  const takeOver = (key) => {
+    if (takenOverRef.current) return null;
+    takenOverRef.current = true;
+    setDemo(false);
+    return sceneRef.current?.endAttract(key) ?? null;
+  };
+
   const press = (kind, key, byPointer = false) => {
     pressedRef.current = key;
     pointerRef.current = byPointer;
     setTouched(true);
     sound?.key(key?.dataset?.key);
-    play(kind);
+    const squashed = takeOver(key?.dataset?.key);
+    // A squashed card opens its own story; any other press plays as always
+    if (squashed) play(squashed.kind, squashed.item);
+    else play(kind);
   };
   const closeStory = () => {
     close();
@@ -1035,8 +1300,8 @@ const GamepadScene = ({ mode = 'calm', className = '' }) => {
           </button>
         </div>
         <Gamepad
-          ref={padRef} ids={ids} onPress={press} hint={!touched} sound={sound} story={story} wins={wins}
-          paused={paused} onPause={reduced ? null : () => setPaused((p) => !p)}
+          ref={padRef} ids={ids} onPress={press} onTakeOver={() => takeOver('pad')} hint={!touched} sound={sound} story={story}
+          wins={wins} demo={demo} paused={paused} onPause={reduced ? null : () => setPaused((p) => !p)}
         />
       </div>
       <GamepadStory key={story?.id} ref={panelRef} story={story} onClose={closeStory} />

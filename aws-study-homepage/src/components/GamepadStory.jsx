@@ -53,25 +53,32 @@ const shuffled = (list, random) => {
 };
 
 // The next story of a kind: each press shows a different one until all have been seen, and a new round never
-// starts with the story just shown
+// starts with the story just shown. A story asked for by name (the attract mode's card the visitor squashed, always
+// the page view's first press) is shown and taken out of the round, which starts with it if none is under way: that
+// key's next presses show every other story before it comes back.
 const makePicker = (random) => {
   const queues = {};
   const last = {};
-  return (kind) => {
+  return (kind, wanted) => {
     const pool = kind === 'sql' ? INVESTIGATIONS : AUTOMATIONS.filter((s) => s.kind === kind);
     if (!queues[kind]?.length) {
       const round = shuffled(pool, random);
       if (round.length > 1 && round[0] === last[kind]) round.push(round.shift());
       queues[kind] = round;
     }
+    if (wanted) {
+      queues[kind] = queues[kind].filter((s) => s !== wanted);
+      last[kind] = wanted;
+      return wanted;
+    }
     last[kind] = queues[kind].shift();
     return last[kind];
   };
 };
 
-// The story state and its clock. play(kind) starts one (another press restarts), close() ends it. wins counts the
-// stories that reached their end this visit (the controller's screen turns them into XP); one replaced or closed
-// before its end does not count.
+// The story state and its clock. play(kind) starts one (another press restarts; play(kind, item) that very story),
+// close() ends it. wins counts the stories that reached their end this visit (the controller's screen turns them
+// into XP); one replaced or closed before its end does not count.
 export const useGamepadStory = ({ reduced, random = Math.random } = {}) => {
   const [story, setStory] = useState(null);
   const [wins, setWins] = useState(0);
@@ -84,10 +91,10 @@ export const useGamepadStory = ({ reduced, random = Math.random } = {}) => {
     timers.current = [];
   };
 
-  const play = useCallback((requested) => {
+  const play = useCallback((requested, wanted) => {
     clear();
     const kind = requested === 'any' ? ANY[Math.floor(random() * ANY.length)] : requested;
-    const item = pick.current(kind);
+    const item = pick.current(kind, wanted);
     if (!item) return;
     const { group, rewards } = KINDS[kind];
     const base = { kind, group, item, rewards: shuffled(rewardsFor(rewards), random).slice(0, 3), id: `${kind}-${item.id}-${Date.now()}` };
