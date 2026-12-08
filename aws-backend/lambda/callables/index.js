@@ -47,6 +47,7 @@ const ALLOWED_ORIGINS = [
   "https://typescript.aws-study-flashcards-app.com",
   "https://spanish.aws-study-flashcards-app.com",
   "https://react.aws-study-flashcards-app.com",
+  "https://maps.aws-study-flashcards-app.com",
   // Moving to levelupstudyhub.com: checkout may return buyers to the new
   // names too, while the old names above keep working during the move.
   "https://levelupstudyhub.com",
@@ -60,6 +61,7 @@ const ALLOWED_ORIGINS = [
   "https://typescript.levelupstudyhub.com",
   "https://spanish.levelupstudyhub.com",
   "https://react.levelupstudyhub.com",
+  "https://maps.levelupstudyhub.com",
   "http://localhost:5173",
   "http://localhost:5174",
   "http://localhost:5175",

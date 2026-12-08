@@ -249,7 +249,9 @@ A throwaway prototype, kept on the branch `claude/gis-leaflet-trial` and not for
   - phones;
   - the hashed-asset loading the React runtime uses (`reactRuntimePlugin.js`), which Leaflet would follow.
 
-**Next:** the course scaffold, with the free Tutorial 1 and the engine pieces it needs:
+**Scaffold, 2026-12-08:** the map practice runtime is in #156. The Understanding GIS scaffold with the free Tutorial 1 follows in its own pull request, with the launch runbook `docs/launch-understanding-gis.md`. One finding needs the owner before the course can be sold: Stripe's Customer Portal allows plan switching among at most 10 products, and this course would be the 11th (runbook step 2).
+
+**Planned at the time of the trial:** the course scaffold, with the free Tutorial 1 and the engine pieces it needs:
 - the `geojson` step kind;
 - Leaflet as a hashed asset;
 - the embedded marker icon;
@@ -354,3 +356,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-04: React Tutorial 5 merged (#146): React for AWS is complete (5 tutorials, 16 hours). Owner: launch steps in `docs/launch-react.md`.
 - 2026-12-08: GIS track proposal written ("GIS track" section): course order, an outline for Understanding GIS, engine needs and the owner's decisions. Proposal only: no lesson or engine code until the owner confirms. Most official GIS sites were blocked from that session, so versions come from npm, and the remaining facts are listed to be read on the day.
 - 2026-12-08: GIS proposal merged (#153). The owner confirmed every recommendation. Leaflet trial done (branch `claude/gis-leaflet-trial`, not for merging): it works in jsdom and in Chromium. It found three engine tasks: Turf misses self-crossing rings, the marker icon is missing in the sandbox, and jsdom has no layout. Next: the Understanding GIS scaffold.
+- 2026-12-08: map practice runtime in review (#156). Understanding GIS scaffold and free Tutorial 1 in review. Not sellable until the owner decides how to handle Stripe's 10-product limit on portal plan switching (`docs/launch-understanding-gis.md` step 2). An offline basemap is still to come.

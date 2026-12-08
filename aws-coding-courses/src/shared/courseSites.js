@@ -10,6 +10,8 @@ export const COURSE_SITES = [
   { id: 'tech-spanish', title: 'Tech Spanish ↔ Tech English', url: 'https://spanish.aws-study-flashcards-app.com', live: false },
   // Old name until react.levelupstudyhub.com exists (docs/launch-react.md)
   { id: 'react-for-aws', title: 'React for AWS', url: 'https://react.aws-study-flashcards-app.com', live: true },
+  // The first GIS course; old name until maps.levelupstudyhub.com exists (docs/launch-understanding-gis.md)
+  { id: 'understanding-gis', title: 'Understanding GIS', url: 'https://maps.aws-study-flashcards-app.com', live: false },
 ];
 
 /** The other course sites, for one course's footer. */
