@@ -598,3 +598,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-08: Tech Basics Tutorial 5 (the cloud and SaaS) in review.
 - 2026-12-08: Tech Basics Tutorial 6 (data and databases) in review.
 - 2026-12-08: Tech Basics Tutorial 7 (security basics) in review.
+- 2026-12-08: Tech Basics Tutorial 8 (troubleshoot like IT) in review: every planned Tech Basics tutorial is written (#161, #164, #165, #167 to #172). Still to add: one "check the AI" step per tutorial, once the `spot` kind (#162) is on main. Owner: the name `tech.` and `docs/launch-tech-basics.md`.
