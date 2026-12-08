@@ -1,14 +1,16 @@
 // Start here (free): how Tech Basics for Everyone works. A short tour of every
 // kind of step the course uses (read, quiz, flashcards, a troubleshooting
 // ticket, Build it), on a problem anyone has seen: a monitor that shows nothing.
-// No facts from outside sources here: Tutorial 1 onwards cites what it reads.
+// One outside fact, read on 2026-12-08: comptia.org/en-us/certifications/tech/ describes
+// Tech+ (FC0-U71) as entry-level, "no prior experience necessary". Tutorial 1 onwards cites
+// what it reads.
 
 const startHere = {
   slug: 'start-here',
   number: 0,
   free: true,
   title: 'Start here: how this course works',
-  situation: 'You came in on Monday, pressed the power button, and the monitor stayed black. You almost called IT. A minute later you noticed the cable had come loose. Most everyday tech problems are like that: you can find the cause yourself if you know where to look and what to ask first. This course teaches you where to look.',
+  situation: 'You came in on Monday, sat down at the computer you leave on all week, and the monitor stayed black. You almost called IT. A minute later you noticed the cable had come loose. Most everyday tech problems are like that: you can find the cause yourself if you know where to look and what to ask first. This course teaches you where to look.',
   level: 'Beginner',
   hours: 0.5,
   skills: ['troubleshooting', 'tickets', 'checking AI advice'],
@@ -19,21 +21,21 @@ const startHere = {
       kind: 'read',
       title: 'Do it, check it, show it',
       minutes: 4,
-      body: `**Why this course.** Every job runs on a computer, a network, files in several places and a few cloud apps. When one of them misbehaves, most people wait for IT or ask an AI tool and follow whatever it says. Both are slow, and the second one can make things worse. Knowing a little about how the pieces fit lets you fix the everyday problems yourself, and tell good advice from bad.
+      body: `**Why this course.** Most office jobs run on a computer, a network, files in several places and a few cloud apps. When one of them misbehaves, most people wait for IT, or ask an AI tool and follow whatever it says. Waiting is slow, and following an AI blindly can make things worse. Knowing a little about how the pieces fit lets you fix the everyday problems yourself, and tell good advice from bad.
 
-Every tutorial follows the same three moves:
+The tutorials are built on three moves:
 
 | Move | What you do | Why |
 |---|---|---|
 | **Do it** | Read a short explanation, then work a **troubleshooting ticket**: a problem someone reported, solved one decision at a time | You learn faster by deciding than by reading |
-| **Check it** | Read an answer an AI tool gave about the same problem, and find what is wrong in it | AI tools sound sure of themselves even when they are wrong. Checking them is a work skill now. |
+| **Check it** | Read an answer an AI tool gave about the same problem, and find what is wrong in it. These steps are being added to the tutorials now. | AI tools sound sure of themselves even when they are wrong. Checking them is a work skill now. |
 | **Show it** | A short **Build it** step on your own computer, and by the end of the course a set of solved tickets and a ticket template | Something you can show your manager or your team |
 
 **Plain words first.** Every technical term is explained the first time it appears in a tutorial, even if an earlier tutorial explained it too. A **ticket**, for example, is a written request for help with a problem, the way IT teams track their work.
 
 **What runs where.** The tickets and quizzes run in this page. Nothing here touches your computer. The AI answers you check were written in advance, so they are the same for everyone and nothing you type is sent to an AI. The Build it steps show you the real thing on your own **Windows** PC or **Mac**. They only look around: nothing is installed or changed.
 
-**An optional next goal.** The tutorials cover the same topics as the **CompTIA Tech+** exam, an entry-level certification about everyday technology. This course is not a CompTIA course and does not prepare you for any particular exam, but if you want a certificate later, that is a sensible next step.
+**An optional next goal.** The course outline follows the topic areas of **CompTIA Tech+**, an entry-level certification about everyday technology. This course is not a CompTIA course and does not prepare you for any particular exam, but if you want a certification later, it is one option.
 
 **In short:** do the ticket, check the AI, show what you did. Next, a quick check that the course makes sense so far.`,
     },
@@ -47,7 +49,7 @@ Every tutorial follows the same three moves:
           q: 'In a **Check it** step, what are you looking for?',
           options: ['A typing mistake in the lesson', 'What is wrong in an answer an AI tool gave', 'The fastest way to call IT', 'Which button to press next'],
           answer: 1,
-          explain: 'Each tutorial has an AI answer written in advance with mistakes in it. Finding them is the skill: AI tools can sound sure while being wrong.',
+          explain: 'Check it steps give you an AI answer written in advance with mistakes in it. Finding them is the skill: AI tools can sound sure while being wrong.',
         },
         {
           q: 'When you work a troubleshooting ticket in this course, what happens on your own computer?',
@@ -109,7 +111,7 @@ Every tutorial follows the same three moves:
           ],
         },
         cable: {
-          text: 'The cable is half out of the power strip under the desk. The cleaners were in over the weekend.',
+          text: 'The cable is half out of the power strip under the desk. The cleaners were in over the weekend, and the computer itself stayed on.',
           choices: [
             { label: 'Push it back in and press the monitor\'s power button', to: 'fixed', explain: 'Fix the cause you found, then check that the symptom is gone.' },
             { label: 'Write a ticket for a new power strip', explain: 'Nothing points at the power strip yet: the cable was simply loose. Fix the simple thing first and see if it works.' },

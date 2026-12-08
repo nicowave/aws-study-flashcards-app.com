@@ -26,14 +26,14 @@ const course = {
   lede: 'Tech Basics for Everyone is for anyone with a computer at work. Learn what is inside the machine, where your files really live, how the network and the cloud work, and how to keep your accounts safe. You practise on troubleshooting tickets in your browser, check the advice an AI tool gives you, then look at the real thing on your own Windows PC or Mac.',
   heroNote: 'Start here and Tutorial 1 are free. No technical background needed.',
   heroTerminal: `TICKET #1042 · from Sam, Accounts
-"My laptop has been really slow
- since this morning."
+"My laptop has been crawling
+ since Monday."
 
-You: When did it start?
-You: What changed since yesterday?
-You: Open Task Manager ► Performance
-     Disk: 100% · Memory: 41%
-Fix: the update finished. Solved ✓`,
+You: What changed around Monday?
+You: Settings ► System ► Storage
+     3 GB free of 256 GB
+Fix: videos moved to the shared
+     drive. No new laptop. Solved ✓`,
   outcomes: [
     'Match a slow or broken computer to the part behind it: **processor, memory or disk**',
     'Know where a file really lives: on your computer, a **shared drive** or **cloud sync**',
@@ -53,7 +53,7 @@ Fix: the update finished. Solved ✓`,
     { q: 'Which computer do I need?', a: 'A web browser for the practice tickets. The Build it steps show you the real thing on your own computer, with steps for **Windows 11** and for a **Mac**. They only look: nothing is installed or changed.' },
     { q: 'Does the course use a live AI?', a: 'No. The AI answers you check in the course were written in advance, so they are the same for everyone, cost nothing and keep what you type private. You use your own AI tool, if you have one, only in Build it steps.' },
     pricingFaq(),
-    { q: 'Does this prepare me for CompTIA Tech+?', a: 'The tutorials follow the same topics as the CompTIA Tech+ exam, so it can be a next goal. This course is not a CompTIA course, does not award a certification, and we are not affiliated with CompTIA.' },
+    { q: 'Does this prepare me for CompTIA Tech+?', a: 'The course outline follows the topic areas of the CompTIA Tech+ exam, so it can be a next goal. This course is not a CompTIA course, does not award a certification, and we are not affiliated with CompTIA.' },
   ],
   afterCourse: `**Next steps:**
 - Keep your ticket template and use it the next time something breaks at work.
