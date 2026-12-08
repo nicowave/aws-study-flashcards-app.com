@@ -10,6 +10,7 @@
 //   build — do it for real on your computer and AWS account, with a checklist
 //   register — sort phrases into formal / with the team / slang (a quiz underneath)
 //   rewrite — write a short text; checked for the key terms it must (and mustn't) use
+//   scenario — a troubleshooting ticket: pick the next move until it is fixed (scenario.js)
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import Markdown from '../Markdown';
 import Terminal from '../Terminal';
@@ -24,6 +25,7 @@ import Quiz from './Quiz';
 import Cards from './Cards';
 import Checklist from './Checklist';
 import Rewrite from './Rewrite';
+import Scenario from './Scenario';
 import { registerQuestions } from './register';
 import { useT } from '../i18n';
 
@@ -190,6 +192,8 @@ const StepView = ({ tutorial, step, progressKey, progress, actions, onNext, next
       )}
 
       {step.kind === 'rewrite' && <Rewrite step={step} storageId={storageId} done={done} onDone={markDone} />}
+
+      {step.kind === 'scenario' && <Scenario key={step.id} step={step} done={done} onDone={markDone} />}
 
       {step.kind === 'cards' && <Cards cards={step.cards} onFinish={markDone} />}
 

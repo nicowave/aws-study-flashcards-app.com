@@ -4,8 +4,9 @@
 import { isBoth } from '../engine/i18n';
 import { checkRewrite } from '../engine/steps/rewriteCheck';
 import { REGISTERS } from '../engine/steps/register';
+import { scenarioProblems, scenarioParity } from '../engine/steps/scenario';
 
-export const KINDS = ['read', 'try', 'quiz', 'cards', 'build', 'register', 'rewrite'];
+export const KINDS = ['read', 'try', 'quiz', 'cards', 'build', 'register', 'rewrite', 'scenario'];
 // Practice runtimes (no runtime: the practice shell)
 export const RUNTIMES = ['python', 'web', 'react', 'node', 'map'];
 
@@ -105,6 +106,7 @@ export const tutorialProblems = (t, lang = 'en') => {
         if (s.source && checkRewrite(s.source, s).ok) out.push(`${at(s)}: copying the original passes`);
       }
     }
+    if (s.kind === 'scenario') out.push(...scenarioProblems(s, at(s)));
   }
   return out;
 };
@@ -138,6 +140,7 @@ export const parityProblems = (a, b) => {
     if (s.kind === 'register' && JSON.stringify(s.items.map((x) => x.answer)) !== JSON.stringify(o.items.map((x) => x.answer))) out.push(`${at}: register answers differ between languages`);
     if (s.kind === 'cards' && JSON.stringify(s.cards.map((c) => c.id)) !== JSON.stringify(o.cards.map((c) => c.id))) out.push(`${at}: different cards in each language`);
     if (s.kind === 'rewrite' && s.target !== o.target) out.push(`${at}: different target language`);
+    if (s.kind === 'scenario') out.push(...scenarioParity(s, o, at));
   });
   return out;
 };

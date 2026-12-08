@@ -113,6 +113,7 @@ export const STRINGS = {
     'kind.build': 'Build it',
     'kind.register': 'Register',
     'kind.rewrite': 'Write it',
+    'kind.scenario': 'Troubleshoot',
     'step.minutes': (n) => `${n} min`,
     'step.doneNext': (label) => `Done, next: ${label}`,
     'step.markDone': 'Mark as done',
@@ -164,6 +165,17 @@ export const STRINGS = {
     'rewrite.avoid': 'Change this:',
     'rewrite.tooShort': (n) => `Write at least ${n} words.`,
     'rewrite.source': 'Original',
+
+    // scenario step: a troubleshooting ticket
+    'scenario.ticket': 'The ticket',
+    'scenario.howItWorks': 'Pick what you would do next. A wrong turn explains itself and you try again. Nothing here touches your computer.',
+    'scenario.what': 'What do you do next?',
+    'scenario.you': 'You:',
+    'scenario.notThis': 'Not this one:',
+    'scenario.solved': (moves, wrong) => `Ticket solved in ${moves} ${moves === 1 ? 'move' : 'moves'}${wrong ? `, after ${wrong} wrong ${wrong === 1 ? 'turn' : 'turns'}` : ', with no wrong turns'}.`,
+    'scenario.again': 'Work the ticket again',
+    'scenario.retryEnd': 'This ending is not the fix. Start the ticket again and try another way.',
+    'scenario.retry': 'Start the ticket again',
 
     // unlock card
     'unlock.signInNote': 'Sign in or create a free account, then come back here to unlock the course.',
@@ -317,6 +329,7 @@ export const STRINGS = {
     'kind.build': 'Constrúyelo',
     'kind.register': 'Registro',
     'kind.rewrite': 'Escríbelo',
+    'kind.scenario': 'Resuélvelo',
     'step.minutes': (n) => `${n} min`,
     'step.doneNext': (label) => `Hecho, siguiente: ${label}`,
     'step.markDone': 'Marcar como hecho',
@@ -363,6 +376,16 @@ export const STRINGS = {
     'rewrite.avoid': 'Cambia esto:',
     'rewrite.tooShort': (n) => `Escribe al menos ${n} palabras.`,
     'rewrite.source': 'Original',
+
+    'scenario.ticket': 'El ticket',
+    'scenario.howItWorks': 'Elige qué harías a continuación. Un paso equivocado explica por qué y vuelves a intentarlo. Nada de esto toca tu computadora.',
+    'scenario.what': '¿Qué haces ahora?',
+    'scenario.you': 'Tú:',
+    'scenario.notThis': 'Esta no:',
+    'scenario.solved': (moves, wrong) => `Ticket resuelto en ${moves} ${moves === 1 ? 'paso' : 'pasos'}${wrong ? `, después de ${wrong} ${wrong === 1 ? 'intento equivocado' : 'intentos equivocados'}` : ', sin ningún paso equivocado'}.`,
+    'scenario.again': 'Resolver el ticket otra vez',
+    'scenario.retryEnd': 'Este final no es la solución. Empieza el ticket de nuevo y prueba otro camino.',
+    'scenario.retry': 'Empezar el ticket de nuevo',
 
     'unlock.signInNote': 'Inicia sesión o crea una cuenta gratis, y vuelve aquí para desbloquear el curso.',
     'unlock.soon': 'Las compras abren muy pronto. Los tutoriales gratis ya están listos.',
