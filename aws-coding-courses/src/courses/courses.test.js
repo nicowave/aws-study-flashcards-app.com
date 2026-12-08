@@ -9,8 +9,9 @@ import { COURSE_SITES } from '../shared/courseSites';
 import { onThisName } from '../config/auth.config';
 import { Shell } from '../engine/shell/shell';
 import { nodePython } from '../engine/python/nodePython';
-import { jsAttempt, JS_RUNTIMES } from '../engine/js/stepAttempt';
+import { jsAttempt, mapAttempt, JS_RUNTIMES, starterOf } from '../engine/js/stepAttempt';
 import { courseUsesReact } from '../engine/js/reactRuntimePlugin';
+import { courseUsesMap } from '../engine/map/leafletPlugin';
 import bash from './bash/index';
 import pythonCourse from './python/index';
 import javascriptCourse from './javascript/index';
@@ -57,6 +58,12 @@ for (const course of COURSES) {
       expect(courseUsesReact(fileURLToPath(new URL(`./${FOLDERS.get(course)}/`, import.meta.url)))).toBe(hasReactSteps);
     });
 
+    // The same for Leaflet: it ships when the folder's text says runtime: 'map'
+    it('ships the map library exactly when it has map steps', () => {
+      const hasMapSteps = course.tutorials.some((t) => t.steps.some((s) => s.runtime === 'map'));
+      expect(courseUsesMap(fileURLToPath(new URL(`./${FOLDERS.get(course)}/`, import.meta.url)))).toBe(hasMapSteps);
+    });
+
     // A bilingual course is checked once per language, as each visitor sees it
     for (const lang of course.languages || ['en']) {
       const view = course.languages ? localize(course, lang) : course;
@@ -81,6 +88,16 @@ for (const course of COURSES) {
     }
 
     for (const t of course.tutorials) {
+      // Map steps: the answer's data passes the check, the starter's doesn't
+      for (const step of t.steps.filter((s) => s.kind === 'try' && s.runtime === 'map')) {
+        it(`${t.slug} / ${step.id}: the answer passes and the starter doesn't`, () => {
+          const { args, verdict } = mapAttempt(step, step.solution);
+          if (verdict !== true) console.log(step.id, { verdict, errors: args.errors, problems: args.problems });
+          expect(verdict).toBe(true);
+          expect(mapAttempt(step, starterOf(step)).verdict).not.toBe(true);
+        });
+      }
+
       for (const step of t.steps.filter((s) => s.kind === 'try' && JS_RUNTIMES.includes(s.runtime))) {
         it(`${t.slug} / ${step.id}: the answer passes and doing nothing doesn't`, async () => {
           if (!step.files) {

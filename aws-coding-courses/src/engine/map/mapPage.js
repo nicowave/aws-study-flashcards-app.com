@@ -1,0 +1,119 @@
+// The page a map step shows: the step's layers drawn with Leaflet in a
+// sandboxed frame. The learner never edits this page, only the data files;
+// the engine reads them first (mapFiles.js) and hands the page the parsed
+// layers, so the page and the check always see the same data.
+//
+// Leaflet's code and CSS are inlined (as the React runtime is): the preview
+// is a sandboxed frame with an opaque origin, where a script or image from
+// the site would be cross-origin. That is also why points are drawn as
+// circles: Leaflet's default marker is a PNG it finds by a relative address,
+// which a srcdoc page cannot load (seen in the 2026-12-08 trial).
+import { readMapFiles, layersOf, featuresOf } from './mapFiles';
+
+const escapeScript = (code) => code
+  .replace(/<\/(script)/gi, '<\\/$1')
+  .replace(/<(s)(cript[\s/>])/gi, (m, s1, rest) => `<\\x${s1.charCodeAt(0).toString(16)}${rest}`);
+
+// Runs inside the page. Copied in as source text: it may only use its
+// parameter, Leaflet's global L and the page's own globals.
+function drawMap(config) {
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const notices = document.getElementById('notices');
+  const notice = (text) => { const p = document.createElement('p'); p.textContent = text; notices.appendChild(p); notices.hidden = false; };
+  config.notices.forEach(notice);
+
+  const map = L.map('map', { zoomControl: true, attributionControl: true });
+  window.__practiceMap = map;
+  L.control.scale({ metric: true, imperial: true }).addTo(map);
+
+  // The attribute table of one feature, as a GIS's Identify tool shows it
+  const table = (layerName, props) => {
+    const rows = Object.entries(props || {}).map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v === null ? 'NULL' : typeof v === 'object' ? JSON.stringify(v) : v)}</td></tr>`).join('');
+    return `<div class="identify"><strong>${esc(layerName)}</strong>${rows ? `<table>${rows}</table>` : '<p>No attributes.</p>'}</div>`;
+  };
+
+  const drawn = [];
+  // Painted bottom to top: the list is top layer first, so it is walked from the end
+  for (const layer of config.layers.slice().reverse()) {
+    try {
+      const g = L.geoJSON(layer.data, {
+        attribution: layer.attribution || undefined,
+        // style applies to every layer, circle markers too: points get theirs here
+        style: (feature) => (/Point$/.test(feature.geometry.type)
+          ? { color: '#ffffff', weight: 2, fillColor: layer.color, fillOpacity: 1 }
+          : { color: layer.color, weight: 2, fillOpacity: 0.35 }),
+        pointToLayer: (feature, latlng) => L.circleMarker(latlng, { radius: 7 }),
+        onEachFeature: (feature, l) => l.bindPopup(table(layer.name, feature.properties)),
+      }).addTo(map);
+      drawn.push({ name: layer.name, color: layer.color, group: g });
+    } catch (e) {
+      notice(`${layer.file}: ${e.message === 'Invalid GeoJSON object.' ? 'this is JSON, but not GeoJSON (each feature needs a "type" and a "geometry").' : e.message}`);
+    }
+  }
+
+  // Legend: the layers as the Layers panel lists them, top first
+  const legend = L.control({ position: 'topright' });
+  legend.onAdd = () => {
+    const div = L.DomUtil.create('div', 'legend');
+    div.innerHTML = (config.title ? `<strong>${esc(config.title)}</strong>` : '') + drawn.slice().reverse().map((d) => `<div><span class="swatch" style="background:${esc(d.color)}"></span>${esc(d.name)}</div>`).join('');
+    return div;
+  };
+  if (drawn.length) legend.addTo(map);
+
+  const bounds = L.latLngBounds([]);
+  for (const d of drawn) { const b = d.group.getBounds(); if (b.isValid()) bounds.extend(b); }
+  if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 });
+  else map.setView([20, 0], 2);
+  // Top layer first, as the legend and map.json list them
+  window.__practiceLayers = drawn.slice().reverse().map((d) => ({ name: d.name, features: d.group.getLayers().length }));
+}
+
+const PAGE_CSS = `
+html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; }
+#map { position: absolute; inset: 0; background: #e8eef3; }
+#notices { position: absolute; z-index: 1000; left: 8px; right: 8px; bottom: 28px; background: #fff4e5; border: 1px solid #c2410c; border-radius: 6px; padding: 4px 10px; color: #7c2d12; }
+#notices p { margin: 4px 0; }
+.legend { background: #fff; padding: 6px 10px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.legend strong { display: block; margin-bottom: 2px; }
+.swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
+.identify table { border-collapse: collapse; margin-top: 4px; }
+.identify th, .identify td { border-top: 1px solid #ddd; padding: 2px 6px; text-align: left; font-weight: normal; }
+.identify th { color: #555; }
+`;
+
+/**
+ * The whole page for a map step's preview.
+ * files: { path: text }; leaflet: { js, css } (the runtime's text).
+ */
+export const buildMapPage = ({ files, leaflet }) => {
+  const { data, errors } = readMapFiles(files);
+  const { title, layers, problems } = layersOf(files, data);
+  const notices = [
+    ...errors.map((e) => `${e.file}${e.line ? `, line ${e.line}` : ''}: ${e.message}${e.hint ? ` ${e.hint}` : ''}`),
+    ...problems,
+  ];
+  // Leaflet skips what it can't draw without a word: say it instead
+  for (const l of layers) {
+    const value = data[l.file];
+    const features = featuresOf(value);
+    if (!features.length && !(value && value.type === 'FeatureCollection' && Array.isArray(value.features))) {
+      notices.push(`${l.file}: this is JSON, but not GeoJSON (it needs "type": "FeatureCollection", a Feature or a geometry).`);
+      continue;
+    }
+    const missing = features.map((f, i) => (f && f.geometry && typeof f.geometry === 'object' && f.geometry.type ? null : i + 1)).filter(Boolean);
+    if (missing.length) notices.push(`${l.file}: feature${missing.length > 1 ? 's' : ''} ${missing.join(', ')} ha${missing.length > 1 ? 've' : 's'} no "geometry", so ${missing.length > 1 ? 'they aren\'t' : 'it isn\'t'} drawn.`);
+  }
+  const config = {
+    title,
+    notices,
+    layers: layers.map((l) => ({ ...l, data: { type: 'FeatureCollection', features: featuresOf(data[l.file]).filter((f) => f && f.geometry && f.geometry.type) } })),
+  };
+  const json = JSON.stringify(config).replace(/</g, '\\u003c');
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>${leaflet.css}</style>
+<style>${PAGE_CSS}</style>
+<script>${escapeScript(leaflet.js)}</script>
+</head><body><div id="map" role="region" aria-label="Map preview"></div><div id="notices" role="status" hidden></div>
+<script>(${drawMap})(${json});</script>
+</body></html>`;
+};

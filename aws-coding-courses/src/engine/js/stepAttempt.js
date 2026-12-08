@@ -5,6 +5,7 @@
 // Shared by courses.test.js and the engine's own tests (react.test.js).
 import { nodeRunner, prepareFiles, transpile } from './nodeJs';
 import { runWebPage } from './webJsdom';
+import { mapCheckArgs } from '../map/mapFiles';
 
 export const JS_RUNTIMES = ['web', 'react', 'node'];
 const PAGE_RUNTIMES = ['web', 'react'];
@@ -41,4 +42,10 @@ export const jsAttempt = async (step, code) => {
     files, diagnostics: prepared.diagnostics, kind: step.files ? 'run' : 'cell', sources: files,
   });
   return { result, diagnostics: prepared.diagnostics, verdict };
+};
+
+/** A map step (runtime: 'map'): its files read as the site reads them, then its check. */
+export const mapAttempt = (step, code) => {
+  const args = mapCheckArgs(filesFor(step, code));
+  return { args, verdict: step.check(args) };
 };
