@@ -4,7 +4,7 @@
 # =============================================================================
 # Deploys the Study Hub Homepage, the certification study games, and Tutorials
 # Run from: ~/dev/sites/aws-study-flashcards.com/
-# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tutorials|newsletter]
+# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|tutorials|newsletter]
 # =============================================================================
 
 set -e  # Exit on any error
@@ -567,6 +567,15 @@ maps_dist_id() { dist_id_for "$MAPS_DIST_ID" "maps.aws-study-flashcards-app.com"
 # Old name only: maps.levelupstudyhub.com does not exist yet
 deploy_maps() { deploy_new_course understanding-gis maps "${1:-$(maps_dist_id)}"; }
 
+# Tech Basics for Everyone (COURSE=tech-basics), the generic IT course, at tech. (docs/launch-tech-basics.md).
+# Same as maps: no site yet, so the id is looked up by name and the deploy refuses, with the command that
+# creates the site, while there is none. Not part of "all" until the site exists (launch step 1).
+TECH_DIST_ID=""
+tech_dist_id() { dist_id_for "$TECH_DIST_ID" "tech.aws-study-flashcards-app.com"; }
+
+# Old name only: tech.levelupstudyhub.com does not exist yet
+deploy_tech() { deploy_new_course tech-basics tech "${1:-$(tech_dist_id)}"; }
+
 deploy_tutorials() {
     local site_name="Tutorials (Cognito-gated, static)"
     local site_path="${HOME}/dev/aws/tutorials-site/site"
@@ -821,6 +830,9 @@ case "${1:-}" in
     maps|understanding-gis)
         deploy_maps
         ;;
+    tech|tech-basics)
+        deploy_tech
+        ;;
     tutorials|tuts)
         deploy_tutorials
         ;;
@@ -831,7 +843,7 @@ case "${1:-}" in
         deploy_newsletter
         ;;
     -h|--help)
-        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tutorials|next|newsletter]"
+        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|tutorials|next|newsletter]"
         echo ""
         echo "Options:"
         echo "  all    Deploy every site (Tech Spanish and React once their sites exist)"
@@ -847,6 +859,7 @@ case "${1:-}" in
         echo "  spanish     Deploy the Tech Spanish ↔ Tech English course site only"
         echo "  react       Deploy the React for AWS course site only (once its site exists)"
         echo "  maps        Deploy the Understanding GIS course site only (once its site exists; not in all yet)"
+        echo "  tech        Deploy the Tech Basics for Everyone course site only (once its site exists; not in all yet)"
         echo "  tutorials  Deploy Tutorials site only (static, no build)"
         echo "  next   Deploy hidden test versions of the 5 apps at /next/"
         echo "  newsletter  Upload newsletter issues and email a preview of the next one"
@@ -871,8 +884,9 @@ case "${1:-}" in
         echo "  12) spanish - Tech Spanish ↔ Tech English course"
         echo "  13) react - React for AWS course"
         echo "  14) maps  - Understanding GIS course"
+        echo "  15) tech  - Tech Basics for Everyone course"
         echo ""
-        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps]: "
+        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech]: "
         
         case $choice in
             1|all) deploy_all ;;
@@ -889,6 +903,7 @@ case "${1:-}" in
             12|spanish|tech-spanish) deploy_spanish ;;
             13|react) deploy_react ;;
             14|maps|understanding-gis) deploy_maps ;;
+            15|tech|tech-basics) deploy_tech ;;
             *) print_error "Invalid choice" ;;
         esac
         ;;

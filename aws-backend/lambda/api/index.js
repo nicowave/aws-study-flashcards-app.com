@@ -45,6 +45,7 @@ const CERT_IDS = new Set([
   'tech-spanish',
   'react-for-aws',
   'understanding-gis',
+  'tech-basics',
 ]);
 const MAX_PROGRESS_BYTES = 16 * 1024;
 const MAX_PROFILE_BYTES = 256 * 1024; // avatar images are small JPEG data URLs
