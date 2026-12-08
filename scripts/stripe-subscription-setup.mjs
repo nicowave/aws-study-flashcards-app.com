@@ -19,7 +19,7 @@
  *   --test-mode        allow a test key (sandbox rehearsal). Without it only live keys run.
  *
  * What it does, idempotently (a second run finds everything and changes nothing):
- *   1. For each of the 10 products: finds the Stripe product (metadata.plan, else the product of a price
+ *   1. For each of the 11 products: finds the Stripe product (metadata.plan, else the product of a price
  *      already in .env, else the exact name; creates it if missing), then makes sure it has an active
  *      USD price of $11/month and $69/year tagged metadata { plan, interval }.
  *   2. Pro (all-access): makes sure the existing Pro product has a $199/year price tagged
@@ -28,9 +28,11 @@
  *   3. Customer Portal. The default configuration ("Manage billing"): cancel at period end, invoice
  *      history, NO plan switching (its product list would let a subscriber move to any other
  *      product), and members may change their email, billing address and tax ID (renewals are taxed
- *      from the saved address). A second configuration tagged metadata.purpose=interval-switch lists each product's
- *      monthly and yearly price (prorated; yearly to monthly waits for the end of the paid year); the
- *      backend uses it only for the monthly -> yearly confirm link, which shows that one change.
+ *      from the saved address). Interval-switch configurations, tagged metadata.purpose=interval-switch,
+ *      list each product's monthly and yearly price (prorated; yearly to monthly waits for the end of
+ *      the paid year), at most 10 products each (Stripe's limit), so one per group of 10: metadata
+ *      { group, plans } says which. The backend uses them only for the monthly -> yearly confirm link,
+ *      which shows that one change, and picks the one whose plans include the subscription's plan.
  *   4. Adds customer.subscription.created to the existing webhook endpoint (URL ending /stripe/webhook).
  *      It never creates an endpoint: the signing secret lives in the backend's secret.
  *   5. Checks Stripe Tax, read only: active, a default tax behavior chosen (our prices set none, so
@@ -68,6 +70,7 @@ export const PRODUCTS = [
   { plan: 'typescript-for-aws', env: 'TYPESCRIPT_COURSE', name: 'TypeScript for AWS', aliases: [] },
   { plan: 'tech-spanish', env: 'TECH_SPANISH_COURSE', name: 'Tech Spanish ↔ Tech English', aliases: [] },
   { plan: 'react-for-aws', env: 'REACT_COURSE', name: 'React for AWS', aliases: [] },
+  { plan: 'understanding-gis', env: 'UNDERSTANDING_GIS_COURSE', name: 'Understanding GIS', aliases: [] },
 ]
 export const PRO = { plan: 'all-access', env: 'ALL_ACCESS', name: 'Level Up Study Hub Pro', aliases: ['All-Access Bundle', 'All-Access', 'Pro'] }
 const DEVELOPER_PATH = { plan: 'developer-path', aliases: ['Developer Path', 'Developer Path Bundle'] }
@@ -77,6 +80,17 @@ const WEBHOOK_PATH = /\/stripe\/webhook\/?$/
 const HUB_URL = 'https://aws-study-flashcards-app.com'
 // The backend finds the switch configuration by this tag (callables/index.js, SWITCH_PORTAL_PURPOSE)
 export const SWITCH_PORTAL_PURPOSE = 'interval-switch'
+// Stripe lets a portal configuration switch plans among at most 10 products ("you can specify a
+// maximum of 10 products for them to choose from in a single portal configuration",
+// docs.stripe.com/customer-management, Limitations, read 2026-12-08). So the products are split into
+// groups of up to 10, one interval-switch configuration per group, each tagged with its group number
+// and its plans (metadata.plans), which the backend reads to pick the configuration for a plan.
+export const SWITCH_GROUP_SIZE = 10
+/** PRODUCTS in groups of SWITCH_GROUP_SIZE, in their order (group 1 first). */
+export const switchGroups = (products = PRODUCTS) => Array.from(
+  { length: Math.ceil(products.length / SWITCH_GROUP_SIZE) },
+  (_, i) => products.slice(i * SWITCH_GROUP_SIZE, (i + 1) * SWITCH_GROUP_SIZE),
+)
 // An "includable" field: Stripe returns the switch portal's products only when asked for them.
 export const SWITCH_PORTAL_EXPAND = 'features.subscription_update.products'
 // What members may change in Manage billing. The address matters for sales tax: renewals use it.
@@ -318,7 +332,7 @@ export async function setup({ stripe, apply = false, archiveLegacy = false, know
 
   const env = {}
   const legacy = [] // { price, why } to archive with --archive-legacy
-  const portalProducts = []
+  const portalProducts = [] // { plan, product, prices }: one per product with both prices
   const taxBehaviors = [] // each sold price's own tax_behavior, 'unspecified' when the Tax default decides
 
   // 1. Products
@@ -339,7 +353,7 @@ export async function setup({ stripe, apply = false, archiveLegacy = false, know
     const year = await ensurePrice(spec, product, prices, 'year', PRODUCT_YEARLY_CENTS)
     env[envName(spec, 'month')] = month
     env[envName(spec, 'year')] = year
-    if (month && year) portalProducts.push({ product: product.id, prices: [month, year] })
+    if (month && year) portalProducts.push({ plan: spec.plan, product: product.id, prices: [month, year] })
     for (const pr of prices) {
       // `replacement` is the price that becomes the product's default when a legacy price holds that place
       const entry = { price: pr, product, sold: true, replacement: month }
@@ -436,7 +450,6 @@ export async function setup({ stripe, apply = false, archiveLegacy = false, know
 
   // 4. Customer Portal
   log('\nCustomer Portal')
-  if (portalProducts.length > 10) problems.push('The portal allows at most 10 products in subscription_update')
   const businessProfile = { headline: 'Level Up Study Hub', privacy_policy_url: `${HUB_URL}/privacy.html`, terms_of_service_url: `${HUB_URL}/terms.html` }
   // "Manage billing": no switching, so nobody can move a subscription to a different product
   const wantDefault = {
@@ -464,8 +477,9 @@ export async function setup({ stripe, apply = false, archiveLegacy = false, know
       }))
   }
 
-  // Only reached through the monthly -> yearly confirm link, which shows the one change it names
-  const wantSwitch = {
+  // Only reached through the monthly -> yearly confirm link, which shows the one change it names.
+  // One configuration per group of at most SWITCH_GROUP_SIZE products (Stripe's limit).
+  const wantSwitchFor = (products) => ({
     // Stripe refuses subscription_update unless payment_method_update is on too
     // ("Cannot enable subscription updates while payment method update is disabled").
     payment_method_update: { enabled: true },
@@ -473,33 +487,48 @@ export async function setup({ stripe, apply = false, archiveLegacy = false, know
       enabled: true,
       default_allowed_updates: ['price'],
       proration_behavior: 'create_prorations',
-      products: portalProducts,
+      products,
       // Yearly to monthly waits until the paid year ends, instead of a prorated credit.
       schedule_at_period_end: { conditions: [{ type: 'shortening_interval' }] },
     },
-  }
-  const portalReady = portalProducts.length === PRODUCTS.length
+  })
   const configs = await listAll((p) => stripe.billingPortal.configurations.list({ ...p, active: true }))
-  const listed = configs.find((c) => !c.is_default && c.metadata?.purpose === SWITCH_PORTAL_PURPOSE)
-  // Stripe leaves subscription_update.products out of list and retrieve responses unless it is
-  // expanded, so without this the comparison below always saw no products and planned an update.
-  const switcher = listed && await stripe.billingPortal.configurations.retrieve(listed.id, { expand: [SWITCH_PORTAL_EXPAND] })
-  if (!switcher) {
-    if (!portalReady && apply) problems.push('Interval-switch portal configuration not created: some product prices are missing')
-    else await change(`create the interval-switch portal configuration (monthly/yearly for ${PRODUCTS.length} products)`, () =>
-      stripe.billingPortal.configurations.create({
-        business_profile: businessProfile,
-        default_return_url: HUB_URL,
-        metadata: { purpose: SWITCH_PORTAL_PURPOSE },
-        features: wantSwitch,
-      }))
-  } else if (switchPortalMatches(switcher.features, wantSwitch)) {
-    ok(`${switcher.id} (interval switch) switches monthly/yearly for ${PRODUCTS.length} products`)
-  } else if (!portalReady && apply) {
-    problems.push('Interval-switch portal configuration not updated: some product prices are missing')
-  } else {
-    await change(`update portal ${switcher.id} (interval switch): monthly/yearly switching for ${PRODUCTS.length} products`, () =>
-      stripe.billingPortal.configurations.update(switcher.id, { features: wantSwitch }))
+  const switchers = configs.filter((c) => !c.is_default && c.metadata?.purpose === SWITCH_PORTAL_PURPOSE)
+  const groups = switchGroups()
+  for (const [i, specs] of groups.entries()) {
+    const group = String(i + 1)
+    const plans = specs.map((p) => p.plan).join(',')
+    const products = portalProducts.filter((p) => specs.some((sp) => sp.plan === p.plan)).map(({ product, prices }) => ({ product, prices }))
+    const ready = products.length === specs.length
+    const want = wantSwitchFor(products)
+    const metadata = { purpose: SWITCH_PORTAL_PURPOSE, group, plans }
+    const label = `interval switch, group ${group} of ${groups.length}: ${specs.length} products`
+    // The configuration made before groups existed (no metadata.group) becomes group 1
+    const listed = switchers.find((c) => c.metadata?.group === group) || (i === 0 ? switchers.find((c) => !c.metadata?.group) : null)
+    // Stripe leaves subscription_update.products out of list and retrieve responses unless it is
+    // expanded, so without this the comparison below always saw no products and planned an update.
+    const switcher = listed && await stripe.billingPortal.configurations.retrieve(listed.id, { expand: [SWITCH_PORTAL_EXPAND] })
+    if (!switcher) {
+      if (!ready && apply) problems.push(`Interval-switch portal configuration ${group} not created: some product prices are missing`)
+      else await change(`create the interval-switch portal configuration ${group} (monthly/yearly for ${specs.length} products: ${plans})`, () =>
+        stripe.billingPortal.configurations.create({
+          business_profile: businessProfile,
+          default_return_url: HUB_URL,
+          metadata,
+          features: want,
+        }))
+    } else if (switchPortalMatches(switcher.features, want) && switcher.metadata?.group === group && switcher.metadata?.plans === plans) {
+      ok(`${switcher.id} (${label})`)
+    } else if (!ready && apply) {
+      problems.push(`Interval-switch portal configuration ${group} not updated: some product prices are missing`)
+    } else {
+      await change(`update portal ${switcher.id} (${label})`, () =>
+        stripe.billingPortal.configurations.update(switcher.id, { metadata, features: want }))
+    }
+  }
+  // A configuration for a group that no longer exists would still answer for its plans: say so
+  for (const extra of switchers.filter((c) => c.metadata?.group && Number(c.metadata.group) > groups.length)) {
+    problems.push(`Interval-switch portal configuration ${extra.id} is for group ${extra.metadata.group}, which no longer exists: deactivate it in the Dashboard`)
   }
 
   // 5. Webhook event
