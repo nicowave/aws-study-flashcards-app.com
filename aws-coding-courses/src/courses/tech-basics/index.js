@@ -9,7 +9,7 @@
 // doesn't use. Practice is troubleshooting tickets (kind 'scenario'), quizzes and flashcards;
 // Build it steps happen on the learner's own Windows PC or Mac.
 //
-// Published: Start here and Tutorial 1 (both free), Tutorial 2 (files and folders), Tutorial 3 (networks), Tutorial 4 (software), Tutorial 5 (the cloud and SaaS). Planned (one pull request each): data and databases,
+// Published: Start here and Tutorial 1 (both free), Tutorial 2 (files and folders), Tutorial 3 (networks), Tutorial 4 (software), Tutorial 5 (the cloud and SaaS), Tutorial 6 (data and databases). Planned (one pull request each):
 // security basics, troubleshoot like IT. Until they are written the unlock card names what exists.
 import meta from './meta.json';
 import { siblingsOf } from '../../shared/courseSites';
@@ -20,6 +20,7 @@ import filesAndFolders from './tutorials/02-files-and-folders';
 import networks from './tutorials/03-networks';
 import software from './tutorials/04-software';
 import cloudAndSaas from './tutorials/05-cloud-and-saas';
+import dataAndDatabases from './tutorials/06-data-and-databases';
 
 const course = {
   ...meta,
@@ -63,7 +64,7 @@ Fix: videos moved to the shared
 - Keep your ticket template and use it the next time something breaks at work.
 - Look at the other courses in the Start here track on the [Level Up Study Hub](https://aws-study-flashcards-app.com/#courses).`,
   siblings: siblingsOf(meta.id),
-  tutorials: [startHere, insideAComputer, filesAndFolders, networks, software, cloudAndSaas],
+  tutorials: [startHere, insideAComputer, filesAndFolders, networks, software, cloudAndSaas, dataAndDatabases],
 };
 
 export default course;
