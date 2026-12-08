@@ -91,7 +91,7 @@ function makeRoot() {
     }
   }
   write('aws-coding-courses/node_modules/.package-lock.json', '{}');
-  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react']) {
+  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis']) {
     write(`aws-coding-courses/dist/${course}/index.html`);
     write(`aws-coding-courses/dist/${course}/robots.txt`);
   }
@@ -179,6 +179,33 @@ test('react: with no id written, finds the site by name, tests, builds COURSE=re
   assert.deepEqual(r.buckets, [REACT.bucket]);
   assert.deepEqual(r.invalidations, [[LOOKED_UP, '/*']]);
   assert.deepEqual(r.urls, [REACT.url]);
+});
+
+// Understanding GIS: no id written yet (MAPS_DIST_ID=""), so deploy.sh looks the site up by name;
+// the pretend aws finds none unless the test gives it one (reactSite answers any lookup)
+const MAPS = { bucket: `maps.${OLD}`, url: `https://maps.${OLD}` };
+
+test('maps: refuses, with the command that creates the site, while it has no distribution', { skip }, () => {
+  const r = deploy('maps');
+  assert.notEqual(r.status, 0);
+  assert.match(r.output, /maps\.aws-study-flashcards-app\.com has no CloudFront distribution yet/);
+  assert.match(r.output, /node scripts\/create-course-site\.mjs --from typescript --to maps --apply/);
+  assert.equal(r.uploads, 0);
+  assert.deepEqual(r.npm, []);
+});
+
+test('maps: once the site exists, tests, builds COURSE=understanding-gis and deploys on the old name', { skip }, () => {
+  const r = deploy('maps', { setup: reactSite('EMAPSFAKE123') });
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(r.npm, ['test', 'run build']);
+  assert.deepEqual(r.buckets, [MAPS.bucket]);
+  assert.deepEqual(r.invalidations, [['EMAPSFAKE123', '/*']]);
+  assert.deepEqual(r.urls, [MAPS.url]);
+});
+
+test('maps: not in all until its site exists (launch step 4)', { skip }, () => {
+  const r = deploy('all');
+  assert.ok(!r.buckets.includes(MAPS.bucket));
 });
 
 test('all: every site once, the javascript. redirect never, and a summary on the new name', { skip }, () => {
