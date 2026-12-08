@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { readDataFile, readMapFiles, layersOf, featuresOf, mapCheckArgs, lineColumn, firstJsonError } from './mapFiles';
 import { buildMapPage } from './mapPage';
-import { shapeProblems, insideBox, areaKm2, turf } from './geometry';
+import { shapeProblems, windingProblems, insideBox, areaKm2, turf } from './geometry';
 import { leafletFiles } from './leafletPlugin';
 import { LEAFLET_VERSION, LEAFLET_BANNER, usesMapRuntime } from './mapRuntime';
 
@@ -117,6 +117,19 @@ describe('geometry for checks', () => {
     const bowtie = polygon([[[-77.05, 38.886], [-77.009, 38.892], [-77.009, 38.886], [-77.05, 38.892], [-77.05, 38.886]]]);
     expect(turf.booleanValid(bowtie)).toBe(true);
     expect(turf.kinks(bowtie).features).toHaveLength(1);
+  });
+
+  it('checks winding apart from validity (RFC 7946: outer counterclockwise, holes clockwise)', () => {
+    const outer = [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]];
+    const hole = [[1, 1], [1, 2], [2, 2], [2, 1], [1, 1]];
+    expect(turf.booleanClockwise(outer)).toBe(false);
+    expect(windingProblems(polygon([outer, hole]))).toEqual([]);
+    expect(windingProblems(polygon([outer, [...hole].reverse()]))[0]).toMatch(/hole 1 runs counterclockwise/);
+    expect(windingProblems(polygon([[...outer].reverse(), hole]))[0]).toMatch(/outer ring runs clockwise/);
+    expect(windingProblems({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[...outer].reverse()]] } })).toHaveLength(1);
+    // Parsers SHOULD NOT reject the other winding, so shapeProblems doesn't
+    expect(shapeProblems(polygon([[...outer].reverse(), hole]))).toEqual([]);
+    expect(windingProblems(POINT)).toEqual([]);
   });
 
   it('judges place and size', () => {
