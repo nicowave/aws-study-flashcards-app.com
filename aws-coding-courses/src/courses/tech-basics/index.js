@@ -10,7 +10,7 @@
 // Build it steps happen on the learner's own Windows PC or Mac.
 //
 // Published: Start here and Tutorial 1 (both free), Tutorial 2 (files and folders), Tutorial 3 (networks), Tutorial 4 (software), Tutorial 5 (the cloud and SaaS), Tutorial 6 (data and databases), Tutorial 7 (security basics). Planned (one pull request each):
-// security basics, troubleshoot like IT. Until they are written the unlock card names what exists.
+// troubleshoot like IT. Until it is written the unlock card names what exists.
 import meta from './meta.json';
 import { siblingsOf } from '../../shared/courseSites';
 import { pricingFaq } from '../../shared/pricingFaq';

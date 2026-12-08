@@ -39,6 +39,11 @@
 //   real — not the information in the email."
 // - comptia.org Tech+, Security: "Password practices: length, complexity, privacy, reuse, and
 //   password managers". (NIST now advises against composition rules: the lesson says so.)
+// - NIST 800-63B-4 Appendix A: attackers guess common passwords and "passwords from previous
+//   breaches"; Appendix B: password stuffing. Google 185839: passkeys "can't be written down or
+//   accidentally given to a bad actor".
+// Re-checked by an independent reviewer the same day. The CISA pages are archived: check they
+// are still up when this tutorial is next edited.
 // Left out on purpose: Microsoft's MFA effectiveness percentage (no statistics in the course).
 //
 // The "check the AI" step (an AI chat transcript that contains a customer list) uses the `spot`
@@ -48,7 +53,7 @@ const securityBasics = {
   slug: 'security-basics',
   number: 7,
   title: 'Security basics: passwords, sign-in, phishing and AI',
-  situation: 'At 7 in the morning Lena\'s phone starts buzzing: "Approve sign-in?" She isn\'t signing in anywhere. After the tenth one she taps Approve, just to make it stop. Most break-ins at work don\'t need clever hacking: a reused password and one tired tap are enough. A few habits close most of those doors.',
+  situation: 'At 7 in the morning Lena\'s phone starts buzzing: "Approve sign-in?" She isn\'t signing in anywhere. After the tenth one she taps Approve, just to make it stop. Many break-ins at work need no clever hacking: a reused password and one tired tap are enough. A few habits close those doors.',
   level: 'Beginner',
   hours: 1,
   skills: ['strong, unique passwords', 'password managers and passkeys', 'multi-factor sign-in', 'spotting phishing', 'what not to paste into AI'],
@@ -59,10 +64,10 @@ const securityBasics = {
       kind: 'read',
       title: 'Passwords, password managers and passkeys',
       minutes: 6,
-      body: `**Why first.** Attackers rarely guess a password. They use ones leaked from other websites and try them everywhere. So a password reused across sites is only as safe as the weakest site you used it on.
+      body: `**Why first.** Attackers guess common passwords, and they also take passwords leaked from one website and try them on every other site (NIST calls this *password stuffing*). So a password reused across sites is only as safe as the weakest site you used it on.
 
-**What a strong password is today.** The US National Institute of Standards and Technology (NIST) writes the guidance many organisations follow. Its current version (2025) says:
-- **Length matters most.** A password used on its own should be at least **15 characters**. A short sentence of random words is easy to remember and hard to guess.
+**What a strong password is today.** The US National Institute of Standards and Technology (NIST) writes the guidance many organizations follow. Its current version (2025) says:
+- **Length matters a lot.** A password used with no second step should be at least **15 characters**. A short sentence of random words is easy to remember and hard to guess.
 - **No forced mixtures.** NIST says systems should not demand "a capital, a number and a symbol". Those rules lead to \`Password1!\`.
 - **No change every 90 days** just because time has passed. But change it at once if there is any sign it was stolen.
 - **Unique for every account.** The US Cybersecurity and Infrastructure Security Agency (CISA): *"Use a different strong password for each account."*
@@ -71,7 +76,7 @@ Your company may still have its own rules: follow them at work.
 
 **A password manager** is an app that creates and remembers a different strong password for every site, behind one strong password of yours. CISA calls it *"one of the easiest ways to protect ourselves"*. NIST says sites should let you use one and paste from it. At work, use the one your company provides.
 
-**Passkeys** replace the password entirely. The FIDO Alliance, which writes the standard, says a passkey lets you sign in *"with the same process that they use to unlock their device (biometrics, PIN, or pattern)"*: your fingerprint, face or phone PIN. And *"passkeys are phishing-resistant"*: Google explains that they *"can't be shared, copied, written down, or accidentally given to someone else."* If a site offers a passkey, it is usually the safest choice.
+**Passkeys** replace the password entirely. The FIDO Alliance, which writes the standard, says a passkey lets you sign in *"with the same process that they use to unlock their device (biometrics, PIN, or pattern)"*: your fingerprint, face or phone PIN. And *"passkeys are phishing-resistant"*: Google explains that they *"can't be written down or accidentally given to a bad actor"*. If a site offers a passkey, consider using it.
 
 **In short:** long and unique beats short and complicated, a password manager makes unique easy, and a passkey removes the password you could give away.`,
     },
@@ -80,13 +85,13 @@ Your company may still have its own rules: follow them at work.
       kind: 'read',
       title: 'Multi-factor sign-in, phishing and AI tools',
       minutes: 7,
-      body: `**Why first.** Even a perfect password can be stolen by a fake sign-in page. A second step and a sharp eye for fake messages stop most of what gets through.
+      body: `**Why first.** Even a perfect password can be stolen by a fake sign-in page. A second step and a sharp eye for fake messages help stop it.
 
 **Multi-factor sign-in (MFA, also called two-step verification).** Besides your password, you prove it's you a second way: a code from an app, a tap on your phone, a fingerprint. CISA: *"Even if an unauthorized user steals your password, they won't be able to meet the second step."*
 
 **The trap: approving what you didn't start.** If someone has your password, they can trigger "Approve sign-in?" on your phone again and again, hoping you tap Yes. CISA calls this **MFA fatigue** or **push bombing**: requests sent *"until the user either approves the request by accident or out of annoyance"*. The rules:
-- If you didn't just sign in, **tap No**. Google: *"Block the sign-in if you didn't request it."*
-- A request you didn't start means your password is probably known to someone. **Report it** to IT and change the password.
+- If you didn't just sign in, **deny it**: the button may say No, Deny or Don't Allow. Google: *"Block the sign-in if you didn't request it."* Never type in a number you didn't see on your own screen.
+- A request you didn't start may mean someone has your password. **Report it** to IT and change the password, with IT's go-ahead.
 - *"Never share your verification codes with anyone"* (Google), not even someone who says they are from IT.
 
 **Phishing** is a fake message (email, text, chat or call) made to get you to click, sign in, pay or share. CISA's signs:
@@ -96,12 +101,12 @@ Your company may still have its own rules: follow them at work.
 
 Good spelling proves nothing: CISA warns that with AI *"some emails will now have perfect grammar and spelling."* What to do: don't click, don't reply, **report it** the way your company asks. If it might be real, contact the sender *"using a phone number or website you know is real — not the information in the email"* (US Federal Trade Commission).
 
-**What never goes into an AI tool.** Many AI chat tools keep what you type, and people may read it. Google's own privacy page for Gemini says human reviewers read some conversations, and asks: *"Please don't enter confidential information that you wouldn't want a reviewer to see."* So, unless your company has approved a tool for exactly this data:
+**What never goes into an AI tool.** Some AI chat tools keep what you type, and people may read it. Google's privacy page for the Gemini app (personal Google accounts), for example, says human reviewers read some conversations, and asks: *"Please don't enter confidential information that you wouldn't want a reviewer to see or Google to use to improve our services."* So, unless your company has approved a tool for exactly this data:
 - no customers' or colleagues' personal details;
-- no passwords, codes or keys;
+- no passwords, sign-in codes or access keys;
 - no confidential plans, contracts, salaries or health information.
 
-The Security at Work course goes further: scam emails, account safety and incident reports.
+The coming Security at Work course goes further: scam emails, account safety and incident reports.
 
 **In short:** turn on the second step, never approve a sign-in you didn't start, report fakes instead of clicking, and keep confidential data out of AI tools your company hasn't approved.`,
     },
@@ -113,15 +118,15 @@ The Security at Work course goes further: scam emails, account safety and incide
       questions: [
         {
           q: 'Which password is strongest by NIST\'s current guidance?',
-          options: ['`P@ss1!`', '`Summer2026!`', '`copper lantern visits quiet harbour`', 'Your company name and the year'],
+          options: ['`P@ss1!`', '`Summer2026!`', '`copper lantern visits quiet harbor` (but never this one: a published example can end up on attackers\' lists)', 'Your company name and the year'],
           answer: 2,
-          explain: 'Length matters most: NIST asks for at least 15 characters and advises against forced symbol rules. A few random words is long, easy to remember and hard to guess.',
+          explain: 'Length matters a lot: NIST asks for at least 15 characters and advises against forced symbol rules. A few random words are long, easy to remember and hard to guess.',
         },
         {
           q: 'Your phone asks "Approve sign-in?" and you aren\'t signing in anywhere. What do you do?',
-          options: ['Approve it, to make it stop', 'Tap No, then report it and change your password', 'Ignore it and keep working', 'Turn off the phone'],
+          options: ['Approve it, to make it stop', 'Deny it, then report it and change your password', 'Ignore it and keep working', 'Turn off the phone'],
           answer: 1,
-          explain: 'A request you didn\'t start means someone probably has your password. Block it, report it, and change the password.',
+          explain: 'A request you didn\'t start may mean someone has your password. Block it, report it, and change the password.',
         },
         {
           q: 'An email says your mailbox is full and you must sign in within one hour. The sender is "it-support@examp1e.example", with a 1 where the l should be. What is the safest move?',
@@ -131,7 +136,7 @@ The Security at Work course goes further: scam emails, account safety and incide
         },
         {
           q: 'Why is a passkey safer than a password?',
-          options: ['It is longer', 'It can\'t be typed into a fake page, shared or written down: you unlock it with your fingerprint, face or device PIN', 'It changes every day', 'It is stored by your IT team'],
+          options: ['It is longer', 'It can\'t be typed into a fake page or given away by mistake: you unlock it with your fingerprint, face or device PIN', 'It changes every day', 'It is stored by your IT team'],
           answer: 1,
           explain: 'The FIDO Alliance and Google describe passkeys as phishing-resistant: there is nothing for you to give away.',
         },
@@ -139,7 +144,7 @@ The Security at Work course goes further: scam emails, account safety and incide
           q: 'You want an AI chat tool to summarise a spreadsheet of customer names, emails and complaints. What should you do first?',
           options: ['Paste it into any free AI tool', 'Check whether your company has approved an AI tool for customer data, and remove the personal details if not', 'Email it to a friend who knows AI', 'Post it on social media for feedback'],
           answer: 1,
-          explain: 'Many AI tools keep what you type, and people may review it. Customer personal data only goes into a tool your company has approved for it.',
+          explain: 'Some AI tools keep what you type, and people may review it. Customer personal data only goes into a tool your company has approved for it.',
         },
       ],
     },
@@ -151,12 +156,12 @@ The Security at Work course goes further: scam emails, account safety and incide
       body: 'Say the plain meaning before you flip the card.',
       cards: [
         { id: 'password-manager', front: 'Password manager', back: 'An app that creates and remembers a different strong password for every site, behind one strong password of yours.', difficulty: 'easy', tags: ['security'] },
-        { id: 'passkey', front: 'Passkey', back: 'A sign-in without a password: you unlock it with your fingerprint, face or device PIN. Can\'t be phished or written down.', difficulty: 'medium', tags: ['security'] },
+        { id: 'passkey', front: 'Passkey', back: 'A sign-in without a password: you unlock it with your fingerprint, face or device PIN. Phishing-resistant, and nothing to write down.', difficulty: 'medium', tags: ['security'] },
         { id: 'mfa', front: 'MFA (multi-factor sign-in)', back: 'Proving it\'s you two ways: your password plus a code, a tap on your phone or a fingerprint. Also called two-step verification.', difficulty: 'easy', tags: ['security'] },
-        { id: 'push-bombing', front: 'MFA fatigue (push bombing)', back: 'An attacker with your password sends "Approve sign-in?" again and again until you tap Yes. Tap No and report it.', difficulty: 'medium', tags: ['security'] },
+        { id: 'push-bombing', front: 'MFA fatigue (push bombing)', back: 'An attacker sends "Approve sign-in?" again and again until you tap Yes. Deny it and report it.', difficulty: 'medium', tags: ['security'] },
         { id: 'phishing', front: 'Phishing', back: 'A fake message made to get you to click, sign in, pay or share. Signs: urgency, odd requests, almost-right addresses.', difficulty: 'easy', tags: ['security'] },
         { id: 'unique', front: 'Why a unique password for every account?', back: 'Attackers try passwords leaked from one site on every other site. A reused password is only as safe as the weakest site.', difficulty: 'easy', tags: ['security'] },
-        { id: 'nist-length', front: 'NIST\'s password advice, in brief', back: 'At least 15 characters when used alone, no forced symbol rules, no change on a timer, change at once if stolen.', difficulty: 'hard', tags: ['security'] },
+        { id: 'nist-length', front: 'NIST\'s password advice, in brief', back: 'At least 15 characters when there is no second step, no forced symbol rules, no change on a timer, change at once if stolen.', difficulty: 'hard', tags: ['security'] },
         { id: 'ai-data', front: 'What stays out of AI tools', back: 'Personal details of customers or colleagues, passwords and codes, confidential plans and health data, unless your company approved the tool for it.', difficulty: 'medium', tags: ['security', 'ai'] },
       ],
     },
@@ -172,13 +177,13 @@ The Security at Work course goes further: scam emails, account safety and incide
         first: {
           text: 'You work it as a ticket (a written request for help): find the root cause, not only the symptom. What do you do first?',
           choices: [
-            { label: 'Tell her it\'s probably a glitch, and to keep tapping No', explain: 'Requests she didn\'t start mean someone probably has her password, and she already approved one. This can\'t wait.' },
-            { label: 'Treat it as a security incident: report it to IT security straight away', to: 'reported', explain: 'CISA: requests like these could mean the password is compromised, and one was approved. The people who can lock the account need to know now.' },
+            { label: 'Tell her it\'s probably a glitch, and to keep tapping No', explain: 'Requests she didn\'t start may mean someone has her password, and she already approved one. This can\'t wait.' },
+            { label: 'Treat it as a security incident (something that may have put the account or its data at risk): report it to IT security straight away', to: 'reported', explain: 'CISA: requests like these could mean the password is compromised, and one was approved. The people who can lock the account need to know now.' },
             { label: 'Tell her to turn off sign-in notifications', explain: 'That removes the warning, not the attacker. The second step is the one thing that slowed them down.' },
           ],
         },
         reported: {
-          text: 'IT security is on it. While they look, Lena\'s password needs changing. She also mentions an email that arrived a minute ago: *"Unusual sign-in detected. Reset your password here."* How does she change it?',
+          text: 'IT security is on it, and tells Lena to change her password now. She also mentions an email that arrived a minute ago: *"Unusual sign-in detected. Reset your password here."* How does she change it?',
           choices: [
             { label: 'Use the link in that email, since it is about this exact problem', to: 'phished' },
             { label: 'Go to the account\'s sign-in page the usual way, typed in or from a bookmark, and change it there', to: 'changed', explain: 'Reach the real service by a way you already know, never through a link in an unexpected message.' },
@@ -189,14 +194,14 @@ The Security at Work course goes further: scam emails, account safety and incide
           end: 'retry',
         },
         changed: {
-          text: 'The password is changed, to a new, long one from her password manager. IT security sees one sign-in from an unknown place at 7:12, the one she approved. What next?',
+          text: 'The password is changed, to a new, long one from her password manager. IT security sees one sign-in from an unknown place at 7:12, the one she approved. Lena admits she used the same password on a shopping site. What next?',
           choices: [
-            { label: 'Let IT check what that sign-in did, and find out where else Lena used the old password', to: 'fixed', explain: 'The approved sign-in may have read or sent something, and a reused password opens other accounts too. Both need checking.' },
-            { label: 'Close the ticket: the password is changed', explain: 'Someone was inside the account. What they did, and where else the old password works, still matters.' },
+            { label: 'Let IT sign the account out everywhere, check its sign-in methods and what that sign-in did, and change the old password wherever else Lena used it', to: 'fixed', explain: 'A new password doesn\'t throw out someone already signed in, who may also have added their own second step or a mail-forwarding rule. And a reused password opens other accounts too.' },
+            { label: 'Close the ticket: the password is changed', explain: 'Someone was inside the account, and may still be signed in. What they did, and where else the old password works, still matters.' },
           ],
         },
         fixed: {
-          text: '**Root cause:** Lena\'s password had leaked (she had reused it on a shopping site), and a tired tap approved the attacker\'s sign-in. **Fix:** reported at once, password changed the safe way, the sign-in checked by IT, the old password changed everywhere else. Lena now uses a password manager, and taps No to anything she didn\'t start.',
+          text: '**Root cause:** Lena\'s password had most likely leaked from the shopping site where she reused it, and a tired tap approved the attacker\'s sign-in. **Fix:** reported at once, password changed the safe way, the account signed out everywhere and checked by IT, the old password changed everywhere else. Lena now uses a password manager, and taps No to anything she didn\'t start.',
           end: true,
         },
       },
@@ -206,9 +211,9 @@ The Security at Work course goes further: scam emails, account safety and incide
       kind: 'build',
       title: 'Build it: turn on two-step sign-in for one account',
       minutes: 15,
-      body: `Pick one account: a work account if your company lets you manage it, or a personal one (email is the most important: it can reset all the others). These steps follow Microsoft's, Google's and Apple's help pages, read on 8 December 2026. At work, two-step sign-in may already be on and managed by IT: if so, note that and pick a personal account.
+      body: `Pick one account: a work account if your company lets you manage it, or a personal one (email matters most: it's where most other accounts send their password-reset links). These steps follow Microsoft's, Google's and Apple's help pages, read on 8 December 2026. At work, two-step sign-in may already be on and managed by IT: if so, note that and pick a personal account.
 
-**Microsoft account**
+**Microsoft account** (a personal one, such as Outlook.com; a work Microsoft 365 account is managed by IT)
 
 1. Go to **account.microsoft.com/security** and sign in.
 2. Select **Manage how I sign in**.
