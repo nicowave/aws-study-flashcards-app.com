@@ -36,8 +36,14 @@
 // - RFC 5737 (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24) and IANA's example domains:
 //   the public addresses and names the lesson's examples use; laptops get RFC 1918
 //   private addresses (192.168.1.x), as they would in an office.
-// Not verified, so not in the lesson: the exact ipconfig output labels besides "Default
-// gateway"; that Windows Firewall blocks ping by default; ifconfig on a Mac.
+// - support.microsoft.com, Fix Wi-Fi, "Check your DNS server": ipconfig /all | findstr /c:"DNS Servers",
+//   then ping the DNS server's address. The ping reference's message: "Ping request could not
+//   find host".
+// - learn.microsoft.com, "Guidance for troubleshooting DHCP" (search excerpt): DHCP hands out
+//   "IP address, Subnet mask, Default gateway, ... DNS server addresses"; RFC 2131 lists routers.
+// Re-checked by an independent reviewer the same day. Not verified, so not in the lesson:
+// that Windows Firewall blocks ping by default; ifconfig on a Mac; whether macOS greys out
+// automatic DNS servers.
 //
 // The "check the AI" step (an AI's network fix says to turn the firewall off) uses the
 // `spot` step kind: it is added once that is on main.
@@ -84,7 +90,7 @@ Think of sending a letter:
       kind: 'read',
       title: 'Narrow it down before you fix anything',
       minutes: 6,
-      body: `**Why first.** The two most common reactions, restarting the router and turning things off, are the two most likely to cause new problems. Restarting an office router cuts everyone off. Turning off protection opens a door. A few questions find the broken link first.
+      body: `**Why first.** Two tempting reactions, restarting the router and turning protection off, can cause new problems. Restarting an office router cuts everyone off. Turning off protection opens a door. A few questions find the broken link first.
 
 **Ask, in this order:**
 1. **Just you, or everyone?** If colleagues are fine, the network and the provider are fine. Look at your own computer.
@@ -93,11 +99,11 @@ Think of sending a letter:
 4. **Names or numbers?** Microsoft's guide to the \`ping\` command (a tool that checks whether another computer answers) says: *"If pinging the IP address is successful, but pinging the computer name isn't, you might have a name resolution problem."* Name resolution is DNS.
 5. **What changed?** A new app, a VPN (a private connection to your company's network from outside it), a setting someone "optimized".
 
-**Use the built-in helpers.** Windows has a **Network and Internet troubleshooter** in the **Get Help** app, which Microsoft suggests running first. On a Mac, hold \`Option\` while you click the Wi-Fi icon and choose **Open Wireless Diagnostics**. Apple also notes that restarting your Mac renews its internet address, called *"renewing the DHCP lease"*.
+**Use the built-in helpers.** Windows has a **Network and Internet troubleshooter** in the **Get Help** app, which Microsoft suggests running first. On a Mac, hold \`Option\` while you click the Wi-Fi icon and choose **Open Wireless Diagnostics**. Apple also notes that restarting your Mac renews its internet address, called *"renewing the DHCP lease"* (asking DHCP for the address again).
 
 **Two things not to do.**
 - **Don't turn off the firewall** (the program that blocks unwanted connections). Microsoft warns that turning off Windows Firewall *"could make your device more vulnerable to unauthorized access"*. If an app is blocked, it can be allowed through instead.
-- **Don't start with a network reset.** It wipes your network settings. Microsoft's own list says it *"should be the last step you try"*.
+- **Don't start with a network reset.** It removes and reinstalls your network connections and their settings, and VPN software may need setting up again. Microsoft's own list says it *"should be the last step you try"*.
 
 **In short:** you or everyone, one site or all, what address, names or numbers, what changed. Then fix the one link that broke.`,
     },
@@ -111,19 +117,19 @@ Think of sending a letter:
           q: 'Your laptop\'s IP address starts with `169.254.`. What does that tell you?',
           options: ['Everything is normal', 'It asked for an address and DHCP didn\'t answer, so it can\'t reach the internet', 'The website is down', 'DNS is working perfectly'],
           answer: 1,
-          explain: 'A 169.254 address is one a computer gives itself when no DHCP server answers. It only works with devices right next to it, not the internet.',
+          explain: 'A 169.254 address is one a computer gives itself when no DHCP server answers. It can only reach some devices on the same local network, not the internet.',
         },
         {
           q: 'Everyone in the office is online except you. What can you rule out first?',
           options: ['Your Wi-Fi settings', 'The office\'s internet provider', 'Your DNS settings', 'Your network cable'],
           answer: 1,
-          explain: 'If colleagues on the same network are online, the provider and the office router are working. The problem is on your side.',
+          explain: 'If colleagues on the same network are online, the provider and the office router are working. Your own Wi-Fi, DNS settings and cable are still suspects.',
         },
         {
           q: 'Pinging a website\'s IP address works, but pinging its name fails. Which link is broken?',
           options: ['Wi-Fi', 'The router', 'DNS (name resolution)', 'The website'],
           answer: 2,
-          explain: 'Microsoft\'s ping guide says exactly this: the number works, the name doesn\'t, so the lookup from name to number (DNS) is failing.',
+          explain: 'Microsoft\'s ping guide says this points to a name resolution (DNS) problem: the lookup from name to number is failing.',
         },
         {
           q: 'An app can\'t connect, and a colleague says "just turn the firewall off". What is the safer move?',
@@ -181,28 +187,28 @@ Think of sending a letter:
           text: 'Everyone around Leo is online. So the office network and the internet provider are fine. What do you check on his laptop?',
           choices: [
             { label: 'Its IP address, in Settings ► Network & internet ► Properties', to: 'address', explain: 'The address tells you whether DHCP answered: a 169.254 address would mean it didn\'t.' },
-            { label: 'Run a network reset straight away', explain: 'Microsoft says a network reset should be the last step you try: it wipes all network settings. You haven\'t found the broken link yet.' },
+            { label: 'Run a network reset straight away', explain: 'Microsoft says a network reset should be the last step you try: it removes and reinstalls every network connection. You haven\'t found the broken link yet.' },
           ],
         },
         address: {
-          text: 'The IPv4 address is `192.168.1.47`, on the office network, not a 169.254 address. So Wi-Fi and DHCP worked. Microsoft\'s Fix Wi-Fi guide suggests the `ping` command next. Which test tells you the most?',
+          text: 'The IPv4 address (the usual kind of IP address: four numbers separated by dots) is `192.168.1.47`, a normal private address, not 169.254. So Wi-Fi and DHCP worked.\n\nWhich test tells you the most next?',
           choices: [
-            { label: 'Ping a website by name, then by its IP address, and compare', to: 'ping', explain: 'If the number works and the name doesn\'t, DNS is the broken link.' },
-            { label: 'Replace the laptop\'s Wi-Fi card', explain: 'The laptop is connected and has a proper address, so the Wi-Fi card is doing its job.' },
+            { label: 'Try a website by name with `ping example.com`', to: 'ping', explain: 'If the name can\'t even be looked up, the problem is DNS, not the website.' },
+            { label: 'Replace the laptop\'s Wi-Fi card (the part inside that does Wi-Fi)', explain: 'The laptop is connected and has a proper address, so the Wi-Fi card is doing its job.' },
           ],
         },
         ping: {
-          text: '`ping example.com` says it could not find the host. Pinging the same site by its number gets replies. So: a name resolution (DNS) problem on Leo\'s laptop only. What do you look at?',
+          text: 'Windows answers: *Ping request could not find host example.com.* The name can\'t be looked up, so this points to a name resolution (DNS) problem, on Leo\'s laptop only. What do you look at?',
           choices: [
-            { label: 'His DNS settings: are they automatic, or typed in by hand?', to: 'dns', explain: 'Colleagues get their DNS server automatically and they\'re fine. Leo\'s laptop is the odd one out.' },
+            { label: 'Which DNS server his laptop uses, as Microsoft\'s Fix Wi-Fi guide suggests', to: 'dns', explain: 'Colleagues get their DNS server automatically and they\'re fine. Leo\'s laptop is the odd one out.' },
             { label: 'Tell Leo the website is down', explain: 'Every website fails for him, and they work for everyone else. It isn\'t the websites.' },
           ],
         },
         dns: {
-          text: 'His Wi-Fi properties show DNS set to **Manual**, with `203.0.113.53` as the preferred DNS server. Leo remembers: "Last week I followed a tip online to make the internet faster." That server doesn\'t answer. What now?',
+          text: '`ipconfig /all` lists **DNS Servers: 203.0.113.53**, and `ping 203.0.113.53` gets no reply. In his Wi-Fi settings, DNS is set to **Manual**. Leo remembers: "Last week I followed a tip online to make the internet faster." What now?',
           choices: [
             { label: 'Set DNS back to Automatic (DHCP), then open a website', to: 'fixed', explain: 'Microsoft: with Automatic (DHCP), the DNS server address is set automatically, like everyone else\'s.' },
-            { label: 'Leave it and give Leo a list of website addresses as numbers', explain: 'That is a workaround nobody can live with, and many websites don\'t even work by number. Undo the change that broke it.' },
+            { label: 'Leave it, and look up each website\'s number for Leo on another computer', explain: 'That is a workaround nobody can live with. Undo the change that broke it.' },
           ],
         },
         fixed: {
@@ -221,22 +227,22 @@ Think of sending a letter:
 **On Windows 11**
 
 1. **Settings:** open **Settings ► Network & internet** and select **Properties** near the network you're connected to. (For Wi-Fi: select **Wi-Fi**, then your network.) Find your **IPv4 address**.
-2. **The command:** search for **Command Prompt** and open it. Type \`ipconfig\` and press \`Enter\`. Microsoft says that without options it shows your IPv4 address, subnet mask and **default gateway** (your router). Find the gateway's address.
-3. **The helper:** open the **Get Help** app and find the **Network and Internet troubleshooter**. You don't need to run it if all is well; just know where it is.
+2. **The command:** search for **Command Prompt** (a window where you type commands) and open it. Type \`ipconfig\` and press \`Enter\`. It lists several connections: look under the one for your Wi-Fi (or Ethernet, if you use a cable). Find your **IPv4 address** and the **default gateway** (your router).
+3. **The helper:** open the **Get Help** app and search for *network* to find the **Network and Internet troubleshooter**. You don't need to run it if all is well; just know where it is.
 
 **On a Mac**
 
 1. **Address and router:** choose **Apple menu ► System Settings**, click **Wi-Fi**, then **Details** next to your network. Find **IP address** and **Router**.
-2. **DNS:** in **System Settings ► Network**, click your connection, click **Details**, then **DNS**. Note whether the DNS servers are greyed out (set automatically) or typed in.
-3. **The helper:** hold \`Option\` and click the Wi-Fi icon in the menu bar. Find **Open Wireless Diagnostics**, then close the menu without running it.
+2. **DNS:** in **System Settings ► Network**, click your connection, click **Details**, then **DNS**. Note the DNS servers listed. If you're not sure they should be there, ask IT.
+3. **The helper:** hold \`Option\` and click the Wi-Fi icon in the menu bar or Control Center. Find **Open Wireless Diagnostics**, then close the menu without running it.
 
 **Then read what you found.** Does your address start with \`10.\`, \`192.168.\` or \`172.16.\`–\`172.31.\`? That's a normal private address. With \`169.254.\`, your computer didn't get an address: that's worth a ticket.
 
-**In your Troubleshooting notes,** write your IP address, your router's address and whether DNS is automatic. Next time "the internet is down", compare.`,
+**In your Troubleshooting notes,** write your IP address, your router's address and your DNS server. Next time "the internet is down", compare.`,
       checklist: [
         'I found my computer\'s IP address',
         'I found my router (default gateway) address',
-        'I know whether my DNS is set automatically',
+        'I wrote down which DNS server my computer uses',
         'I know where my computer\'s network troubleshooter is',
       ],
     },
