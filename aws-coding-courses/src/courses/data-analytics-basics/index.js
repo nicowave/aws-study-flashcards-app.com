@@ -1,0 +1,62 @@
+// Data Analytics Basics: analytics.aws-study-flashcards-app.com (the name is the plan's
+// proposal; see docs/launch-data-analytics-basics.md). The first course of the Data
+// Analytics track (docs/courses-roadmap.md, "Skills-for-work catalog"). Not live yet:
+// every course footer and the hub show it as coming soon.
+//
+// Its own Start here: the shared one sets up an AWS account and a terminal, which this
+// course doesn't use. Practice is quizzes, typed answers (answer), writing (rewrite) and
+// checking an AI answer written in advance (spot); Build it steps happen in the learner's
+// own spreadsheet. No live AI anywhere on the page.
+//
+// Published: Start here and Tutorial 1 (both free). Planned (roadmap, "First course to
+// build now"): data you can trust, cleaning, summaries, honest charts, let AI analyze it
+// then check its work, and a one-page brief.
+import meta from './meta.json';
+import { siblingsOf } from '../../shared/courseSites';
+import { pricingFaq } from '../../shared/pricingFaq';
+import startHere from './tutorials/00-start-here';
+import askAQuestion from './tutorials/01-ask-a-question';
+
+const course = {
+  ...meta,
+  mark: '%',
+  accent: '#f7a26c',
+  eyebrow: 'Data course · Beginner',
+  headline: 'Turn "can you pull the numbers?" into an answer your manager can act on.',
+  lede: 'Data Analytics Basics teaches the work behind a good answer: ask a question the data can answer, check the data, summarise it, chart it honestly, and check what an AI tool tells you about it. You practise here in your browser on made-up company data, then do each task for real in your own spreadsheet.',
+  heroNote: 'Start here and Tutorial 1 are free. No code and no maths beyond percentages.',
+  heroTerminal: `sales.csv (some of its columns)
+order_id,order_date,region,revenue
+1001,2026-01-02,Online,156.00
+1002,2026-01-04,Online,306.00
+
+Question: Was June revenue lower than May's,
+for the whole company and each region?`,
+  outcomes: [
+    'Turn a vague request into a **question with one clear answer**: what is measured, when, compared with what, and for which part of the business',
+    'Read a data file\'s columns and **say what it can and can\'t tell you**',
+    '**Check an AI answer** about your data and name exactly what it got wrong',
+  ],
+  // The engine's defaults speak of a practice terminal and an AWS account; this course has neither
+  labels: {
+    'home.tutorialsLede': 'Each one starts with a request someone really gets at work. Read a little, practise here, check an AI answer for mistakes, then do it for real in your own spreadsheet.',
+    'unlock.project': 'A Build it task at the end of each tutorial, in your own spreadsheet, ending in a one-page brief you can show',
+    'unlock.allTutorials': () => 'Every tutorial, as each one is published',
+  },
+  pricingLede: 'Every tutorial with every practice step, quiz, flashcard deck and spreadsheet task. Pay monthly or yearly and cancel anytime. Also included in Pro, with every other course and certification game.',
+  faq: [
+    { q: 'Do I need to know how to code?', a: 'No. You work with questions, tables and charts, in your browser and in a spreadsheet.' },
+    { q: 'Which software do I need?', a: 'A web browser, and for the Build it steps a spreadsheet: Microsoft Excel, Google Sheets or LibreOffice Calc. The steps give the menus for Excel and Google Sheets.' },
+    { q: 'Does the course use a live AI?', a: 'No. The AI answers in the practice steps were written in advance, with mistakes planted on purpose, so they are free, private and the same for everyone. Some Build it steps suggest trying your own AI tool on the made-up sample data.' },
+    { q: 'Is the sample data real?', a: 'No. Sample Co. and every number in its files are made up for the course.' },
+    { q: 'Does this course need AWS?', a: 'No. It stands on its own and is not part of the AWS courses.' },
+    pricingFaq(),
+    { q: 'Does it award a certification?', a: 'No. The course teaches skills you can show with your own work. It is not affiliated with any certification provider.' },
+  ],
+  afterCourse: `**Next steps:**
+- Pick one question someone asked you at work this month and write it the way Tutorial 1 does: what is measured, when, compared with what, and for which part.`,
+  siblings: siblingsOf(meta.id),
+  tutorials: [startHere, askAQuestion],
+};
+
+export default course;

@@ -120,6 +120,8 @@ export const STRINGS = {
     'step.markDone': 'Mark as done',
     'step.next': (label) => `Next: ${label}`,
     'step.skipTo': (label) => `Skip to: ${label}`,
+    'step.sources': 'Sources:',
+    'step.read': (date) => `read ${date}`,
 
     // flashcards
     'cards.deckFinished': 'Deck finished:',
@@ -354,6 +356,8 @@ export const STRINGS = {
     'step.markDone': 'Marcar como hecho',
     'step.next': (label) => `Siguiente: ${label}`,
     'step.skipTo': (label) => `Saltar a: ${label}`,
+    'step.sources': 'Fuentes:',
+    'step.read': (date) => `consultada el ${date}`,
 
     'cards.deckFinished': 'Mazo terminado:',
     'cards.allCards': (n) => `las ${n} tarjetas.`,

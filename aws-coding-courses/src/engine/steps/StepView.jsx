@@ -222,6 +222,15 @@ const StepView = ({ tutorial, step, progressKey, progress, actions, onNext, next
 
       {step.after && <Markdown text={step.after} onRun={onRun} runLang={runLang} />}
 
+      {step.sources?.length > 0 && (
+        <p className="step-sources">
+          {t('step.sources')}{' '}
+          {step.sources.map((s, i) => (
+            <React.Fragment key={s.url}>{i > 0 && ' · '}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> ({t('step.read', s.checked)})</React.Fragment>
+          ))}
+        </p>
+      )}
+
       <footer className="step-foot">
         {(step.kind === 'read' || (step.kind === 'build' && !step.checklist)) && !done ? (
           <button type="button" className="btn" onClick={() => { markDone(); onNext?.(); }}>{onNext ? t('step.doneNext', nextLabel) : t('step.markDone')}</button>
