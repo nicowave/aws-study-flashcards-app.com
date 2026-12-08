@@ -1,6 +1,6 @@
-/* display=swap never holds text back. (The gamepad scene's pixel lettering, Pixelify Sans, is gone: it was hard to
-   read, and the scene now uses these two.) */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+/* IBM Plex Sans and Mono are linked in the <head> of index.html and gis/index.html, with display=optional (why: the
+   comment there). (The gamepad scene's pixel lettering, Pixelify Sans, is gone: it was hard to read, and the scene
+   now uses these two.) */
 
 :root {
   /* Developer-focused Material Dark Theme */
