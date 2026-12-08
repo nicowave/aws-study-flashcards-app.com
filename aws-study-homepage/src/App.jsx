@@ -197,19 +197,12 @@ const Header = ({ onShowLogin, onNavigateSettings, onHome, onGis = false }) => {
           <img src="/brand/level-up-study-hub-horizontal-reverse-animated.svg?v=7" alt="" className="logo-lockup" width="260" height="33" />
         </a>
         <nav className="nav">
-          <a href={homeLink('#certifications', onGis)} className="nav-link">Certifications</a>
+          {/* In page order. The courses come first: AWS is one track among others (its official links are under Resources). */}
           <a href={homeLink('#courses', onGis)} className="nav-link">Courses</a>
-          <a href={homeLink('#about', onGis)} className="nav-link">About</a>
           <a href={homeLink('#plans', onGis)} className="nav-link">Plans</a>
+          <a href={homeLink('#certifications', onGis)} className="nav-link">Certifications</a>
+          <a href={homeLink('#about', onGis)} className="nav-link">About</a>
           <a href={homeLink('#resources', onGis)} className="nav-link">Resources</a>
-          <a
-            href="https://aws.amazon.com/certification/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="nav-link external"
-          >
-            Official AWS Certs <ExternalLinkIcon size={14} style={{ marginLeft: 4, verticalAlign: 'middle' }} />
-          </a>
           <div className="nav-divider" />
 
           {isAuthenticated ? (
@@ -350,30 +343,14 @@ const Hero = () => {
   return (
     <section className="hero">
       <div className="hero-content">
-        {/* One headline per study track; the AWS one comes first and is the h1 */}
+        {/* What Level Up is for comes first and is the h1; one headline per study track follows */}
         <HeroRotator />
         {isAuthenticated && (
           <div className="hero-welcome">
-            Welcome back, <strong>{user?.displayName || user?.email?.split('@')[0] || 'Learner'}</strong>! Ready to continue your AWS journey?
+            Welcome back, <strong>{user?.displayName || user?.email?.split('@')[0] || 'Learner'}</strong>! Ready to keep leveling up?
             <UserStatsPanel userData={userData} />
           </div>
         )}
-        <div className="hero-stats">
-          <div className="stat">
-            <span className="stat-value mono">4</span>
-            <span className="stat-label">Certifications Live</span>
-          </div>
-          <div className="stat-divider"></div>
-          <div className="stat">
-            <span className="stat-value mono">950+</span>
-            <span className="stat-label">Questions & Flashcards</span>
-          </div>
-          <div className="stat-divider"></div>
-          <div className="stat">
-            <span className="stat-value mono">4</span>
-            <span className="stat-label">Timed Exam Simulators</span>
-          </div>
-        </div>
       </div>
       <div className="hero-glow"></div>
     </section>
@@ -447,19 +424,43 @@ const CertCard = ({ cert }) => {
 // The sale running right now, if any (checkout applies its discount itself)
 const liveSale = () => { const s = currentPromotion(); return s?.live ? s.promo : null; };
 
-// Every coding course, live or coming soon: Pro includes them all
-const courseCount = COURSES.length + OTHER_COURSES.length;
+// The AWS track's numbers, under its heading (they used to sit in the hero, when the hub was AWS only).
+// Counted from the certification data, so a new live certification updates them.
+const AwsStats = () => {
+  const liveCerts = certifications.filter((c) => c.status === 'available');
+  const simulators = liveCerts.filter((c) => c.features.includes('Exam Simulator')).length;
+  return (
+    <div className="hero-stats aws-stats">
+      <div className="stat">
+        <span className="stat-value mono">{liveCerts.length}</span>
+        <span className="stat-label">Certifications Live</span>
+      </div>
+      <div className="stat-divider"></div>
+      <div className="stat">
+        <span className="stat-value mono">950+</span>
+        <span className="stat-label">Questions & Flashcards</span>
+      </div>
+      <div className="stat-divider"></div>
+      <div className="stat">
+        <span className="stat-value mono">{simulators}</span>
+        <span className="stat-label">Timed Exam Simulators</span>
+      </div>
+    </div>
+  );
+};
 
-// Certifications Section
+// Certifications Section: the AWS track, with its numbers and the free "Am I ready?" check (#readiness)
 const Certifications = () => (
   <section id="certifications" className="certifications-section">
     <div className="section-header">
       <h2 className="section-title">AWS Certifications</h2>
       <p className="section-subtitle">
-        Four certifications live today, from foundational to Associate level.
-        Every live cert has a free preview — no account needed.
+        Practice exams for people working toward an AWS certification: four live today, from foundational to
+        Associate level. Every live cert has a free preview — no account needed.
       </p>
+      <AwsStats />
     </div>
+    <ReadinessCheck />
 
     {categories.map(category => {
       const certs = certifications.filter(c => c.category === category.id && c.status !== 'hidden');
@@ -481,7 +482,7 @@ const Certifications = () => (
   </section>
 );
 
-// About Section
+// About Section: what Level Up is for, in any job (the exam features are on the certification cards)
 const About = () => (
   <section id="about" className="about-section">
     <div className="about-content">
@@ -491,29 +492,29 @@ const About = () => (
           <div className="feature-icon">
             <TargetIcon size={32} />
           </div>
-          <h3>Timed Exam Simulator</h3>
-          <p>Full-length 65-question mocks with a 90-minute countdown, scored on the real 100–1000 scale against the 700 pass line, with a per-domain readiness breakdown.</p>
+          <h3>Built for the Job You Have</h3>
+          <p>Courses for people in any role, not only in IT: the tech, data and AI skills that come up in everyday work, taught with tasks from real jobs.</p>
+        </div>
+        <div className="feature-card">
+          <div className="feature-icon">
+            <RobotIcon size={32} />
+          </div>
+          <h3>Check What AI Gives You</h3>
+          <p>AI can write the formula, the query or the script. You learn enough to read it, catch what it got wrong, and fix it before it reaches your team.</p>
+        </div>
+        <div className="feature-card">
+          <div className="feature-icon">
+            <CodeIcon size={32} />
+          </div>
+          <h3>Hands-On in Your Browser</h3>
+          <p>Practise on the page as you learn, with nothing to install, and get told right away what works and what to fix.</p>
         </div>
         <div className="feature-card">
           <div className="feature-icon">
             <GameIcon size={32} />
           </div>
-          <h3>Quiz Games</h3>
-          <p>Gamified quizzes with XP, levels, streaks, and achievements. Every question comes with an explanation so wrong answers teach you something.</p>
-        </div>
-        <div className="feature-card">
-          <div className="feature-icon">
-            <FlashcardIcon size={32} />
-          </div>
-          <h3>Interactive Flashcards</h3>
-          <p>Nearly 300 cards mapped to the official exam guides. Mark cards "Know It" or "Still Learning" and review your weak spots in one queue.</p>
-        </div>
-        <div className="feature-card">
-          <div className="feature-icon">
-            <BookIcon size={32} />
-          </div>
-          <h3>Study Guides</h3>
-          <p>In-depth guides covering key concepts, AWS services, comparison tables, and exam tips for every domain on the exam blueprint.</p>
+          <h3>Learn by Playing</h3>
+          <p>Quiz games with XP, levels, streaks and achievements. Every answer comes with an explanation, so wrong answers teach you something.</p>
         </div>
         <div className="feature-card">
           <div className="feature-icon">
@@ -527,7 +528,7 @@ const About = () => (
             <GiftIcon size={32} />
           </div>
           <h3>Free to Start</h3>
-          <p>Study guides are free for everyone. Try the first quiz domain and flashcard deck with no account, then subscribe to a certification, monthly or yearly, for every quiz domain and the full-length exam simulator.</p>
+          <p>The first lesson of every live course is free, and so are the study guides and a preview of every certification. Then subscribe to one course or certification, monthly or yearly, or get everything with Pro.</p>
         </div>
       </div>
     </div>
@@ -664,11 +665,10 @@ const ProPlanCard = ({ onShowLogin }) => {
       {BILLING_ENABLED && sale && <div className="sale-pill">{sale.label}: {sale.pro}% off your first year until {sale.ends}</div>}
       <div className="plan-tagline">Everything, billed yearly</div>
       <ul className="plan-features">
-        <li>Every live certification unlocked</li>
-        <li>All {courseCount} coding courses included</li>
+        <li>Every course and every certification</li>
+        <li>New courses included as they launch</li>
         <li>All quiz domains &amp; flashcard decks</li>
         <li>Full-length timed exam simulators with readiness scores</li>
-        <li>New certifications and courses as they ship</li>
       </ul>
       {/* Above the button so it lines up with the other cards' buttons */}
       {offerTrial ? (
@@ -744,7 +744,7 @@ const ProPlanCard = ({ onShowLogin }) => {
   );
 };
 
-// One certification or course: a subscription bought on that product's own site. The buyer
+// One course or certification: a subscription bought on that product's own site. The buyer
 // picks monthly or yearly there; here the toggle shows what each costs.
 const ProductPlanCard = () => {
   const [interval, setBillingInterval] = useState('year');
@@ -752,7 +752,7 @@ const ProductPlanCard = () => {
   const price = PRODUCT_PRICES[interval];
   return (
     <div className="plan-card">
-      <div className="plan-name">One Certification or Course</div>
+      <div className="plan-name">One Course or Certification</div>
       <IntervalToggle value={interval} onChange={setBillingInterval} />
       <div className="plan-price mono" aria-live="polite">
         {price}<span className="plan-per">/{interval}</span>
@@ -768,13 +768,12 @@ const ProductPlanCard = () => {
           : `Or ${PRODUCT_PRICES.year} a year, ${YEARLY_SAVINGS_PERCENT}% less`}
       </div>
       <ul className="plan-features">
-        <li>Every quiz domain &amp; flashcard deck for one certification</li>
-        <li>Its full-length timed exam simulator</li>
-        <li>Or every tutorial of one coding course</li>
+        <li>Every lesson of one course</li>
+        <li>Or every quiz domain, flashcard deck and the timed exam simulator of one certification</li>
         <li>Renews automatically; cancel anytime</li>
       </ul>
-      <a href="#certifications" className="btn btn-card-primary plan-cta">
-        Choose a Certification <ArrowRightIcon size={16} />
+      <a href="#courses" className="btn btn-card-primary plan-cta">
+        Choose a Course <ArrowRightIcon size={16} />
       </a>
     </div>
   );
@@ -782,12 +781,14 @@ const ProductPlanCard = () => {
 
 // Plans Section — guest preview, free account, one certification or course (a monthly or yearly
 // subscription, bought on its own site), Pro (all-access, yearly)
-const Plans = ({ onShowLogin }) => (
+const Plans = ({ onShowLogin, onCreateAccount }) => {
+  const { isAuthenticated } = useAuth();
+  return (
   <section id="plans" className="plans-section">
     <div className="section-header">
       <h2 className="section-title">Simple Plans</h2>
       <p className="section-subtitle">
-        Start free in seconds. Subscribe to one certification or course, monthly or yearly, or get everything with Pro.
+        Start free in seconds. Subscribe to one course or certification, monthly or yearly, or get everything with Pro.
       </p>
     </div>
     <div className="plans-grid">
@@ -796,12 +797,13 @@ const Plans = ({ onShowLogin }) => (
         <div className="plan-price mono">Free</div>
         <div className="plan-tagline">No account needed</div>
         <ul className="plan-features">
-          <li>First quiz domain of every live cert</li>
-          <li>First flashcard deck</li>
+          <li>The first lesson of every live course</li>
+          <li>First quiz domain and flashcard deck of every live cert</li>
           <li>Full study guides</li>
           <li>Progress saved on this device</li>
         </ul>
-        <a href={onThisName('https://cloud.aws-study-flashcards-app.com')} className="btn btn-card-primary plan-cta">
+        {/* The live courses, each with a free first tutorial: the tracks above them are still coming soon */}
+        <a href="#track-code" className="btn btn-card-primary plan-cta">
           Try It Now <ArrowRightIcon size={16} />
         </a>
       </div>
@@ -810,14 +812,19 @@ const Plans = ({ onShowLogin }) => (
         <div className="plan-price mono">Free</div>
         <div className="plan-tagline">Save your progress</div>
         <ul className="plan-features">
-          <li>Every flashcard deck</li>
-          <li>Your first full quiz, any domain</li>
-          <li>Full study guides</li>
+          <li>Your progress on every course and certification</li>
+          <li>Every flashcard deck of every live cert</li>
+          <li>Your first full quiz of every live cert, any domain</li>
           <li>Cloud sync on up to 3 devices</li>
         </ul>
-        <a href={onThisName('https://cloud.aws-study-flashcards-app.com')} className="btn btn-card-primary plan-cta">
-          Create Free Account <ArrowRightIcon size={16} />
-        </a>
+        {/* One account for every course and certification: it is made here, in the sign-in box */}
+        {isAuthenticated ? (
+          <p className="plan-trial-note">You're signed in, so your progress is saved to your account.</p>
+        ) : (
+          <button type="button" className="btn btn-card-primary plan-cta" onClick={onCreateAccount}>
+            Create Free Account <ArrowRightIcon size={16} />
+          </button>
+        )}
       </div>
       <ProductPlanCard />
       <ProPlanCard onShowLogin={onShowLogin} />
@@ -829,7 +836,8 @@ const Plans = ({ onShowLogin }) => (
       <a href="/terms.html">Terms of Service</a>
     </p>
   </section>
-);
+  );
+};
 
 // Resources Section
 const Resources = () => (
@@ -904,24 +912,25 @@ const Footer = () => (
           <img src="/brand/level-up-study-hub-horizontal-reverse.svg?v=6" alt="" className="logo-lockup" width="260" height="33" />
         </a>
         <p className="footer-tagline">
-          Game-based study tools for AWS certification exams
+          Hands-on tech, data and AI skills for the job you already have
         </p>
       </div>
       <div className="footer-links">
         <div className="footer-column">
-          <h4>Certifications</h4>
-          <a href={onThisName('https://cloud.aws-study-flashcards-app.com')}>Cloud Practitioner</a>
-          <a href={onThisName('https://ai.aws-study-flashcards-app.com')}>AI Practitioner</a>
-          <a href={onThisName('https://architect.aws-study-flashcards-app.com')}>Solutions Architect</a>
-          <a href={onThisName('https://developer.aws-study-flashcards-app.com')}>Developer</a>
-        </div>
-        <div className="footer-column">
-          <h4>Coding courses</h4>
+          <h4>Courses</h4>
+          <a href={`${BASE}#courses`}>Data, AI and everyday tech (coming soon)</a>
           {COURSES.map((c) => <a key={c.id} href={onThisName(c.url)}>{c.title}</a>)}
           {OTHER_COURSES.map((c) => (c.live
             ? <a key={c.id} href={onThisName(c.url)}>{c.title}</a>
             : <a key={c.id} href={`${BASE}#courses`}>{c.title} (coming soon)</a>))}
           <a href={`${BASE}gis/`}>GIS courses (coming soon)</a>
+        </div>
+        <div className="footer-column">
+          <h4>AWS Certifications</h4>
+          <a href={onThisName('https://cloud.aws-study-flashcards-app.com')}>Cloud Practitioner</a>
+          <a href={onThisName('https://ai.aws-study-flashcards-app.com')}>AI Practitioner</a>
+          <a href={onThisName('https://architect.aws-study-flashcards-app.com')}>Solutions Architect</a>
+          <a href={onThisName('https://developer.aws-study-flashcards-app.com')}>Developer</a>
         </div>
         <div className="footer-column">
           <h4>Resources</h4>
@@ -969,8 +978,9 @@ const GoogleIcon = () => (
 );
 
 // Login Modal (Optional sign-in from hub)
-const LoginModal = ({ onClose }) => {
-  const [mode, setMode] = useState('login');
+// initialMode 'register' opens it on "Create Account" (the Free Account plan's button)
+const LoginModal = ({ onClose, initialMode = 'login' }) => {
+  const [mode, setMode] = useState(initialMode === 'register' ? 'register' : 'login');
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -1081,7 +1091,7 @@ const LoginModal = ({ onClose }) => {
         <div className="modal-header">
           <LevelUpMark size={32} className="modal-mark" />
           <h2>{mode === 'login' ? 'Welcome Back' : 'Create Account'}</h2>
-          <p>{mode === 'login' ? 'Sign in to sync your progress' : 'Start your AWS journey today'}</p>
+          <p>{mode === 'login' ? 'Sign in to sync your progress' : 'Start leveling up today'}</p>
         </div>
 
         {signOutMessage && (
@@ -1363,14 +1373,15 @@ function HomepageContent() {
             </main>
           ) : (
             <main>
-              {/* First what Level Up is (logo, line, gamepad), then the study tracks */}
+              {/* First what Level Up is (logo, line, gamepad), then the hero's message, then the courses by track
+                  (beginners' tracks first) and the plans. AWS is one track: its certifications, with the free
+                  "Am I ready?" check, come after the plans. */}
               <LevelUpBand />
               <Hero />
-              <ReadinessCheck />
-              <Certifications />
               <CodingCourses />
+              <Plans onShowLogin={() => setShowLoginModal(true)} onCreateAccount={() => setShowLoginModal('register')} />
+              <Certifications />
               <About />
-              <Plans onShowLogin={() => setShowLoginModal(true)} />
               <Faq />
               <Resources />
               <NewsletterSignup />
@@ -1381,7 +1392,7 @@ function HomepageContent() {
       )}
 
       {showLoginModal && (
-        <LoginModal onClose={() => setShowLoginModal(false)} />
+        <LoginModal onClose={() => setShowLoginModal(false)} initialMode={showLoginModal === 'register' ? 'register' : 'login'} />
       )}
     </div>
   );

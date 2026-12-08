@@ -1445,7 +1445,7 @@
       "register": {
         "formal": "lanzar / capturar una excepción",
         "casual": "tirar / cachear una excepción",
-        "slang": "cachear"
+        "slang": null
       },
       "atWork": "\"tirar una excepción\", \"cachearla\" (Latinoamérica)",
       "region": null,
@@ -2129,7 +2129,7 @@
       "register": {
         "formal": "memoria caché / invalidar",
         "casual": "caché, cachear, invalidar",
-        "slang": "cachear"
+        "slang": null
       },
       "atWork": "\"cachear\", \"limpiar la caché\"",
       "region": null,

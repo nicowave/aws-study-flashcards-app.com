@@ -20,7 +20,7 @@ export default {
   title: both('Final project', 'Proyecto final'),
   situation: both(
     "You're a backend developer on the order-tracking API of an online retailer: API Gateway, Lambda and DynamoDB, with the infrastructure in AWS CDK. Last Friday, between 18:05 and 18:40, the order history page timed out for 12% of requests, because the Lambda function scanned the whole Orders table on every call. This week you added a global secondary index (GSI) and deployed it with CDK, and p99 latency dropped from 2.4 s to 180 ms. Now you have to tell that one change four times: a commit message in English, a pull request description in Spanish for the reviewers in Mexico City, a Slack message in English for the team in Toronto, and a formal email in Spanish for the client's IT director. And next Monday you have a technical interview in the language that isn't yours.",
-    'Trabajas como desarrollador o desarrolladora backend en la API de seguimiento de pedidos de una tienda en línea: API Gateway, Lambda y DynamoDB, con la infraestructura en AWS CDK. El viernes pasado, entre las 18:05 y las 18:40, el 12 % de las solicitudes a la página del historial de pedidos superaron el tiempo de espera, porque la función Lambda hacía un scan de toda la tabla Orders en cada llamada. Esta semana añadiste un índice secundario global (GSI) y lo desplegaste con CDK, y la latencia p99 bajó de 2,4 s a 180 ms. Ahora tienes que contar ese mismo cambio cuatro veces: un mensaje de commit en inglés, la descripción de la pull request en español para quienes la revisan en Ciudad de México, un mensaje de Slack en inglés para el equipo de Toronto y un correo formal en español para la directora de TI del cliente. Y el lunes que viene tienes una entrevista técnica en el idioma que no es el tuyo.',
+    'Trabajas como desarrollador o desarrolladora backend en la API de seguimiento de pedidos de una tienda en línea: API Gateway, Lambda y DynamoDB, con la infraestructura en AWS CDK. El viernes pasado, entre las 18:05 y las 18:40, el 12% de las solicitudes a la página del historial de pedidos superaron el tiempo de espera, porque la función Lambda hacía un scan de toda la tabla Orders en cada llamada. Esta semana añadiste un índice secundario global (GSI) y lo desplegaste con CDK, y la latencia p99 bajó de 2,4 s a 180 ms. Ahora tienes que contar ese mismo cambio cuatro veces: un mensaje de commit en inglés, la descripción de la pull request en español para quienes la revisan en Ciudad de México, un mensaje de Slack en inglés para el equipo de Toronto y un correo formal en español para la directora de TI del cliente. Y el lunes que viene tienes una entrevista técnica en el idioma que no es el tuyo.',
   ),
   overview: both(
     "This module puts the whole course to work. In the first lesson you take one real change and write it four times, each in the right register and the right language: commit, pull request, Slack and client email. The facts never change; the words do. In the second lesson you prepare answers to three questions that come up in almost every cloud interview (explain your architecture, how you handle an incident, what serverless is) and write all three out: one in English and two in Spanish. The flashcards review the trickiest terms of the course, and a final quiz mixes everything.",
@@ -115,8 +115,8 @@ Nuestro cambio: durante el **incidente** del viernes pasado (*incident*: un prob
           context: both('Pull request comment', 'Comentario en una pull request'),
           answer: 'slang',
           explain: both(
-            '*Loguear* is slang, and *cachear*, normal with the team, is ambiguous in writing (catch or cache?). Together, in a written review, they put it at the slang end. A clear comment: "hay que capturar la excepción y registrarla antes de reintentar".',
-            '*Loguear* es jerga, y *cachear*, normal con el equipo, por escrito es ambiguo (¿catch o cache?). Juntos, en una revisión escrita, lo llevan al extremo de la jerga. Un comentario claro: "hay que capturar la excepción y registrarla antes de reintentar".',
+            '*Loguear* is the slang word here: the glossary\'s slang for writing to the log, and easy to mix up with *loguearse* (signing in). *Cachear* on its own is normal team talk for catch, as in Module 2, but one slang word is enough to put a phrase at the slang end, and in a written review *cachear* is also ambiguous (catch or cache?). A clear comment: "hay que capturar la excepción y registrarla antes de reintentar".',
+            '*Loguear* es la palabra de jerga: la forma de jerga del glosario para escribir en el log, y fácil de confundir con *loguearse* (iniciar sesión). *Cachear* a secas es lenguaje normal de equipo para catch, como en el Módulo 2, pero basta una palabra de jerga para llevar la frase al extremo de la jerga, y en una revisión escrita *cachear* además es ambiguo (¿catch o cache?). Un comentario claro: "hay que capturar la excepción y registrarla antes de reintentar".',
           ),
         },
         {
@@ -151,8 +151,8 @@ Nuestro cambio: durante el **incidente** del viernes pasado (*incident*: un prob
           context: both('Stand-up', 'Daily'),
           answer: 'team',
           explain: both(
-            '*Latencia* works in any register; *un montón* and the direct question make it team talk. In a report: "la latencia se redujo más de un 90 %".',
-            '*Latencia* sirve en cualquier registro; *un montón* y la pregunta directa lo convierten en lenguaje de equipo. En un informe: "la latencia se redujo más de un 90 %".',
+            '*Latencia* works in any register; *un montón* and the direct question make it team talk. In a report: "la latencia se redujo más de un 90%".',
+            '*Latencia* sirve en cualquier registro; *un montón* y la pregunta directa lo convierten en lenguaje de equipo. En un informe: "la latencia se redujo más de un 90%".',
           ),
         },
         {
@@ -165,7 +165,7 @@ Nuestro cambio: durante el **incidente** del viernes pasado (*incident*: un prob
           ),
         },
         {
-          text: 'Durante el incidente del viernes, el 12 % de las solicitudes al historial de pedidos superaron el tiempo de espera.',
+          text: 'Durante el incidente del viernes, el 12% de las solicitudes al historial de pedidos superaron el tiempo de espera.',
           context: both('Post-incident analysis', 'Análisis posterior al incidente'),
           answer: 'formal',
           explain: both(
@@ -443,7 +443,7 @@ Estimada Sra. Ríos:
 
 Le escribo para informarle sobre el incidente del viernes pasado y las medidas que hemos tomado.
 
-Entre las 18:05 y las 18:40, el 12 % de las solicitudes al historial de pedidos superaron el tiempo de espera. La causa fue que la función leía la tabla de pedidos completa en cada solicitud.
+Entre las 18:05 y las 18:40, el 12% de las solicitudes al historial de pedidos superaron el tiempo de espera. La causa fue que la función leía la tabla de pedidos completa en cada solicitud.
 
 Para resolverlo, añadimos a la tabla un índice secundario global, de modo que cada solicitud lee solo los registros del cliente correspondiente. Aprovisionamos el índice mediante infraestructura como código (AWS CDK) y lo desplegamos el martes a las 11:20, sin interrupción del servicio. Con este cambio, la latencia del percentil 99 bajó de 2,4 s a 180 ms.
 

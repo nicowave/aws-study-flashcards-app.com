@@ -388,6 +388,7 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
 .rewrite { margin-top: 18px; display: grid; gap: 12px; max-width: 720px; }
 .rewrite-source { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
 .rewrite-source .eyebrow, .rewrite-model .eyebrow { display: block; margin-bottom: 4px; }
+.rewrite-how { margin: 0; color: var(--muted); font-size: 0.9rem; }
 .rewrite-label { font-weight: 600; }
 .rewrite textarea { width: 100%; box-sizing: border-box; min-height: 140px; resize: vertical; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; font: inherit; line-height: 1.5; }
 .rewrite textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

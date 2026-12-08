@@ -42,9 +42,10 @@ beforeEach(() => {
 
 describe('HeroRotator', () => {
   describe('slides', () => {
-    it('opens on the AWS slide, as the one and only h1', () => {
+    it('opens on the general Level Up slide (not AWS), as the one and only h1', () => {
       render(<HeroRotator />);
-      expect(HERO_SLIDES[0].id).toBe('aws');
+      expect(HERO_SLIDES[0].id).toBe('every-job');
+      expect(titleOf(HERO_SLIDES[0])).not.toMatch(/\bAWS\b/);
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
       showing(HERO_SLIDES[0]);
       expect(within(slide()).getByText(HERO_SLIDES[0].badge)).toBeInTheDocument();
@@ -89,9 +90,11 @@ describe('HeroRotator', () => {
       expect(full.length).toBeGreaterThan(0);
       expect(paths.length).toBeGreaterThan(0);
       render(<HeroRotator />);
-      const aws = HERO_SLIDES[0].actions.find((a) => a.href.startsWith('https://'));
-      expect(screen.getByRole('link', { name: aws.label })).toHaveAttribute('href', hrefOf(aws.href));
-      expect(hrefOf(aws.href)).toContain('page-name.example');
+      const first = HERO_SLIDES.find((s) => s.actions.some((a) => a.href.startsWith('https://')));
+      fireEvent.click(tab(first.track));
+      const site = first.actions.find((a) => a.href.startsWith('https://'));
+      expect(screen.getByRole('link', { name: site.label })).toHaveAttribute('href', hrefOf(site.href));
+      expect(hrefOf(site.href)).toContain('page-name.example');
     });
   });
 
@@ -127,7 +130,7 @@ describe('HeroRotator', () => {
       showing(HERO_SLIDES[2]);
     });
 
-    it('makes one pass through every track, then rests on the AWS slide and stops', () => {
+    it('makes one pass through every track, then rests on the first slide and stops', () => {
       render(<HeroRotator />);
       for (let i = 1; i < total; i += 1) {
         tick();
@@ -183,7 +186,7 @@ describe('HeroRotator', () => {
       act(() => { vi.advanceTimersByTime(ADVANCE_MS / 2); });
       act(() => io.callback([{ isIntersecting: true, intersectionRatio: 0.8 }]));
       act(() => { vi.advanceTimersByTime(ADVANCE_MS - 1); });
-      showing(HERO_SLIDES[0]); // the AWS slide gets its full 8 seconds once in view
+      showing(HERO_SLIDES[0]); // the first slide gets its full 8 seconds once in view
       act(() => { vi.advanceTimersByTime(1); });
       showing(HERO_SLIDES[1]);
       act(() => io.callback([{ isIntersecting: false, intersectionRatio: 0 }]));
@@ -242,7 +245,7 @@ describe('HeroRotator', () => {
       expect(slide()).toHaveAttribute('aria-live', 'off');
       tick();
       showing(HERO_SLIDES[3]);
-      // the step count restarts, so it runs a full pass of `total` steps before resting on AWS
+      // the step count restarts, so it runs a full pass of `total` steps before resting on the first slide
       tick(total - 2);
       expect(playButton()).toHaveAccessibleName('Pause the rotating headlines');
       tick();

@@ -1,7 +1,9 @@
 // Builds the link-preview images (1200x630) that LinkedIn, X, Slack and
 // group chats show when someone shares the hub, a game or a course site.
-// Needs Google Chrome installed:
-//   node scripts/build-share-images.mjs   -> public/og-image.png + public/og/<site>.png
+// Needs Google Chrome installed (CHROME=/path/to/chrome elsewhere than on a Mac):
+//   node scripts/build-share-images.mjs         -> public/og-image.png + public/og/<site>.png
+//   node scripts/build-share-images.mjs --hub   -> public/og-image.png only
+//   node scripts/build-share-images.mjs --site=tech-spanish -> public/og/tech-spanish.png only
 // The brand line is the Level Up Study Hub lockup (public/brand/), never "AWS" in orange:
 // AWS trademark rules forbid AWS in our product name and its logo look.
 // After a change, bump ?v= on the og:image tags so link previews fetch the new picture.
@@ -12,7 +14,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lockupAt } from '../../scripts/build-brand.mjs';
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const HUB_ONLY = process.argv.includes('--hub');
+const ONE_SITE = process.argv.find((a) => a.startsWith('--site='))?.slice('--site='.length);
 const OUT = fileURLToPath(new URL('../public/og/', import.meta.url));
 const HUB_OUT = fileURLToPath(new URL('../public/og-image.png', import.meta.url));
 
@@ -39,7 +43,7 @@ const SITES = [
     chips: ['Runs in your browser', 'Nothing to install', 'First tutorial free'], host: 'typescript.levelupstudyhub.com', mono: 'app.ts(16,30): error TS2551' },
   // Old name until spanish.levelupstudyhub.com exists (docs/launch-tech-spanish.md)
   { id: 'tech-spanish', kicker: 'Course · Curso', title: 'Tech Spanish ↔<br>Tech English', accent: 'Talk tech in both languages.', color: '#f2a845',
-    chips: ['Spanish and English', 'Flashcards both ways', 'Two modules free'], host: 'spanish.aws-study-flashcards-app.com', mono: '¿Ya mergeaste la PR? · LGTM' },
+    chips: ['Spanish and English', 'Flashcards both ways', 'First module free'], host: 'spanish.aws-study-flashcards-app.com', mono: '¿Ya mergeaste la PR? · LGTM' },
   // Old name until react.levelupstudyhub.com exists (docs/launch-react.md)
   { id: 'react', kicker: 'Coding course', title: 'React for AWS', accent: 'Build the page once, as components.', color: '#5ccfe6',
     chips: ['Runs in your browser', 'Real React 19', 'First tutorial free'], host: 'react.aws-study-flashcards-app.com', mono: '&lt;Card front="What is Amazon S3?" /&gt;' },
@@ -68,8 +72,9 @@ const page = (s) => `<!doctype html><html><head><meta charset="utf-8"><style>
   <div class="foot">${s.host} &nbsp;·&nbsp; Start free, no account needed</div>
 </body></html>`;
 
-// The hub's own picture (public/og-image.png): the brand is the biggest thing on it.
-const CERTS = [['Cloud Practitioner', '#22d3ee'], ['AI Practitioner', '#a78bfa'], ['Solutions Architect', '#f472b6'], ['Developer', '#60a5fa']];
+// The hub's own picture (public/og-image.png): the brand is the biggest thing on it, then what Level Up is for
+// (tech skills to work with AI, in any job; the hero's first slide), then the tracks. AWS is one track, not the headline.
+const TRACK_CHIPS = [['Data Analytics', '#f7a26c'], ['AI at Work', '#5fd3bc'], ['Coding', '#93a8f4'], ['AWS Certifications', '#22d3ee']];
 const hubPage = () => `<!doctype html><html><head><meta charset="utf-8"><style>
   * { margin: 0; box-sizing: border-box; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }
@@ -85,11 +90,11 @@ const hubPage = () => `<!doctype html><html><head><meta charset="utf-8"><style>
   .foot { margin-top: 14px; font-size: 21px; font-weight: 600; color: #a3b1c6; }
 </style></head><body>
   <div class="brand">${lockup(70)}</div>
-  <h1>Pass your AWS certification<br><span>the first time.</span></h1>
-  <div class="sub">Practice exams, study guides, real world and exam prep to level up your career.</div>
-  <div class="chips">${CERTS.map(([c, col]) => `<span class="chip" style="color:${col};border-color:${col}">${c}</span>`).join('')}</div>
-  <div class="more">+ Bash, Python, JavaScript and TypeScript courses for AWS</div>
-  <div class="foot">levelupstudyhub.com &nbsp;·&nbsp; Start free, no account needed</div>
+  <h1>Level up your tech skills to<br><span>work with AI</span> in any job.</h1>
+  <div class="sub">Hands-on courses in data, everyday tech and AI, for people in any role.</div>
+  <div class="chips">${TRACK_CHIPS.map(([c, col]) => `<span class="chip" style="color:${col};border-color:${col}">${c}</span>`).join('')}</div>
+  <div class="more">Data and everyday tech courses coming soon · coding courses and practice exams live</div>
+  <div class="foot">levelupstudyhub.com &nbsp;·&nbsp; Start free</div>
 </body></html>`;
 
 const tmp = mkdtempSync(join(tmpdir(), 'og-'));
@@ -101,9 +106,12 @@ const shoot = (name, html, out) => {
   execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
     '--window-size=1200,630', `--screenshot=${out}`, `file://${file}`], { stdio: 'ignore' });
 };
-shoot('hub', hubPage(), HUB_OUT);
-console.log('og-image.png');
-for (const s of SITES) {
+if (ONE_SITE && !SITES.some((s) => s.id === ONE_SITE)) throw new Error(`No share image named ${ONE_SITE}: ${SITES.map((s) => s.id).join(', ')}`);
+if (!ONE_SITE) {
+  shoot('hub', hubPage(), HUB_OUT);
+  console.log('og-image.png');
+}
+for (const s of HUB_ONLY ? [] : SITES.filter((x) => !ONE_SITE || x.id === ONE_SITE)) {
   shoot(s.id, page(s), join(OUT, `${s.id}.png`));
   console.log('og/' + s.id + '.png');
 }
