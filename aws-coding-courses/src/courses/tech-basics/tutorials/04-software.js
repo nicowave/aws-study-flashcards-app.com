@@ -42,7 +42,12 @@
 // - comptia.org Tech+ page: its web summary lists "Device security: anti-malware, firewalls,
 //   patching" and software types, but not licensing or installation: the lesson doesn't say
 //   Tech+ covers them.
-// Not verified, so not in the lesson: the exact SmartScreen dialog text; that Installed apps
+// - learn.microsoft.com SmartScreen also checks "a list of reported malicious software sites and
+//   programs known to be unsafe". CISA: "Attackers may target vulnerabilities for months or even
+//   years after updates are available." Microsoft 365 vs Office 2024: one-time purchases "can be
+//   installed once on either a PC or Mac".
+// Re-checked by an independent reviewer the same day. Not verified, so not in the lesson: the
+// exact SmartScreen dialog text and its colour; that Installed apps
 // shows each app's version.
 //
 // The "check the AI" step (an AI recommends a download site that isn't the vendor's) uses
@@ -70,13 +75,13 @@ const software = {
 | Source | Why it is safer |
 |---|---|
 | **Your company's way of installing software** (ask IT) | Checked and licensed for work |
-| **The app store**: Microsoft Store on Windows, App Store on a Mac | Apple calls the App Store *"the safest place to get apps for your Mac"*. Microsoft names the Store as a trusted source. |
+| **The app store**: Microsoft Store on Windows, App Store on a Mac | Apple calls the App Store *"the safest place to get apps for your Mac"*. A Microsoft support page (written for Windows 10) names the Store as a trusted source. |
 | **The maker's own website**, typed in yourself | Microsoft: download *"only from trusted publishers and retail websites"* |
 
 Not on the list: links in ads, pop-ups and emails. The US Cybersecurity and Infrastructure Security Agency (CISA) says: *"Always visit vendor sites directly rather than clicking on advertisements or email links."* A **vendor** is the company that makes the software.
 
 **The two warnings, and what they mean.**
-- **A blue warning on Windows** comes from **SmartScreen**. Microsoft says it checks downloads against files that are *"well known and downloaded frequently"*, and warns when a file isn't on that list. No reputation means *"higher risk"*.
+- **A warning on Windows** usually comes from **SmartScreen**. Microsoft says it warns when a download is on a list of programs *"known to be unsafe"*, or when it isn't among files that are *"well known and downloaded frequently"*: no reputation means *"higher risk"*.
 - **A Mac that won't open an app** is **Gatekeeper**, which Apple says is *"designed to ensure that only trusted software runs on your Mac"*. Apple's **Open Anyway** button exists, but only for an app you are sure is *"from a trustworthy source"*.
 
 **The password prompt.** Installing often changes the whole computer, so it needs an **administrator** (an account allowed to change system settings). On Windows this is **User Account Control**, which *"notifies the user, giving the opportunity to approve or deny the change"*. On a Mac you're asked for an administrator name and password, and Apple's advice is: *"Be sure you know which app is requesting this information."* At work you often aren't an administrator on purpose. Don't borrow someone's password to get past it.
@@ -90,24 +95,24 @@ Not on the list: links in ads, pop-ups and emails. The US Cybersecurity and Infr
       minutes: 6,
       body: `**Why first.** "Remind me tomorrow" on an update feels harmless, and so does installing a "free" tool for work. The first leaves a known hole open. The second can break the rules your company agreed to.
 
-**Updates close holes.** CISA's advice is simple: *"keep your software up to date"*, because attackers use weaknesses that updates have already fixed. Apple recommends the latest macOS *"to maintain your computer's security, stability, and compatibility"*. Where to check:
-- **Windows 11:** **Start ► Settings ► Windows Update ► Check for Windows updates**.
+**Updates close holes.** CISA's advice is simple: *"keep your software up to date"*. It warns that *"attackers may target vulnerabilities for months or even years after updates are available"*. A **vulnerability** is a weakness in software that an attacker can use. Apple recommends the latest macOS *"to maintain your computer's security, stability, and compatibility"*. Where to check:
+- **Windows 11:** **Start ► Settings ► Windows Update**, then **Check for updates**.
 - **Mac:** **Apple menu ► System Settings ► General ► Software Update**. Apps from the App Store update under **Updates** in the App Store.
 - **Other apps** often have their own **Check for updates**, or update themselves.
 
 Updates come only from the same safe places as the software itself. CISA: *"Do not trust a link in an email message"* that offers one.
 
-**A licence is the permission to use software.** You never own the program itself, only the right to use it on the licence's terms. Three kinds you will meet:
+**A licence is the permission to use software.** Usually you don't own the program itself, only the right to use it on the licence's terms. Three kinds you will meet:
 
-| Kind | What it means | Example from Microsoft's own pages |
+| Kind | What it means | Source |
 |---|---|---|
 | **Subscription** | You pay monthly or yearly, and get new versions while you pay | *"Microsoft 365 is a subscription service"* |
 | **One-time purchase** | You pay once for one version. It gets security fixes but no new features. | *"Office 2024 is sold as a one-time purchase"* |
-| **Open source** | The code is public and the licence lets people use, change and share it, on its terms | The Open Source Initiative: open source *"doesn't just mean access to the source code"*: the terms matter |
+| **Open source** | The source code (the program's written instructions) comes with it, and the licence lets anyone use, change and pass it on | The Open Source Initiative: open source *"doesn't just mean access to the source code"*: the terms matter |
 
 Pictures, icons and music have licences too. **Creative Commons** licences give a *"some rights reserved"* option, such as "use it, but credit the creator".
 
-**At work, the company's licence is what counts.** Free to download doesn't always mean free to use for work, and some licences cover a set number of computers. When in doubt, the licence terms or IT will say.
+**At work, the company's licence is what counts.** Before using a free tool for work, read its licence or ask IT: some are free only for personal use. Licences can also limit the number of computers: Microsoft says its one-time purchases *"can be installed once on either a PC or Mac"*.
 
 **In short:** update from safe places, and soon. Know whether a tool is a subscription, a one-time purchase or open source, and use work software under the company's licence.`,
     },
@@ -124,10 +129,10 @@ Pictures, icons and music have licences too. **Creative Commons** licences give 
           explain: 'Company-approved software and the app stores come first. CISA warns against clicking ads or email links for software.',
         },
         {
-          q: 'Windows shows a blue SmartScreen warning when you open a download. What does it mean?',
-          options: ['The file is certainly a virus', 'The file isn\'t well known, so it has no good reputation yet: check where it came from', 'Your computer needs more memory', 'The file is too big'],
+          q: 'Windows shows a SmartScreen warning when you open a download. What does it mean?',
+          options: ['The file is certainly a virus', 'The file may be unsafe, or isn\'t well known yet: stop and check where it came from', 'Your computer needs more memory', 'The file is too big'],
           answer: 1,
-          explain: 'SmartScreen warns about files that aren\'t well known and frequently downloaded. It doesn\'t prove harm, but it is a reason to stop and check the source.',
+          explain: 'SmartScreen warns about files known to be unsafe, and about files that aren\'t well known and frequently downloaded. It doesn\'t always mean the file is harmful, but it is a reason to stop and check the source.',
         },
         {
           q: 'An installer asks for an administrator password you don\'t have. What should you do?',
@@ -158,12 +163,12 @@ Pictures, icons and music have licences too. **Creative Commons** licences give 
       cards: [
         { id: 'malware', front: 'Malware', back: 'Harmful software: it steals, spies, shows ads or locks your files. Often hides in fake "free" downloads.', difficulty: 'easy', tags: ['security'] },
         { id: 'vendor', front: 'Vendor', back: 'The company that makes and sells a piece of software. Get it from their own site, typed in yourself.', difficulty: 'easy', tags: ['software'] },
-        { id: 'smartscreen', front: 'SmartScreen (Windows)', back: 'Warns when a download isn\'t well known, so it has no good reputation yet. A reason to stop and check.', difficulty: 'medium', tags: ['security', 'windows'] },
+        { id: 'smartscreen', front: 'SmartScreen (Windows)', back: 'Warns when a download is known to be unsafe, or isn\'t well known yet. A reason to stop and check.', difficulty: 'medium', tags: ['security', 'windows'] },
         { id: 'gatekeeper', front: 'Gatekeeper (Mac)', back: 'Lets only trusted software open: from the App Store or developers Apple identifies.', difficulty: 'medium', tags: ['security', 'mac'] },
         { id: 'admin', front: 'Administrator account', back: 'An account allowed to change system settings and install software. At work, often only IT has one.', difficulty: 'easy', tags: ['security'] },
         { id: 'uac', front: 'User Account Control (UAC)', back: 'The Windows prompt that asks you to approve a change needing administrator rights, such as an install.', difficulty: 'medium', tags: ['security', 'windows'] },
-        { id: 'licence', front: 'Licence', back: 'The permission to use software on certain terms. You never own the program, only the right to use it.', difficulty: 'easy', tags: ['licensing'] },
-        { id: 'open-source', front: 'Open source', back: 'Software whose code is public, under a licence that lets people use, change and share it on its terms.', difficulty: 'medium', tags: ['licensing'] },
+        { id: 'licence', front: 'Licence', back: 'The permission to use software on certain terms. Usually you don\'t own the program, only the right to use it.', difficulty: 'easy', tags: ['licensing'] },
+        { id: 'open-source', front: 'Open source', back: 'Software whose source code comes with it, under a licence that lets anyone use, change and pass it on.', difficulty: 'medium', tags: ['licensing'] },
       ],
     },
     {
@@ -172,45 +177,45 @@ Pictures, icons and music have licences too. **Creative Commons** licences give 
       title: 'Ticket: it won\'t install',
       minutes: 6,
       body: 'A ticket is a problem told one decision at a time, the way you would really work it.',
-      ticket: '**From:** Ana, Marketing\n\n"The video converter won\'t install! Windows shows a blue warning, and then it asks for an admin password I don\'t have. Can someone type it in for me?"',
+      ticket: '**From:** Ana, Marketing\n\n"The video converter won\'t install! Windows showed a warning, I clicked Run anyway, and now it asks for an admin password I don\'t have. Can someone type it in for me?"',
       start: 'first',
       nodes: {
         first: {
-          text: 'You work it as a ticket (a written request for help): find the root cause, not only the symptom. Ana\'s laptop is a work Windows 11 machine. What do you do first?',
+          text: 'You work it as a ticket (a written request for help): find the root cause, the thing that really started the problem, not only the symptom you see. Ana\'s laptop is a work Windows 11 machine. What do you do first?',
           choices: [
-            { label: 'Ask where the converter came from', to: 'source', explain: 'The warning is about the file, so where it came from decides everything else.' },
-            { label: 'Turn off SmartScreen so the warning goes away', explain: 'The warning is the only thing that has stopped the file so far. Turning protection off to make a warning disappear is never the fix.' },
-            { label: 'Ask IT to wipe the laptop at once', explain: 'Nothing has been installed yet: the warning and the password prompt stopped it. Find out what the file is first.' },
+            { label: 'Ask where the converter came from', to: 'source', explain: 'The warning was about the file, so where it came from decides everything else.' },
+            { label: 'Turn off SmartScreen so the warning goes away', explain: 'The warning was the first thing that tried to stop the file. Turning protection off to make a warning disappear is never the fix.' },
+            { label: 'Ask IT to wipe the laptop at once', explain: 'Too early: the password prompt stopped the install. Find out what the file is first, so IT can decide what needs checking.' },
           ],
         },
         source: {
-          text: 'Ana found it through an ad at the top of the search results, on a site called *free-video-tools.example*. The file is *VideoConverterPRO_setup.exe*. What now?',
+          text: 'Ana found it through an ad at the top of the search results, on a site called *free-video-tools.example*. The file is *VideoConverterPRO_setup.exe* (an **installer**: a program that puts another program on your computer). What now?',
           choices: [
-            { label: 'Install it with a colleague\'s administrator password', to: 'borrowed' },
-            { label: 'Don\'t run it: delete the download, and ask Ana what she needs to get done', to: 'need', explain: 'An ad, a site that isn\'t the maker\'s, and a file with no reputation: three reasons not to run it. Solve the real need instead.' },
-            { label: 'Click past the warning, but only if it looks professional', explain: 'Fake installers often look professional. CISA says to go to vendor sites directly, never through ads.' },
+            { label: 'Type in a colleague\'s administrator password', to: 'borrowed' },
+            { label: 'Delete the download, tell IT security the file\'s name and the site, and ask Ana what she needs to get done', to: 'need', explain: 'An ad, a site that isn\'t the maker\'s, and a warning: reasons enough not to go on. Some installers run a little before asking for the password, so IT should know what was opened.' },
+            { label: 'Go on, but only if the website looks professional', explain: 'Fake installers often look professional. CISA says to go to vendor sites directly, never through ads.' },
           ],
         },
         borrowed: {
-          text: 'The "converter" installs, along with a program that fills Ana\'s browser with pop-ups and reads what she types. Security has to take the laptop away and wipe it, and the colleague has to change their password. The two prompts that stopped it were right.',
+          text: 'The "converter" installs, along with a program that fills Ana\'s browser with pop-ups and reads what she types. Security has to take the laptop away and wipe it, and the colleague has to change their password. The warning and the password prompt were right.',
           end: 'retry',
         },
         need: {
-          text: 'Ana needs to make a 300 MB video small enough to email to a client. What do you do?',
+          text: 'Ana needs to send a 300 MB video to a client. What do you do?',
           choices: [
-            { label: 'Ask IT whether the company already has an approved tool that does it', to: 'approved', explain: 'The safest software is the one already approved and licensed for work.' },
+            { label: 'Ask IT for an approved way to do it', to: 'approved', explain: 'The safest software is the one already approved and licensed for work.' },
             { label: 'Search for another free converter', explain: 'That is the same risk again, through a different ad. Check what the company already has.' },
           ],
         },
         approved: {
-          text: 'IT replies: the video editor the company already licenses can export small files, and it\'s on the list of approved apps in the Microsoft Store. What now?',
+          text: 'IT replies: the video editor the company already licenses can export a smaller file, and it\'s in the company\'s **software portal** (the app IT uses to give out approved programs). What now?',
           choices: [
-            { label: 'Install it from the source IT named', to: 'fixed', explain: 'Approved, licensed and from a safe source: no warning, and no borrowed password.' },
-            { label: 'Download the same editor from a faster mirror site instead', explain: 'A copy from another site may not be the real one. Use the source IT named.' },
+            { label: 'Install it from the software portal', to: 'fixed', explain: 'Approved, licensed and from a safe source: no warning, and no borrowed password.' },
+            { label: 'Download the same editor from another download site, because it\'s faster', explain: 'A copy from another site may not be the real one. Use the source IT named.' },
           ],
         },
         fixed: {
-          text: 'The editor installs without a warning, and Ana\'s video is small enough to email. **Root cause:** an installer from a search ad, which Windows rightly blocked. **Fix:** deleted it and used the company\'s approved editor. You note in the ticket that the file was never run, so nothing else needs checking.',
+          text: 'The editor installs from the portal without a warning, and Ana\'s video is small enough to send. **Root cause:** an installer from a search ad. The password prompt stopped the install. **Fix:** deleted it, reported it to IT security so they could check the laptop, and used the company\'s approved editor.',
           end: true,
         },
       },
@@ -224,9 +229,9 @@ Pictures, icons and music have licences too. **Creative Commons** licences give 
 
 **On Windows 11**
 
-1. **Updates:** select **Start ► Settings ► Windows Update**, then **Check for Windows updates**. Note whether you are up to date. Install only if your company lets you, or ask IT.
+1. **Updates:** select **Start ► Settings ► Windows Update**, then **Check for updates**. Note whether you are up to date. Install only if your company lets you, or ask IT.
 2. **Installed apps:** select **Start ► Settings ► Apps ► Installed apps**. Count roughly how many there are. Find one you don't recognise and look up who makes it. **Don't uninstall anything.**
-3. **A version and its licence:** in Word or Excel, select **File ► Account** (or **Help**), then **About**. Note the version number.
+3. **A version and its licence:** open Word or Excel and select **Account** (or **File ► Account**, or **Help**), then **About Word** or **About Excel**. Note the version number. On the Account page, the product name (a Microsoft 365 plan, or Office 2024) tells you whether it's a subscription or a one-time purchase.
 
 **On a Mac**
 
