@@ -1,6 +1,6 @@
 // The scenario step's state machine and the rules validate.js applies to it.
 import { describe, it, expect } from 'vitest';
-import { choose, scenarioParity, scenarioProblems, solvePath, startScenario } from './scenario';
+import { choose, scenarioParity, scenarioProblems, solvePath, startScenario } from './scenarioMachine';
 import { tutorialProblems } from '../../courses/validate';
 
 const TICKET = () => ({

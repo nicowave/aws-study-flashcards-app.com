@@ -1,11 +1,11 @@
 // A troubleshooting ticket (step kind 'scenario'): read the ticket, pick what
 // you'd do next, and follow it to the fix. A wrong turn explains itself and
 // leaves you where you were; the moves you made stay on the page above.
-// The logic is in scenario.js; this file only shows it.
+// The logic is in scenarioMachine.js; this file only shows it.
 import React, { useEffect, useRef, useState } from 'react';
 import Markdown from '../Markdown';
 import { useT } from '../i18n';
-import { choose, isEnd, isSolved, startScenario } from './scenario';
+import { choose, isEnd, isSolved, startScenario } from './scenarioMachine';
 
 const Scenario = ({ step, done, onDone }) => {
   const t = useT();

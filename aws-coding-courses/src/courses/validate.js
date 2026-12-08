@@ -4,7 +4,7 @@
 import { isBoth } from '../engine/i18n';
 import { checkRewrite } from '../engine/steps/rewriteCheck';
 import { REGISTERS } from '../engine/steps/register';
-import { scenarioProblems, scenarioParity } from '../engine/steps/scenario';
+import { scenarioProblems, scenarioParity } from '../engine/steps/scenarioMachine';
 
 export const KINDS = ['read', 'try', 'quiz', 'cards', 'build', 'register', 'rewrite', 'scenario'];
 // Practice runtimes (no runtime: the practice shell)
