@@ -24,12 +24,13 @@ Keep answers direct, no fluff.
 | Tech Spanish ↔ Tech English (course) | `aws-coding-courses/` (`COURSE=tech-spanish`) | spanish.aws-study-flashcards-app.com (not live yet) | `spanish.aws-study-flashcards-app.com` | `ED5TOS0C03S4Z` |
 | React for AWS (coding course) | `aws-coding-courses/` (`COURSE=react`) | react.aws-study-flashcards-app.com | `react.aws-study-flashcards-app.com` | `E1K1K0IH4R6SRT` |
 | Understanding GIS (GIS course) | `aws-coding-courses/` (`COURSE=understanding-gis`) | maps.aws-study-flashcards-app.com (not live yet) | `maps.aws-study-flashcards-app.com` (not created) | none yet (`MAPS_DIST_ID`) |
+| Data Analytics Basics (data course) | `aws-coding-courses/` (`COURSE=data-analytics-basics`) | analytics.aws-study-flashcards-app.com (not live yet; name proposed) | `analytics.aws-study-flashcards-app.com` (not created) | none yet (`ANALYTICS_DIST_ID`) |
 | Tutorials (static, Cognito-gated) | `~/dev/aws/tutorials-site/site/` | tutorials.aws-study-flashcards-app.com | `tutorials-aws-study-flashcards-app-418272768335` | `E24YKUY1M23PV0` |
 
 Stack: Vite + React for the apps, Cognito for sign-in, DynamoDB + API Gateway/Lambda (`aws-backend/`, CDK) for profiles, progress and payments, S3 + CloudFront hosting. Firebase is fully retired (data archived in `s3://study-hub-archive-418272768335/firebase/`). AWS account `418272768335`, region `us-east-1`.
 
 ## Deploying
-`./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tutorials]` from repo root (`maps` is not in `all` until its site exists: `docs/launch-understanding-gis.md` step 1).
+`./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|analytics|tutorials]` from repo root (`maps` and `analytics` are not in `all` until their sites exist: step 1 of `docs/launch-understanding-gis.md` and `docs/launch-data-analytics-basics.md`).
 - React apps: `npm run build`, sync `dist/` (long cache), `index.html` no-cache, invalidate `/*`.
 - During the move each site has two CloudFront distributions on one bucket (old name, new name; IDs in `docs/domain-switch.md`). `invalidate_cloudfront` clears both and a failure fails that site's deploy; the address printed is the levelupstudyhub.com one. Tech Spanish, React (once created) and the `javascript.` redirect have one distribution. `deploy_new_course` deploys such an old-name-only course site; its id comes from `SPANISH_DIST_ID` / `REACT_DIST_ID`, else a lookup by name (`dist_id_for`), and `all` skips a site that has none yet. Test: `node --test scripts/deploy.test.mjs` (pretend `aws`/`npm`, needs zsh; CI runs it). Add a new site to `SITES` in that test.
 - Course sites (`bash`): `deploy_course` runs `npm test` first, then builds `COURSE=<id>` into `dist/<id>/`.
