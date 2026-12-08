@@ -130,6 +130,133 @@ Outline confirmed by the owner on 2026-12-01 (five tutorials; Tutorial 1 stays a
 - **Unverified:** CDN availability (blocked in that session), timings on a real network and device, how Firefox, Safari and CloudFront show cross-origin errors.
 - **Outline as proposed:** 1. the flashcard page as components (free); 2. data from an API (effects, loading, errors, cleanup); 3. sign-in with Cognito and protected pages, calling Tutorial 4's API; 4. ship it (Amplify Hosting, or S3 + CloudFront with a pipeline). Out on purpose: Next.js, server rendering, Redux and similar, React Native.
 
+## GIS track: confirmed by the owner (2026-12-08)
+
+**Status: outline confirmed, trial done (2026-12-08).** The owner chose every recommendation below ("Decisions for the owner"). The Leaflet trial is done ("Leaflet trial" below). No lesson, site, plan id or Stripe price exists yet. The hub already shows the track as "coming soon" at `/gis/` (`aws-study-homepage/src/data/gis.js`): five courses with no prices and no dates. The gamepad's fifth skill key, Map, waits for the first of them.
+
+**What makes this track different from the coding courses.** Three of the five courses on the hub promise little or no code ("Understanding GIS: No code needed"), and the hub's FAQ says the track does not need AWS. So the house format changes in two places. Practice steps become **map tasks** checked by geometry, not only code checked by tests. The "Build it for real" step happens **in QGIS on the learner's computer**, not on an AWS account. Everything else stays the same: free first tutorial, checks, quiz, flashcards, sources, one tutorial per pull request.
+
+### Course order (proposed)
+
+| # | Course (hub title) | Level | Why in this place | Runs on |
+|---|---|---|---|---|
+| 1 | Understanding GIS | Beginner | Every other course assumes it: vector and raster data, coordinate systems, free data. It also backs the Map key. | New map-task steps + Build it in QGIS |
+| 2 | Building Open-Source GIS Web Apps | Intermediate | Closest to what the engine already does (web, react and node runtimes) and to the audience of the coding courses. Recruiters for map and location companies ask for this. | Existing web/react runtimes + a map library + SQL with PostGIS (see the engine table below) |
+| 3 | Practical GIS in the Real World | Beginner | Analysis (buffers, overlays, spatial joins, travel distance) on top of course 1, with no code | Map tasks + an analysis tool panel |
+| 4 | GIS for Real Estate | Beginner to intermediate | Applies 1 and 3 to parcels, zoning and flood maps. Needs real public data with clear licences, so it comes after the engine has a data pipeline. | Same as 3 |
+| 5 | GIS for International Development | Intermediate | Satellite imagery and indicators: the heaviest data and the most raster work | Raster steps; maybe Python (see below) |
+
+Trade-off for the first place. **Understanding GIS first:** it fits the hub's promise and the beginner audience, and it backs the Map key. The cost is the most new engine work (map-task steps), with nothing to sell for a while. **Web Apps first:** it ships sooner on runtimes we already have and reaches developers who already buy the coding courses. The cost is that beginners wait, and the hub's order changes. **Recommendation: Understanding GIS first.** Build its map engine so that course 2 reuses it.
+
+### Where it lives (proposed)
+
+In `aws-coding-courses/`, the same tutorial engine, one course folder per course (`src/courses/understanding-gis/` …), built once per site as today.
+
+- **One site per course** (like every coding course): no build or deploy changes. `create-course-site.mjs`, a plan id per course and Pro covering it all work as they do now. The cost is five more sites and distributions over time.
+- **One `gis.` site for the whole track:** one address to remember. The cost is real engine work: today one build is one course, so the site would need a course picker and progress per course.
+- **Recommendation:** one site per course, under names the owner picks (for example `maps.` for Understanding GIS). Plan ids follow the `<x>-for-aws` naming only where AWS really is in the course, so these would be plain ids such as `understanding-gis`.
+
+### Outline of the first course: Understanding GIS (six tutorials, proposed)
+
+| # | Tutorial | What the learner does in the browser | Build it in QGIS |
+|---|---|---|---|
+| 1 | What a GIS is: places plus facts about them (free) | Open a map with three layers, click features, read the attribute table, change the layer order and see what it hides | Install the current QGIS Long Term Release, open the same data, style one layer |
+| 2 | Vector data: points, lines, polygons and GeoJSON | Fix broken GeoJSON with a live map beside it: latitude and longitude swapped, a ring that doesn't close, a self-crossing polygon, a hole wound the wrong way. Each fix is checked by geometry, not by text. | Load a GeoJSON and a GeoPackage and fix invalid geometry with the Processing tools |
+| 3 | Where on Earth: datums, coordinate systems and projections | Measure one field in degrees, in Web Mercator and on the ellipsoid, and see why only one is right. Pick a projected system for a city. See how an area drifts when the projection is wrong. | Set the project's coordinate system, reproject a layer, measure on the ellipsoid |
+| 4 | Raster data: grids, cells and elevation | Read cell values, resolution and NoData on a small elevation grid; reclassify it and compare a slope picture | Load a DEM, make a hillshade and a slope layer |
+| 5 | Asking the map questions | Attribute queries and spatial queries: select by location, near, inside, buffer. Counted by the check on the learner's selection. | Select by expression, select by location, save the selection as a new layer |
+| 6 | Free data, licences and a map people can read | Choose sources by licence and coverage (OpenStreetMap, US Census TIGER/Line, Natural Earth, satellite programmes), write the attribution, classify values and pick a legend that tells the truth | A print layout with title, legend, scale bar, source and attribution, exported to PDF |
+
+Each tutorial keeps the house extras (exam-style tips become "on the job" tips, since there is no exam), a quiz and flashcards. The GIS meaning of a term comes first and the acronym second, so CRS (coordinate reference system), EPSG and DEM (digital elevation model) are always explained.
+
+### Practice engine: what it needs and how big
+
+| Piece | For | What it is | Rough size |
+|---|---|---|---|
+| Map preview | all courses | A map in the practice page from a vendored library. **Leaflet 1.9.4** (BSD-2-Clause; 2.0 is still in beta) draws in the DOM and SVG, so jsdom tests have a chance. **MapLibre GL JS 6.21.0** (BSD-3-Clause) needs WebGL, which jsdom lacks, and ships as ES modules only (`dist/*.mjs`; read in the npm package, 2026-12-08), while the `web` runtime runs classic scripts. Proposal: Leaflet for course 1, MapLibre in the `react` runtime for course 2, after a trial. | medium |
+| Offline basemap and data | all | No live tile servers in practice pages (the page is sandboxed, and the OpenStreetMap Foundation's tile policy must be read before any use). Small bundled datasets with their licence and attribution: Natural Earth, US Census TIGER/Line, OpenStreetMap extracts (ODbL: attribution and share-alike). | medium; a size budget per course |
+| Geometry for checks | all | Checks measure the learner's geometry instead of comparing text. **Turf 7.5.1** (MIT) for area, length, point in polygon, buffer and validity; **proj4 2.23.0** (MIT) for reprojection, with a short list of EPSG definitions. | small to medium |
+| Map-task step kinds | 1, 3, 4, 5 | New step kinds in the way `register` and `rewrite` were added for Tech Spanish: `geojson` (edit data with a live map), `map-pick` (click or select features), `measure`, `query` (attribute and spatial query builder in QGIS expression style), `raster` (a small grid to read and reclassify). Shape checks in `validate.js`, tests like `courses.test.js`. | large |
+| SQL with real PostGIS | 2 | **PGlite 0.6.2** (Postgres in WebAssembly, Apache-2.0) with **`@electric-sql/pglite-postgis` 0.3.2**, which bundles **PostGIS 3.7.0** (from `postgis.control` in the package). Its README says **"EXPERIMENTAL"** and that the bundle is **GPL-2.0-or-later**, so hosting it on our sites means following the GPL for that file (offer its source). It is a **20 MB** download (`postgis.tar.gz`). This is real PostGIS, not a pretend one, which matters for a practitioner's course. A quick trial in this session was not allowed to run, so speed and memory are still unknown. | medium to large, after a trial |
+| Python geo stack | 5, maybe 2 | Pyodide **0.29.5**, the version the Python course already pins, has in its `pyodide-lock.json`: shapely 2.0.7, pyproj 3.7.2, geopandas 1.1.1, fiona 1.9.5, rasterio 1.4.3, libgdal 3.8.3, libgeos 3.12.1, libproj 9.6.2, xarray, h3. There is no pyogrio, so geopandas reads files through fiona. Not tried in a browser yet. | small to medium |
+| Course scaffold | each course | Folder, site id, plan id, backend lists, `deploy.sh`, hub card, launch runbook. Same as React (`docs/launch-react.md`). | medium per course |
+
+**Not checked here:** `npm view pyodide` lists `314.0.8` as the newest version, against our pinned 0.29.5. That looks like a change in how Pyodide numbers its versions. Read the release notes before moving to it; nothing in this proposal depends on it.
+
+### AWS in the track
+
+The hub says the GIS courses don't need AWS, and that stays true for courses 1, 3, 4 and 5. Course 2 offers AWS as one of the ways to host and serve:
+
+- PostGIS on Amazon RDS for PostgreSQL. Read 2026-12-08 in the RDS User Guide (PostGIS appendix): enabled with `CREATE EXTENSION postgis;`, and setup needs `rds_superuser`.
+- Amazon Location Service for basemaps, places and routes. Read 2026-12-08 on its "What is" page: maps, places (search and geocoding), routes, geofences and trackers. Its pricing page lists a free tier "Included monthly, for 3 months", with 500,000 map tile requests.
+- Not confirmed (pages unreadable that day): whether Places results may be stored, API keys, and MapLibre as the map client.
+
+### Out on purpose
+
+- **Esri ArcGIS Pro and ArcGIS Online:** paid licences. Concepts are taught so they transfer, and a "same thing in ArcGIS" note can name the tool.
+- **GISP or any other certification prep:** the hub's FAQ already says the courses award none.
+- **Server-side geoprocessing,** our own tile server, LiDAR point clouds, 3D, and mobile field collection: no server runs our practice, and these need one or weigh too much.
+- **Live third-party tile or geocoding services inside practice pages:** licences, rate limits and the sandbox.
+
+### Facts still to read on the day (hosts blocked in this session)
+
+The session's network refused qgis.org, docs.qgis.org, postgis.net, epsg.io, datatracker.ietf.org (RFC 7946, GeoJSON), ogc.org, pyodide.org, pglite.dev, duckdb.org, maplibre.org, leafletjs.com, turfjs.org and operations.osmfoundation.org. Nothing above relies on them: versions and licences come from the npm registry and from the package files themselves. Each tutorial must read its own facts on the day it is written and cite them in `sources`. That includes:
+
+- the current QGIS Long Term Release and its menu paths;
+- GeoJSON's rules in RFC 7946 (coordinate system, axis order, winding);
+- the EPSG entries for 4326 and 3857;
+- the OSM tile policy and the ODbL attribution wording;
+- the OGC Simple Features definitions.
+
+### Decisions for the owner
+
+All confirmed by the owner on 2026-12-08 ("go with your recommendations"):
+
+- [x] **Course order:** Understanding GIS first.
+- [x] **The six-tutorial outline** of Understanding GIS above, as written.
+- [x] **Sites:** one site per course. The first site's name is proposed as `maps.`; **owner:** change it, if you want another name, before `create-course-site.mjs --apply`.
+- [x] **Map library:** Leaflet for course 1, MapLibre for course 2.
+- [x] **PostGIS in the browser:** use the PGlite PostGIS bundle for course 2, after its own trial (still to run: speed, memory, the 20 MB download, and how to meet the GPL for the bundle on our sites).
+- [x] **Prices and Pro:** $11/month or $69/year per course, Pro includes the GIS courses. Prices come from the prices files, as for every product.
+- [x] **Map key on the gamepad:** on, with stories "Built with skills from Understanding GIS", once that course is live.
+- [x] **AWS in the Web Apps course:** RDS PostGIS and Amazon Location as the hosting option. Courses 1, 3, 4 and 5 stay without AWS, as the hub says.
+
+### Leaflet trial (2026-12-08)
+
+A throwaway prototype, kept on the branch `claude/gis-leaflet-trial` and not for merging, like React's. The question: can a map run in the `web` runtime's practice page, and can a check judge the learner's GeoJSON by its geometry? **Answer: yes, with three small engine tasks the trial found.**
+
+- **What the prototype does:**
+  - A step can ask for libraries (`{ js, css }`) and `.geojson` files. Both are inlined at the end of `<head>`; the data goes in inert `<script type="application/geo+json">` tags.
+  - An engine page draws the data with Leaflet 1.9.4.
+  - The probe returns the parsed GeoJSON.
+  - A Turf 7.5.1 check turns down, each with its own message:
+    - a ring that isn't closed;
+    - a ring that crosses itself;
+    - latitude and longitude swapped (the shape falls outside the expected area);
+    - a wrong geodesic area (the sample park measures 2.37 km², against 0.000246 "square degrees" measured flat).
+  - A file that isn't valid JSON shows as an error naming the file.
+- **Measured:**
+  - jsdom: page plus probe in about 0.35 s. `web.test.js` and `react.test.js` stay green with the change (62 tests).
+  - Real Chromium: in the preview's own sandbox (`srcdoc`, `allow-scripts`), the polygon draws at zoom 14 in about 0.15 s, with no errors (screenshot checked).
+  - Download: Leaflet adds 42 KB gzipped (JavaScript) and 3.5 KB (CSS).
+- **Found, and must be handled in the engine:**
+  1. **Turf's `booleanValid` (7.5.1) accepts a ring that crosses itself** (a bow-tie). Checks add `turf.kinks`, and the trial's test pins that behaviour. A practitioner's course can't call such a shape valid: PostGIS `ST_IsValid` would reject it.
+  2. **Leaflet's default marker pin doesn't load in the sandboxed page.** `images/marker-icon.png` resolves against `about:srcdoc`, which can't serve it. The engine must embed the icon (a `data:` address) or draw points as circle markers. Small.
+  3. **jsdom has no layout,** so the map's size is 0 and its zoom is 0 there. Checks must judge the data and the layers, never pixels or zoom. A real browser renders correctly.
+- **Not tried yet:**
+  - an offline basemap (the trial's map has a plain grey background);
+  - Firefox and Safari;
+  - phones;
+  - the hashed-asset loading the React runtime uses (`reactRuntimePlugin.js`), which Leaflet would follow.
+
+**Next:** the course scaffold, with the free Tutorial 1 and the engine pieces it needs:
+- the `geojson` step kind;
+- Leaflet as a hashed asset;
+- the embedded marker icon;
+- a small offline basemap with its licence.
+
+Then one tutorial per pull request.
+
 ## Priority order
 
 One tutorial per pull request, top to bottom. If December runs out, what is above the line reached is done and the rest carries into January. Twelve tutorials is more than four weeks will hold at three passes each (author, independent tester, fact-checking reviewer); **a realistic reach is the first six to eight.**
@@ -173,6 +300,7 @@ Each tutorial's pull request also carries, or says why not:
 - [ ] **Priorities:** change the order above if it is wrong.
 - [x] **React:** yes, as its own course, 2027 or earlier (2026-11-28).
 - [x] **TypeScript at six tutorials:** yes (2026-11-30). "Never trust input" is not written; TypeScript 4 covers it.
+- [x] **GIS track:** every recommendation confirmed (2026-12-08). Still open: the first site's name (`maps.` proposed).
 - [x] **React, where in the order:** stays at 14 and starts in January (2026-11-30, option A): finish the courses already on sale first. The trial prototype is kept on the branch `claude/react-trial-prototype` (not for merging: its `public/practice/` would ship in every course build).
 
 ## Found along the way, not fixed
@@ -224,3 +352,5 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-02: zsh fix merged (#144); owner to deploy python, js, typescript. React Tutorial 4 (forms, Cognito sign-in, protected pages) in review; it also corrects JavaScript Tutorial 4's token-storage table (memory is not out of reach of an injected script).
 - 2026-12-02: React Tutorial 4 merged (#145); owner to deploy js. React Tutorial 5 (ship it: router, CloudFront Function fallback, cache rules, deploy script, GitHub Actions with OIDC) in review, with a pretend address bar for React practice pages and CacheControl in the pretend S3. The React course is complete once it merges.
 - 2026-12-04: React Tutorial 5 merged (#146): React for AWS is complete (5 tutorials, 16 hours). Owner: launch steps in `docs/launch-react.md`.
+- 2026-12-08: GIS track proposal written ("GIS track" section): course order, an outline for Understanding GIS, engine needs and the owner's decisions. Proposal only: no lesson or engine code until the owner confirms. Most official GIS sites were blocked from that session, so versions come from npm, and the remaining facts are listed to be read on the day.
+- 2026-12-08: GIS proposal merged (#153). The owner confirmed every recommendation. Leaflet trial done (branch `claude/gis-leaflet-trial`, not for merging): it works in jsdom and in Chromium. It found three engine tasks: Turf misses self-crossing rings, the marker icon is missing in the sandbox, and jsdom has no layout. Next: the Understanding GIS scaffold.
