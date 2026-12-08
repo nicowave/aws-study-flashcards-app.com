@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { JSDOM, VirtualConsole } from 'jsdom';
-import { readDataFile, readMapFiles, layersOf, featuresOf, mapCheckArgs, lineColumn } from './mapFiles';
+import { readDataFile, readMapFiles, layersOf, featuresOf, mapCheckArgs, lineColumn, firstJsonError } from './mapFiles';
 import { buildMapPage } from './mapPage';
 import { shapeProblems, insideBox, areaKm2, turf } from './geometry';
 import { leafletFiles } from './leafletPlugin';
@@ -20,14 +20,31 @@ const collection = (...features) => JSON.stringify({ type: 'FeatureCollection', 
 const POINT = { type: 'Feature', properties: { name: 'Library', open: true }, geometry: { type: 'Point', coordinates: [-77.0365, 38.8895] } };
 
 describe('reading data files', () => {
-  it('reads GeoJSON and reports where a file stops being JSON, with a plain hint', () => {
+  it('reads GeoJSON and says where and why a file stops being JSON, the same in every browser', () => {
     expect(readDataFile('a.geojson', collection(POINT)).value.features).toHaveLength(1);
-    const comma = readDataFile('a.geojson', '{\n  "type": "FeatureCollection",\n  "features": [],\n}');
-    expect(comma.error).toMatchObject({ file: 'a.geojson', line: 4 });
-    expect(comma.error.hint).toMatch(/no comma after the last item/);
-    expect(readDataFile('a.geojson', "{ 'type': 'Feature' }").error.hint).toMatch(/double quotes/);
-    expect(readDataFile('a.geojson', '{ type: "Feature" }').error.hint).toMatch(/"type", not type/);
-    expect(readDataFile('a.geojson', '  \n').error.message).toBe('The file is empty.');
+    const err = (text) => readDataFile('a.geojson', text).error;
+    expect(err('{\n  "type": "FeatureCollection",\n  "features": [],\n}')).toMatchObject({ file: 'a.geojson', line: 3, message: expect.stringMatching(/no comma after the last item/) });
+    expect(err('{\n  "features": [\n    1,\n  ]\n}')).toMatchObject({ line: 3, column: 6, message: expect.stringMatching(/closing \]/) });
+    expect(err("{ 'type': 'Feature' }").message).toMatch(/double quotes/);
+    expect(err('{ type: "Feature" }').message).toBe('Expected a name in double quotes, found "t".');
+    expect(err('{ "a": 1 "b": 2 }').message).toMatch(/Is a comma missing\?/);
+    expect(err('// layers\n{}')).toMatchObject({ line: 1, message: 'JSON has no comments.' });
+    expect(err('{ "name": "Town\nLibrary" }')).toMatchObject({ line: 1, message: expect.stringMatching(/same line/) });
+    expect(err('{ "a": [1, 2 }')).toMatchObject({ message: expect.stringMatching(/comma or a closing \]/) });
+    expect(err('{ "a": 1')).toMatchObject({ message: expect.stringMatching(/closing \} is missing/) });
+    expect(err('{ "a": tru }').message).toMatch(/Expected a value/);
+    expect(err('  \n').message).toBe('The file is empty.');
+  });
+
+  it('agrees with JSON.parse on what is JSON', () => {
+    for (const ok of ['{}', '[]', '{"a":[1,-2.5e3,true,false,null,"x\\n\\u00e9"]}', ' "text" ', '0']) {
+      expect(() => JSON.parse(ok)).not.toThrow();
+      expect(firstJsonError(ok)).toBe(null);
+    }
+    for (const bad of ['{,}', '[1,]', '{"a" 1}', '01', '{"a":1}}', '"\\x"', 'nul', '{"a":.5}']) {
+      expect(() => JSON.parse(bad)).toThrow();
+      expect(firstJsonError(bad)).not.toBe(null);
+    }
   });
 
   it('turns a character offset into a line and column', () => {
@@ -164,7 +181,7 @@ describe('the map page', () => {
     const { window, document } = openMap(files);
     const notices = document.querySelector('#notices');
     expect(notices.hidden).toBe(false);
-    expect(notices.textContent).toMatch(/parks\.geojson, line 1: .*no comma after the last item/);
+    expect(notices.textContent).toMatch(/parks\.geojson, line 1: A comma before a closing \} : JSON allows no comma after the last item/);
     expect(notices.textContent).toMatch(/roads\.geojson: feature 1 has no "geometry", so it isn't drawn/);
     expect(window.__practiceLayers.map((l) => l.name)).toContain('roads');
     expect(window.__practiceLayers).toEqual([{ name: 'places', features: 1 }, { name: 'roads', features: 0 }]);

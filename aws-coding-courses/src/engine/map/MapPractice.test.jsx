@@ -27,7 +27,7 @@ describe('MapPracticeArea', () => {
     await waitFor(() => expect(check).toHaveBeenCalled());
     expect(check.mock.calls[0][0]).toMatchObject({ kind: 'run', data: { 'places.geojson': {} }, errors: [] });
     expect(screen.queryByText('Add the library as a point.')).toBe(null); // the automatic run never says "not yet"
-    fireEvent.click(screen.getAllByRole('button', { name: /Show on the map/ }).at(-1)); // the editor's Run and the preview's
+    fireEvent.click(screen.getByRole('button', { name: /Show on the map/ })); // one button for the whole step
     await screen.findByText('Add the library as a point.');
   });
 
@@ -43,6 +43,6 @@ describe('MapPracticeArea', () => {
 
   it('lists a file it can\'t read, with its line', async () => {
     render(<MapPracticeArea step={stepWith('{\n  "type": "Feature",\n}', () => 'no')} storageId="s3" done={false} onDone={() => {}} />);
-    await screen.findByText(/places\.geojson, line 3: .*no comma after the last item/);
+    await screen.findByText(/places\.geojson, line 2: A comma before a closing \} : JSON allows no comma after the last item/);
   });
 });

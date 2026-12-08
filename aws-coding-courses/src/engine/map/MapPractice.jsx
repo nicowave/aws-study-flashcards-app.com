@@ -45,15 +45,16 @@ export const MapPracticeArea = forwardRef(({ step, storageId, done, onDone }, re
   useImperativeHandle(ref, () => ({ run: () => show() }), [show]);
 
   const notes = [
-    ...status.errors.map((e) => `${e.file}${e.line ? `, line ${e.line}` : ''}: ${e.message}${e.hint ? ` ${e.hint}` : ''}`),
+    ...status.errors.map((e) => `${e.file}${e.line ? `, line ${e.line}` : ''}: ${e.message}`),
     ...status.problems,
   ];
 
   return (
     <div className="practice">
       <TaskBox step={step} passed={passed} feedback={feedback} onRun={() => show()} />
+      {/* One "Show on the map" for the whole step (it draws every file): the editors keep Ctrl/⌘ + Enter */}
       {(step.files || []).filter((f) => !f.hidden).map((f) => (
-        <Editor key={f.path} file={f} storageId={storageId} onChange={writers[f.path]} onRun={() => show()} runLabel="Show on the map" />
+        <Editor key={f.path} file={f} storageId={storageId} onChange={writers[f.path]} onRun={() => show()} />
       ))}
       <div className="web-preview map-preview">
         <div className="web-preview-bar">

@@ -89,7 +89,7 @@ export const buildMapPage = ({ files, leaflet }) => {
   const { data, errors } = readMapFiles(files);
   const { title, layers, problems } = layersOf(files, data);
   const notices = [
-    ...errors.map((e) => `${e.file}${e.line ? `, line ${e.line}` : ''}: ${e.message}${e.hint ? ` ${e.hint}` : ''}`),
+    ...errors.map((e) => `${e.file}${e.line ? `, line ${e.line}` : ''}: ${e.message}`),
     ...problems,
   ];
   // Leaflet skips what it can't draw without a word: say it instead

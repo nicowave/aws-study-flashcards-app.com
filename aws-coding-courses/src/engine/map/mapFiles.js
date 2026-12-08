@@ -19,41 +19,116 @@ export const lineColumn = (text, offset) => {
   return { line: lines.length, column: lines[lines.length - 1].length + 1 };
 };
 
-// Where JSON.parse stopped, from its message: V8 (Chrome, Edge, Node) says
-// "at position 11 (line 3 column 1)", Firefox "at line 3 column 1 of the JSON data".
-// Safari gives no position: then no line is reported.
-const whereStopped = (text, message) => {
-  const lc = message.match(/line (\d+) column (\d+)/);
-  if (lc) return { line: Number(lc[1]), column: Number(lc[2]) };
-  const pos = message.match(/position (\d+)/);
-  if (pos) return lineColumn(text, Number(pos[1]));
-  return {};
+// Where a text stops being JSON, found by our own small scanner rather than read
+// from JSON.parse's message: browsers word that message differently (Chrome, Edge
+// and Node give a position only for some mistakes, Firefox gives a line, Safari
+// nothing), so the learner gets the same plain message and line everywhere.
+// Returns { offset, message } for the first mistake, or null when the text is JSON.
+export const firstJsonError = (text) => {
+  let i = 0;
+  const fail = (message, at = i) => { throw Object.assign(new Error(message), { offset: at }); };
+  const ws = () => { while (i < text.length && ' \t\n\r'.includes(text[i])) i += 1; };
+  const what = (c) => (c === undefined ? 'the end of the file' : `"${c}"`);
+  const string = () => {
+    const start = i;
+    i += 1; // the opening quote
+    while (i < text.length && text[i] !== '"') {
+      if (text[i] === '\n') fail('Text in double quotes must end on the same line.', start);
+      if (text[i] === '\\') {
+        const e = text[i + 1];
+        if (e === 'u') {
+          if (!/^[0-9a-fA-F]{4}$/.test(text.slice(i + 2, i + 6))) fail('\\u must be followed by 4 hexadecimal digits.');
+          i += 6;
+        } else if ('"\\/bfnrt'.includes(e) && e !== undefined) i += 2;
+        else fail(`Unknown escape \\${e ?? ''} in the text.`);
+      } else if (text.charCodeAt(i) < 0x20) fail('A tab or control character must be escaped inside text.');
+      else i += 1;
+    }
+    if (i >= text.length) fail('This text is never closed with a double quote.', start);
+    i += 1;
+  };
+  const number = () => {
+    const m = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?/.exec(text.slice(i));
+    if (!m) fail(`${what(text[i])} is not a valid number.`);
+    i += m[0].length;
+  };
+  const value = () => {
+    ws();
+    const c = text[i];
+    if (c === '{') return object();
+    if (c === '[') return array();
+    if (c === '"') return string();
+    if (c === '-' || (c >= '0' && c <= '9')) return number();
+    for (const word of ['true', 'false', 'null']) {
+      if (text.startsWith(word, i)) { i += word.length; return undefined; }
+    }
+    if (c === "'") fail('Text in JSON takes double quotes, never single quotes.');
+    if (c === undefined) fail('The file ends where a value should be.');
+    return fail(`Expected a value here, found ${what(c)}.`);
+  };
+  const object = () => {
+    i += 1;
+    ws();
+    if (text[i] === '}') { i += 1; return; }
+    for (;;) {
+      ws();
+      if (text[i] === '}') fail('A comma before a closing } : JSON allows no comma after the last item.', text.lastIndexOf(',', i));
+      if (text[i] === "'") fail('Names in JSON take double quotes ("name"), never single quotes.');
+      if (text[i] !== '"') fail(text[i] === undefined ? 'The file ends inside { ... }: a closing } is missing.' : `Expected a name in double quotes, found ${what(text[i])}.`);
+      string();
+      ws();
+      if (text[i] !== ':') fail(`Expected a colon after the name, found ${what(text[i])}.`);
+      i += 1;
+      value();
+      ws();
+      if (text[i] === ',') { i += 1; continue; }
+      if (text[i] === '}') { i += 1; return; }
+      fail(text[i] === undefined ? 'The file ends inside { ... }: a closing } is missing.' : `Expected a comma or a closing }, found ${what(text[i])}. Is a comma missing?`);
+    }
+  };
+  const array = () => {
+    i += 1;
+    ws();
+    if (text[i] === ']') { i += 1; return; }
+    for (;;) {
+      ws();
+      if (text[i] === ']') fail('A comma before a closing ] : JSON allows no comma after the last item.', text.lastIndexOf(',', i));
+      value();
+      ws();
+      if (text[i] === ',') { i += 1; continue; }
+      if (text[i] === ']') { i += 1; return; }
+      fail(text[i] === undefined ? 'The file ends inside [ ... ]: a closing ] is missing.' : `Expected a comma or a closing ], found ${what(text[i])}. Is a comma missing?`);
+    }
+  };
+  try {
+    ws();
+    if (text.startsWith('//', i) || text.startsWith('/*', i)) fail('JSON has no comments.');
+    value();
+    ws();
+    if (i < text.length) fail(text.startsWith('//', i) || text.startsWith('/*', i) ? 'JSON has no comments.' : `Unexpected ${what(text[i])} after the end of the data.`);
+    return null;
+  } catch (e) {
+    if (typeof e.offset !== 'number') throw e;
+    return { offset: e.offset, message: e.message };
+  }
 };
 
-// Mistakes people make in JSON by hand, in plain words (tried in order; the first that fits wins)
-const HINTS = [
-  [/,\s*[}\]]/, 'A comma before a closing } or ] : JSON allows no comma after the last item.'],
-  [/'[^'\n]*'\s*:/, 'Names in JSON take double quotes ("name"), never single quotes.'],
-  [/[{,]\s*[A-Za-z_][\w-]*\s*:/, 'Every name needs double quotes: "type", not type.'],
-  [/\/\/|\/\*/, 'JSON has no comments.'],
-];
-
-/** Parses one data file: { value } or { error: { file, message, line, column, hint } }. */
+/** Parses one data file: { value } or { error: { file, message, line, column } }. */
 export const readDataFile = (path, text) => {
   if (!String(text).trim()) return { error: { file: path, message: 'The file is empty.' } };
   try {
     return { value: JSON.parse(text) };
   } catch (e) {
-    const at = whereStopped(text, e.message);
-    const hint = HINTS.find(([re]) => re.test(text))?.[1];
-    const message = e.message.replace(/\s*\(line \d+ column \d+\)$/, '').replace(/^JSON\.parse: /, '').replace(/ of the JSON data$/, '');
-    return { error: { file: path, message, ...at, ...(hint ? { hint } : {}) } };
+    const found = firstJsonError(text);
+    // The scanner and JSON.parse should always agree; if they don't, the browser's own words are better than nothing
+    if (!found) return { error: { file: path, message: e.message } };
+    return { error: { file: path, message: found.message, ...lineColumn(text, found.offset) } };
   }
 };
 
 /**
  * Every data file of a step, read.
- * Returns { data: { path: value | null }, errors: [{ file, message, line?, column?, hint? }] }.
+ * Returns { data: { path: value | null }, errors: [{ file, message, line?, column? }] }.
  */
 export const readMapFiles = (files) => {
   const data = {};
