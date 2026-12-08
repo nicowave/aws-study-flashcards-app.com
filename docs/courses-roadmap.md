@@ -595,3 +595,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-08: Tech Basics Tutorial 2 (files and folders) in review.
 - 2026-12-08: Tech Basics Tutorial 3 (networks) in review.
 - 2026-12-08: Tech Basics Tutorial 4 (software) in review.
+- 2026-12-08: Tech Basics Tutorial 5 (the cloud and SaaS) in review.
