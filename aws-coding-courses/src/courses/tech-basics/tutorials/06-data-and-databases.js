@@ -16,9 +16,14 @@
 //   managing data ... Excel is generally better for analyzing data"; referential integrity, and
 //   "because Excel doesn't support relational data, it can't support referential integrity".
 // - support.microsoft.com, "Add or change a table's primary key in Access": "A primary key is a
-//   field or set of fields with values that are unique throughout a table"; "A foreign key, simply
-//   stated, is another table's primary key"; names, phone numbers and e-mail addresses are poor
-//   primary keys. PostgreSQL docs 5.5.4: a primary key's values must be "both unique and not null".
+//   field or set of fields with values that are unique throughout a table"; "Access also ensures
+//   that every record has a value in the primary key field"; "Often, a unique identification number
+//   ... serves as a primary key"; "A foreign key, simply stated, is another table's primary key";
+//   a name "might not be reliably unique, and may change", phone and e-mail "Likely to change".
+// - support.microsoft.com, "Using Access or Excel": "In a relational database, you organize your
+//   information into multiple tables"; "If you use Access to store your data and Excel to analyze
+//   it, you can gain the benefits of both programs." "Access specifications": 2 gigabytes per file.
+// - OneDrive restore (30 / 93 days) and version history (30 days): see Tutorial 2's sources.
 // - support.microsoft.com, "Excel specifications and limits": "1,048,576 rows by 16,384 columns".
 // - support.google.com/drive/answer/37603: "Up to 20 million cells or 100MB" for Google Sheets.
 // - csrc.nist.gov glossary, backup: "A copy of files and programs made to facilitate recovery if
@@ -28,6 +33,7 @@
 //   changed, or deleted on the OneDrive website and vice versa."
 // - cisa.gov, "Data Backup Options" (PDF, undated): 3-2-1: "Keep 3 copies of any important file:
 //   1 primary and 2 backups ... 2 different media types ... Store 1 copy offsite".
+// Re-checked by an independent reviewer the same day.
 // Microsoft's Windows Backup page calls folder sync to OneDrive a "backup": the lesson keeps
 // NIST's meaning (a copy for recovery) and says sync alone copies deletions.
 //
@@ -59,17 +65,25 @@ const dataAndDatabases = {
 | **Row** | One item: one customer | **record** |
 | **Column** | One fact about every item: email, city | **field** |
 
-**Keys: how a database tells items apart.** Two customers can both be called Sam Lee. A **primary key** is a column whose value is different for every row, so it identifies each one. Microsoft: *"a field or set of fields with values that are unique throughout a table"*. The PostgreSQL documentation adds that it can never be empty. Usually it is a number the system gives out, such as \`CustomerID 1042\`. Microsoft's own guide warns that names, phone numbers and email addresses make poor keys: they repeat, change or go missing.
+**Keys: how a database tells items apart.** Two customers can both be called Sam Lee. A **primary key** is a column whose value is different for every row, so it identifies each one. Microsoft: *"a field or set of fields with values that are unique throughout a table"*, and Access *"ensures that every record has a value in the primary key field"*. Often it is a number the system gives out, such as \`CustomerID 1042\`. Microsoft's own guide warns against using names, phone numbers or email addresses as keys: names can repeat, and all three can change.
 
 **Linking tables.** An orders table doesn't copy the customer's name and address into every order. It stores the customer's key. Microsoft: *"A foreign key, simply stated, is another table's primary key."*
 
-| Customers | | | Orders | | |
-|---|---|---|---|---|---|
-| **CustomerID** | Name | Email | **OrderID** | **CustomerID** | Total |
-| 1042 | Sam Lee | sam@example.com | 5001 | 1042 | 120.00 |
-| 1043 | Sam Lee | slee@example.net | 5002 | 1043 | 80.00 |
+**Customers table**
 
-Two Sam Lees, never mixed up, because each order points at a key, not a name. A database that links tables this way is called **relational**.
+| CustomerID | Name | Email |
+|---|---|---|
+| 1042 | Sam Lee | sam@example.com |
+| 1043 | Sam Lee | slee@example.net |
+
+**Orders table**
+
+| OrderID | CustomerID | Total |
+|---|---|---|
+| 5001 | 1042 | 120.00 |
+| 5002 | 1043 | 80.00 |
+
+Order 5002 points at customer 1043. Two Sam Lees, never mixed up, because each order points at a key, not a name. A database that keeps its information in several tables linked this way is called **relational**.
 
 **In short:** tables hold rows (items) and columns (facts). A primary key tells rows apart; a foreign key links a row to another table. Names are not keys.`,
     },
@@ -86,17 +100,17 @@ Two Sam Lees, never mixed up, because each order points at a key, not a name. A 
 |---|---|---|
 | Best at | Analysing numbers, quick lists | Keeping shared data correct |
 | Stops duplicate keys | No, unless you build checks | Yes, a primary key must be unique |
-| Checks links between tables | No. Microsoft: Excel *"can't support referential integrity"* | Yes: an order can be required to point at a real customer |
-| Size | Excel: 1,048,576 rows per sheet. Google Sheets: up to 20 million cells per file. | Far larger |
+| Checks links between tables | No. Microsoft: Excel *"can't support referential integrity"* (every link pointing at a row that really exists) | Yes: an order can be required to point at a real customer |
+| Size | Excel: 1,048,576 rows per sheet. Google Sheets: up to 20 million cells or 100 MB per file. | Depends on the system (Microsoft Access: up to 2 GB per file) |
 
-Microsoft's own summary: *"Access is better for managing data ... Excel is generally better for analyzing data."* (Access is Microsoft's small desktop database.) A common good setup: the data lives in a database, and you **export** a copy to a spreadsheet to analyse it.
+Microsoft's own summary: *"Access is better for managing data ... Excel is generally better for analyzing data."* (Access is Microsoft's database app.) Microsoft also says that *"if you use Access to store your data and Excel to analyze it, you can gain the benefits of both programs"*: keep the data in a database, and **export** a copy (save it in another format) to a spreadsheet to analyse it.
 
-**Backup is not sync.** NIST defines a **backup** as *"a copy of files and programs made to facilitate recovery if necessary"*. A synced folder (Tutorial 2) is not that on its own. Microsoft: if you *"delete a file or folder in your OneDrive folder"*, it is deleted *"on the OneDrive website and vice versa"*. CISA's **3-2-1** rule for important files:
+**Backup is not sync.** The US National Institute of Standards and Technology (NIST) defines a **backup** as *"a copy of files and programs made to facilitate recovery if necessary"*. A synced folder (Tutorial 2) is not that on its own. Microsoft: if you *"delete a file or folder in your OneDrive folder"*, it is deleted *"on the OneDrive website and vice versa"*. The US Cybersecurity and Infrastructure Security Agency (CISA) suggests a **3-2-1** rule for important files:
 - **3** copies: the original and 2 backups;
 - **2** different kinds of storage;
 - **1** copy kept somewhere else.
 
-At work, backups are usually IT's job. Your job is to know where the real data lives, and whether it is backed up.
+At work, ask IT who looks after backups. Your job is to know where the real data lives, and whether it is backed up.
 
 **Want to go further?** The Data Analytics track on the Level Up Study Hub picks up from here: asking questions of data, cleaning it and checking the answers AI gives about it.
 
@@ -124,13 +138,13 @@ At work, backups are usually IT's job. Your job is to know where the real data l
           q: 'Your team\'s client list is a spreadsheet that ten people edit. The same client now appears three times with different phone numbers. What is the underlying problem?',
           options: ['The spreadsheet is too short', 'Nothing stops duplicates: there is no unique key, so redundancies and inconsistencies build up', 'Excel is out of date', 'The phone numbers are formatted wrong'],
           answer: 1,
-          explain: 'Microsoft describes exactly this: as a list grows, redundancies and inconsistencies appear. A database with a primary key prevents them.',
+          explain: 'Microsoft describes exactly this: as a list grows, redundancies and inconsistencies appear. A database keeps each customer once under one key, and other tables point at that key, so there is one place to correct a phone number.',
         },
         {
           q: 'Your important files are in a OneDrive folder that syncs to your laptop. Are they backed up?',
           options: ['Yes, two copies always means a backup', 'Not by sync alone: a deletion or a damaged file is copied to the cloud too', 'Yes, as long as the laptop is on', 'Only on Mondays'],
           answer: 1,
-          explain: 'Sync keeps copies the same, deletions included. A backup is a separate copy for recovery. OneDrive\'s recycle bin and version history help, but ask IT what is really backed up.',
+          explain: 'Sync keeps copies the same, deletions included. A backup is a separate copy for recovery. OneDrive\'s recycle bin and version history help for a limited time, but ask IT what is really backed up.',
         },
         {
           q: 'In CISA\'s 3-2-1 rule, what is the "1"?',
@@ -151,7 +165,7 @@ At work, backups are usually IT's job. Your job is to know where the real data l
         { id: 'table-row-col', front: 'Table, row, column', back: 'A table holds one kind of thing. A row (record) is one item. A column (field) is one fact about every item.', difficulty: 'easy', tags: ['data'] },
         { id: 'primary-key', front: 'Primary key', back: 'A column whose value is unique for every row and never empty, such as a customer number. It tells rows apart.', difficulty: 'medium', tags: ['data'] },
         { id: 'foreign-key', front: 'Foreign key', back: 'Another table\'s primary key, stored to link a row to it: an order\'s CustomerID.', difficulty: 'medium', tags: ['data'] },
-        { id: 'relational', front: 'Relational database', back: 'A database whose tables are linked by keys, so data is stored once and referenced everywhere else.', difficulty: 'medium', tags: ['data'] },
+        { id: 'relational', front: 'Relational database', back: 'A database whose tables are linked by keys: each item is stored once, and other tables point to it by its key.', difficulty: 'medium', tags: ['data'] },
         { id: 'duplicates', front: 'Redundancy and inconsistency', back: 'The same item stored twice, and two versions that disagree. What a growing shared spreadsheet collects.', difficulty: 'hard', tags: ['data'] },
         { id: 'backup-vs-sync', front: 'Backup vs sync', back: 'A backup is a separate copy for recovery. Sync keeps copies identical, so it copies deletions and mistakes too.', difficulty: 'medium', tags: ['data', 'cloud'] },
         { id: 'three-two-one', front: '3-2-1 rule', back: '3 copies of important files, on 2 kinds of storage, with 1 kept somewhere else.', difficulty: 'easy', tags: ['data'] },
@@ -162,7 +176,7 @@ At work, backups are usually IT's job. Your job is to know where the real data l
       kind: 'scenario',
       title: 'Ticket: the numbers don\'t match',
       minutes: 6,
-      body: 'A ticket is a problem told one decision at a time, the way you would really work it.',
+      body: 'Work the ticket one decision at a time, the way you would really work it.',
       ticket: '**From:** Kim, Sales\n\n"My customer spreadsheet says 212 customers. The billing system says 198. My manager needs one number by Friday. Which one is wrong?"',
       start: 'first',
       nodes: {
@@ -182,25 +196,25 @@ At work, backups are usually IT's job. Your job is to know where the real data l
           ],
         },
         look: {
-          text: 'You sort the spreadsheet by email. *dana.ruiz@example.com* appears three times: "Dana Ruiz", "Dana  Ruiz" and "D. Ruiz". You also see two rows for **Sam Lee**, with different emails. How do you remove the duplicates?',
+          text: 'You sort the spreadsheet by email. *dana.ruiz@example.com* appears three times: "Dana Ruiz", "Dana Ruis" and "D. Ruiz". Sorting by name, you also see two rows for **Sam Lee**, with different emails. How do you remove the duplicates?',
           choices: [
-            { label: 'Remove every row whose name appears twice', to: 'merged' },
+            { label: 'Keep one row per name', to: 'merged' },
             { label: 'Match each row to billing\'s CustomerID by email, then keep one row per ID', to: 'matched', explain: 'The billing database already tells customers apart for certain. Use its key, not the name.' },
           ],
         },
         merged: {
-          text: 'The two Sam Lees were two different customers, at two different companies. Removing rows by name deleted one of them, and now the spreadsheet is wrong in a new way. Names are not keys.',
+          text: 'The two Sam Lees were two different customers, at two different companies. Keeping one row per name deleted one of them, and the three Dana rows, all spelled differently, are still there. Now the spreadsheet is wrong in a new way. Names are not keys.',
           end: 'retry',
         },
         matched: {
-          text: 'Every row now has a CustomerID. After keeping one row per ID, the spreadsheet has 198 customers, the same as billing. How do you stop it happening again?',
+          text: 'Most rows match a billing email. Three don\'t: Kim checks those by hand and finds which customer each one is. Every row now has a CustomerID, and after keeping one row per ID the spreadsheet has 198 customers, the same as billing. How do you stop it happening again?',
           choices: [
-            { label: 'Add a CustomerID column and fill it from billing for every new customer', to: 'fixed', explain: 'The key from the database makes a duplicate easy to spot, and the two lists can be compared any time.' },
-            { label: 'Ask everyone to be more careful when typing', explain: 'Careful people still type "Dana  Ruiz" with two spaces. A unique key catches what care misses.' },
+            { label: 'Keep the CustomerID column, filled from billing once billing has set each customer up, or use a weekly export from billing instead of a typed list', to: 'fixed', explain: 'The same ID twice is easy to spot; two spellings of a name are not. And the two lists can be compared any time.' },
+            { label: 'Ask everyone to be more careful when typing', explain: 'Careful people still type "Dana Ruis" now and then. The same ID twice is easy to spot; two spellings of a name are not.' },
           ],
         },
         fixed: {
-          text: 'Kim reports 198 customers, and can show why. **Root cause:** the shared spreadsheet had no unique key, so the same customer was typed in more than once. **Fix:** matched every row to billing\'s CustomerID, kept one row per ID, and added the ID column for the future.',
+          text: 'Kim reports 198 customers, and can show why. **Root cause:** the shared spreadsheet had no unique key, so the same customer was typed in more than once. **Fix:** matched every row to billing\'s CustomerID, kept one row per ID, and kept the ID column for the future.',
           end: true,
         },
       },
@@ -212,9 +226,9 @@ At work, backups are usually IT's job. Your job is to know where the real data l
       minutes: 15,
       body: `Pick one number your team reports often: customers, open tickets, monthly sales, hours. Then trace it back. You only need to look and ask; nothing is changed.
 
-1. **Where is it shown?** A report, a dashboard, a slide, an email?
+1. **Where is it shown?** A report, a dashboard (a page of live charts), a slide, an email?
 2. **Where does that come from?** A spreadsheet, an app (which one?), an export from a system? Keep asking "and where does that come from?" until you reach the place the data is first typed in.
-3. **Is there a key?** In that first place, is there a column with a unique ID for every row? Or only names and emails?
+3. **Is there a key?** In that first place, is there a column with a unique ID for every row: often a number column called ID, where no two rows share a value? Or only names and emails?
 4. **Is it backed up, or only synced?** If it's a file, where does it live (Tutorial 2)? If it's an app, ask IT whether it is backed up and how you would get yesterday's data back.
 
 **In your Troubleshooting notes,** draw the chain in one line, for example: *dashboard ← weekly export ← billing database (CustomerID)*. Mark the first place the data is typed in, whether it has a key, and what you learned about backups.`,
