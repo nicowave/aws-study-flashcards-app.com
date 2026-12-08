@@ -31,7 +31,13 @@
 //   More > File information > Details > Manage access; Remove access.
 // - learn.microsoft.com, Entra "least privileged" (updated 2026-11-13): "only the minimum level
 //   of access and permissions necessary to perform their duties."
-// Not used: Microsoft's archived "best practices for anonymous sharing" page.
+// - Same shared-responsibility page: SaaS "Examples include Microsoft 365, Dynamics 365"; IaaS
+//   names "Azure Virtual Machines". OneDrive: "If you limit who the link works for, that change
+//   also applies to people who already have it"; "Changing the hero link doesn't change or remove
+//   extra links" (Other links); "Only people added lets people use the link if they already have
+//   access"; "Can review lets people suggest changes in supported file types".
+// Re-checked by an independent reviewer the same day. Not used: Microsoft's archived "best
+// practices for anonymous sharing" page.
 //
 // The "check the AI" step (an AI's sharing settings make a folder public) uses the `spot`
 // step kind: it is added once that is on main.
@@ -53,19 +59,19 @@ const cloudAndSaas = {
       minutes: 6,
       body: `**Why first.** "It's in the cloud" sounds like the file floats somewhere safe and someone else looks after it. Half of that is true. Knowing which half saves you from the most common cloud mistake: sharing more than you meant to.
 
-**The cloud is someone else's computers, rented over the internet.** The US National Institute of Standards and Technology (NIST) defines cloud computing as on-demand *"network access to a shared pool of configurable computing resources (e.g., networks, servers, storage, applications, and services)"*. A **server** is a computer that stores files or runs services for many people. Instead of buying them, you use the provider's, and pay for what you use.
+**The cloud is someone else's computers, rented over the internet.** The US National Institute of Standards and Technology (NIST) defines cloud computing as on-demand *"network access to a shared pool of configurable computing resources (e.g., networks, servers, storage, applications, and services)"*. A **server** is a computer that stores files or runs services for many people. Instead of buying them, you use the **provider's** (the company that runs them), and pay a subscription or for what you use.
 
 **Three ways to rent it.** Think of food:
 
 | Model | What you get | Like | Examples you may know |
 |---|---|---|---|
-| **SaaS** (software as a service) | A finished app in your browser or as an app. The provider runs everything. | Eating at a restaurant | Web email, Microsoft 365, Google Workspace, Slack |
-| **PaaS** (platform as a service) | A place to run your own apps without managing the computers | A kitchen you rent, with the ovens maintained | What developers use to host a web app |
-| **IaaS** (infrastructure as a service) | Bare computers, storage and networks to set up as you like | Renting an empty kitchen | Virtual servers on AWS, Azure or Google Cloud |
+| **SaaS** (software as a service) | A finished app in your browser or as an app. The provider runs almost everything. | Eating at a restaurant | Web email, Microsoft 365 |
+| **PaaS** (platform as a service) | A place to run your own apps without managing the computers | A kitchen you rent, with the ovens maintained | What developers use to put a website or web app online |
+| **IaaS** (infrastructure as a service) | Bare computers, storage and networks to set up as you like | Renting an empty kitchen | Virtual servers (pretend computers carved out of a real one), such as Azure Virtual Machines |
 
 Most office workers use **SaaS** every day. NIST describes it as using *"the provider's applications"*, reached *"through ... a web browser (e.g., web-based email)"*. The opposite is **on-premises**: software running on your company's own computers, in its own building.
 
-**What stays your job.** In SaaS the provider runs the servers, the app and the updates. But Microsoft's guide to cloud responsibility is clear: *"For all cloud deployment types, you own your data and identities."* An **identity** is an account: who you are when you sign in. So these stay with you and your company, whatever the provider does:
+**What stays your job.** In SaaS the provider runs the servers, the app and the updates. But Microsoft's guide to cloud responsibility is clear: *"For all cloud deployment types"* (all the ways of using the cloud), *"you own your data and identities."* An **identity** is an account: who you are when you sign in. So these stay with you and your company, whatever the provider does:
 - **your data**: what you put in;
 - **your accounts**: who can sign in, and how safely (Tutorial 7);
 - **your settings**, above all **who you share with**.
@@ -77,14 +83,14 @@ Most office workers use **SaaS** every day. NIST describes it as using *"the pro
       kind: 'read',
       title: 'Roles and sharing links',
       minutes: 6,
-      body: `**Why first.** Sharing in OneDrive, SharePoint or Google Drive takes two clicks, and each click is a decision: **who** can open it, and **what** they can do. The defaults are not always the safe choice.
+      body: `**Why first.** Sharing in OneDrive, SharePoint (your company's shared team sites) or Google Drive takes two clicks, and each click is a decision: **who** can open it, and **what** they can do. The defaults are not always the safe choice.
 
 **What someone can do: the role.**
 
 | Role | Google Drive | OneDrive | Can they... |
 |---|---|---|---|
 | Look only | **Viewer** | **Can view** | Open and read. Google: they *"cannot make changes, add comments, or share"* |
-| Comment | **Commenter** | (comments come with view or edit, depending on the app) | Add comments and suggestions |
+| Comment or suggest | **Commenter** | **Can review** (Word and some other files) | Add comments, or suggest changes |
 | Change | **Editor** | **Can edit** | Change, and in a shared folder also delete and move items. Google: editors *"can also change permissions and share items with others by default"* |
 | Own | **Owner** | **Owner** | Everything, including removing other people's access |
 
@@ -92,7 +98,7 @@ Most office workers use **SaaS** every day. NIST describes it as using *"the pro
 
 | Link | What it means |
 |---|---|
-| **Restricted** (Google) / **Only people added** (OneDrive at work) | Only people you named. The safest. |
+| **Restricted** (Google) / **Only people added** (OneDrive at work) | Only people who already have access: people you named, or who get it from the folder. The safest. |
 | **People in your organization** | Anyone signed in to your company's accounts who gets the link |
 | **Anyone with the link** / **Anyone** | Microsoft: anyone who receives it can open it *"without signing in"*, including *"people outside your organization and anyone they forward it to"* |
 
@@ -115,7 +121,7 @@ An "Anyone" link is like a key under the doormat: whoever finds it, or is handed
       minutes: 5,
       body: `This is the sharing panel for a folder in a company's Google Drive. All names and addresses are made up.
 
-| | |
+| Setting | Access |
 |---|---|
 | **Folder** | Payroll 2027 |
 | **General access** | **Anyone with the link**, role **Editor** |
@@ -145,7 +151,7 @@ An "Anyone" link is like a key under the doormat: whoever finds it, or is handed
           q: 'Priya changes General access to **Restricted**. Who can open the folder now?',
           options: ['Nobody, not even Priya', 'Only the people listed in the panel', 'Anyone in the company', 'Anyone who already had the link'],
           answer: 1,
-          explain: 'Restricted means only people who have been given access can open it. Old copies of the link stop working for everyone else.',
+          explain: 'Restricted means only people who have been given access can open it. The same link now opens only for the people listed.',
         },
       ],
     },
@@ -156,7 +162,7 @@ An "Anyone" link is like a key under the doormat: whoever finds it, or is handed
       minutes: 4,
       body: 'Say the plain meaning before you flip the card.',
       cards: [
-        { id: 'cloud', front: 'The cloud', back: 'Someone else\'s computers (servers, storage, apps) that you rent over the internet and pay for as you use them.', difficulty: 'easy', tags: ['cloud'] },
+        { id: 'cloud', front: 'The cloud', back: 'Someone else\'s computers (servers, storage, apps) that you rent and use over the internet.', difficulty: 'easy', tags: ['cloud'] },
         { id: 'saas', front: 'SaaS', back: 'Software as a service: a finished app the provider runs, used in a browser or an app. Web email, Microsoft 365, Google Workspace.', difficulty: 'easy', tags: ['cloud'] },
         { id: 'paas-iaas', front: 'PaaS and IaaS', back: 'PaaS: a place to run your own apps. IaaS: bare computers, storage and networks you set up yourself.', difficulty: 'medium', tags: ['cloud'] },
         { id: 'on-prem', front: 'On-premises', back: 'Software running on the company\'s own computers, in its own building, instead of in the cloud.', difficulty: 'medium', tags: ['cloud'] },
@@ -176,26 +182,26 @@ An "Anyone" link is like a key under the doormat: whoever finds it, or is handed
       start: 'first',
       nodes: {
         first: {
-          text: 'You work it as a ticket (a written request for help): find the root cause, not only the symptom. Tom\'s team works in OneDrive at work. What do you do first?',
+          text: 'You work it as a ticket (a written request for help): find the root cause, not only the symptom. Tom\'s team works in OneDrive with work accounts, and Tom owns the folder he shared, so he is the one who can change it. You sit with him. What do you do first?',
           choices: [
             { label: 'Delete the Marketing folder so nobody can see it', to: 'deleted' },
-            { label: 'Open the item Tom shared, select Share, and see who has access', to: 'access', explain: 'Before changing anything, see exactly what was shared, with whom and how.' },
+            { label: 'Have Tom open the item he shared, select Share, and look at who has access', to: 'access', explain: 'Before changing anything, see exactly what was shared, with whom and how.' },
             { label: 'Ask the client politely not to look', explain: 'An "Anyone" link works for anyone who has it, and it can be forwarded. A promise doesn\'t close it.' },
           ],
         },
         deleted: {
-          text: 'Deleting the folder takes away the whole team\'s work in the middle of a campaign, and colleagues start calling. The client can\'t see it any more, but neither can anyone else. Fix the sharing, not the files.',
+          text: 'The folder vanishes for the whole team in the middle of a campaign, until someone restores it from the recycle bin, and the sharing mistake is still not understood. Fix the sharing, not the files.',
           end: 'retry',
         },
         access: {
-          text: 'Tom didn\'t share the brochure file. He shared the whole **Marketing** folder, which holds *Brochure.pdf* and the *Pricing (internal)* folder. The link setting is **Anyone**, with **Can edit**. What now?',
+          text: 'Tom didn\'t share the brochure file. He shared the whole **Marketing** folder, which holds *Brochure.pdf* and the *Pricing (internal)* folder. Under **File link settings** it says **Anyone** and **Can edit**: Tom chose them so the client wouldn\'t have to sign in. Under **Other links** there is nothing else. What now?',
           choices: [
             { label: 'Change Tom\'s password', explain: 'An "Anyone" link works without signing in, so a new password doesn\'t stop it. Change the link.' },
-            { label: 'Change the folder\'s link setting to Only people added', to: 'link-closed', explain: 'That stops the old link opening anything for people who weren\'t added. The folder stays where it is.' },
+            { label: 'Under File link settings, change Anyone to Only people added', to: 'link-closed', explain: 'Microsoft: limiting who the link works for also applies to people who already have it. Any extra links under Other links would need removing too; here there are none.' },
           ],
         },
         'link-closed': {
-          text: 'The folder link now works only for people added, so the client can no longer open it. They still need the brochure. How do you share it?',
+          text: 'The folder link now works only for people who already have access, so the client can no longer open it. They still need the brochure. How do you share it?',
           choices: [
             { label: 'Share just Brochure.pdf with the client\'s email address, as Can view', to: 'shared-right', explain: 'Least privilege: one file, one named person, view only.' },
             { label: 'Share the Marketing folder again with the client\'s email, as Can edit', explain: 'That gives them the pricing folder again, and the right to change and delete it. Share the one file they need.' },
@@ -204,8 +210,8 @@ An "Anyone" link is like a key under the doormat: whoever finds it, or is handed
         'shared-right': {
           text: 'The client confirms the brochure opens and nothing else does. What do you do before closing the ticket?',
           choices: [
-            { label: 'Tell your security or IT team, as your company\'s policy asks, and note what was exposed and for how long', to: 'fixed', explain: 'The pricing folder was open to anyone with the link. Your company decides whether that needs follow-up, so they need to know.' },
-            { label: 'Close it quietly: the problem is fixed', explain: 'The link may have been forwarded while it was open. Whether that matters is your company\'s call, so report it.' },
+            { label: 'Tell your security or IT team, as your company\'s policy asks: what was exposed, for how long, and whether anything was changed (check version history)', to: 'fixed', explain: 'The pricing folder was open, and editable, to anyone with the link. Your company decides whether that needs follow-up, so they need to know.' },
+            { label: 'Close it quietly: the problem is fixed', explain: 'The link may have been forwarded, and could edit, while it was open. Whether that matters is your company\'s call, so report it.' },
           ],
         },
         fixed: {
@@ -221,11 +227,11 @@ An "Anyone" link is like a key under the doormat: whoever finds it, or is handed
       minutes: 15,
       body: `Pick one folder or file **you own** that is shared with other people. These steps follow Microsoft's and Google's help pages, read on 8 December 2026. Look first; change something only if it is yours and clearly too open.
 
-**In OneDrive or SharePoint**
+**In OneDrive or SharePoint (work or school account)**
 
 1. Select the folder, then select **Share**. Review the people, groups and links listed.
 2. Look for an **External** badge (someone outside your company) and for any link set to **Anyone**.
-3. If a link is wider than needed and you own the item: under the link settings, choose **Only people added**. To remove a person, select the **X** next to their name.
+3. If it is wider than needed and you own the item: under **File link settings**, select who the link works for, then **Only people added**. Under **Other links**, select **X** next to any link that is too wide, then **Remove link**. To remove a person, select the **X** next to their name.
 
 **In Google Drive**
 
