@@ -3,7 +3,8 @@
 //   try   — a task in the practice area, checked automatically
 // The practice area comes from step.runtime: the shell (default), 'python',
 // 'web' (a page preview), 'react' (a page preview of React components) or
-// 'node' (server-side JavaScript, like Lambda).
+// 'node' (server-side JavaScript, like Lambda) or 'map' (GeoJSON data files
+// drawn on a Leaflet map, checked by their geometry).
 //   quiz  — multiple-choice questions
 //   cards — flashcards
 //   build — do it for real on your computer and AWS account, with a checklist
@@ -18,6 +19,7 @@ import { python, TimeLimitError } from '../python/session';
 import Editor from './Editor';
 import { TaskBox, useVerdict, scenarioOf, runLangFor } from './TaskBox';
 import { WebPracticeArea, NodePracticeArea } from './JsPractice';
+import { MapPracticeArea } from '../map/MapPractice';
 import Quiz from './Quiz';
 import Cards from './Cards';
 import Checklist from './Checklist';
@@ -151,7 +153,7 @@ const StepView = ({ tutorial, step, progressKey, progress, actions, onNext, next
   const practiceRef = useRef(null);
   const storageId = `${tutorial.slug}_${step.id}`;
   const hasPractice = !!step.scenario;
-  const PracticeArea = { python: PythonPracticeArea, web: WebPracticeArea, react: WebPracticeArea, node: NodePracticeArea }[step.runtime] || ShellPracticeArea;
+  const PracticeArea = { python: PythonPracticeArea, web: WebPracticeArea, react: WebPracticeArea, node: NodePracticeArea, map: MapPracticeArea }[step.runtime] || ShellPracticeArea;
   const runLang = runLangFor(step);
 
   // "Run" buttons in the text send code to this step's terminal or console

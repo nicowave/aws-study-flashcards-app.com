@@ -63,7 +63,8 @@ const Editor = ({ file, storageId, onChange, onRun, runLabel, command, onCommand
         <span className="editor-tab">{file.path}</span>
         <span className="editor-actions">
           <button type="button" className="code-btn" onClick={reset}>Start over</button>
-          <button type="button" className="code-btn run-code" onClick={onRun} title="Ctrl or ⌘ + Enter">▶ {runLabel}</button>
+          {/* No label, no button: a step with one shared Run (map steps) keeps only Ctrl/⌘ + Enter here */}
+          {runLabel && <button type="button" className="code-btn run-code" onClick={onRun} title="Ctrl or ⌘ + Enter">▶ {runLabel}</button>}
         </span>
       </div>
       {command !== undefined && (

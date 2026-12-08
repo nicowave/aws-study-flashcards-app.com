@@ -7,7 +7,7 @@ import { REGISTERS } from '../engine/steps/register';
 
 export const KINDS = ['read', 'try', 'quiz', 'cards', 'build', 'register', 'rewrite'];
 // Practice runtimes (no runtime: the practice shell)
-export const RUNTIMES = ['python', 'web', 'react', 'node'];
+export const RUNTIMES = ['python', 'web', 'react', 'node', 'map'];
 
 const REACT_PAGE_FILE = /\.(jsx|tsx|js|ts|css|html)$/;
 const MODULE_FILE = /\.(jsx|tsx|js|ts)$/;
@@ -37,6 +37,20 @@ export const reactStepProblems = (s, where) => {
   return out;
 };
 
+/** Problems in a runtime: 'map' step: data files only (GeoJSON layers and a map.json). */
+export const mapStepProblems = (s, where) => {
+  if (s.runtime !== 'map') return [];
+  const out = [];
+  const files = s.files || [];
+  if (s.kind === 'try' && !files.length) out.push(`${where}: a map step needs files`);
+  for (const f of files) if (!/\.(geojson|json)$/.test(f.path)) out.push(`${where}: ${f.path}: a map step takes .geojson and .json files`);
+  if (files.length && !files.some((f) => f.path.endsWith('.geojson'))) out.push(`${where}: a map step needs a .geojson layer`);
+  if (s.solution && typeof s.solution === 'object') {
+    for (const p of Object.keys(s.solution)) if (!files.some((f) => f.path === p)) out.push(`${where}: the solution names ${p}, which isn't one of the step's files`);
+  }
+  return out;
+};
+
 /** Problems in one tutorial, as a visitor sees it (already localized). */
 export const tutorialProblems = (t, lang = 'en') => {
   const out = [];
@@ -54,6 +68,7 @@ export const tutorialProblems = (t, lang = 'en') => {
     if (typeof s.title !== 'string' || !s.title) out.push(`${at(s)}: needs a title`);
     if (s.runtime !== undefined && !RUNTIMES.includes(s.runtime)) out.push(`${at(s)}: unknown runtime "${s.runtime}" (${RUNTIMES.join(', ')}, or none for the practice shell)`);
     out.push(...reactStepProblems(s, at(s)));
+    out.push(...mapStepProblems(s, at(s)));
     if (s.kind === 'read' && !s.body) out.push(`${at(s)}: a read step needs a body`);
     if (s.kind === 'try' && !(s.task && s.check && s.solution && s.scenario)) out.push(`${at(s)}: a try step needs task, check, solution and scenario`);
     if (s.kind === 'quiz') {

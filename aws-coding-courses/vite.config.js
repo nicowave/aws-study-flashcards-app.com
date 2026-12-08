@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { courseUsesReact, practiceReactRuntime } from './src/engine/js/reactRuntimePlugin.js';
+import { courseUsesMap, practiceLeaflet } from './src/engine/map/leafletPlugin.js';
 
 // One engine, one site per course: COURSE=bash npm run build -> dist/bash/
 const COURSE = process.env.COURSE || 'bash';
@@ -14,6 +15,8 @@ export default defineConfig({
     react(),
     // The React practice runtime ships only with a course that has React steps (see reactRuntimePlugin.js)
     practiceReactRuntime({ enabled: courseUsesReact(courseDir), vendorDir: fileURLToPath(new URL('./vendor/react-runtime/', import.meta.url)) }),
+    // Leaflet ships only with a course that has map steps (see leafletPlugin.js)
+    practiceLeaflet({ enabled: courseUsesMap(courseDir) }),
     {
       name: 'course-meta',
       // 'pre' so the placeholders are filled before Vite parses the page's links
