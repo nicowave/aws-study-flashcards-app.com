@@ -409,7 +409,7 @@ Please pull main, don't use the old keys, and ping me if you see 403s. Next upda
           ),
         },
         {
-          any: ['cuenta raiz'],
+          any: ['cuenta raíz'],
           why: both(
             'The account is the AWS account; its all-powerful identity is the *root user*: *usuario raíz*.',
             'La cuenta es la cuenta de AWS; su identidad con acceso total es el *usuario raíz*.',

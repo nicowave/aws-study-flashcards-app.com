@@ -1,5 +1,6 @@
 // A writing task: rewrite a message in the other language or another register.
-// The draft is kept in this browser; "Check my text" looks for the key terms.
+// The draft is kept in this browser; "Check my text" looks for the key terms
+// only, and the step says so to the learner (rewrite.howChecked).
 import React, { useMemo, useState } from 'react';
 import Markdown from '../Markdown';
 import { useT } from '../i18n';
@@ -33,10 +34,12 @@ const Rewrite = ({ step, storageId, done, onDone }) => {
         </div>
       )}
       {step.task && <div className="rewrite-task"><Markdown text={step.task} /></div>}
+      <p className="rewrite-how" id={`${inputId}-how`}>{t('rewrite.howChecked')}</p>
       <label className="rewrite-label" htmlFor={inputId}>{t('rewrite.yourText')}</label>
       <textarea
         id={inputId}
         lang={step.target}
+        aria-describedby={`${inputId}-how`}
         rows={6}
         value={text}
         placeholder={t('rewrite.placeholder')}

@@ -16,6 +16,12 @@ import security from './tutorials/06-security';
 import teamwork from './tutorials/07-teamwork';
 import finalProject from './tutorials/08-final-project';
 
+const tutorials = [startHere, gitEveryday, talkingCode, devopsCicd, cloudAws, data, security, teamwork, finalProject];
+// Counts for the sales copy, from the module list so they can't drift: Start here
+// (number 0) is not a module; Start here and Module 1 are free.
+const MODULES = tutorials.filter((t) => t.number > 0).length;
+const PAID = tutorials.filter((t) => !t.free).length;
+
 const course = {
   ...meta,
   languages: ['es', 'en'],
@@ -60,16 +66,17 @@ you   Got it: merged, deploying after
     'tut.finished': both('🎉 Module finished', '🎉 Módulo terminado'),
     'app.unlocked': both(() => 'Unlocked. Every module is open to you. Enjoy!', () => 'Desbloqueado. Ya puedes abrir todos los módulos. ¡Disfrútalo!'),
     'unlock.soon': both('Purchases open very soon. The free modules are ready now.', 'Las compras abren muy pronto. Los módulos gratis ya están listos.'),
+    // count = every module (1 to 8); titles = the paid ones (2 to 8), so say which is which
     'unlock.allTutorials': both(
-      (count, titles) => `All ${count} modules, including ${titles}`,
-      (count, titles) => `Los ${count} módulos, incluidos ${titles}`,
+      (count, titles) => `All ${count} modules: Module 1 is free, and unlocking opens the other ${PAID}: ${titles}`,
+      (count, titles) => `Los ${count} módulos: el Módulo 1 es gratis, y al desbloquear se abren los otros ${PAID}: ${titles}`,
     ),
     'unlock.everyTask': both('Every lesson, flashcard deck, register drill and writing task', 'Todas las lecciones, mazos de tarjetas, ejercicios de registro y de escritura'),
     'unlock.project': both('The final project: tell the same change in both languages, in the right register', 'El proyecto final: contar el mismo cambio en los dos idiomas, en el registro correcto'),
   },
   pricingLede: both(
-    'All nine modules: 200+ terms with flashcards in both directions, register drills, writing tasks and the final project. Pay monthly or yearly and cancel anytime. Also included in Pro, with every other course and certification game.',
-    'Los nueve módulos: más de 200 términos con tarjetas en las dos direcciones, ejercicios de registro, de escritura y el proyecto final. Paga al mes o al año y cancela cuando quieras. También está incluido en Pro, junto con los demás cursos y juegos de certificación.',
+    `All ${MODULES} modules plus Start here: 200+ terms with flashcards in both directions, register drills, writing tasks and the final project. Pay monthly or yearly and cancel anytime. Also included in Pro, with every other course and certification game.`,
+    `Los ${MODULES} módulos y «Empieza aquí»: más de 200 términos con tarjetas en las dos direcciones, ejercicios de registro, de escritura y el proyecto final. Paga al mes o al año y cancela cuando quieras. También está incluido en Pro, junto con los demás cursos y juegos de certificación.`,
   ),
   faq: [
     {
@@ -120,7 +127,7 @@ you   Got it: merged, deploying after
 - Ten el glosario a mano: cada término está en las tarjetas de su módulo.`,
   ),
   siblings: siblingsOf(meta.id),
-  tutorials: [startHere, gitEveryday, talkingCode, devopsCicd, cloudAws, data, security, teamwork, finalProject],
+  tutorials,
 };
 
 export default course;

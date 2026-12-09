@@ -133,6 +133,9 @@ export const STRINGS = {
     'cards.hintLabel': (hint) => `Hint: ${hint}`,
     'cards.notYet': 'Again',
     'cards.gotIt': 'Got it',
+    // card chips with a name of their own (other tags show as written)
+    'cards.tag.en-es': 'English → Spanish',
+    'cards.tag.es-en': 'Spanish → English',
 
     // quiz
     'quiz.correct': 'Correct.',
@@ -155,7 +158,8 @@ export const STRINGS = {
     'rewrite.showModel': 'Show a model answer',
     'rewrite.hideModel': 'Hide the model answer',
     'rewrite.model': 'One good answer',
-    'rewrite.passed': 'Well written. Every key term is there.',
+    'rewrite.passed': 'Every key term is there. Now compare your text with the model answer.',
+    'rewrite.howChecked': 'How this is checked: the check looks for the key terms, the words to avoid and the length. It can\'t judge grammar, tone or whether your text reads well, so when it passes, compare your text with the model answer.',
     'rewrite.missing': 'Still missing:',
     'rewrite.avoid': 'Change this:',
     'rewrite.tooShort': (n) => `Write at least ${n} words.`,
@@ -332,6 +336,8 @@ export const STRINGS = {
     'cards.hintLabel': (hint) => `Pista: ${hint}`,
     'cards.notYet': 'Otra vez',
     'cards.gotIt': 'La sé',
+    'cards.tag.en-es': 'Inglés → español',
+    'cards.tag.es-en': 'Español → inglés',
 
     'quiz.correct': 'Correcto.',
     'quiz.wrong': 'No exactamente.',
@@ -351,7 +357,8 @@ export const STRINGS = {
     'rewrite.showModel': 'Ver una respuesta modelo',
     'rewrite.hideModel': 'Ocultar la respuesta modelo',
     'rewrite.model': 'Una buena respuesta',
-    'rewrite.passed': 'Bien escrito. Están todos los términos clave.',
+    'rewrite.passed': 'Están todos los términos clave. Ahora compara tu texto con la respuesta modelo.',
+    'rewrite.howChecked': 'Cómo se revisa: la revisión busca los términos clave, las palabras que conviene evitar y la extensión. No puede juzgar la gramática, el tono ni si el texto se lee bien, así que, cuando pase la revisión, compáralo con la respuesta modelo.',
     'rewrite.missing': 'Todavía falta:',
     'rewrite.avoid': 'Cambia esto:',
     'rewrite.tooShort': (n) => `Escribe al menos ${n} palabras.`,

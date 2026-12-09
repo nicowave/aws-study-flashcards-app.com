@@ -7,7 +7,35 @@ import { PRODUCT_MONTHLY, PRODUCT_YEARLY, PRO_YEARLY, PRO_TRIAL_DAYS, YEARLY_SAV
 export const FAQ = [
   {
     q: 'What is Level Up Study Hub?',
-    a: 'Level Up Study Hub is a set of free-to-start study sites for Amazon Web Services certification exams. Each certification has a quiz game, flashcards, a study guide and a full-length timed exam simulator. Four coding courses (Bash, Python, JavaScript and TypeScript) teach scripting with real AWS tasks.',
+    a: 'Level Up Study Hub is a set of free-to-start, hands-on courses for people in any job who want more tech skills, so they can understand and check what AI does for them at work. Courses in data analytics, spreadsheets, AI at work and everyday tech are on the way. Live today: coding courses (Bash, Python, JavaScript, TypeScript and React) and practice exams for four AWS certifications, each with a quiz game, flashcards, a study guide and a full-length timed exam simulator.',
+  },
+  {
+    q: 'Do I need a technical job or background?',
+    a: 'No. Level Up is for people in any role who want to do more with tech and AI in the work they already do. The Start Here and Data Analytics courses, coming soon, are being written for beginners. The coding courses and the AWS certifications suit people who already work in IT or want to move into it.',
+  },
+  {
+    q: 'Is Level Up Study Hub free?',
+    a: 'You can start free: the first lesson of every live course, and, with no account, the study guides, the first quiz domain and the first flashcard deck of every certification. A free account adds every flashcard deck and cloud sync. Unlocking everything in one course or certification is a subscription you can cancel anytime.',
+  },
+  {
+    q: 'How much does it cost?',
+    a: `Each course and each certification is ${PRODUCT_MONTHLY} a month or ${PRODUCT_YEARLY} a year (yearly saves ${YEARLY_SAVINGS_PERCENT}%). Pro unlocks every course and every certification for ${PRO_YEARLY} a year. Subscriptions renew automatically until you cancel, which you can do anytime in Manage billing. Unlocks bought before subscriptions keep their lifetime access. Prices are in US dollars.`,
+  },
+  {
+    q: 'Is there a free trial?',
+    a: `Yes, for Pro, which unlocks every course and every certification for ${PRO_YEARLY} a year. Your first ${PRO_TRIAL_DAYS} days are free. Checkout asks for a card, and the first yearly charge happens when the ${PRO_TRIAL_DAYS} days end unless you cancel before then. One free trial per person. A single course or certification has no trial, because the free first lesson, the free preview and the free account already let you try it first.`,
+  },
+  {
+    q: 'How do I cancel or switch to yearly?',
+    a: 'Sign in, open Settings, then Plan & Billing, and choose Manage billing. There you can cancel, see invoices and change your card. After you cancel, you keep access until the end of the month or year you paid for. To move a monthly subscription to yearly, choose Yearly where you bought it while signed in; Stripe credits the unused part of the month.',
+  },
+  {
+    q: 'On how many devices can I use my account?',
+    a: 'An account can stay signed in on up to 3 devices at once. Signing in on a fourth signs out the one used least recently, and that browser says why. Your progress syncs across all of them.',
+  },
+  {
+    q: 'Do I need to install anything for the coding courses?',
+    a: 'No. You practice in your browser: a practice terminal for Bash, real Python running in the page, and a JavaScript, TypeScript and React editor with a pretend AWS account. Each tutorial then shows you how to build the same thing on your own AWS account. The first tutorial of every course is free.',
   },
   {
     q: 'Which AWS certifications can I study for?',
@@ -20,30 +48,6 @@ export const FAQ = [
   {
     q: 'How close is the exam simulator to the real AWS exam?',
     a: 'Each simulator has 65 questions and the real time limit: 90 minutes for Cloud Practitioner and AI Practitioner, 130 minutes for the Associate exams. It scores you on the same 100 to 1,000 scale, against the real pass mark (700 for the Foundational exams, 720 for Associate), and shows how ready you are in each exam domain.',
-  },
-  {
-    q: 'Is Level Up Study Hub free?',
-    a: 'You can start free with no account: the study guides, the first quiz domain and the first flashcard deck of every certification. A free account adds every flashcard deck and cloud sync. Unlocking everything for one certification or course is a subscription you can cancel anytime.',
-  },
-  {
-    q: 'How much does it cost?',
-    a: `Each certification and each coding course is ${PRODUCT_MONTHLY} a month or ${PRODUCT_YEARLY} a year (yearly saves ${YEARLY_SAVINGS_PERCENT}%). Pro unlocks every certification and every coding course for ${PRO_YEARLY} a year. Subscriptions renew automatically until you cancel, which you can do anytime in Manage billing. Unlocks bought before subscriptions keep their lifetime access. Prices are in US dollars.`,
-  },
-  {
-    q: 'Is there a free trial?',
-    a: `Yes, for Pro, which unlocks every certification and every coding course for ${PRO_YEARLY} a year. Your first ${PRO_TRIAL_DAYS} days are free. Checkout asks for a card, and the first yearly charge happens when the ${PRO_TRIAL_DAYS} days end unless you cancel before then. One free trial per person. A single certification or course has no trial, because the free preview, the free account and the free first tutorial already let you try it first.`,
-  },
-  {
-    q: 'How do I cancel or switch to yearly?',
-    a: 'Sign in, open Settings, then Plan & Billing, and choose Manage billing. There you can cancel, see invoices and change your card. After you cancel, you keep access until the end of the month or year you paid for. To move a monthly subscription to yearly, choose Yearly where you bought it while signed in; Stripe credits the unused part of the month.',
-  },
-  {
-    q: 'On how many devices can I use my account?',
-    a: 'An account can stay signed in on up to 3 devices at once. Signing in on a fourth signs out the one used least recently, and that browser says why. Your progress syncs across all of them.',
-  },
-  {
-    q: 'Do I need to install anything for the coding courses?',
-    a: 'No. You practice in your browser: a practice terminal for Bash, real Python running in the page, and a JavaScript and TypeScript editor with a pretend AWS account. Each tutorial then shows you how to build the same thing on your own AWS account. The first tutorial of every course is free.',
   },
   {
     q: 'Is Level Up Study Hub made by Amazon Web Services?',

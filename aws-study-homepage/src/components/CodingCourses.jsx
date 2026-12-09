@@ -1,85 +1,125 @@
-// The coding course sites on the hub. Each course is its own subscription (bought on its site);
-// Pro covers all of them.
+// The hub's Courses section (#courses): every course, grouped by track (src/data/catalog.js), beginners' tracks
+// first. Live courses link to their site and show their price; courses not live yet are cards without a link
+// or a price.
+// Each live course is its own subscription (bought on its site); Pro covers all of them.
 import React from 'react';
 import { currentPromotion } from '../services/offers';
 import { COURSES, OTHER_COURSES, courseSize } from '../data/courses';
+import { TRACKS, NEW_COURSES, GIS_CARD, trackOf } from '../data/catalog';
 import { PRO_YEARLY, PRO_TRIAL_DAYS } from '../data/prices';
 import { ProductPrice } from './Pricing';
 import { onThisName } from '../config/auth.config';
 
 export { COURSES, OTHER_COURSES };
 
+const Mark = ({ c }) => (
+  <span className="cert-icon course-mark mono" style={{ background: `${c.color}22`, color: c.color }}>{c.mark}</span>
+);
+
+// One of the four coding courses (always live)
+const CourseCard = ({ c, sale }) => (
+  <a href={onThisName(c.url)} className="cert-card course-card">
+    <div className="cert-card-header">
+      <Mark c={c} />
+      <span className="cert-level" style={{ color: c.color }}>{c.tutorials} tutorials · about {c.hours} hours</span>
+    </div>
+    <h4 className="cert-name">{c.title}</h4>
+    <p className="cert-description">{c.blurb}</p>
+    <p className="cert-price"><ProductPrice percent={sale?.single} /></p>
+    <span className="course-go">Start free →</span>
+  </a>
+);
+
+// A course from OTHER_COURSES: it has a plan and a site, live or not yet. Not live, it shows only its blurb.
+const OtherCourseCard = ({ c, sale }) => {
+  const size = courseSize(c);
+  const body = (
+    <>
+      <div className="cert-card-header">
+        <Mark c={c} />
+        {/* A course without its numbers yet has no count: no line rather than a made-up one */}
+        {c.live && size ? <span className="cert-level" style={{ color: c.color }}>{size.count} · about {size.hours} hours</span> : null}
+      </div>
+      <h4 className="cert-name">{c.title}</h4>
+      <p className="cert-description">{c.blurb}</p>
+      {/* Until it is live it looks like the other coming-soon cards: no price, no Pro note, no size (catalog.js) */}
+      {c.live && <p className="cert-price"><ProductPrice percent={sale?.single} /></p>}
+      {c.live && <p className="course-note">Included in Pro.</p>}
+      <span className="course-go">{c.live ? 'Start free →' : 'Coming soon'}</span>
+    </>
+  );
+  // Not live yet: a card, not a link, so nobody lands on a site that doesn't answer
+  return c.live
+    ? <a href={onThisName(c.url)} className="cert-card course-card">{body}</a>
+    : <div className="cert-card course-card coming-soon">{body}</div>;
+};
+
+// A course announced in catalog.js: no site, no price, no counts yet
+const SoonCard = ({ c }) => (
+  <div className="cert-card course-card coming-soon">
+    <div className="cert-card-header"><Mark c={c} /></div>
+    <h4 className="cert-name">{c.title}</h4>
+    <p className="cert-description">{c.blurb}</p>
+    <span className="course-go">Coming soon</span>
+  </div>
+);
+
+// The GIS track's own page on the hub (a page of this site, under the build's root)
+const GisCard = ({ c }) => (
+  <a href={`${import.meta.env.BASE_URL}${c.href.slice(1)}`} className="cert-card course-card">
+    <div className="cert-card-header"><Mark c={c} /></div>
+    <h4 className="cert-name">{c.title}</h4>
+    <p className="cert-description">{c.blurb}</p>
+    <span className="course-go">Coming soon: see the GIS track →</span>
+  </a>
+);
+
+const cardsFor = (trackId, sale) => [
+  ...NEW_COURSES.filter((c) => c.track === trackId && !OTHER_COURSES.some((o) => o.id === c.id))
+    .map((c) => <SoonCard key={c.id} c={c} />),
+  ...(GIS_CARD.track === trackId ? [<GisCard key={GIS_CARD.id} c={GIS_CARD} />] : []),
+  ...COURSES.filter((c) => trackOf(c) === trackId).map((c) => <CourseCard key={c.id} c={c} sale={sale} />),
+  ...OTHER_COURSES.filter((c) => trackOf(c) === trackId).map((c) => <OtherCourseCard key={c.id} c={c} sale={sale} />),
+];
+
 const CodingCourses = () => {
-  const sale = currentPromotion();
-  const live = sale?.live ? sale.promo : null;
-  const allCourses = COURSES.length + OTHER_COURSES.length;
+  const promo = currentPromotion();
+  const sale = promo?.live ? promo.promo : null;
 
   return (
     <section id="courses" className="certifications-section courses-section">
       <div className="section-header">
-        <h2 className="section-title">Coding Courses</h2>
+        <h2 className="section-title">Courses for the Job You Have</h2>
         <p className="section-subtitle">
-          Four coding courses for IT people who have never scripted or built a web app, ending at the
-          Developer Associate certification. Real tasks from real jobs, practiced in your browser, then built on
-          your own AWS account. The first tutorial of every course is free.
+          Start with everyday tech, AI and data, then go as far as you want: automation, maps, languages and code.
+          Learn enough to understand what AI does for you, check it, and do the work yourself.
         </p>
       </div>
-      <div className="cert-grid">
-        {COURSES.map((c) => (
-          <a key={c.id} href={onThisName(c.url)} className="cert-card course-card">
-            <div className="cert-card-header">
-              <span className="cert-icon course-mark mono" style={{ background: `${c.color}22`, color: c.color }}>{c.mark}</span>
-              <span className="cert-level" style={{ color: c.color }}>{c.tutorials} tutorials · about {c.hours} hours</span>
+      {TRACKS.map((track) => {
+        const cards = cardsFor(track.id, sale);
+        if (cards.length === 0) return null;
+        return (
+          // A <section>, so a link to /#track-code also lands there when the page opens on it (App.jsx's hash jump)
+          <section key={track.id} className="category-group course-track" id={`track-${track.id}`}>
+            <div className="category-header">
+              <h3 className="category-title">{track.title}</h3>
+              <p className="category-description">{track.blurb}</p>
             </div>
-            <h3 className="cert-name">{c.title}</h3>
-            <p className="cert-description">{c.blurb}</p>
-            <p className="cert-price"><ProductPrice percent={live?.single} /></p>
-            <span className="course-go">Start free →</span>
-          </a>
-        ))}
-      </div>
+            <div className="cert-grid">{cards}</div>
+          </section>
+        );
+      })}
       <div className="courses-pro-card">
         <div>
           <h3>Every course and every certification: Pro</h3>
           <p>
-            Pro unlocks all {allCourses} coding courses and every certification for <strong className="mono">{PRO_YEARLY}</strong> a
-            year, with a {PRO_TRIAL_DAYS}-day free trial for first-time members. One course on its own is billed monthly or yearly on its site.
+            Pro unlocks every live course and every certification for <strong className="mono">{PRO_YEARLY}</strong> a
+            year, with a {PRO_TRIAL_DAYS}-day free trial for first-time members, and each new course as it launches. One
+            course on its own is billed monthly or yearly on its site.
           </p>
         </div>
         <a href="#plans" className="btn btn-primary">See Pro</a>
       </div>
-      {OTHER_COURSES.length > 0 && (
-        <div className="other-courses">
-          <h3 className="other-courses-title">More courses</h3>
-          <div className="cert-grid">
-            {OTHER_COURSES.map((c) => {
-              const size = courseSize(c);
-              const body = (
-                <>
-                  <div className="cert-card-header">
-                    <span className="cert-icon course-mark mono" style={{ background: `${c.color}22`, color: c.color }}>{c.mark}</span>
-                    {/* A course not written yet (React for AWS) has no count: no line rather than a made-up one */}
-                    {size ? (
-                      <span className="cert-level" style={{ color: c.color }}>
-                        {size.count} · about {size.hours} hours
-                      </span>
-                    ) : null}
-                  </div>
-                  <h3 className="cert-name">{c.title}</h3>
-                  <p className="cert-description">{c.blurb}</p>
-                  <p className="cert-price"><ProductPrice percent={live?.single} /></p>
-                  <p className="course-note">Included in Pro.</p>
-                  <span className="course-go">{c.live ? 'Start free →' : 'Coming soon'}</span>
-                </>
-              );
-              // Not live yet: a card, not a link, so nobody lands on a site that doesn't answer
-              return c.live
-                ? <a key={c.id} href={onThisName(c.url)} className="cert-card course-card">{body}</a>
-                : <div key={c.id} className="cert-card course-card coming-soon" aria-label={`${c.title}, coming soon`}>{body}</div>;
-            })}
-          </div>
-        </div>
-      )}
     </section>
   );
 };
