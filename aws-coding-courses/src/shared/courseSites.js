@@ -12,6 +12,8 @@ export const COURSE_SITES = [
   { id: 'react-for-aws', title: 'React for AWS', url: 'https://react.aws-study-flashcards-app.com', live: true },
   // The first GIS course; old name until maps.levelupstudyhub.com exists (docs/launch-understanding-gis.md)
   { id: 'understanding-gis', title: 'Understanding GIS', url: 'https://maps.aws-study-flashcards-app.com', live: false },
+  // The generic IT course of the Start here track; old name until tech.levelupstudyhub.com exists (docs/launch-tech-basics.md)
+  { id: 'tech-basics', title: 'Tech Basics for Everyone', url: 'https://tech.aws-study-flashcards-app.com', live: false },
   // The first data course; old name until analytics.levelupstudyhub.com exists (docs/launch-data-analytics-basics.md)
   { id: 'data-analytics-basics', title: 'Data Analytics Basics', url: 'https://analytics.aws-study-flashcards-app.com', live: false },
 ];
