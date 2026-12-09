@@ -11,6 +11,7 @@
 import { readMapFiles, layersOf, featuresOf, drawnLayers, MAP_DOCUMENT } from './mapFiles';
 import { gridStats, reclassify, rampColor, CLASS_COLORS, UNMATCHED_COLOR } from './raster';
 import { selectionsOf } from './selection';
+import { classesOf } from './classify';
 
 const escapeScript = (code) => code
   .replace(/<\/(script)/gi, '<\\/$1')
@@ -48,6 +49,10 @@ function drawMap(config) {
             : { color: '#ffff00', weight: 3, fillColor: '#ffff00', fillOpacity: 0.5 };
           // A raster cell: its colour comes from its value; a NoData cell is clear but can still be selected
           if (feature.nodata) return { stroke: false, fillOpacity: 0 };
+          // A graduated class: its range's colour, with a thin grey outline between areas
+          if (feature.classFill) return /Point$/.test(feature.geometry.type)
+            ? { color: '#ffffff', weight: 2, fillColor: feature.classFill, fillOpacity: 1 }
+            : { color: '#4b5563', weight: 1, fillColor: feature.classFill, fillOpacity: 0.85 };
           if (feature.fill) return { color: feature.fill, weight: 0.5, opacity: 0.8, fillColor: feature.fill, fillOpacity: 0.8 }; // a hairline of the same colour hides the seams between cells
           return /Point$/.test(feature.geometry.type)
             ? { color: '#ffffff', weight: 2, fillColor: layer.color, fillOpacity: 1 }
@@ -128,6 +133,24 @@ const paintRaster = (layer, grid, features, notices) => {
   return { legend: [{ color: `linear-gradient(90deg, ${rampColor(0, 0, 1)}, ${rampColor(0.5, 0, 1)}, ${rampColor(1, 0, 1)})`, label: `${fmt(min)} to ${fmt(max)}` }] };
 };
 
+// Colours a classified layer's features (in place, by index) and makes its legend: one
+// line per range. As in QGIS, a feature whose value is NULL or in no range is not drawn
+const paintClasses = (layer, found, features, notices) => {
+  const { ranges } = layer.classify;
+  const left = [];
+  found.forEach(({ value, range }, i) => {
+    if (!features[i]) return;
+    if (range === null) { features[i] = { ...features[i], unclassed: true }; left.push({ i, value }); return; }
+    features[i] = { ...features[i], classFill: ranges[range][2] };
+  });
+  const name = (i) => features[i]?.properties?.name ?? `feature ${i + 1}`;
+  const nulls = left.filter((x) => x.value === null);
+  const outside = left.filter((x) => x.value !== null);
+  if (outside.length) notices.push(`${layer.file}: ${outside.map((x) => `${name(x.i)} (${fmt(x.value)})`).join(', ')} ${outside.length > 1 ? 'are' : 'is'} in no range of "classify", so ${outside.length > 1 ? 'they are' : 'it is'} not drawn, as in QGIS's Graduated renderer.`);
+  if (nulls.length) notices.push(`${layer.file}: ${nulls.map((x) => name(x.i)).join(', ')} ${nulls.length > 1 ? 'have' : 'has'} a NULL value, so ${nulls.length > 1 ? 'they are' : 'it is'} not drawn, as in QGIS.`);
+  return { legend: ranges.map(([lo, hi, color]) => ({ color, label: `${fmt(lo)} – ${fmt(hi)}` })) };
+};
+
 /**
  * The whole page for a map step's preview.
  * files: { path: text }; leaflet: { js, css } (the runtime's text).
@@ -137,10 +160,12 @@ export const buildMapPage = ({ files, leaflet }) => {
   const { title, layers, problems } = layersOf(files, data);
   const drawn = drawnLayers(data, layers);
   const { selected, problems: selectProblems } = selectionsOf(layers, drawn);
+  const { classes, problems: classProblems } = classesOf(layers, drawn);
   const notices = [
     ...errors.map((e) => `${e.file}${e.line ? `, line ${e.line}` : ''}: ${e.message}`),
     ...problems,
     ...selectProblems,
+    ...classProblems,
   ];
   // Leaflet skips what it can't draw without a word: say it instead
   for (const l of layers) {
@@ -163,8 +188,10 @@ export const buildMapPage = ({ files, leaflet }) => {
       const all = featuresOf(drawn[l.file]);
       // Selected features are marked before any are left out, so indexes match the check's
       if (selected[l.file]) for (const i of selected[l.file]) all[i] = { ...all[i], selected: true };
-      const features = all.filter((f) => f && f.geometry && f.geometry.type && onEarth(f.geometry));
-      const out = { ...l, data: { type: 'FeatureCollection', features } };
+      const out = { ...l };
+      if (classes[l.file]) Object.assign(out, paintClasses(l, classes[l.file], all, notices));
+      const features = all.filter((f) => f && f.geometry && f.geometry.type && onEarth(f.geometry) && !f.unclassed);
+      out.data = { type: 'FeatureCollection', features };
       if (l.raster) Object.assign(out, paintRaster(l, data[l.file], features, notices));
       if (selected[l.file]) out.selectedCount = selected[l.file].length;
       return out;
