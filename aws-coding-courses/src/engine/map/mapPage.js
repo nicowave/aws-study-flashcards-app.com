@@ -8,7 +8,7 @@
 // the site would be cross-origin. That is also why points are drawn as
 // circles: Leaflet's default marker is a PNG it finds by a relative address,
 // which a srcdoc page cannot load (seen in the 2026-12-08 trial).
-import { readMapFiles, layersOf, featuresOf } from './mapFiles';
+import { readMapFiles, layersOf, featuresOf, drawnLayers, MAP_DOCUMENT } from './mapFiles';
 
 const escapeScript = (code) => code
   .replace(/<\/(script)/gi, '<\\/$1')
@@ -81,6 +81,10 @@ html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; }
 .identify th { color: #555; }
 `;
 
+const positions = (c, out = []) => { if (typeof c?.[0] === 'number') out.push(c); else if (Array.isArray(c)) c.forEach((x) => positions(x, out)); return out; };
+/** Every position a longitude and latitude? (A geometry Leaflet can place.) */
+const onEarth = (g) => (g.type === 'GeometryCollection' ? (g.geometries || []).every(onEarth) : positions(g.coordinates).every(([x, y]) => Math.abs(x) <= 180 && Math.abs(y) <= 90));
+
 /**
  * The whole page for a map step's preview.
  * files: { path: text }; leaflet: { js, css } (the runtime's text).
@@ -88,6 +92,7 @@ html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; }
 export const buildMapPage = ({ files, leaflet }) => {
   const { data, errors } = readMapFiles(files);
   const { title, layers, problems } = layersOf(files, data);
+  const drawn = drawnLayers(data, layers);
   const notices = [
     ...errors.map((e) => `${e.file}${e.line ? `, line ${e.line}` : ''}: ${e.message}`),
     ...problems,
@@ -102,11 +107,14 @@ export const buildMapPage = ({ files, leaflet }) => {
     }
     const missing = features.map((f, i) => (f && f.geometry && typeof f.geometry === 'object' && f.geometry.type ? null : i + 1)).filter(Boolean);
     if (missing.length) notices.push(`${l.file}: feature${missing.length > 1 ? 's' : ''} ${missing.join(', ')} ha${missing.length > 1 ? 've' : 's'} no "geometry", so ${missing.length > 1 ? 'they aren\'t' : 'it isn\'t'} drawn.`);
+    // Numbers in metres or feet read as degrees: Leaflet can't place them, so say why instead
+    const off = featuresOf(drawn[l.file]).map((f, i) => (f?.geometry?.type && !onEarth(f.geometry) ? i + 1 : null)).filter(Boolean);
+    if (off.length) notices.push(`${l.file}: feature${off.length > 1 ? 's' : ''} ${off.join(', ')} ha${off.length > 1 ? 've' : 's'} coordinates outside longitude -180 to 180 and latitude -90 to 90, so ${off.length > 1 ? 'they aren\'t' : 'it isn\'t'} drawn. Are they metres or feet? Then the layer needs its "crs" in ${MAP_DOCUMENT}.`);
   }
   const config = {
     title,
     notices,
-    layers: layers.map((l) => ({ ...l, data: { type: 'FeatureCollection', features: featuresOf(data[l.file]).filter((f) => f && f.geometry && f.geometry.type) } })),
+    layers: layers.map((l) => ({ ...l, data: { type: 'FeatureCollection', features: featuresOf(drawn[l.file]).filter((f) => f && f.geometry && f.geometry.type && onEarth(f.geometry)) } })),
   };
   const json = JSON.stringify(config).replace(/</g, '\\u003c');
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
