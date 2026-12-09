@@ -91,7 +91,7 @@ function makeRoot() {
     }
   }
   write('aws-coding-courses/node_modules/.package-lock.json', '{}');
-  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis']) {
+  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics']) {
     write(`aws-coding-courses/dist/${course}/index.html`);
     write(`aws-coding-courses/dist/${course}/robots.txt`);
   }
@@ -206,6 +206,32 @@ test('maps: once the site exists, tests, builds COURSE=understanding-gis and dep
 test('maps: not in all until its site exists (launch step 4)', { skip }, () => {
   const r = deploy('all');
   assert.ok(!r.buckets.includes(MAPS.bucket));
+});
+
+// Tech Basics for Everyone: like maps, no id written yet (TECH_DIST_ID="")
+const TECH = { bucket: `tech.${OLD}`, url: `https://tech.${OLD}` };
+
+test('tech: refuses, with the command that creates the site, while it has no distribution', { skip }, () => {
+  const r = deploy('tech');
+  assert.notEqual(r.status, 0);
+  assert.match(r.output, /tech\.aws-study-flashcards-app\.com has no CloudFront distribution yet/);
+  assert.match(r.output, /node scripts\/create-course-site\.mjs --from typescript --to tech --apply/);
+  assert.equal(r.uploads, 0);
+  assert.deepEqual(r.npm, []);
+});
+
+test('tech: once the site exists, tests, builds COURSE=tech-basics and deploys on the old name', { skip }, () => {
+  const r = deploy('tech', { setup: reactSite('ETECHFAKE123') });
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(r.npm, ['test', 'run build']);
+  assert.deepEqual(r.buckets, [TECH.bucket]);
+  assert.deepEqual(r.invalidations, [['ETECHFAKE123', '/*']]);
+  assert.deepEqual(r.urls, [TECH.url]);
+});
+
+test('tech: not in all until its site exists (launch step 1)', { skip }, () => {
+  const r = deploy('all');
+  assert.ok(!r.buckets.includes(TECH.bucket));
 });
 
 test('all: every site once, the javascript. redirect never, and a summary on the new name', { skip }, () => {
