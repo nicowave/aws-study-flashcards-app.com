@@ -594,3 +594,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-08: Tech Basics for Everyone started. The `scenario` step kind (troubleshooting tickets) in review (#161); the course scaffold with Start here and the free Tutorial 1 in review, launch runbook `docs/launch-tech-basics.md`. Its "check the AI" steps wait for the `spot` kind from the Data Analytics Basics session.
 - 2026-12-08: Tech Basics Tutorial 2 (files and folders) in review.
 - 2026-12-08: Tech Basics Tutorial 3 (networks) in review.
+- 2026-12-08: Tech Basics Tutorial 4 (software) in review.
