@@ -116,8 +116,8 @@ const BAR_PRODUCTS_UNSORTED = svgChart({ type: 'hbar', title: 'Revenue by produc
 const juneRegions = ['Online', 'South', 'North'].map((r) => regionTotal(r, '2026-06'));
 const PIE_JUNE = svgChart({ type: 'pie', title: 'June 2026 revenue by region', labels: ['Online', 'South', 'North'], values: juneRegions, prefix: '$' });
 const PIE_MONTHS = svgChart({ type: 'pie', title: 'Revenue by month as slices of a pie', labels: MONTH_NAMES, values: byMonth, prefix: '$', width: 300 });
-const regionsSpec = { title: 'Revenue by region, January to June 2026', labels: ['North', 'South', 'Online'], values: [F.north, F.south, F.online], prefix: '$' };
-const BAR_REGIONS = svgChart({ type: 'bar', ...regionsSpec });
+const regionsSpec = { title: 'Revenue by region, January to June 2026 (order 1017, region Unknown, $92, not shown)', labels: ['North', 'South', 'Online'], values: [F.north, F.south, F.online], prefix: '$' };
+const BAR_REGIONS = svgChart({ type: 'bar', ...regionsSpec, labels: ['South', 'Online', 'North'], values: [F.south, F.online, F.north] });
 const BAR_NORTH_SOUTH_CUT = svgChart({ type: 'bar', title: 'North and South revenue, January to June 2026, axis starting at $3,000', labels: ['North', 'South'], values: [F.north, F.south], prefix: '$', yMin: CUT, width: 280 });
 const BAR_NORTH_SOUTH = svgChart({ type: 'bar', title: 'North and South revenue, January to June 2026, axis starting at $0', labels: ['North', 'South'], values: [F.north, F.south], prefix: '$', width: 280 });
 const SAT_CUT_CHART = svgChart({ type: 'bar', title: 'Satisfied customers by ticket priority, axis starting at 74%', labels: PRIORITIES, values: PRIORITIES.map((p) => SAT[p].pct), suffix: '%', decimals: 1, yMin: SAT_CUT, width: 320 });
@@ -177,7 +177,7 @@ Excel's help says to consider a pie only when there is one series of numbers, no
           q: 'Dana asks: **how did revenue move from January to June?** Which chart answers that?',
           options: [PIE_MONTHS, LINE_MONTHS, 'A table of all 64 orders'],
           answer: 1,
-          explain: 'Change over time is a line\'s job: you see the climb to April, the dip in May and the rise in June at a glance. Six months aren\'t parts of one whole that matters, so a pie hides the order. 64 rows answer nothing at a glance.',
+          explain: 'Change over time is a line\'s job: you see the climb to April, the dip in May and the rise in June at a glance. A pie shows each month\'s share of the half-year, not the movement from one month to the next. 64 rows answer nothing at a glance.',
         },
         {
           q: 'The buyer asks: **which product brought in the most?** Which chart answers that fastest?',
@@ -215,7 +215,7 @@ Spreadsheets set the axis for you. Whatever they choose, **look at the lowest nu
 **2. A chart that doesn't fit the data.**
 - A **line** between categories, such as regions, draws a "trend" from North to South that doesn't exist: the line suggests one leads into the next.
 - A **pie** of things that don't add up to a whole (averages, medians, rates) makes slices of nothing.
-- A **3-D** pie or bar, which Excel offers, tilts the drawing: the slices or bars at the front look bigger than the same values at the back.
+- A **3-D** pie or bar, which Excel offers, adds a depth that shows no data. The tilt and shading only make the slices and lengths harder to compare.
 
 **3. Bars in a random order.** The order the rows came in is rarely the order that answers the question. Sort the bars, biggest first, unless the categories have a natural order of their own (months, sizes, age groups).
 
@@ -292,7 +292,7 @@ ${BAR_NORTH_SOUTH_CUT}`,
           explain: 'Regions are separate categories with no order between them. A line says "going from North to South to Online, revenue rises", which means nothing. Sorted bars show the same numbers honestly.',
         },
         {
-          q: `${BAR_REGIONS} The axis starts at $0 and the values are printed. What would make it answer "which region brought in the most?" faster?`,
+          q: `${BAR_REGIONS} The axis starts at $0 and the values are printed (order 1017's $92, region Unknown, is left out). What would make it answer "which region brought in the most?" faster?`,
           options: ['Start the axis at $3,000 to show the differences', 'Sort the bars, biggest first', 'Make it a 3-D chart'],
           answer: 1,
           explain: 'Sorted, the biggest is first and the order is the answer. Cutting the axis would exaggerate the gaps, and 3-D makes bars at the front look bigger.',
@@ -308,13 +308,13 @@ ${BAR_NORTH_SOUTH_CUT}`,
       task: `A colleague asked an AI tool for "a chart of satisfaction by ticket priority, with a short caption". It made this chart, and wrote the lines below. **Four lines are wrong.** Mark them and choose why.
 
 ${SAT_CUT_CHART}`,
-      reasons: ['A cut axis makes a small difference look big', 'Reads the bar\'s height, not the value', 'The wrong kind of chart for the data'],
+      reasons: ['A cut axis makes a small difference look big', 'Turns a gap of a few points into "times as much"', 'The wrong kind of chart for the data'],
       lines: [
         { text: `Satisfied customers, of those who answered: Low ${pct(F.satLow)}, Normal ${pct(F.satNormal)}, High ${pct(F.satHigh)}.` },
         { text: `I started the axis at ${F.satCut}% so the differences are easy to see.`, wrong: true, reason: 0, explain: `Easy to see means made big. Bars must start at zero: from 0%, the three bars are almost the same height, which is the truth (${pct(F.satHigh)} to ${pct(F.satLow)}).` },
         { text: 'Low-priority customers are far happier than high-priority ones.', wrong: true, reason: 0, explain: `${pct(F.satLow)} against ${pct(F.satHigh)}: ${round(F.satLow - F.satHigh)} points apart. "Far happier" comes from the cut axis, not the numbers.` },
-        { text: `Nearly ${Math.round(F.satLooksTimes)} times as many low-priority customers are satisfied as high-priority ones.`, wrong: true, reason: 1, explain: `Low's bar is about ${F.satLooksTimes} times as tall as High's only because the axis starts at ${F.satCut}%. The values are ${pct(F.satLow)} and ${pct(F.satHigh)}.` },
-        { text: `Only ${F.highTickets} tickets were high priority, so a gap of a few points could easily be chance.` },
+        { text: `Low's satisfaction is nearly ${Math.round(F.satLooksTimes)} times High's.`, wrong: true, reason: 1, explain: `Low's bar is about ${F.satLooksTimes} times as tall as High's only because the axis starts at ${F.satCut}%. The values are ${pct(F.satLow)} and ${pct(F.satHigh)}.` },
+        { text: `Only ${F.highAnswered} of the ${F.highTickets} high-priority tickets have an answer, so one answer moves High's figure by ${round(100 / F.highAnswered)} points.` },
         { text: 'A pie chart would show this better: one slice per priority.', wrong: true, reason: 2, explain: 'Three satisfaction rates don\'t add up to a whole. A pie of them would be slices of nothing. Bars from zero are the right chart.' },
       ],
       success: 'Every number the AI printed was right. The chart still told the reader a story the numbers don\'t support. Check the axis first, then ask whether the caption describes the values or the shapes.',
@@ -327,17 +327,17 @@ ${SAT_CUT_CHART}`,
       target: 'en',
       source: `**The chart's title now:** Revenue by month\n\n${LINE_MONTHS}`,
       task: `"Revenue by month" says what the chart is *of*, not what it *shows*. Write a title for Dana that states the finding in one sentence: what happened in June, compared with May, with the number (${F.change}%). A reader who sees only the title should still get the answer.`,
-      minWords: 6,
+      minWords: 4,
       mustUse: [
         { any: ['june', 'jun'], label: 'the month the finding is about (June)' },
         { any: ['may'], label: 'what June is compared with (May)' },
-        { any: ['up', 'rose', 'rise*', 'grew', 'grow*', 'jump*', 'climb*', 'increase*', 'higher', 'gain*', 'bounce*', 'recover*'], label: 'which way revenue moved (up)' },
-        { any: [`${F.change}*`, `${String(F.change).replace('.', ',')}*`, `${Math.round(F.change)}%`, `${Math.round(F.change)} percent`], label: `the change (${F.change}%)` },
+        { any: ['up', 'rose', 'rise*', 'grew', 'grow*', 'jump*', 'climb*', 'increase*', 'higher', 'gain*', 'bounce*', 'recover*', 'above', 'more', 'over', 'beat*', 'ahead'], label: 'which way revenue moved (up)' },
+        { any: [`${F.change}*`, `${String(F.change).replace('.', ',')}*`, `${Math.round(F.change)} %`, `${Math.round(F.change)} percent`], label: `the change (${F.change}%)` },
       ],
       avoid: [
-        { any: ['fell', 'fall*', 'drop*', 'declin*', 'decreas*'], why: 'Revenue rose in June. North and South fell, but this chart is the total.' },
+        { any: ['june revenue fell', 'june revenue dropped', 'revenue fell in june', 'revenue dropped in june', 'down 65*', 'down by 65*', 'fell 65*', 'fell by 65*'], why: 'Revenue rose in June. North and South fell, but this chart is the total.' },
       ],
-      model: `June revenue rose ${F.change}% on May, its second-best month after April`,
+      model: `June revenue rose ${F.change}% from May, its second-best month after April`,
     },
     {
       id: 'cards',
@@ -350,9 +350,9 @@ ${SAT_CUT_CHART}`,
         { id: 'da5-bar', front: 'Which is bigger, and by how much?', back: 'Bars, sorted biggest first (unless the categories have their own order, like months).', tags: ['charts'], difficulty: 'easy' },
         { id: 'da5-pie', front: 'When a pie chart fits', back: 'A few parts (seven at most) of one whole that means something, with no negative values.', tags: ['charts'], difficulty: 'medium' },
         { id: 'da5-zero', front: 'Where a bar chart\'s axis starts', back: 'At zero. A bar\'s length is its value; a cut axis exaggerates differences.', tags: ['misleading charts'], difficulty: 'easy' },
-        { id: 'da5-3d', front: 'Why avoid 3-D charts', back: 'The tilt makes the front look bigger than the back, with the same values.', tags: ['misleading charts'], difficulty: 'medium' },
+        { id: 'da5-3d', front: 'Why avoid 3-D charts', back: 'The depth shows no data; the tilt only makes slices and lengths harder to compare.', tags: ['misleading charts'], difficulty: 'medium' },
         { id: 'da5-line-categories', front: 'A line between regions', back: 'Misleading: it draws a trend between categories that have no order.', tags: ['misleading charts'], difficulty: 'medium' },
-        { id: 'da5-title', front: 'A good chart title', back: 'States the finding as a sentence ("June revenue rose 65.7% on May"), not only what the chart is of.', tags: ['charts'], difficulty: 'easy' },
+        { id: 'da5-title', front: 'A good chart title', back: 'States the finding as a sentence ("June revenue rose 65.7% from May"), not only what the chart is of.', tags: ['charts'], difficulty: 'easy' },
       ],
     },
     {
@@ -369,24 +369,24 @@ ${SAT_CUT_CHART}`,
 | Revenue | ${byMonth.map(money).join(' | ')} |
 
 **2. A line chart.** Select the small table, months and revenue together.
-- **Excel:** **Insert ► Recommended Charts**, then choose a line chart (or **Insert**, then the line chart button in the Charts group).
+- **Excel:** **Insert ► Recommended Charts**, then choose a line chart (or **Insert**, then pick a line chart under *Charts*).
 - **Google Sheets:** **Insert ► Chart**. If it didn't choose a line, in the panel at the right click **Setup**, then under *Chart type* choose a line chart.
 
 **3. Check the axis.** Read the lowest number on the vertical axis. For this line, any start is acceptable as long as you see it; for **bars**, it must be 0.
 - **Google Sheets:** double-click the chart, then **Customize ► Vertical axis**, where you can set the minimum (*Min*).
-- **Excel:** select the vertical axis: its options open in the pane at the side, where you can set the minimum.
+- **Excel:** select the vertical axis: its options open in a pane at the side, among them where the axis starts.
 
 **4. A title that says the finding.** Replace the title with your sentence from the last step.
-- **Google Sheets:** **Customize ► Chart & axis titles**, then type it under *Title text*.
+- **Google Sheets:** **Customize ► Chart & axis title**, then type it under *Title text*.
 - **Excel:** click the title on the chart and type over it.
 
-**5. A sorted bar chart.** Make a second small table: revenue by product for all six months, typed biggest first. Check against these: ${sorted.map((x) => `${x.p} ${money(x.v)}`).join(', ')}. Insert a **bar** chart of it, check that its axis starts at **0**, and give it a title that names the leader.`,
+**5. A sorted column chart.** Make a second small table: revenue by product for all six months, typed biggest first. Check against these: ${sorted.map((x) => `${x.p} ${money(x.v)}`).join(', ')}. Insert a **column** chart of it (vertical bars, which keep your order from left to right), check that its axis starts at **0**, and give it a title that names the leader.`,
       checklist: [
         `My month table matches: ${money(F.may)} for May and ${money(F.june)} for June`,
         'My line chart shows January to June, left to right',
         'I read the lowest number on its vertical axis',
         'Its title states the finding as a sentence, with the number',
-        `My bar chart of products is sorted biggest first (${F.topProduct} on top) and its axis starts at 0`,
+        `My column chart of products is sorted biggest first (${F.topProduct} first) and its axis starts at 0`,
       ],
       sources: [SRC.excelCreate, SRC.sheetsChart, SRC.sheetsAxes],
     },

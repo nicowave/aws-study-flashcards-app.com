@@ -124,5 +124,8 @@ describe('Tutorial 5: honest charts', () => {
     expect(checkRewrite('Revenue jumped 65.7% from May to June', step).ok).toBe(true);
     expect(checkRewrite('Revenue by month, January to June 2026', step).ok).toBe(false);
     expect(checkRewrite('June revenue fell 65.7% compared with May', step).ok).toBe(false);
+    expect(checkRewrite('Revenue rose 65.7% in June after May\'s drop', step).ok).toBe(true);
+    expect(checkRewrite('June revenue 65.7% above May', step).ok).toBe(true);
+    expect(checkRewrite('June revenue up 66 % on May', step).ok).toBe(true);
   });
 });
