@@ -9,6 +9,7 @@ import { FACTS } from './tutorials/03-cleaning';
 import { FACTS as SUMMARY } from './tutorials/04-summaries';
 import { FACTS as CHARTS } from './tutorials/05-honest-charts';
 import { FACTS as AI } from './tutorials/06-check-the-ai';
+import { FACTS as BRIEF } from './tutorials/07-present-it';
 import { checkRewrite } from '../../engine/steps/rewriteCheck';
 import { checkAnswer } from '../../engine/steps/answerCheck';
 
@@ -101,7 +102,7 @@ describe('lesson text', () => {
   });
 
   it('has a free Start here and a free Tutorial 1, then paid tutorials', () => {
-    expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true], [2, false], [3, false], [4, false], [5, false], [6, false]]);
+    expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true], [2, false], [3, false], [4, false], [5, false], [6, false], [7, false]]);
   });
 });
 
@@ -145,5 +146,23 @@ describe('Tutorial 6: check the AI', () => {
     expect(checkRewrite('June had 5 Delivery tickets, not 21 (that is all three months). Chat customers are happy because chat is fast, and 38% are repeat customers.', step).ok).toBe(false);
     expect(checkRewrite('Delivery had 5 tickets in June versus 9 in May; the 21 was all three months. Chat is great since replies are fast, so we should move everyone to chat.', step).ok).toBe(false);
     expect(checkRewrite('June had 5 Delivery tickets; the 21 covers all three months. Chat customers were satisfied, but we can\'t say that\'s because chat is faster.', step).ok).toBe(true);
+  });
+});
+
+describe('Tutorial 7: present it', () => {
+  it('quotes the figures the data gives', () => {
+    expect(BRIEF).toMatchObject({ rawRows: 65, orders: 64, may: 1729, june: 2865.5, change: 65.7, northMay: 708, northJune: 181, southMay: 884.5, southJune: 605, onlineShareJune: 72.6, april: 3434.5, bigOrder: 1440, bigOrderId: '1056', bigOrderShare: 50.3 });
+    expect(BRIEF.onlineJune).toBeGreaterThan(BRIEF.onlineMay);
+    expect(BRIEF.invented).toBe(AI.invented);
+  });
+  it('the course meta adds up the tutorials\' hours', () => {
+    expect(course.tutorials.reduce((h, t) => h + t.hours, 0)).toBe(course.hours);
+  });
+  const step = course.tutorials.find((t) => t.slug === 'present-it').steps.find((s) => s.id === 'write-the-brief');
+  it('takes a brief with a step and a limit, and refuses the AI\'s claims', () => {
+    expect(checkRewrite('Revenue rose 65.7% from May to June, so no. North fell from $708 to $181 and South fell too; Online carried the rise. I recommend asking the North lead what changed before the July order. Six months of data can\'t tell us whether June is a trend or one good month.', step).ok).toBe(true);
+    expect(checkRewrite('Sales should keep improving: revenue rose 65.7% and the trend is clearly up. North fell a bit, but Online is strong and will carry us through July and beyond.', step).ok).toBe(false);
+    expect(checkRewrite('Not every region grew: North fell from $708 to $181 and South fell too, while Online carried the rise; revenue rose 65.7% overall. I recommend asking the North and South leads before the July order, since June may not repeat.', step).ok).toBe(true);
+    expect(checkRewrite('Revenue rose 65.7% from May to June. North fell but Online grew because its customers are loyal, and 38% of orders are repeat customers. We should move marketing online. Six months is a short time.', step).ok).toBe(false);
   });
 });
