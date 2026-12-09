@@ -29,20 +29,9 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 
 `tech.` was confirmed by the owner on 2026-12-09. Nothing to do: go to step 1.
 
-## 1. Create the site (S3, CloudFront, DNS)
+## 1. Create the site (S3, CloudFront, DNS) (done 2026-12-09)
 
-Plan first; `--apply` creates:
-
-```bash
-node scripts/create-course-site.mjs --from typescript --to tech
-node scripts/create-course-site.mjs --from typescript --to tech --apply
-```
-
-It prints the new CloudFront id. Then ask Claude for the code part:
-
-1. Put the id in `TECH_DIST_ID` in `deploy.sh`.
-2. Add `tech` to `all` the way `react` is.
-3. Add a `tech` row to `SITES` in `scripts/deploy.test.mjs`.
+The owner ran `node scripts/create-course-site.mjs --from typescript --to tech --apply`. CloudFront id: `E18BH31RFY2BTM`, now in `TECH_DIST_ID` in `deploy.sh`; `tech` is in `./deploy.sh all` (skipped with a note if the id is ever blanked and no site is found), with its rows in `scripts/deploy.test.mjs`.
 
 ## 2. Make the course sellable (after the portal split)
 

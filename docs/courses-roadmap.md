@@ -604,3 +604,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-09: the owner confirmed `tech.` for Tech Basics (`docs/launch-tech-basics.md` step 0 done).
 - 2026-12-09: #160 and #162 merged (owner). Tech Basics stack brought up to main; one "check the AI" (`spot`) step per Tech Basics tutorial in review.
 - 2026-12-08: Data Analytics Basics started: the `spot` and `answer` step kinds and `svgChart()` (one pull request), then the site wiring (`./deploy.sh analytics`, the backend's site and progress lists, `docs/launch-data-analytics-basics.md`; not in any product list until the Stripe portal split). Site name `analytics.` as proposed, until the owner renames it.
+- 2026-12-09: Tech Basics site created by the owner (CloudFront `E18BH31RFY2BTM`, launch step 1); `deploy.sh` has its id and deploys it in `all`.
