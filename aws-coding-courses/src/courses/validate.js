@@ -4,8 +4,13 @@
 import { isBoth } from '../engine/i18n';
 import { checkRewrite } from '../engine/steps/rewriteCheck';
 import { REGISTERS } from '../engine/steps/register';
+import { scenarioProblems, scenarioParity } from '../engine/steps/scenarioMachine';
+import { spotStepProblems } from '../engine/steps/spotCheck';
+import { answerStepProblems } from '../engine/steps/answerCheck';
 
-export const KINDS = ['read', 'try', 'quiz', 'cards', 'build', 'register', 'rewrite'];
+export const KINDS = ['read', 'try', 'quiz', 'cards', 'build', 'register', 'rewrite', 'scenario'];
+// Check the AI (spot) and type a value (answer): the data courses' kinds
+KINDS.push('spot', 'answer');
 // Practice runtimes (no runtime: the practice shell)
 export const RUNTIMES = ['python', 'web', 'react', 'node', 'map'];
 
@@ -69,6 +74,8 @@ export const tutorialProblems = (t, lang = 'en') => {
     if (s.runtime !== undefined && !RUNTIMES.includes(s.runtime)) out.push(`${at(s)}: unknown runtime "${s.runtime}" (${RUNTIMES.join(', ')}, or none for the practice shell)`);
     out.push(...reactStepProblems(s, at(s)));
     out.push(...mapStepProblems(s, at(s)));
+    out.push(...spotStepProblems(s, at(s)));
+    out.push(...answerStepProblems(s, at(s)));
     if (s.kind === 'read' && !s.body) out.push(`${at(s)}: a read step needs a body`);
     if (s.kind === 'try' && !(s.task && s.check && s.solution && s.scenario)) out.push(`${at(s)}: a try step needs task, check, solution and scenario`);
     if (s.kind === 'quiz') {
@@ -105,6 +112,7 @@ export const tutorialProblems = (t, lang = 'en') => {
         if (s.source && checkRewrite(s.source, s).ok) out.push(`${at(s)}: copying the original passes`);
       }
     }
+    if (s.kind === 'scenario') out.push(...scenarioProblems(s, at(s)));
   }
   return out;
 };
@@ -138,6 +146,10 @@ export const parityProblems = (a, b) => {
     if (s.kind === 'register' && JSON.stringify(s.items.map((x) => x.answer)) !== JSON.stringify(o.items.map((x) => x.answer))) out.push(`${at}: register answers differ between languages`);
     if (s.kind === 'cards' && JSON.stringify(s.cards.map((c) => c.id)) !== JSON.stringify(o.cards.map((c) => c.id))) out.push(`${at}: different cards in each language`);
     if (s.kind === 'rewrite' && s.target !== o.target) out.push(`${at}: different target language`);
+    if (s.kind === 'scenario') out.push(...scenarioParity(s, o, at));
+    if (s.kind === 'spot' && JSON.stringify(s.lines.map((l) => [!!l.wrong, l.reason])) !== JSON.stringify((o.lines || []).map((l) => [!!l.wrong, l.reason]))) out.push(`${at}: wrong lines or reasons differ between languages`);
+    if (s.kind === 'spot' && (s.reasons || []).length !== (o.reasons || []).length) out.push(`${at}: different number of reasons`);
+    if (s.kind === 'answer' && JSON.stringify(s.questions.map((q) => (typeof q.answer === 'number' ? [q.answer, q.tolerance ?? 0] : 'text'))) !== JSON.stringify((o.questions || []).map((q) => (typeof q.answer === 'number' ? [q.answer, q.tolerance ?? 0] : 'text')))) out.push(`${at}: answers differ between languages`);
   });
   return out;
 };

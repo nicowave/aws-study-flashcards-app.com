@@ -485,7 +485,7 @@ It is the fastest revenue on this list, because no content work is left.
 - [ ] **Per-course pricing plus Pro, with no track subscription yet.** *Recommendation: yes.*
 - [ ] **A product registry file,** so each course is one edit. *Recommendation: yes, in its own small pull request.*
 - [ ] **New sites on levelupstudyhub.com from day one,** by teaching `create-course-site.mjs` the new name. *Recommendation: yes, before the first launch.*
-- [ ] **Subdomains:** `analytics.` and `tech.` for the first two. *Recommendation: these, or your own, before `--apply`.*
+- [ ] **Subdomains:** `analytics.` and `tech.` for the first two (`tech.` confirmed by the owner 2026-12-09). *Recommendation: these, or your own, before `--apply`.*
 - [ ] **Homepage reorder now,** with coming-soon cards, before the first new course is live. *Recommendation: yes. The owner asked to stop opening with AWS.*
 - [ ] **Coding and AWS courses:** kept, sold and in Pro, with no new tutorials until three data courses are live. *Recommendation: yes.*
 - [ ] **Tech Spanish:** schedule the launch steps, and optionally add Module 9 (data and AI vocabulary). *Recommendation: launch now. Module 9 after.*
@@ -592,3 +592,13 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-08: map practice runtime in review (#156). Understanding GIS scaffold and free Tutorial 1 in review. Not sellable until the owner decides how to handle Stripe's 10-product limit on portal plan switching (`docs/launch-understanding-gis.md` step 2). An offline basemap is still to come.
 - 2026-12-08: map runtime (#156) and the Understanding GIS scaffold (#157) merged. Owner chose to split Stripe's interval-switch portal into groups of 10 products; that and the course's product wiring are in review. The course sells after `docs/launch-understanding-gis.md` steps 1 to 4.
 - 2026-12-08: owner reset the priorities: courses for people in any 9-to-5 job come first (a generic IT course, Data Analytics Basics, then a whole data track), Tech Spanish finished, and the homepage stops opening with AWS. Catalog proposal written from three judged proposals ("Skills-for-work catalog"); homepage reordered with coming-soon cards; Tech Spanish's four open judgement calls decided. Next: Data Analytics Basics and Tech Basics for Everyone, each in its own session.
+- 2026-12-08: Tech Basics for Everyone started. The `scenario` step kind (troubleshooting tickets) in review (#161); the course scaffold with Start here and the free Tutorial 1 in review, launch runbook `docs/launch-tech-basics.md`. Its "check the AI" steps wait for the `spot` kind from the Data Analytics Basics session.
+- 2026-12-08: Tech Basics Tutorial 2 (files and folders) in review.
+- 2026-12-08: Tech Basics Tutorial 3 (networks) in review.
+- 2026-12-08: Tech Basics Tutorial 4 (software) in review.
+- 2026-12-08: Tech Basics Tutorial 5 (the cloud and SaaS) in review.
+- 2026-12-08: Tech Basics Tutorial 6 (data and databases) in review.
+- 2026-12-08: Tech Basics Tutorial 7 (security basics) in review.
+- 2026-12-08: Tech Basics Tutorial 8 (troubleshoot like IT) in review: every planned Tech Basics tutorial is written (#161, #164, #165, #167 to #172). Still to add: one "check the AI" step per tutorial, once the `spot` kind (#162) is on main. Owner: the name `tech.` and `docs/launch-tech-basics.md`.
+- 2026-12-09: the owner confirmed `tech.` for Tech Basics (`docs/launch-tech-basics.md` step 0 done).
+- 2026-12-09: #160 and #162 merged (owner). Tech Basics stack brought up to main; one "check the AI" (`spot`) step per Tech Basics tutorial in review.
