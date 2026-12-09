@@ -130,14 +130,14 @@ At work, ask IT who looks after backups. Your job is to know where the real data
         },
         {
           q: 'In an orders table, the column `CustomerID` holds the customer\'s primary key. What is it called there?',
-          options: ['A primary key', 'A foreign key', 'A backup', 'A formula'],
-          answer: 1,
+          options: ['A foreign key', 'A primary key', 'A backup', 'A formula'],
+          answer: 0,
           explain: 'A foreign key is another table\'s primary key: it links each order to exactly one customer.',
         },
         {
           q: 'Your team\'s client list is a spreadsheet that ten people edit. The same client now appears three times with different phone numbers. What is the underlying problem?',
-          options: ['The spreadsheet is too short', 'Nothing stops duplicates: there is no unique key, so redundancies and inconsistencies build up', 'Excel is out of date', 'The phone numbers are formatted wrong'],
-          answer: 1,
+          options: ['The spreadsheet is too short', 'Excel is out of date', 'The phone numbers are formatted wrong', 'Nothing stops duplicates: there is no unique key, so redundancies and inconsistencies build up'],
+          answer: 3,
           explain: 'Microsoft describes exactly this: as a list grows, redundancies and inconsistencies appear. A database keeps each customer once under one key, and other tables point at that key, so there is one place to correct a phone number.',
         },
         {
@@ -148,8 +148,8 @@ At work, ask IT who looks after backups. Your job is to know where the real data
         },
         {
           q: 'In CISA\'s 3-2-1 rule, what is the "1"?',
-          options: ['One password', 'One copy stored somewhere else, away from the others', 'One backup a year', 'One spreadsheet per team'],
-          answer: 1,
+          options: ['One password', 'One backup a year', 'One copy stored somewhere else, away from the others', 'One spreadsheet per team'],
+          answer: 2,
           explain: '3 copies, on 2 kinds of storage, with 1 kept somewhere else, so one fire, theft or failure can\'t take them all.',
         },
       ],

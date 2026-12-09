@@ -124,20 +124,20 @@ One trap: Microsoft notes that files deleted from the cloud, *"including files m
       questions: [
         {
           q: 'You delete a file from your OneDrive folder on your laptop. What happens to it in the cloud and in OneDrive on your phone?',
-          options: ['Nothing: the cloud keeps a backup', 'It is deleted there too, because sync keeps every copy the same', 'Only the phone keeps it', 'It moves to a shared drive'],
-          answer: 1,
+          options: ['Nothing: the cloud keeps a backup', 'Only the phone keeps it', 'It is deleted there too, because sync keeps every copy the same', 'It moves to a shared drive'],
+          answer: 2,
           explain: 'Sync copies deletions as well as changes. You can usually restore it from OneDrive\'s recycle bin, but sync on its own is not a backup.',
         },
         {
           q: 'A colleague renames `report.pdf` to `report.docx` so she can edit it in Word. What has she done?',
-          options: ['Converted it into a Word document', 'Changed only the name: it is still a PDF inside, and may not open properly', 'Made a backup', 'Shared it with the team'],
-          answer: 1,
+          options: ['Changed only the name: it is still a PDF inside, and may not open properly', 'Converted it into a Word document', 'Made a backup', 'Shared it with the team'],
+          answer: 0,
           explain: 'The extension is a label. Changing it does not convert the file. To convert, open it and use Save As or Export.',
         },
         {
           q: 'Which of these tells you exactly where a file is?',
-          options: ['Its file name', 'Its icon', 'Its full path, such as `S:\\Finance\\Budgets\\Q3.xlsx`', 'The app that opens it'],
-          answer: 2,
+          options: ['Its file name', 'Its icon', 'The app that opens it', 'Its full path, such as `S:\\Finance\\Budgets\\Q3.xlsx`'],
+          answer: 3,
           explain: 'The path is the file\'s full address: every folder from the top, then the name. Two files can share a name in different folders.',
         },
         {
@@ -148,8 +148,8 @@ One trap: Microsoft notes that files deleted from the cloud, *"including files m
         },
         {
           q: 'Your team keeps a contract on a shared drive (`S:`). Who can open it?',
-          options: ['Only you', 'Everyone your company gave access to that drive', 'Anyone on the internet', 'Only people with a Mac'],
-          answer: 1,
+          options: ['Only you', 'Anyone on the internet', 'Everyone your company gave access to that drive', 'Only people with a Mac'],
+          answer: 2,
           explain: 'A shared drive lives on a company server. Access is whatever the company set for that drive or folder.',
         },
       ],

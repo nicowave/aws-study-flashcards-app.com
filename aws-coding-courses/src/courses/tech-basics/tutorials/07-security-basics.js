@@ -124,14 +124,14 @@ The coming Security at Work course goes further: scam emails, account safety and
         },
         {
           q: 'Your phone asks "Approve sign-in?" and you aren\'t signing in anywhere. What do you do?',
-          options: ['Approve it, to make it stop', 'Deny it, then report it and change your password', 'Ignore it and keep working', 'Turn off the phone'],
-          answer: 1,
+          options: ['Deny it, then report it and change your password', 'Approve it, to make it stop', 'Ignore it and keep working', 'Turn off the phone'],
+          answer: 0,
           explain: 'A request you didn\'t start may mean someone has your password. Block it, report it, and change the password.',
         },
         {
           q: 'An email says your mailbox is full and you must sign in within one hour. The sender is "it-support@examp1e.example", with a 1 where the l should be. What is the safest move?',
-          options: ['Sign in through the link quickly', 'Reply to ask if it is real', 'Don\'t click: report it, and check your mailbox the usual way if you\'re worried', 'Forward it to the whole team as a warning'],
-          answer: 2,
+          options: ['Sign in through the link quickly', 'Reply to ask if it is real', 'Forward it to the whole team as a warning', 'Don\'t click: report it, and check your mailbox the usual way if you\'re worried'],
+          answer: 3,
           explain: 'Urgency and an address that is almost right are classic phishing signs. Report it, and reach the real service by a way you already know.',
         },
         {
@@ -142,8 +142,8 @@ The coming Security at Work course goes further: scam emails, account safety and
         },
         {
           q: 'You want an AI chat tool to summarise a spreadsheet of customer names, emails and complaints. What should you do first?',
-          options: ['Paste it into any free AI tool', 'Check whether your company has approved an AI tool for customer data, and remove the personal details if not', 'Email it to a friend who knows AI', 'Post it on social media for feedback'],
-          answer: 1,
+          options: ['Paste it into any free AI tool', 'Email it to a friend who knows AI', 'Check whether your company has approved an AI tool for customer data, and remove the personal details if not', 'Post it on social media for feedback'],
+          answer: 2,
           explain: 'Some AI tools keep what you type, and people may review it. Customer personal data only goes into a tool your company has approved for it.',
         },
       ],

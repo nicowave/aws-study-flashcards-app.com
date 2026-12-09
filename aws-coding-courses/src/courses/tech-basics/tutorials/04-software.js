@@ -130,14 +130,14 @@ Pictures, icons and music have licences too. **Creative Commons** licences give 
         },
         {
           q: 'Windows shows a SmartScreen warning when you open a download. What does it mean?',
-          options: ['The file is certainly a virus', 'The file may be unsafe, or isn\'t well known yet: stop and check where it came from', 'Your computer needs more memory', 'The file is too big'],
-          answer: 1,
+          options: ['The file may be unsafe, or isn\'t well known yet: stop and check where it came from', 'The file is certainly a virus', 'Your computer needs more memory', 'The file is too big'],
+          answer: 0,
           explain: 'SmartScreen warns about files known to be unsafe, and about files that aren\'t well known and frequently downloaded. It doesn\'t always mean the file is harmful, but it is a reason to stop and check the source.',
         },
         {
           q: 'An installer asks for an administrator password you don\'t have. What should you do?',
-          options: ['Ask a colleague for theirs', 'Stop, and ask IT whether the software is approved', 'Try passwords until one works', 'Turn off User Account Control'],
-          answer: 1,
+          options: ['Ask a colleague for theirs', 'Try passwords until one works', 'Turn off User Account Control', 'Stop, and ask IT whether the software is approved'],
+          answer: 3,
           explain: 'The prompt exists because installing changes the whole computer. At work, IT decides what gets installed, and borrowing a password breaks that safety net.',
         },
         {
@@ -148,8 +148,8 @@ Pictures, icons and music have licences too. **Creative Commons** licences give 
         },
         {
           q: 'What is the difference between a subscription and a one-time purchase?',
-          options: ['There is none', 'A subscription is paid monthly or yearly and gets new versions; a one-time purchase is paid once for one version', 'A one-time purchase gets every future version free', 'A subscription can\'t get security updates'],
-          answer: 1,
+          options: ['There is none', 'A one-time purchase gets every future version free', 'A subscription is paid monthly or yearly and gets new versions; a one-time purchase is paid once for one version', 'A subscription can\'t get security updates'],
+          answer: 2,
           explain: 'Microsoft\'s comparison: Microsoft 365 is a subscription; Office 2024 is a one-time purchase that gets security updates but no new features.',
         },
       ],

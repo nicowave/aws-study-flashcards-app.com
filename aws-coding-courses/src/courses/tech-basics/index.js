@@ -9,8 +9,10 @@
 // doesn't use. Practice is troubleshooting tickets (kind 'scenario'), quizzes and flashcards;
 // Build it steps happen on the learner's own Windows PC or Mac.
 //
-// Published: Start here and Tutorial 1 (both free), Tutorial 2 (files and folders), Tutorial 3 (networks), Tutorial 4 (software), Tutorial 5 (the cloud and SaaS), Tutorial 6 (data and databases), Tutorial 7 (security basics). Planned (one pull request each):
-// troubleshoot like IT. Until it is written the unlock card names what exists.
+// Published: Start here and Tutorial 1 (both free), then Tutorials 2 to 8 (files and folders,
+// networks, software, the cloud and SaaS, data and databases, security basics, troubleshoot like
+// IT). Every planned tutorial is published, so the unlock card uses the engine's default line.
+// The "check the AI" steps (kind 'spot') are added once that kind is on main.
 import meta from './meta.json';
 import { siblingsOf } from '../../shared/courseSites';
 import { pricingFaq } from '../../shared/pricingFaq';
@@ -22,6 +24,7 @@ import software from './tutorials/04-software';
 import cloudAndSaas from './tutorials/05-cloud-and-saas';
 import dataAndDatabases from './tutorials/06-data-and-databases';
 import securityBasics from './tutorials/07-security-basics';
+import troubleshootLikeIt from './tutorials/08-troubleshoot-like-it';
 
 const course = {
   ...meta,
@@ -48,7 +51,6 @@ Fix: videos moved to the shared
   ],
   // The engine's defaults speak of a practice terminal and an AWS account; this course has neither
   labels: {
-    'unlock.allTutorials': () => 'Every tutorial, as each one is published',
     'unlock.everyTask': 'Every troubleshooting ticket, quiz and flashcard deck',
     'unlock.project': 'Five solved tickets and a ticket template your team can use',
     'home.tutorialsLede': 'Each one starts with a problem someone really has at work. Read a little, work a troubleshooting ticket, check yourself, then look at the real thing on your own computer.',
@@ -65,7 +67,7 @@ Fix: videos moved to the shared
 - Keep your ticket template and use it the next time something breaks at work.
 - Look at the other courses in the Start here track on the [Level Up Study Hub](https://aws-study-flashcards-app.com/#courses).`,
   siblings: siblingsOf(meta.id),
-  tutorials: [startHere, insideAComputer, filesAndFolders, networks, software, cloudAndSaas, dataAndDatabases, securityBasics],
+  tutorials: [startHere, insideAComputer, filesAndFolders, networks, software, cloudAndSaas, dataAndDatabases, securityBasics, troubleshootLikeIt],
 };
 
 export default course;

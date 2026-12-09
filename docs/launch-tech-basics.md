@@ -1,6 +1,6 @@
 # Launch: Tech Basics for Everyone (tech.)
 
-The generic IT course of the **Start here** track (`docs/courses-roadmap.md`, "Skills-for-work catalog"). For any office worker who wants to understand the computer, network, files and cloud they work on. Its site will answer at **tech.aws-study-flashcards-app.com** (the name is a proposal: rename it before step 1 if you prefer another).
+The generic IT course of the **Start here** track (`docs/courses-roadmap.md`, "Skills-for-work catalog"). For any office worker who wants to understand the computer, network, files and cloud they work on. Its site will answer at **tech.aws-study-flashcards-app.com** (name confirmed by the owner on 2026-12-09).
 
 **What the code already has:**
 
@@ -21,13 +21,13 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 |---|---|---|
 | Course folder and build name | `tech-basics` (`COURSE=tech-basics`, `npm run dev:tech-basics`, `./deploy.sh tech`) | The course's own name. `tech` is the site's subdomain. |
 | Plan and cert id | `tech-basics` | Plain ids for the skills-for-work catalog, no `-for-aws` |
-| Address | `tech.aws-study-flashcards-app.com`, old name only for now | Proposed in the roadmap ("Site names"); yours to change |
+| Address | `tech.aws-study-flashcards-app.com`, old name only for now | Confirmed by the owner, 2026-12-09 |
 | Stripe env names (step 2) | `STRIPE_PRICE_TECH_BASICS_COURSE_MONTHLY` / `_YEARLY` | Like `REACT_COURSE` |
 | Price | $11/month or $69/year, renews automatically, included in Pro | Same as every course (owner, 2026-12-08) |
 
-## 0. Decide the name
+## 0. The name (done)
 
-If you want another subdomain than `tech.`, say so before step 1: it is one search-and-replace in a pull request (`meta.json`, `courseSites.js`, the backend lists, `deploy.sh` and its test).
+`tech.` was confirmed by the owner on 2026-12-09. Nothing to do: go to step 1.
 
 ## 1. Create the site (S3, CloudFront, DNS)
 

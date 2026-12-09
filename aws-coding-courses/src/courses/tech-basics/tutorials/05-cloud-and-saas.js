@@ -131,20 +131,20 @@ An "Anyone" link is like a key under the doormat: whoever finds it, or is handed
       questions: [
         {
           q: 'What is the biggest problem in this panel?',
-          options: ['Priya is the owner', 'Anyone on the internet who gets the link can open the payroll folder, and even edit it', 'Sam is an editor', 'The folder has a year in its name'],
-          answer: 1,
+          options: ['Priya is the owner', 'Sam is an editor', 'Anyone on the internet who gets the link can open the payroll folder, and even edit it', 'The folder has a year in its name'],
+          answer: 2,
           explain: 'Google: with "Anyone with the link", anyone who has it can open the file without signing in. For payroll, and with Editor rights, that is a serious over-share.',
         },
         {
           q: 'Jo works for an outside payroll company and only needs to read one summary file. What is the least-privilege fix for Jo?',
-          options: ['Make Jo an editor of the folder', 'Remove Jo from the folder, and share only the summary file with Jo as Viewer', 'Give Jo the "Anyone" link', 'Make Jo the owner'],
-          answer: 1,
+          options: ['Remove Jo from the folder, and share only the summary file with Jo as Viewer', 'Make Jo an editor of the folder', 'Give Jo the "Anyone" link', 'Make Jo the owner'],
+          answer: 0,
           explain: 'Share the smallest thing (one file) with the fewest rights (Viewer) that do the job.',
         },
         {
           q: 'Sam is an Editor. By default in Google Drive, what else can Sam do?',
-          options: ['Nothing but edit text', 'Change permissions and share the folder with others', 'Delete Priya\'s account', 'See Priya\'s email'],
-          answer: 1,
+          options: ['Nothing but edit text', 'Delete Priya\'s account', 'See Priya\'s email', 'Change permissions and share the folder with others'],
+          answer: 3,
           explain: 'Google: editors can change permissions and share by default. An owner can switch that off.',
         },
         {

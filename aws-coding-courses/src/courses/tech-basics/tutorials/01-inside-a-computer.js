@@ -113,20 +113,20 @@ IT teams write problems down as **tickets** (a written request for help), and th
       questions: [
         {
           q: 'Dana\'s laptop is quick with two apps open, but with 40 browser tabs, email and a video call, switching windows takes several seconds. Which part is most likely running out?',
-          options: ['Processor (CPU)', 'Memory (RAM)', 'Storage (SSD)', 'The network'],
-          answer: 1,
+          options: ['Processor (CPU)', 'Storage (SSD)', 'Memory (RAM)', 'The network'],
+          answer: 2,
           explain: 'Slow only when many things are open, and slow to switch between them, is the classic memory symptom. The computer keeps moving work out to storage and back.',
         },
         {
           q: 'Windows keeps saying the C: drive (its main storage) is almost full, and an update has failed three times. What is the most likely cause of the failed update?',
-          options: ['The processor is too old', 'Storage is almost full', 'Not enough memory', 'The monitor is set to the wrong resolution'],
-          answer: 1,
+          options: ['Storage is almost full', 'The processor is too old', 'Not enough memory', 'The monitor is set to the wrong resolution'],
+          answer: 0,
           explain: 'Microsoft says a PC running out of storage may be slower and have trouble installing updates. Free up space first.',
         },
         {
           q: 'Which part keeps your files when the computer is switched off?',
-          options: ['Memory (RAM), because it is non-volatile', 'Storage (SSD or HDD), because it is non-volatile', 'The processor', 'Memory and storage both lose everything'],
-          answer: 1,
+          options: ['Memory (RAM), because it is non-volatile', 'The processor', 'Memory and storage both lose everything', 'Storage (SSD or HDD), because it is non-volatile'],
+          answer: 3,
           explain: 'Storage is non-volatile: it keeps everything with the power off. Memory is volatile, which is why unsaved work is lost in a power cut.',
         },
         {
@@ -137,8 +137,8 @@ IT teams write problems down as **tickets** (a written request for help), and th
         },
         {
           q: 'Before opening any tool, which question tells you the most about a sudden slowdown?',
-          options: ['How much did the computer cost?', 'When did it start, and what changed?', 'Which brand is it?', 'Have you tried a different mouse?'],
-          answer: 1,
+          options: ['How much did the computer cost?', 'Which brand is it?', 'When did it start, and what changed?', 'Have you tried a different mouse?'],
+          answer: 2,
           explain: 'A sudden change usually has a cause that changed too: an update, a new app, a big download. Timing narrows the search fast.',
         },
       ],
