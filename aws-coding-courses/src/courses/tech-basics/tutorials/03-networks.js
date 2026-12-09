@@ -115,20 +115,20 @@ Think of sending a letter:
       questions: [
         {
           q: 'Your laptop\'s IP address starts with `169.254.`. What does that tell you?',
-          options: ['Everything is normal', 'It asked for an address and DHCP didn\'t answer, so it can\'t reach the internet', 'The website is down', 'DNS is working perfectly'],
-          answer: 1,
+          options: ['Everything is normal', 'The website is down', 'It asked for an address and DHCP didn\'t answer, so it can\'t reach the internet', 'DNS is working perfectly'],
+          answer: 2,
           explain: 'A 169.254 address is one a computer gives itself when no DHCP server answers. It can only reach some devices on the same local network, not the internet.',
         },
         {
           q: 'Everyone in the office is online except you. What can you rule out first?',
-          options: ['Your Wi-Fi settings', 'The office\'s internet provider', 'Your DNS settings', 'Your network cable'],
-          answer: 1,
+          options: ['The office\'s internet provider', 'Your Wi-Fi settings', 'Your DNS settings', 'Your network cable'],
+          answer: 0,
           explain: 'If colleagues on the same network are online, the provider and the office router are working. Your own Wi-Fi, DNS settings and cable are still suspects.',
         },
         {
           q: 'Pinging a website\'s IP address works, but pinging its name fails. Which link is broken?',
-          options: ['Wi-Fi', 'The router', 'DNS (name resolution)', 'The website'],
-          answer: 2,
+          options: ['Wi-Fi', 'The router', 'The website', 'DNS (name resolution)'],
+          answer: 3,
           explain: 'Microsoft\'s ping guide says this points to a name resolution (DNS) problem: the lookup from name to number is failing.',
         },
         {
@@ -139,8 +139,8 @@ Think of sending a letter:
         },
         {
           q: 'What does DNS do?',
-          options: ['Gives your computer an IP address', 'Turns names like example.com into IP addresses', 'Encrypts your Wi-Fi', 'Speeds up downloads'],
-          answer: 1,
+          options: ['Gives your computer an IP address', 'Encrypts your Wi-Fi', 'Turns names like example.com into IP addresses', 'Speeds up downloads'],
+          answer: 2,
           explain: 'DNS is the internet\'s contacts app. Giving out addresses is DHCP\'s job.',
         },
       ],

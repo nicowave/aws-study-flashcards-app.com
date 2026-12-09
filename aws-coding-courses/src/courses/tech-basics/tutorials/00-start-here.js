@@ -47,8 +47,8 @@ The tutorials are built on three moves:
       questions: [
         {
           q: 'In a **Check it** step, what are you looking for?',
-          options: ['A typing mistake in the lesson', 'What is wrong in an answer an AI tool gave', 'The fastest way to call IT', 'Which button to press next'],
-          answer: 1,
+          options: ['A typing mistake in the lesson', 'The fastest way to call IT', 'What is wrong in an answer an AI tool gave', 'Which button to press next'],
+          answer: 2,
           explain: 'Check it steps give you an AI answer written in advance with mistakes in it. Finding them is the skill: AI tools can sound sure while being wrong.',
         },
         {
@@ -59,8 +59,8 @@ The tutorials are built on three moves:
         },
         {
           q: 'What is a **ticket**?',
-          options: ['A receipt for a paid course', 'A written request for help with a problem, the way IT teams track their work', 'A password reset code', 'An error message from Windows'],
-          answer: 1,
+          options: ['A receipt for a paid course', 'A password reset code', 'An error message from Windows', 'A written request for help with a problem, the way IT teams track their work'],
+          answer: 3,
           explain: 'A ticket records who has the problem, what happens and what has been tried. A clear ticket gets solved faster. Tutorial 8 is all about writing one.',
         },
       ],
