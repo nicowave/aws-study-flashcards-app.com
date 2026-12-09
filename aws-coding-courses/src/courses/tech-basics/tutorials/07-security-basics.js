@@ -46,8 +46,9 @@
 // are still up when this tutorial is next edited.
 // Left out on purpose: Microsoft's MFA effectiveness percentage (no statistics in the course).
 //
-// The "check the AI" step (an AI chat transcript that contains a customer list) uses the `spot`
-// step kind: it is added once that is on main.
+// The "check the AI" step (an AI asks for a customer list and a password) is in checkTheAi.js.
+
+import { securityBasicsAi } from './checkTheAi';
 
 const securityBasics = {
   slug: 'security-basics',
@@ -206,6 +207,7 @@ The coming Security at Work course goes further: scam emails, account safety and
         },
       },
     },
+    securityBasicsAi,
     {
       id: 'build-turn-on-mfa',
       kind: 'build',

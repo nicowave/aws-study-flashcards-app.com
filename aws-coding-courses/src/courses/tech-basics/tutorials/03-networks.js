@@ -45,8 +45,9 @@
 // that Windows Firewall blocks ping by default; ifconfig on a Mac; whether macOS greys out
 // automatic DNS servers.
 //
-// The "check the AI" step (an AI's network fix says to turn the firewall off) uses the
-// `spot` step kind: it is added once that is on main.
+// The "check the AI" step (an AI's network fix says to turn the firewall off) is in checkTheAi.js.
+
+import { networksAi } from './checkTheAi';
 
 const networks = {
   slug: 'networks',
@@ -217,6 +218,7 @@ Think of sending a letter:
         },
       },
     },
+    networksAi,
     {
       id: 'build-read-your-network',
       kind: 'build',

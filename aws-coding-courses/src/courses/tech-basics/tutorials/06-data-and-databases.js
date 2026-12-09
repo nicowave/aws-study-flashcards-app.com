@@ -37,8 +37,9 @@
 // Microsoft's Windows Backup page calls folder sync to OneDrive a "backup": the lesson keeps
 // NIST's meaning (a copy for recovery) and says sync alone copies deletions.
 //
-// The "check the AI" step (an AI mixed up a backup with a sync) uses the `spot` step kind: it is
-// added once that is on main.
+// The "check the AI" step (an AI mixed up a backup with a sync) is in checkTheAi.js.
+
+import { dataAndDatabasesAi } from './checkTheAi';
 
 const dataAndDatabases = {
   slug: 'data-and-databases',
@@ -219,6 +220,7 @@ At work, ask IT who looks after backups. Your job is to know where the real data
         },
       },
     },
+    dataAndDatabasesAi,
     {
       id: 'build-trace-a-number',
       kind: 'build',

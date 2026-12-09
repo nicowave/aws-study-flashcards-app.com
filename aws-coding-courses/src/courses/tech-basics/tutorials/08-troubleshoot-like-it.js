@@ -11,8 +11,9 @@
 // sample answers through the rewrite check: keep its term lists wide enough for good tickets
 // ("Access is denied", coworkers, rebooted, 12 PM) and narrow enough to fail a poor one.
 //
-// The "check the AI" step (an AI's troubleshooting steps skip "did it ever work?") uses the
-// `spot` step kind: it is added once that is on main.
+// The "check the AI" step (an AI's troubleshooting steps skip "did it ever work?") is in checkTheAi.js.
+
+import { troubleshootLikeItAi } from './checkTheAi';
 
 const TEMPLATE = `TICKET TEMPLATE
 
@@ -281,6 +282,7 @@ When I open the Budgets folder on the shared drive S:, I get "Access denied". I 
         { id: 'good-ticket', front: 'A good ticket has...', back: 'A one-line summary, the exact error, what you expected, since when and did it ever work, who else, what you tried, how urgent and why.', difficulty: 'hard', tags: ['tickets'] },
       ],
     },
+    troubleshootLikeItAi,
     {
       id: 'build-template',
       kind: 'build',
