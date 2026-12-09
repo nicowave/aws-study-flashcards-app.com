@@ -67,6 +67,10 @@ describe('onThisName', () => {
     expect(onThisName('https://maps.aws-study-flashcards-app.com', NEW)).toBe('https://maps.aws-study-flashcards-app.com');
   });
 
+  it('leaves tech. on its old name until tech.levelupstudyhub.com exists', () => {
+    expect(onThisName('https://tech.aws-study-flashcards-app.com', NEW)).toBe('https://tech.aws-study-flashcards-app.com');
+  });
+
   it('leaves analytics. on its old name until analytics.levelupstudyhub.com exists', () => {
     expect(onThisName('https://analytics.aws-study-flashcards-app.com', NEW)).toBe('https://analytics.aws-study-flashcards-app.com');
   });
