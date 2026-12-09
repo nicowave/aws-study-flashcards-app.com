@@ -458,6 +458,9 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
 .answer-unit { color: var(--muted); font-family: var(--mono); }
 .answer-q .link-btn { justify-self: start; }
 
+/* Sources under a step: where its outside facts come from */
+.step-sources { font-size: 0.85rem; color: var(--faint); margin: 16px 0 0; }
+
 /* Charts from svgChart(): real text, colours from the theme */
 .chart { display: block; max-width: 100%; margin: 8px 0; }
 .chart svg { display: block; max-width: 100%; height: auto; }

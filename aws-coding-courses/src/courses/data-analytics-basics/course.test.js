@@ -1,0 +1,100 @@
+// Data Analytics Basics: the sample files keep the problems later tutorials teach
+// with, facts in the steps match the data, and every outside fact cites a fresh source.
+import { describe, it, expect } from 'vitest';
+import course from './index';
+import { SALES_CSV, TICKETS_CSV, parseCsv, columnsOf } from './data';
+import { monthsCovered } from './tutorials/01-ask-a-question';
+import { blankSatisfied } from './tutorials/02-data-you-can-trust';
+import { FACTS } from './tutorials/03-cleaning';
+import { checkRewrite } from '../../engine/steps/rewriteCheck';
+import { checkAnswer } from '../../engine/steps/answerCheck';
+
+const sales = parseCsv(SALES_CSV);
+const tickets = parseCsv(TICKETS_CSV);
+const steps = course.tutorials.flatMap((t) => t.steps.map((s) => ({ t, s })));
+
+describe('sample files', () => {
+  it('have the columns the lessons describe', () => {
+    expect(columnsOf(SALES_CSV)).toEqual(['order_id', 'order_date', 'region', 'product', 'units', 'unit_price', 'revenue']);
+    expect(columnsOf(TICKETS_CSV)).toEqual(['ticket_id', 'opened', 'channel', 'category', 'priority', 'minutes_to_first_reply', 'satisfied']);
+  });
+
+  it('keep the planted problems listed in data.js, and no others', () => {
+    const byId = (id) => sales.filter((r) => r.order_id === id);
+    expect(byId('1017')[0].region).toBe('');
+    expect(byId('1029')[0].order_date).toBe('03/15/2026');
+    expect(byId('1041')[0].region).toBe('Nroth');
+    expect(byId('1052')).toHaveLength(2);
+    const odd = sales.filter((r) => !['North', 'South', 'Online'].includes(r.region) || !/^2026-0[1-6]-\d{2}$/.test(r.order_date));
+    expect(odd.map((r) => r.order_id).sort()).toEqual(['1017', '1029', '1041']);
+    const ids = sales.map((r) => r.order_id);
+    expect(ids.length - new Set(ids).size).toBe(1);
+    // revenue is units × unit price on every row
+    for (const r of sales) expect(Number(r.revenue)).toBeCloseTo(Number(r.units) * Number(r.unit_price), 2);
+  });
+
+  it('cover the months the lessons say', () => {
+    expect(monthsCovered).toBe(6);
+    expect(sales.at(-1).order_date).toBe('2026-06-25');
+    expect(new Set(tickets.map((r) => r.opened.slice(0, 7)))).toEqual(new Set(['2026-04', '2026-05', '2026-06']));
+    expect(new Set(tickets.map((r) => r.satisfied))).toEqual(new Set(['Yes', 'No', '']));
+    expect(blankSatisfied).toBe(4);
+    // Tutorial 2's data dictionary check names these values
+    expect([...new Set(tickets.map((r) => r.channel))].sort()).toEqual(['Chat', 'Email', 'Phone']);
+    expect([...new Set(tickets.map((r) => r.category))].sort()).toEqual(['Account', 'Billing', 'Delivery', 'Product']);
+    expect([...new Set(tickets.map((r) => r.priority))].sort()).toEqual(['High', 'Low', 'Normal']);
+    expect(tickets[0].opened).toBe('2026-04-03');
+    expect(columnsOf(TICKETS_CSV)).not.toContain('resolved_on');
+    // Tutorial 3 quotes these
+    expect(FACTS).toEqual({ rows: 65, duplicates: 1, duplicateRevenue: 78, badRegions: 2, oddDates: 1, ordersAfter: 64 });
+    expect(sales.find((r) => r.order_id === '1041').revenue).toBe('36.00');
+    expect(sales.find((r) => r.order_id === '1017').revenue).toBe('92.00');
+    const [a, b] = ['1005', '1006'].map((id) => sales.find((r) => r.order_id === id));
+    expect([a.region, b.region, a.product !== b.product, (Date.parse(b.order_date) - Date.parse(a.order_date)) / 86400000]).toEqual(['North', 'North', true, 3]);
+  });
+});
+
+describe('lesson text', () => {
+  it('cites a source read within the last year wherever it cites one', () => {
+    const now = Date.now();
+    for (const { t, s } of steps) {
+      for (const src of s.sources || []) {
+        const age = (now - Date.parse(`${src.checked}T00:00:00Z`)) / 86400000;
+        expect([`${t.slug}/${s.id}`, src.url, age <= 365]).toEqual([`${t.slug}/${s.id}`, src.url, true]);
+      }
+    }
+  });
+
+  it('never calls a live AI, and says the practice answers are written in advance', () => {
+    const start = course.tutorials[0].steps.find((s) => s.id === 'how-it-works').body;
+    expect(start).toMatch(/written in advance/);
+    expect(course.faq.map((f) => f.a).join(' ')).toMatch(/written in advance/);
+  });
+
+  it('turns down the rewrite answers that keep the vague request or count orders', () => {
+    const write = steps.find(({ s }) => s.id === 'write-the-question').s;
+    expect(checkRewrite('Are sales down?', write).ok).toBe(false);
+    expect(checkRewrite('Did the number of orders in June 2026 fall compared with May 2026 for the whole company?', write).ok).toBe(false);
+    expect(checkRewrite('Was revenue in June 2026 lower than in May 2026, and why, for each region?', write).ok).toBe(false);
+    expect(checkRewrite('Did the number of sales in June 2026 drop compared with May 2026 for each region?', write).ok).toBe(false);
+    // Dana's own words give a direction ("down") and a deadline ("before"), not a baseline
+    expect(checkRewrite('Are sales down this month for the whole company? Can you pull the numbers before Thursday?', write).ok).toBe(false);
+    expect(checkRewrite('Did total sales in dollars drop in June compared with May, for the whole company and each region?', write).ok).toBe(true);
+    expect(checkRewrite('Was June 2026 revenue below May 2026 revenue for the company and by region?', write).ok).toBe(true);
+    expect(checkRewrite('Was total revenue in Jun lower than in May, for the whole company and each region?', write).ok).toBe(true);
+  });
+
+  it('keeps meta.json safe to put in the page\'s <meta> tags (no straight quotes or angle brackets)', () => {
+    for (const key of ['title', 'pageTitle', 'description']) expect([key, /["<>]/.test(course[key])]).toEqual([key, false]);
+  });
+
+  it('accepts the months count with its unit', () => {
+    const q = steps.find(({ s }) => s.id === 'read-the-file').s.questions[2];
+    expect(['6', '6 months', ' 6 Months'].map((x) => checkAnswer(q, x))).toEqual([true, true, true]);
+    expect(checkAnswer(q, '7')).toBe(false);
+  });
+
+  it('has a free Start here and a free Tutorial 1, then paid tutorials', () => {
+    expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true], [2, false], [3, false]]);
+  });
+});

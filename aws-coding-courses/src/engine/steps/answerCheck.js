@@ -1,6 +1,7 @@
 // "Answer" steps: type a number or a short value. Numbers are checked with a
 // tolerance (0 unless the question sets one); short text against a list of
-// accepted forms, ignoring case, accents and extra spaces.
+// accepted forms, ignoring case, accents, extra spaces, code ticks, quotes, a final
+// full stop and a leading "in" or "the" ("in minutes." matches minutes).
 //
 // step: { kind: 'answer', title, body?,
 //         questions: [{ q, answer: 42 | 'North', tolerance?: 0.5, accept?: ['north region'],
@@ -52,7 +53,10 @@ export const parseNumber = (typed, unit = '') => {
   return Number.isFinite(n) ? n : null;
 };
 
-const sameText = (a, b) => normalize(a).replace(/\s+/g, ' ').trim() === normalize(b).replace(/\s+/g, ' ').trim();
+// What people type around a short answer: code ticks, quotes, a full stop, "in" (in minutes)
+const tidy = (s) => normalize(s).replace(/[`"“”]/g, '').replace(/\s+/g, ' ').trim()
+  .replace(/[.!]+$/, '').replace(/^(in|the) /, '').trim();
+const sameText = (a, b) => tidy(a) === tidy(b);
 
 /** true when typed is an accepted answer to question q. */
 export const checkAnswer = (q, typed) => {
