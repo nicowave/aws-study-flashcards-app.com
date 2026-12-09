@@ -379,7 +379,7 @@ export default {
       ],
       avoid: [
         { any: ['cubo*', 'balde*'], why: both('Nobody calls a bucket a *cubo* or *balde*, and AWS\'s Spanish S3 guide says *bucket de S3*.', 'Nadie llama *cubo* ni *balde* a un bucket, y la guía de S3 en español de AWS dice *bucket de S3*.') },
-        { any: ['deposito*'], why: both('AWS\'s Spanish S3 guide never says *depósito*: write *bucket de S3*.', 'La guía de S3 en español de AWS nunca dice *depósito*: escribe *bucket de S3*.') },
+        { any: ['depósito*'], why: both('AWS\'s Spanish S3 guide never says *depósito*: write *bucket de S3*.', 'La guía de S3 en español de AWS nunca dice *depósito*: escribe *bucket de S3*.') },
         { any: ['taguea*', 'tagea*'], why: both('*Taguear* is slang. In a document for a client, write *etiquetar* or *etiquetas*.', '*Taguear* es jerga. En un documento para un cliente, escribe *etiquetar* o *etiquetas*.') },
         { any: ['server'], why: both('*Server* is slang in Spanish. In a formal text, write *servidor*.', '*Server* es jerga en español. En un texto formal, escribe *servidor*.') },
         { any: ['managed service', 'upfront', 'least privilege', 'least-privilege', 'edge location*'], why: both('This is a formal Spanish text: translate it (servicio administrado, sin pagos iniciales, privilegios mínimos, ubicaciones de borde).', 'Es un texto formal en español: tradúcelo (servicio administrado, sin pagos iniciales, privilegios mínimos, ubicaciones de borde).') },
@@ -392,7 +392,7 @@ export default {
       title: both('Explain the AWS bill in English', 'Explica la factura de AWS en inglés'),
       minutes: 8,
       target: 'en',
-      source: `Notas sobre la factura de octubre (subió un 38 %):
+      source: `Notas sobre la factura de octubre (subió un 38%):
 - 6 instancias EC2 bajo demanda que se levantaron para la prueba de carga y nadie apagó (siguen prendidas en la cuenta de dev)
 - la transferencia de datos de salida a internet se triplicó: el nuevo video del onboarding se sirve directo desde el bucket, sin CloudFront
 - un NAT gateway en dev que procesa todo el tráfico de las instancias privadas (se cobra por hora y por GB)

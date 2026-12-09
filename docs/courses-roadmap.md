@@ -93,7 +93,13 @@ Comparable courses also cover, and this one does not yet: `unknown` and validati
 All 8 modules and Start here are written. What is left is the launch, in `docs/launch-tech-spanish.md`; every step there creates AWS or Stripe resources or deploys, so every step is the owner's.
 
 - [x] **Code:** pre-launch read of all 9 modules as a learner in both interface languages, in a real browser. Done 2026-11-28 (#100): no wrong answers, AWS facts or crashes; a quiz that lost its options to Markdown and several writing checks fixed. Not checked: sign-in, checkout and saved progress with a real account, Safari, a native reader from each region.
-- [ ] **Owner, before launch:** the judgement calls listed in #100: the unlock card says "All 8 modules" and lists 7 while `pricingLede` says nine; writing steps check key terms only (say so in the step?); *cachear* is team talk in Module 2 and slang in Module 8; flashcards show internal tags in English.
+- [x] **Code:** the judgement calls listed in #100, decided 2026-12-08 (the owner asked for the course to be finished):
+  - **Counts:** the course is 8 modules plus Start here, everywhere. The unlock card says "All 8 modules: Module 1 is free, and unlocking opens the other 7: …" and `pricingLede` "All 8 modules plus Start here", both computed from the module list; the hub card says 8 modules, ~9 hours (the modules' own hours add up to 9.25; `meta.json` said 8); the share-image chip says "First module free", as the other courses' do (it is redrawn at the launch's share-image step).
+  - **Writing steps:** every rewrite step now says, in both languages, that the check looks only for the key terms, the words to avoid and the length, and cannot judge grammar or tone, so compare with the model answer; the pass message no longer says "Well written".
+  - ***Cachear*:** team talk, as Module 2 teaches. The glossary no longer also lists it as slang (exception and cache: no slang form), and Module 8's item stays slang because of *loguear*, the glossary's slang word, which its explanation now says.
+  - **Flashcard chips:** the glossary group's name and the direction ("Inglés → español"), in the interface language. Other courses' tags show as before.
+  - Also: Spanish percentages written one way (12%, not 12 %); three "Change this:" terms shown to learners without their accents (*se cayó*, *depósito*, *cuenta raíz*).
+  - Still open, not blocking: "AWS's Spanish docs say…" has no links (`sources.mjs` has them); scenario dates are written for 2026; "~0.5 h" uses a decimal point in Spanish too; the glossary's `pending` source checks (Fundéu, DLE, docs.github.com/es); a native reader from each region.
 - [ ] **Owner:** create the site (`create-course-site.mjs --from typescript --to spanish --apply`)
 - [ ] **Owner:** Stripe prices in `aws-backend/.env`, then `cdk deploy`
 - [ ] **Owner:** share image, `./deploy.sh hub`, `./deploy.sh spanish`
@@ -259,7 +265,234 @@ A throwaway prototype, kept on the branch `claude/gis-leaflet-trial` and not for
 
 Then one tutorial per pull request.
 
+## Skills-for-work catalog: proposed (2026-12-08)
+
+**Status: proposal, not confirmed.** Nothing below is built, and no site, plan id or Stripe price exists for it yet. It answers what the owner said on 2026-12-08. Put courses for people with 9-to-5 jobs first: a generic IT course, a data analytics basics course and then a whole data catalog. Finish Tech Spanish. Keep the coding and AWS courses, but lower on the page. Stop opening the homepage with AWS. Three proposals were written and judged. This section is the winner with the best parts of the other two added.
+
+**Which proposal won, and what was added.**
+- **The winner is the "AI at work" proposal.** Every course follows the same three steps: **do it, check it, show it.**
+  - **Do it:** the learner does the real task.
+  - **Check it:** every tutorial has a step where an AI answer we wrote in advance contains a mistake, and the learner finds and fixes it.
+  - **Show it:** every course ends with something the learner can hand to a manager.
+  - That is the owner's point almost word for word: understand what AI produced, and show the boss you can do the work.
+- **From the "ship-fast" proposal:**
+  - build order set by engine cost;
+  - one product registry file, so a new course doesn't mean editing ten lists by hand;
+  - teaching `create-course-site.mjs` to make the levelupstudyhub.com name.
+- **From the "first-purchase" proposal:**
+  - shipping in waves;
+  - Tech Spanish counted as the fastest revenue, because its content is done;
+  - the plain "Start here" track name.
+
+**What this changes for the owner's request.** The owner asked by name for an IT course and a data analytics basics course. So those two are the **first two courses to build now**, not AI at Work. AI at Work comes third. It reuses the same small engine piece (`spot`), and it is the flagship of the "Start here" track. Every course also carries its own "check the AI" tutorial. See decision 1 if the owner wants AI at Work first instead.
+
+### Why these courses (research, as of 2026-12-08)
+
+Each figure is attributed to the report that published it. **None of them goes on a public page** unless someone re-reads the original on the day and words it as "X reports that…".
+
+- [LinkedIn's Skills on the Rise 2025](https://www.linkedin.com/pulse/linkedin-skills-rise-2025-15-fastest-growing-us-linkedin-news-hy0le) puts "AI Literacy" first among fast-growing US skills. "Process Optimization" is fourth.
+- [Microsoft and LinkedIn's Work Trend Index 2024](https://www.microsoft.com/en-us/worklab/work-trend-index/ai-at-work-is-here-now-comes-the-hard-part) reports that most knowledge workers use AI at work, and that only 39% of AI users have had AI training from their company. That gap is people who might pay for training themselves.
+- [Business Insider (2025-08-31)](https://www.businessinsider.com/excel-most-in-demand-skill-tech-job-listings-ai-2025-8) reports a review of about 12 million job postings. Excel was mentioned far more often than Python or SQL.
+- [Coursera's Job Skills Report 2026](https://www.coursera.org/skills-reports/job-skills) lists "Excel Formulas" among the fastest-growing data skills.
+- [The WEF Future of Jobs Report 2025](https://www.weforum.org/publications/the-future-of-jobs-report-2025/3-skills-outlook) ranks these as the three fastest-growing skills to 2030:
+  1. "AI and big data"
+  2. "networks and cybersecurity"
+  3. "technological literacy"
+- [CompTIA Tech+ (FC0-U71)](https://www.comptia.org/en-us/certifications/tech/) replaced ITF+. Its domains are tech concepts, infrastructure, applications and software, software development, data and databases, and security. That matches a generic IT course closely.
+- [The Google Data Analytics Professional Certificate](https://www.coursera.org/professional-certificates/google-data-analytics) is the main competitor for data analytics beginners. It teaches ask, prepare, process, analyze, share, then Python.
+- The **"consultants charge eight times more"** idea has no source. Keep it off every public page. Say what the learner can now do and show instead.
+- Certification prices (Tech+, Data+, PL-300, Tableau) came from secondary sites only. Don't quote them until they are read on the vendor's own page.
+
+### Tracks, in homepage order
+
+| # | Track | Courses | Priority |
+|---|---|---|---|
+| 1 | **Start here: tech for everyday work** | Tech Basics for Everyone, AI at Work, Security at Work | First |
+| 2 | **Data Analytics** (in learner order) | Data Analytics Basics, Spreadsheets for Data, SQL for Analysts, Dashboards and Charts, Statistics for Everyday Decisions, Python for Data | First |
+| 3 | **Work smarter** | Automate Your Work (no-code) | After the data core |
+| 4 | **Languages for tech work** | Tech Spanish ↔ Tech English | Launch now (owner steps) |
+| 5 | **Maps and location (GIS)** | Understanding GIS and four more. Another session owns this track, and nothing here changes it. | As confirmed |
+| 6 | **Build with code** | Bash, Python, JavaScript, TypeScript and React for AWS | Kept, sold and in Pro. Lower on the page. |
+| 7 | **AWS certifications** | Cloud Practitioner, AI Practitioner, Solutions Architect, Developer games | Kept, sold and in Pro. Lower on the page. |
+
+Tracks are **pages and learning orders, not products**. Each course is sold on its own, and Pro covers everything (see "How it is sold").
+
+### The courses, briefly
+
+Every course has a free first tutorial, a quiz and flashcards in each tutorial, and one "check what the AI gave you" tutorial. Each course ends with a "show it" piece for a manager.
+
+**Certifications are optional next goals**, named in plain text. No course says "official", "prepares you to pass" or "endorsed".
+
+**Practice pages never call a live AI model.** The AI answers in practice steps are written in advance, which keeps them free, private and testable. The course says this. Learners use their own AI tool only in "Build it" steps.
+
+| Course | Promise (draft) | Level | Runs on | Show it | Optional next goal |
+|---|---|---|---|---|---|
+| **Data Analytics Basics** | Turn "can you pull the numbers on…" into a clear answer your manager can act on | Beginner | Existing kinds + `spot`, `answer`, `svgChart()`. Build it in the learner's own spreadsheet. | A one-page findings brief from a real CSV | First part of Google Data Analytics or CompTIA Data+ |
+| **Tech Basics for Everyone** | Understand the computer, network, files and cloud you work on, and fix the everyday problems yourself | Beginner | Existing kinds + `scenario`, `spot` | Five solved tickets and a clear ticket template | CompTIA Tech+ |
+| **AI at Work** | Use AI for real work, and catch its mistakes before anyone else does | Beginner | Existing kinds (`rewrite` with `mustUse` / `avoid`) + `spot` | An AI draft, the errors found, the fixed version and a "how I checked it" list | None widely recognized. Google AI Essentials as further reading only. |
+| **Security at Work** | Spot the scam email, lock down your accounts, and know what never goes into AI | Beginner, about 5 tutorials | `spot`, `scenario` | A team security checklist and an incident report | Security domain of Tech+ |
+| **Spreadsheets for Data** | Formulas, lookups and summaries that update themselves, and catching the formula AI got wrong | Beginner | v1: `answer` + `spot` + Build it. v2: `runtime: 'sheet'`. | A monthly report workbook that refreshes | Microsoft Office Specialist: Excel Associate |
+| **SQL for Analysts** | Ask the database your own questions, and read the SQL AI writes before you trust it | Beginner to intermediate | `runtime: 'sql'` (sql.js) | A saved set of queries a colleague can rerun | None standalone. SQL is part of Data+ and of Google's certificate. |
+| **Dashboards and Charts** | A one-page dashboard people actually read, and no misleading charts | Intermediate | `svgChart()`, `runtime: 'chart'`. Build it in Power BI Desktop or Looker Studio. | A published one-page dashboard | PL-300 (covers its start only) |
+| **Automate Your Work** | Make the boring weekly chore run by itself | Beginner to intermediate | `scenario`, `spot`. Build it in Power Automate, Zapier or Apps Script. | One working automation, with the time saved described in the learner's own words | PL-900 (partly) |
+| **Statistics for Everyday Decisions** | Know when a difference is real and when it's noise | Intermediate | `answer`, `spot`, `svgChart()`. Pyodide packages later. | A checked claim, rewritten honestly | None |
+| **Python for Data** | When the spreadsheet chokes: pandas for cleaning, joining and summarizing | Intermediate | Existing `python` runtime + package loading + plots | A weekly report script | Python part of Google Data Analytics |
+
+### First course to build now: Data Analytics Basics (Start here + 7 tutorials, proposed)
+
+It opens the data track, and the owner asked for it by name. It ships without a spreadsheet or SQL runtime.
+
+**In v1 nothing reads the learner's own spreadsheet.** The browser steps ask for result values and decisions instead. The course page says this.
+
+| # | Tutorial | What the learner does in the browser | Check the AI | Build it (own Excel or Google Sheets) |
+|---|---|---|---|---|
+| 0 | Start here: get the sample files and set up a spreadsheet (free) | Download the practice CSVs the site serves. Learn how the course works. | none | Open the CSV in Excel or Sheets |
+| 1 | Ask a question data can answer (free) | Turn vague requests ("are sales down?") into answerable questions: `quiz`, and `rewrite` checked on key terms | An AI rewrote the question and quietly changed what is measured: `spot` | Write the question and the columns it needs in the sheet |
+| 2 | Data you can trust: rows, columns, types and where data comes from | Read a table (Markdown) and name each column's type and unit. Find the column that mixes two things. | An AI's data dictionary says a text column is a number: `spot` | Set column types, freeze the header, add a notes tab |
+| 3 | Cleaning: duplicates, blanks, dates and typos | Count what a cleanup should remove (`answer`). Choose the right fix for each problem (`quiz`). | An AI "cleaned" the file and dropped real rows, or merged two customers: `spot` | Remove duplicates, trim text, fix dates, and keep the raw tab untouched |
+| 4 | Summaries: counts, totals, averages, percentages, and what an average hides | Compute totals and percentage changes on a small table (`answer`, with a tolerance). Median against average on a skewed list. | The AI's summary used the wrong denominator: `spot` and `rewrite` | A summary table with SUMIFS or COUNTIFS, or a pivot table |
+| 5 | Charts that tell the truth | Pick the chart for each question (`quiz` with `svgChart()`). Find what's misleading: a cut axis, a 3D pie, unsorted bars. | The AI's chart starts its axis at 80: `spot` | Build one honest chart and write its title as a sentence |
+| 6 | Let AI analyze it, then check its work | A full AI analysis of the sample data, with three planted errors (a made-up number, a missing filter, cause claimed from correlation): `spot`, then `rewrite` the corrected findings | the whole tutorial | Paste the data into your own AI tool, then check its answer with your summary table |
+| 7 | Present it: one page, one chart, one recommendation | `rewrite` a findings brief that must include the key facts (`mustUse`) and must not repeat the AI's invented claim (`avoid`) | Final check of the brief against the data | The one-page brief: question, data, method, chart, recommendation, and "how I checked it" |
+
+**Data:** small made-up datasets (sales, support tickets, a staff rota) with no real organization in them. Each is served as a CSV and also shown in the page.
+
+**Facts to read on the day and cite:** Google's certificate syllabus and CompTIA's Data+ (DA0-002) objectives, only if named as next goals.
+
+### Second course to build now: Tech Basics for Everyone (Start here + 8 tutorials, proposed)
+
+This is the generic IT course. Its outline follows the CompTIA Tech+ domains, so a learner can aim for that exam later. It is written for any office worker, not a help-desk career.
+
+| # | Tutorial | What the learner does in the browser | Check the AI | On the job |
+|---|---|---|---|---|
+| 0 | Start here: how the course works (free) | Tour the step kinds | none | none |
+| 1 | What's inside a computer, and why it's slow (free) | Match the symptom to the part (CPU, memory, disk): `quiz`, `cards`. A "slow laptop" `scenario` ticket. | An AI says "buy more RAM" when the disk is full: `spot` | Read Task Manager or Activity Monitor (Build it) |
+| 2 | Files and folders: where they really live | Your disk against a shared drive against cloud sync. Versions, extensions and formats. A "file disappeared" `scenario`. | The AI's advice would delete the only copy: `spot` | Find a file's real location and its version history |
+| 3 | Networks: Wi-Fi, IP addresses, DNS, and "the internet is down" | A `scenario` ticket where the Wi-Fi works but no websites load (DNS). Read an IP configuration from a screenshot. | The AI's network fix tells you to turn the firewall off: `spot` | Run `ipconfig` or `ifconfig` and read the result (Build it, Windows and Mac) |
+| 4 | Software: installs, updates and licences | Choose safe sources, update order and licence types (`quiz`). A "won't install" `scenario`. | The AI recommends a download site that isn't the vendor's: `spot` | Check for updates. Find a program's licence. |
+| 5 | The cloud and SaaS in plain words | What "in the cloud" means. Accounts, roles and sharing permissions. Read a sharing dialog and spot the over-share. | The AI's sharing settings make a folder public: `spot` | Audit who can see one of your shared folders |
+| 6 | Data and databases in plain words | Tables, rows, keys and why a spreadsheet isn't a database: `quiz`, `cards`. Links forward to the data track. | The AI mixed up a backup with a sync: `spot` | Find where your team's data really lives |
+| 7 | Security basics | Passwords, passkeys and multi-factor sign-in, updates, and what never to paste into AI. Links to Security at Work. | An AI chat transcript that contains a customer list: `spot` | Turn on multi-factor sign-in for one work account |
+| 8 | Troubleshoot like IT, and write a ticket that gets solved | Five `scenario` tickets, each solved by asking the right questions in order. Then `rewrite` a vague ticket into a clear one. | The AI's troubleshooting steps skip "did it ever work?": `spot` | A ticket template for the team |
+
+**Why not the practice shell:** it is Linux, its `ping` always succeeds, and it has no `ipconfig` or `dig`. Most office workers use Windows or a Mac. Network diagnosis lives in `scenario` steps until those commands are added with failures a scenario can set.
+
+**Facts to read on the day and cite:** the Tech+ exam objectives and the current Windows and macOS settings paths. A cut-down Software development domain becomes a short read step with links to the coding courses.
+
+### Build order
+
+Set by engine cost and by what the owner named. Calendar time is not estimated. Each tutorial has taken about one pull request in this repo.
+
+| Wave | Work | Engine | Owner steps |
+|---|---|---|---|
+| 0 | Tech Spanish launch | none | `docs/launch-tech-spanish.md` |
+| 0 | Stripe portal split, product registry, `create-course-site.mjs` makes the new name, course `sources` rule, homepage reorder with coming-soon cards | small to medium | none until a launch |
+| 1 | `spot`, `answer`, `svgChart()`, then **Data Analytics Basics** | small | Site, prices, `cdk deploy`, deploy |
+| 1 | `scenario`, then **Tech Basics for Everyone** | small to medium | Same |
+| 2 | **AI at Work**, then **Security at Work** (no new engine) | none | Same, one owner session for both |
+| 2 | **Spreadsheets for Data** v1 (`answer`, `spot`, Build it) | none | Same |
+| 3 | `runtime: 'sql'`, then **SQL for Analysts** | medium | Same |
+| 3 | `runtime: 'sheet'` (started in wave 1, in parallel), then Spreadsheets v2 | medium to large | none (same site) |
+| 4 | `runtime: 'chart'`, then **Dashboards and Charts**. **Automate Your Work**. | medium | Same |
+| 5 | Pyodide packages and plots, then **Statistics**, then **Python for Data** | small to medium, then medium | Same |
+
+**Coding and AWS courses:** no new tutorials until the data track has three live courses. Fixes and fact refreshes go on as usual.
+
+### Engine work, with sizes (from reading the code on 2026-12-08)
+
+| Piece | What it is | Size | Unblocks |
+|---|---|---|---|
+| `spot` kind | AI output split into lines. The learner marks the wrong ones and picks a reason. Checked by set equality. Reuses the Quiz layout and works with `both()`. | small, about 200–300 lines | every "check the AI" step, AI at Work, Security |
+| `answer` kind | Type a number or short value, checked with a tolerance or a list of accepted forms | small, about 150 lines | Data Basics, Spreadsheets v1, Statistics |
+| `scenario` kind | A troubleshooting ticket as a small state machine. Wrong turns explain themselves. A `validate.js` rule proves every path ends and the goal can be reached. | small to medium, about 250–400 lines | Tech Basics, Security, Automate |
+| `svgChart()` helper | Writes accessible SVG charts (real text labels) into quiz questions and options at build time | small, about 150 lines | Data Basics, Dashboards, Statistics |
+| Course `sources` rule | Like the games' `sources.test.js`: every outside fact cites a page and the date it was read | small | every new course |
+| Served practice files | Sample CSVs in the course's `public/` folder, linked from the steps | small | every data course |
+| `runtime: 'sql'` | sql.js 1.17.0 (MIT, SQLite 3.54.1, about 690 KB of WebAssembly). It runs in Node from `node_modules`, so the tests need no network. Seeded database on each run, a result grid, `check({ rows, columns, error, sql, db })`. Shipped only to SQL courses, like the React runtime. | medium, about 600–900 lines + tests | SQL for Analysts |
+| `runtime: 'chart'` | The learner edits a small `chart.json` and sees it drawn in our own SVG. The check reads the spec. Same pattern as the `map` runtime. | medium, about 500–800 lines | Dashboards |
+| Pyodide packages | `step.packages` calls `loadPackage` (pandas, sqlite3). The hard part is getting the wheels into the tests: vendor them with a checksum, or test only in CI, because jsDelivr is blocked in cloud sessions. | small to medium | Statistics, Python for Data |
+| Pyodide plots | Matplotlib's Agg backend sends a PNG back to the console | medium | Statistics, Python for Data |
+| `runtime: 'sheet'` | Our own grid and formula parser (about 40 office functions), with `@formulajs/formulajs` (MIT) for what each function means. Checked against values from Excel or LibreOffice in a `cases.json`. HyperFormula is ruled out: 3.x is GPL, and 4.x needs a licence key. No pivot builder (large): pivots stay in Build it. | medium to large, about 1,200–1,800 lines | Spreadsheets v2 |
+
+**Each new kind** also needs a `KINDS` entry, a `StepView.jsx` branch, an icon in `KIND_ICON`, and English and Spanish labels in `i18n.js`.
+
+### How it is sold
+
+- **Keep the model:** $11 a month or $69 a year per course. Pro at $199 a year covers everything. Prices come from the prices files, never literals. Don't print competitor prices on our pages.
+- **No track subscription now.** It adds Stripe products, a tier between a course and Pro that has to be explained, and track logic in `alreadyCovered` and the checkout guard. Revisit it when the data track has four or more live courses and real sales data. If it happens, use the `BUNDLES` pattern `developer-path` already uses.
+- **Split the Stripe interval-switch portal configuration first.** Stripe allows plan switching among at most 10 products in one portal configuration. Ten are sold today, and GIS would be the 11th. This catalog plus GIS comes to about 25 products. Use one switch configuration per group of 10 or fewer, with `intervalSwitchUrl` picking the one that holds the subscription's product. It changes no price and has no upper limit. It is also step 2 of the GIS launch, so do it once for both.
+- **A product registry.** Every new course touches about ten hand-written backend lists, the "ten products" tests and `access-codes.mjs`. That is about an hour per course, and easy to get wrong. One registry file plus a test that every copy matches makes it one edit. The pre-token Lambda keeps its uploaded copy.
+- **Plan ids:** plain ids, with no `-for-aws` suffix: `data-analytics-basics`, `tech-basics`, `ai-at-work`, `security-at-work`, `spreadsheets`, `sql-for-analysts`, `dashboards`, `automate-work`, `statistics`, `python-for-data`.
+- **Pro copy:** "every course and every certification", not "coding courses". Count only live courses.
+
+### Site names
+
+- **One site per course.** That needs no engine change, and `create-course-site.mjs` does the setup.
+- **Track pages on the hub,** built like `/gis/`: `/data/`, `/start/`. They cost no hosting.
+- **Proposed subdomains** (the owner picks): `analytics.` (Data Analytics Basics), `tech.` (Tech Basics), `work.` (AI at Work), `security.`, `sheets.`, `sql.`, `dashboards.`, `automate.`, `stats.`, `pydata.`.
+  - `ai.` is the AI Practitioner game.
+  - Keep `data.` free for a possible multi-course data site later. That site is real engine work: a course picker, the course in the address, progress per course. Revisit it once four data courses are live.
+- **New sites should start on levelupstudyhub.com.** Today `--from typescript` copies a site that answers only to the old name, as Spanish and React do. A non-AWS course under `*.aws-study-flashcards-app.com` sends the wrong message. Teach the script to create the new name too (small to medium, a scripts change plus tests) before the first launch.
+
+### Tech Spanish: what "finish it" means now
+
+The content is done: Start here plus 8 modules, and the open judgement calls were decided on 2026-12-08. What is left are the owner's launch steps in `docs/launch-tech-spanish.md`:
+1. Create the site.
+2. Add the Stripe prices.
+3. Run `cdk deploy`.
+4. Make the share image and deploy.
+5. A code change flips `live: true`.
+
+It is the fastest revenue on this list, because no content work is left.
+
+**Optional, content only:** a Module 9, "Data and AI at work, in both languages". It would cover *tabla dinámica* (pivot table), *panel* (dashboard), *consulta* (query), *instrucción* (prompt) and "the AI made this up", on the existing `register` and `rewrite` kinds. Its terms go into `content/tech-spanish/` and the glossary build. It ties the course to the new catalog, and it doesn't hold up the launch.
+
+### Homepage
+
+- **What changes:** a new first hero slide with the general Level Up promise, then the courses by track, then plans. AWS certifications move below plans, with the "Am I ready?" check and the AWS stats row inside that section.
+- **Rules that still hold:**
+  - The band stays first, and its line stays a paragraph.
+  - The hero h1 stays the only h1 and the first heading.
+  - Largest Contentful Paint stays text.
+  - No statistics and no earnings promises.
+- **Can ship before any new course is live,** using coming-soon cards with no prices and no dates. The honest cost: until the first new course is live, the top of the page points at courses nobody can buy yet. Tech Spanish's launch softens that.
+- **Edits that go with it:**
+  - `heroSlides.js`, and `HeroRotator.test.jsx:45`, which asserts the first slide is `'aws'`.
+  - `staticPage()` in `vite.config.js` builds its h1 from `HERO_SLIDES[0]`, so the two can't drift.
+  - `index.html` title, description and og/twitter tags, with a new `og-image.png` and its `?v=` bumped.
+  - `llms.txt`.
+  - The first FAQ answer.
+  - The footer tagline, the sign-in subtitle and the welcome-back line.
+  - The terms meta description.
+  - `courseCount` and the "coding courses" wording.
+  - App tests: the nav order, the stats, the Pro wording and the "AWS Certifications" heading lookups.
+  - `CodingCourses.test.jsx:98`.
+
+### Not verified (read on the day before use)
+
+- Every certification price. Tech+, Data+, PL-300 and Tableau came from secondary sites.
+- Every report percentage above.
+- Power BI Desktop's platform support. It is believed to be Windows only; if so, offer Looker Studio as the Mac route.
+- Enrollment counts for Google's certificates.
+- Whether a team-sales model is worth it for Security at Work. Employers usually buy awareness training, and no competitor prices were researched.
+
+### Decisions for the owner
+
+- [ ] **First two courses: Data Analytics Basics, then Tech Basics for Everyone,** the two the owner named. AI at Work comes third and reuses their engine piece. *Recommendation: yes.* If you want AI at Work first, it costs about the same and has the strongest demand signal.
+- [ ] **The do it / check it / show it format,** with a "check the AI" tutorial in every new course and practice AI answers written in advance (never a live model). *Recommendation: yes.*
+- [ ] **The two outlines above** (Data Analytics Basics 0–7, Tech Basics 0–8). *Recommendation: approve as written. Each tutorial reads its facts on the day.*
+- [ ] **The Stripe portal split** as the first code change, before GIS or any new course is sold. *Recommendation: yes.*
+- [ ] **Per-course pricing plus Pro, with no track subscription yet.** *Recommendation: yes.*
+- [ ] **A product registry file,** so each course is one edit. *Recommendation: yes, in its own small pull request.*
+- [ ] **New sites on levelupstudyhub.com from day one,** by teaching `create-course-site.mjs` the new name. *Recommendation: yes, before the first launch.*
+- [ ] **Subdomains:** `analytics.` and `tech.` for the first two. *Recommendation: these, or your own, before `--apply`.*
+- [ ] **Homepage reorder now,** with coming-soon cards, before the first new course is live. *Recommendation: yes. The owner asked to stop opening with AWS.*
+- [ ] **Coding and AWS courses:** kept, sold and in Pro, with no new tutorials until three data courses are live. *Recommendation: yes.*
+- [ ] **Tech Spanish:** schedule the launch steps, and optionally add Module 9 (data and AI vocabulary). *Recommendation: launch now. Module 9 after.*
+
 ## Priority order
+
+**New priority from 2026-12-08: skills-for-work courses come first.** These are courses for people in any 9-to-5 job who want enough tech skill to work with AI, check what it produces and show their manager the result. The order is: the Tech Spanish launch (owner steps), then Data Analytics Basics and Tech Basics for Everyone, then AI at Work, Security at Work and the rest of the data track. See "Skills-for-work catalog" above. The coding courses (Bash, Python, JavaScript, TypeScript, React) and the AWS certification games stay live, sold and in Pro. They get fixes and fact refreshes but no new tutorials until the data track has three live courses. The GIS track keeps its confirmed plan in its own session. The table below records the coding-course work done in November and December.
 
 One tutorial per pull request, top to bottom. If December runs out, what is above the line reached is done and the rest carries into January. Twelve tutorials is more than four weeks will hold at three passes each (author, independent tester, fact-checking reviewer); **a realistic reach is the first six to eight.**
 
@@ -358,3 +591,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-08: GIS proposal merged (#153). The owner confirmed every recommendation. Leaflet trial done (branch `claude/gis-leaflet-trial`, not for merging): it works in jsdom and in Chromium. It found three engine tasks: Turf misses self-crossing rings, the marker icon is missing in the sandbox, and jsdom has no layout. Next: the Understanding GIS scaffold.
 - 2026-12-08: map practice runtime in review (#156). Understanding GIS scaffold and free Tutorial 1 in review. Not sellable until the owner decides how to handle Stripe's 10-product limit on portal plan switching (`docs/launch-understanding-gis.md` step 2). An offline basemap is still to come.
 - 2026-12-08: map runtime (#156) and the Understanding GIS scaffold (#157) merged. Owner chose to split Stripe's interval-switch portal into groups of 10 products; that and the course's product wiring are in review. The course sells after `docs/launch-understanding-gis.md` steps 1 to 4.
+- 2026-12-08: owner reset the priorities: courses for people in any 9-to-5 job come first (a generic IT course, Data Analytics Basics, then a whole data track), Tech Spanish finished, and the homepage stops opening with AWS. Catalog proposal written from three judged proposals ("Skills-for-work catalog"); homepage reordered with coming-soon cards; Tech Spanish's four open judgement calls decided. Next: Data Analytics Basics and Tech Basics for Everyone, each in its own session.

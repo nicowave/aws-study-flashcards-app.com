@@ -167,7 +167,7 @@ describe('App', () => {
       render(<App />);
       const navTargets = within(header()).getAllByRole('link')
         .map((a) => a.getAttribute('href')).filter((h) => h.startsWith('#'));
-      expect(navTargets).toEqual(['#certifications', '#courses', '#about', '#plans', '#resources']);
+      expect(navTargets).toEqual(['#courses', '#plans', '#certifications', '#about', '#resources']);
       for (const hash of navTargets) expect(document.querySelector(hash)).toBeInTheDocument();
       expect(document.querySelector('#faq')).toBeInTheDocument();
     });
@@ -183,16 +183,29 @@ describe('App', () => {
       expect(main.querySelector('h1, h2, h3')).toBe(screen.getByRole('heading', { level: 1 }));
     });
 
-    it('opens with the hero rotator on the AWS slide as the only h1', () => {
+    it('opens with the hero rotator on the general Level Up slide (not AWS) as the only h1', () => {
       render(<App />);
       const h1s = screen.getAllByRole('heading', { level: 1 });
       expect(h1s).toHaveLength(1);
       expect(h1s[0]).toHaveTextContent(HERO_SLIDES[0].highlight);
+      expect(h1s[0]).not.toHaveTextContent(/\bAWS\b/);
     });
 
-    it('counts the live certifications correctly in the hero', () => {
+    // A visitor first sees what Level Up is for, then the courses a beginner starts with and the plans;
+    // AWS is one track, after them. The marketing anchors #readiness and #certifications still work.
+    it('puts the courses and the plans before the AWS certifications, with the readiness check inside them', () => {
       render(<App />);
-      expect(screen.getByText('Certifications Live').previousSibling).toHaveTextContent(String(live.length));
+      const sections = [...document.querySelector('main').children];
+      expect(sections[1]).toBe(document.querySelector('section.hero'));
+      expect(sections.slice(2, 8).map((el) => el.id)).toEqual(['courses', 'plans', 'certifications', 'about', 'faq', 'resources']);
+      expect(document.querySelector('#certifications #readiness')).toBeInTheDocument();
+      expect(document.querySelector('section.hero .hero-stats')).toBeNull(); // the AWS numbers live in their section
+    });
+
+    it('counts the live certifications correctly in the AWS section', () => {
+      render(<App />);
+      const stat = within(section('AWS Certifications')).getByText('Certifications Live');
+      expect(stat.previousSibling).toHaveTextContent(String(live.length));
     });
 
     // Regression: the Solutions Architect card once left out 'Exam Simulator', although the game
@@ -286,25 +299,35 @@ describe('App', () => {
   });
 
   describe('plans', () => {
-    it('shows the four plans in order: Guest, Free account, One Certification or Course, Pro', () => {
+    it('shows the four plans in order: Guest, Free account, One Course or Certification, Pro', () => {
       render(<App />);
       const names = [...plans().querySelectorAll('.plan-name')].map((n) => n.textContent);
-      expect(names).toEqual(['Guest Preview', 'Free Account', 'One Certification or Course', 'Pro']);
+      expect(names).toEqual(['Guest Preview', 'Free Account', 'One Course or Certification', 'Pro']);
     });
 
-    it('sends Guest and Free account to the Cloud Practitioner site through onThisName', () => {
+    // The tracks at the top of #courses are coming soon: Try It Now goes to the live courses, each with a free start
+    it('sends Guest to the live courses, and Free account to the sign-up box', async () => {
       render(<App />);
-      const cloud = certifications.find((c) => c.id === 'cloud-practitioner');
-      expect(within(planCard('Guest Preview')).getByRole('link', { name: /try it now/i }))
-        .toHaveAttribute('href', onPageName(cloud.url));
-      expect(within(planCard('Free Account')).getByRole('link', { name: /create free account/i }))
-        .toHaveAttribute('href', onPageName(cloud.url));
+      const tryIt = within(planCard('Guest Preview')).getByRole('link', { name: /try it now/i });
+      expect(tryIt).toHaveAttribute('href', '#track-code');
+      const target = document.querySelector('#track-code');
+      expect(target.tagName).toBe('SECTION'); // so the page's own hash jump also lands there on load
+      expect(within(target).getAllByRole('link').length).toBeGreaterThan(0);
       expect(within(planCard('Guest Preview')).getByText('Free')).toBeInTheDocument();
       expect(within(planCard('Free Account')).getByText('Free')).toBeInTheDocument();
+      await userEvent.click(within(planCard('Free Account')).getByRole('button', { name: /create free account/i }));
+      expect(screen.getByRole('heading', { name: 'Create Account' })).toBeInTheDocument();
     });
 
-    describe('One Certification or Course', () => {
-      const card = () => planCard('One Certification or Course');
+    it('tells a signed-in visitor their free account is already saving progress', () => {
+      signIn();
+      render(<App />);
+      expect(within(planCard('Free Account')).queryByRole('button', { name: /create free account/i })).not.toBeInTheDocument();
+      expect(planCard('Free Account')).toHaveTextContent(/you're signed in/i);
+    });
+
+    describe('One Course or Certification', () => {
+      const card = () => planCard('One Course or Certification');
       const period = () => within(card()).getByRole('group', { name: 'Billing period' });
       const price = () => card().querySelector('.plan-price');
 
@@ -338,11 +361,11 @@ describe('App', () => {
         expect(price()).toHaveTextContent(`${PRODUCT_MONTHLY}/month`);
       });
 
-      it('says it renews and can be cancelled, never "one-time", and sends buyers to the certifications', () => {
+      it('says it renews and can be cancelled, never "one-time", and sends buyers to the courses', () => {
         render(<App />);
         expect(card()).toHaveTextContent(/renews automatically; cancel anytime/i);
         expect(card()).not.toHaveTextContent(/one-time|pay once|keep it/i);
-        expect(within(card()).getByRole('link', { name: /choose a certification/i })).toHaveAttribute('href', '#certifications');
+        expect(within(card()).getByRole('link', { name: /choose a course/i })).toHaveAttribute('href', '#courses');
       });
     });
 
@@ -381,11 +404,12 @@ describe('App', () => {
         expect(getPlan).not.toHaveBeenCalled();
       });
 
-      it('includes every coding course, live or coming, and every certification', () => {
+      it('includes every course and every certification, and new courses as they launch', () => {
         render(<App />);
         const card = within(proCard());
-        expect(card.getByText(`All ${COURSES.length + OTHER_COURSES.length} coding courses included`)).toBeInTheDocument();
-        expect(card.getByText('Every live certification unlocked')).toBeInTheDocument();
+        expect(card.getByText('Every course and every certification')).toBeInTheDocument();
+        expect(card.getByText('New courses included as they launch')).toBeInTheDocument();
+        expect(proCard()).not.toHaveTextContent(/coding courses/i);
       });
 
       it('tells a signed-in member with no trial that Pro renews yearly', async () => {
@@ -777,7 +801,7 @@ describe('App', () => {
     it('shows the first-payment sale on the product plan for the chosen period, and the Pro discount on Pro', async () => {
       at(promo.start + MINUTE);
       render(<App />);
-      const product = planCard('One Certification or Course');
+      const product = planCard('One Course or Certification');
       expect(product).toHaveTextContent(`${promo.label}: ${promo.single}% off your first year, so ${discounted(PRODUCT_YEARLY, promo.single)}`);
       await userEvent.click(within(product).getByRole('radio', { name: 'Monthly' }));
       expect(product).toHaveTextContent(`${promo.label}: ${promo.single}% off your first month, so ${discounted(PRODUCT_MONTHLY, promo.single)}`);
@@ -830,7 +854,7 @@ describe('App', () => {
       render(<App />);
       const main = screen.getByRole('main');
       expect(main).not.toHaveTextContent(/developer path|bundle|one-time|pay once|keep it\b/i);
-      expect(within(section('Coding Courses')).queryByRole('button')).not.toBeInTheDocument();
+      expect(within(section('Courses for the Job You Have')).queryByRole('button')).not.toBeInTheDocument();
       expect(startCheckout).not.toHaveBeenCalled();
     });
   });
@@ -1127,21 +1151,21 @@ describe('App', () => {
   describe('footer', () => {
     it('links to every live certification site through onThisName', () => {
       render(<App />);
-      const column = within(footer()).getByRole('heading', { name: 'Certifications' }).parentElement;
+      const column = within(footer()).getByRole('heading', { name: 'AWS Certifications' }).parentElement;
       const hrefs = within(column).getAllByRole('link').map((a) => a.getAttribute('href'));
       expect(hrefs.sort()).toEqual(live.map((c) => onPageName(c.url)).sort());
     });
 
     it('links to every coding course through onThisName, and to the GIS page', () => {
       render(<App />);
-      const column = within(within(footer()).getByRole('heading', { name: 'Coding courses' }).parentElement);
+      const column = within(within(footer()).getByRole('heading', { name: 'Courses' }).parentElement);
       for (const c of COURSES) expect(column.getByRole('link', { name: c.title })).toHaveAttribute('href', onPageName(c.url));
       expect(column.getByRole('link', { name: /gis courses/i })).toHaveAttribute('href', `${import.meta.env.BASE_URL}gis/`);
     });
 
     it('lists the other courses: a link to the site once live, to the #courses card until then', () => {
       render(<App />);
-      const column = within(within(footer()).getByRole('heading', { name: 'Coding courses' }).parentElement);
+      const column = within(within(footer()).getByRole('heading', { name: 'Courses' }).parentElement);
       for (const c of OTHER_COURSES) {
         if (c.live) expect(column.getByRole('link', { name: c.title })).toHaveAttribute('href', onPageName(c.url));
         else expect(column.getByRole('link', { name: `${c.title} (coming soon)` })).toHaveAttribute('href', `${import.meta.env.BASE_URL}#courses`);
@@ -1413,7 +1437,7 @@ describe('App', () => {
       return () => (real ? Object.defineProperty(performance, 'getEntriesByType', real) : delete performance.getEntriesByType);
     };
 
-    it.each(['certifications', 'courses', 'about', 'plans', 'faq', 'resources', 'newsletter'])(
+    it.each(['certifications', 'courses', 'track-code', 'about', 'plans', 'faq', 'resources', 'newsletter'])(
       'lands on #%s, from its top, once',
       async (id) => {
         go(`/#${id}`);

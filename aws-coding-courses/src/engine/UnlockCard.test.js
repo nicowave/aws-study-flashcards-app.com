@@ -40,6 +40,18 @@ describe('UnlockCard', () => {
     }
   });
 
+  it('counts the Tech Spanish modules the same way everywhere it sells them', () => {
+    const modules = spanish.tutorials.filter((t) => t.number > 0).length;
+    const paid = spanish.tutorials.filter((t) => !t.free).length;
+    const titles = (lang) => localize(spanish, lang).tutorials.filter((t) => !t.free).map((t) => `“${t.title}”`).join(', ');
+    // The card says how many modules there are and how many unlocking opens, then lists exactly those
+    expect(render(spanish, 'en').replace(/&quot;/g, '"')).toContain(`All ${modules} modules: Module 1 is free, and unlocking opens the other ${paid}: ${titles('en')}`);
+    expect(render(spanish, 'es').replace(/&quot;/g, '"')).toContain(`Los ${modules} módulos: el Módulo 1 es gratis, y al desbloquear se abren los otros ${paid}: ${titles('es')}`);
+    // The pricing text agrees: the modules plus Start here, never a count in words that can drift
+    expect(localize(spanish, 'en').pricingLede).toMatch(new RegExp(`^All ${modules} modules plus Start here`));
+    expect(localize(spanish, 'es').pricingLede).toMatch(new RegExp(`^Los ${modules} módulos y «Empieza aquí»`));
+  });
+
   it('speaks Spanish on the bilingual course', () => {
     const html = render(spanish, 'es');
     expect(html).toContain('Mensual');

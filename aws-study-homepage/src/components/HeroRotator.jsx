@@ -5,7 +5,7 @@ import { TargetIcon, CloudIcon, CodeIcon, ArrowRightIcon } from './Icons';
 
 const ICONS = { target: TargetIcon, cloud: CloudIcon, code: CodeIcon, arrow: ArrowRightIcon };
 
-// Rotating hero headlines: one per study track (AWS, GIS, Google Cloud, ...).
+// Rotating hero headlines: what Level Up is for, then one per study track (Data Analytics, GIS, AWS, ...).
 //
 // How it is built, and why:
 // - ONE visible slide whose elements stay the same DOM nodes; only their text changes.
@@ -24,10 +24,10 @@ const ICONS = { target: TargetIcon, cloud: CloudIcon, code: CodeIcon, arrow: Arr
 //   screens the hero starts below the fold: without this its one pass would run unseen, and a
 //   visitor scrolling down would land on whichever track it had reached. Off screen it waits, and
 //   each slide gets its full time once it is in view.
-// Slide 1 (AWS) matches the static page in vite.config.js, which crawlers read.
+// Slide 1 (the general Level Up message) is the static page's h1 (src/data/homePage.js), which crawlers read.
 
 const ADVANCE_MS = 8000;
-const MAX_ROUNDS = 1; // one pass through the tracks, then it rests on AWS
+const MAX_ROUNDS = 1; // one pass through the tracks, then it rests on the first slide
 const IN_VIEW = 1 / 3; // the share of the rotator that must be on screen for it to turn
 
 const prefersReducedMotion = () =>

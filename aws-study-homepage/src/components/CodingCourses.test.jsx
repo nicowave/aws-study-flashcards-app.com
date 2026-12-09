@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import CodingCourses, { PromoBanner, COURSES as EXPORTED, OTHER_COURSES as OTHER_EXPORTED } from './CodingCourses';
 import { COURSES, OTHER_COURSES } from '../data/courses';
+import { TRACKS, NEW_COURSES, GIS_CARD, trackOf } from '../data/catalog';
 import { PRODUCT_MONTHLY, PRODUCT_YEARLY, PRO_YEARLY } from '../data/prices';
 import { PROMOTIONS } from '../services/offers';
 import { SITE_SUBDOMAINS } from '../config/auth.config';
@@ -26,9 +27,11 @@ const discounted = (price, percent) => {
 };
 const onPageName = (url) => url.replace(/aws-study-flashcards-app\.com|levelupstudyhub\.com/, 'page-name.example');
 
-const courseCard = (title) => screen.getByRole('heading', { name: title, level: 3 }).closest('.course-card');
+const courseCard = (title) => screen.getByRole('heading', { name: title, level: 4 }).closest('.course-card');
+const trackGroup = (title) => screen.getByRole('heading', { name: title, level: 3 }).closest('.course-track');
 const proCallout = () => screen.getByRole('heading', { name: /every course and every certification/i }).closest('div').parentElement;
-const ALL_COURSES = COURSES.length + OTHER_COURSES.length;
+// Only live courses show a price (a coming-soon card shows none)
+const PRICED_COURSES = COURSES.length + OTHER_COURSES.filter((c) => c.live).length;
 
 beforeEach(() => {
   at(promo.end + MINUTE); // outside any sale unless a test says otherwise
@@ -48,9 +51,10 @@ describe('CodingCourses', () => {
   });
 
   describe('course cards', () => {
-    it('shows one card per course from courses.js, in order', () => {
+    it('shows one card per coding course from courses.js, in order, in the Build With Code track', () => {
       render(<CodingCourses />);
-      const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+      const code = TRACKS.find((t) => t.id === 'code');
+      const titles = within(trackGroup(code.title)).getAllByRole('heading', { level: 4 }).map((h) => h.textContent);
       expect(titles.slice(0, COURSES.length)).toEqual(COURSES.map((c) => c.title));
     });
 
@@ -98,7 +102,8 @@ describe('CodingCourses', () => {
     it('says Pro covers every course and certification, for the Pro price, and links to the plans', () => {
       render(<CodingCourses />);
       expect(within(proCallout()).getByText(PRO_YEARLY)).toBeInTheDocument();
-      expect(proCallout()).toHaveTextContent(`all ${ALL_COURSES} coding courses and every certification`);
+      expect(proCallout()).toHaveTextContent('every live course and every certification');
+      expect(proCallout()).toHaveTextContent(/each new course as it launches/);
       expect(within(proCallout()).getByRole('link', { name: 'See Pro' })).toHaveAttribute('href', '#plans');
     });
   });
@@ -114,13 +119,15 @@ describe('CodingCourses', () => {
       expect(COURSES.map((c) => c.id)).not.toContain(other.id);
     });
 
-    it('shows modules, hours, blurb and price, and says Pro includes it', () => {
-      render(<CodingCourses />);
-      const c = within(card());
-      expect(c.getByText(`${other.modules} modules · about ${other.hours} hours`)).toBeInTheDocument();
-      expect(c.getByText(other.blurb)).toBeInTheDocument();
-      expect(card()).toHaveTextContent(`${PRODUCT_MONTHLY}/month or ${PRODUCT_YEARLY}/year`);
-      expect(c.getByText(/included in pro/i)).toBeInTheDocument();
+    it('shows modules, hours, blurb and price once live, and says Pro includes it', () => {
+      withLive(true, () => {
+        render(<CodingCourses />);
+        const c = within(card());
+        expect(c.getByText(`${other.modules} modules · about ${other.hours} hours`)).toBeInTheDocument();
+        expect(c.getByText(other.blurb)).toBeInTheDocument();
+        expect(card()).toHaveTextContent(`${PRODUCT_MONTHLY}/month or ${PRODUCT_YEARLY}/year`);
+        expect(c.getByText(/included in pro/i)).toBeInTheDocument();
+      });
     });
 
     it('is a card without a link while its site is not live', () => {
@@ -132,6 +139,15 @@ describe('CodingCourses', () => {
       });
     });
 
+    // Like the coming-soon cards of catalog.js: no price, no Pro note and no lesson count before launch
+    it('shows no price, Pro note or size while its site is not live', () => {
+      withLive(false, () => {
+        render(<CodingCourses />);
+        expect(card()).not.toHaveTextContent(/\$\d|\/month|\/year|included in pro|\bmodules\b|\btutorials\b|\bhours\b/i);
+        expect(within(card()).getByText(other.blurb)).toBeInTheDocument();
+      });
+    });
+
     it('links to its site through onThisName once live', () => {
       withLive(true, () => {
         render(<CodingCourses />);
@@ -140,13 +156,13 @@ describe('CodingCourses', () => {
       });
     });
 
-    it('shows every course that is not live yet as a coming-soon card, with no count it does not have', () => {
+    it('shows every course that is not live yet as a coming-soon card, with no count and no price', () => {
       render(<CodingCourses />);
       for (const c of OTHER_COURSES.filter((x) => !x.live)) {
         const el = courseCard(c.title);
         expect(el.tagName).toBe('DIV');
         expect(within(el).getByText('Coming soon')).toBeInTheDocument();
-        if (!c.modules && !c.tutorials) expect(el).not.toHaveTextContent(/modules|tutorials ·|hours|undefined/);
+        expect(el).not.toHaveTextContent(/modules|tutorials ·|hours|undefined|\$\d|\/month|\/year/);
       }
     });
 
@@ -160,10 +176,12 @@ describe('CodingCourses', () => {
       } finally { Object.assign(react, was); }
     });
 
-    it('takes part in sales like the other courses', () => {
+    it('takes part in sales like the other courses once live', () => {
       at(promo.start + MINUTE);
-      render(<CodingCourses />);
-      expect(within(card()).getByText(discounted(PRODUCT_MONTHLY, promo.single))).toBeInTheDocument();
+      withLive(true, () => {
+        render(<CodingCourses />);
+        expect(within(card()).getByText(discounted(PRODUCT_MONTHLY, promo.single))).toBeInTheDocument();
+      });
     });
   });
 
@@ -183,7 +201,7 @@ describe('CodingCourses', () => {
       at(promo.teaseFrom + MINUTE);
       const { container } = render(<CodingCourses />);
       expect(container.querySelector('s')).toBeNull();
-      expect(screen.getAllByText(PRODUCT_MONTHLY)).toHaveLength(ALL_COURSES);
+      expect(screen.getAllByText(PRODUCT_MONTHLY)).toHaveLength(PRICED_COURSES);
     });
 
     it('goes back to full price the moment the sale ends', () => {
@@ -192,6 +210,46 @@ describe('CodingCourses', () => {
       expect(container.querySelector('s')).toBeNull();
       expect(screen.queryByText(discounted(PRODUCT_MONTHLY, promo.single))).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('tracks (src/data/catalog.js)', () => {
+  it('shows the tracks in order, beginners first and code last, each with its blurb', () => {
+    render(<CodingCourses />);
+    const shown = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+      .filter((t) => TRACKS.some((tr) => tr.title === t));
+    expect(shown).toEqual(TRACKS.map((t) => t.title));
+    expect(shown[0]).toBe('Start Here');
+    expect(shown.at(-1)).toBe('Build With Code');
+    for (const t of TRACKS) expect(within(trackGroup(t.title)).getByText(t.blurb)).toBeInTheDocument();
+  });
+
+  it('puts every course card in its own track, once', () => {
+    render(<CodingCourses />);
+    const all = [...NEW_COURSES, GIS_CARD, ...COURSES, ...OTHER_COURSES];
+    for (const c of all) {
+      const trackId = c.track || trackOf(c);
+      const track = TRACKS.find((t) => t.id === trackId);
+      expect(within(trackGroup(track.title)).getByRole('heading', { name: c.title, level: 4 })).toBeInTheDocument();
+    }
+    expect(screen.getAllByRole('heading', { level: 4 })).toHaveLength(all.length);
+  });
+
+  it.each(NEW_COURSES.map((c) => [c.title, c]))('%s: a coming-soon card with its blurb, and no link, price, count or date', (_, c) => {
+    render(<CodingCourses />);
+    const card = courseCard(c.title);
+    expect(card.tagName).toBe('DIV');
+    expect(card).toHaveClass('coming-soon');
+    expect(within(card).getByText(c.blurb)).toBeInTheDocument();
+    expect(within(card).getByText('Coming soon')).toBeInTheDocument();
+    expect(within(card).queryByRole('link')).not.toBeInTheDocument();
+    expect(card).not.toHaveTextContent(/\$\d|\/month|\/year|\btutorials\b|\bmodules\b|\bhours\b|\b20\d\d\b|\b(january|february|march|april|may|june|july|august|september|october|november|december)\b/i);
+  });
+
+  it('links the Maps track to the GIS page on this site', () => {
+    render(<CodingCourses />);
+    expect(courseCard(GIS_CARD.title)).toHaveAttribute('href', `${import.meta.env.BASE_URL}gis/`);
+    expect(courseCard(GIS_CARD.title)).toHaveTextContent(/coming soon/i);
   });
 });
 

@@ -15,7 +15,7 @@ npx vitest run src/courses/tech-spanish/modules.test.js -t git-everyday   # one 
 
 | File | What it is |
 |---|---|
-| `index.js` | The course: home page text, FAQ, labels, the module list |
+| `index.js` | The course: home page text, FAQ, labels, the module list. Module counts in the sales copy are computed from the list (8 modules plus Start here; Start here and Module 1 free) |
 | `meta.json` | id, title, URL (also read by `vite.config.js`). Prices are not here: every course shows the ones in `src/services/prices.js` |
 | `glossary.json` | **Generated** copy of `content/tech-spanish/glossary.json`. Edit the glossary there and run `node build.mjs` |
 | `glossary.js` | Helpers: `term(id)`, `termTable(ids)`, `examples(ids)`, `traps(ids)`, `cardsFor(ids)` |
@@ -69,8 +69,10 @@ export default {
 | `rewrite` | Writes a real message; checked for key terms | `id, kind, title, minutes, body?, target: 'es' \| 'en', source?, task, minWords?, mustUse: [{ any: [...], label? }], avoid?: [{ any: [...], why }], model` |
 | `quiz` | Multiple choice with explanations | `id, kind, title, minutes, questions: [{ q, options: [...], answer, explain }]` |
 
-- **register** `text` is the phrase itself (plain, in whatever language the phrase is). `context` and `explain` are `both()`. Answers must agree with the glossary's register for that term.
-- **rewrite** terms match without case or accents, on whole words; `despleg*` matches any word starting with *despleg*. List the reasonable alternatives (`['despleg*', 'desplieg*', 'implement*']`) so a good answer isn't rejected for a synonym. `avoid` catches traps (e.g. `librer*` in a formal Spanish text). The tests require that `model` passes, an empty text fails, and pasting `source` fails, in both interface languages.
+- **cards** come from `cardsFor(ids)`: their chips show the glossary group's name and the direction (`cards.tag.en-es` / `cards.tag.es-en` in `STRINGS`), both in the interface language.
+- **register** `text` is the phrase itself (plain, in whatever language the phrase is). `context` and `explain` are `both()`. Answers must agree with the glossary's register for that term. A phrase takes the register of its most informal word: *cachear* (catch) is team talk, *loguear* is slang, so "hay que cachear la excepción y loguearla" is slang.
+- **rewrite** checks key terms, words to avoid and length only; every rewrite step tells the learner so (`rewrite.howChecked`) and points them to the model answer. Terms match without case or accents, on whole words; `despleg*` matches any word starting with *despleg*. List the reasonable alternatives (`['despleg*', 'desplieg*', 'implement*']`) so a good answer isn't rejected for a synonym. `avoid` catches traps (e.g. `librer*` in a formal Spanish text). The tests require that `model` passes, an empty text fails, and pasting `source` fails, in both interface languages.
+- Write `avoid` terms with their accents (`'se cayó'`, `'cuenta raíz'`): matching ignores them, but the first one is what the learner sees after "Change this:".
 - **quiz** options are `both()` one by one (or plain when they're terms, the same in both languages).
 
 ## House style
