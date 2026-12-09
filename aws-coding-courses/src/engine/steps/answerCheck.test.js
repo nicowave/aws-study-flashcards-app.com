@@ -42,6 +42,10 @@ describe('checkAnswer', () => {
     expect(checkAnswer(q, 'north   REGION')).toBe(true);
     expect(checkAnswer(q, 'region norte')).toBe(true);
     expect(checkAnswer(q, 'South')).toBe(false);
+    // what people type around a short answer
+    expect(['`order_id`', 'order_id.', '"order_id"', ' Order_ID! '].map((x) => checkAnswer({ answer: 'order_id' }, x))).toEqual([true, true, true, true]);
+    expect(['in minutes', 'Minutes.', 'the minutes'].map((x) => checkAnswer({ answer: 'minutes' }, x))).toEqual([true, true, true]);
+    expect(checkAnswer({ answer: 'minutes' }, 'hours')).toBe(false);
   });
 });
 

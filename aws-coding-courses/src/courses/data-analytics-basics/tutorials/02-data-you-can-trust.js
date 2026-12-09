@@ -13,8 +13,10 @@
 // - Microsoft Support, "Available number formats in Excel": Home tab, Number drop-down
 //   (or Ctrl+1, or right-click ► Format Cells); "Text: Treats the content of a cell as
 //   text and displays the content exactly as you type it, even when you type numbers."
-// Read on 2026-12-08 (Start here): Excel's CSV page, on leading zeros and the default
-// data format settings.
+// - Microsoft Support, "Import or export text (.txt or .csv) files" (re-read 2026-12-09):
+//   when Excel opens a .csv it uses the default data format settings; the Import Text
+//   Wizard lets you "convert a column of numbers that contains leading zeros to text so
+//   you can preserve the leading zeros".
 import { TICKETS_CSV, parseCsv, previewTable, SAMPLE_DOWNLOADS } from '../data';
 
 // How many customers didn't answer the survey (quoted in the quiz; computed so it can't drift)
@@ -26,7 +28,7 @@ const SRC = {
   sheetsFormat: { title: 'Google Docs Editors Help: Format numbers in a spreadsheet', url: 'https://support.google.com/docs/answer/56470?hl=en', checked: READ },
   excelFreeze: { title: 'Microsoft Support: Freeze panes to lock rows and columns', url: 'https://support.microsoft.com/en-us/excel/get-started/freeze-panes-to-lock-rows-and-columns', checked: READ },
   excelFormats: { title: 'Microsoft Support: Available number formats in Excel', url: 'https://support.microsoft.com/en-us/excel/get-started/available-number-formats-in-excel', checked: READ },
-  excelCsv: { title: 'Microsoft Support: Import or export text (.txt or .csv) files', url: 'https://support.microsoft.com/en-us/excel/get-started/import-or-export-text-txt-or-csv-files', checked: '2026-12-08' },
+  excelCsv: { title: 'Microsoft Support: Import or export text (.txt or .csv) files', url: 'https://support.microsoft.com/en-us/excel/get-started/import-or-export-text-txt-or-csv-files', checked: READ },
 };
 
 // A supplier's price list, shown in the page only (made up, like everything here)
@@ -72,9 +74,9 @@ Every column has a **type**, the kind of value it holds:
 | **Date** | Sort, group by month, count days between | \`opened\` |
 | **Yes / No** | Count the yeses | \`satisfied\` |
 
-And every number has a **unit**. \`minutes_to_first_reply\` is in minutes, \`revenue\` in dollars, \`units\` in items. A number without its unit is half a fact: "40" is fast for an email reply and slow for a chat.
+And every number has a **unit**. \`minutes_to_first_reply\` is in minutes, \`revenue\` in dollars, \`units\` in items. A number without its unit is half a fact: a reply in 40 minutes is quick, one in 40 hours is not.
 
-**The trap: an ID that looks like a number.** \`ticket_id\` and \`order_id\` are made of digits, but they are names, not amounts. Adding them up, or averaging them, gives a number that means nothing. Treat them as text. The same goes for ZIP codes, phone numbers and employee numbers. A ZIP code like 02134 even loses its first zero if a spreadsheet reads it as a number.
+**The trap: an ID that looks like a number.** \`ticket_id\` and \`order_id\` are made of digits, but they are names, not amounts. Adding them up, or averaging them, gives a number that means nothing. Treat them as text. The same goes for ZIP codes, phone numbers and employee numbers. A ZIP code like 02134 can even lose its first zero when a spreadsheet reads it as a number: Excel's help explains how to bring such a column in as text to keep the leading zeros.
 
 **And the blanks.** In \`satisfied\`, a blank doesn't mean "No". It means the customer didn't answer the survey. Before you count, decide what a blank means, and write it down.`,
       sources: [SRC.excelCsv],
@@ -89,14 +91,14 @@ And every number has a **unit**. \`minutes_to_first_reply\` is in minutes, \`rev
         {
           q: 'In `tickets.csv`, one row stands for one what?',
           answer: 'ticket',
-          accept: ['a ticket', 'one ticket', 'support ticket', 'a support ticket', 'one support ticket', 'tickets'],
+          accept: ['a ticket', 'one ticket', 'support ticket', 'a support ticket', 'one support ticket', 'tickets', 'customer support ticket', 'a customer support ticket'],
           hint: 'Look at the file\'s name and its first column.',
           explain: 'One row is one support ticket, named by `ticket_id`. Counting rows counts tickets.',
         },
         {
           q: 'Which column of `sales.csv` is made of digits but must never be added up?',
           answer: 'order_id',
-          accept: ['order id', 'the order_id column', 'order_id column', 'orderid'],
+          accept: ['order id', 'the order_id column', 'order_id column', 'orderid', 'order number', 'the order number'],
           hint: 'It names each order.',
           explain: '`order_id` names an order. 1001 + 1002 means nothing, so treat it as text.',
         },
@@ -110,7 +112,7 @@ And every number has a **unit**. \`minutes_to_first_reply\` is in minutes, \`rev
         {
           q: 'In `sales.csv`, what unit is `revenue` in?',
           answer: 'dollars',
-          accept: ['dollar', 'usd', 'us dollars', '$'],
+          accept: ['dollar', 'usd', 'us dollars', '$', 'us$'],
           hint: 'Start here describes every column.',
           explain: 'Dollars: units × unit price, for each order.',
         },
@@ -126,7 +128,7 @@ And every number has a **unit**. \`minutes_to_first_reply\` is in minutes, \`rev
           q: 'A file has a `zip` column. One value is 02134. Which type should the column be?',
           options: ['Number, so it can be added up', 'Text, so it keeps its leading zero and is never added up', 'Date', 'Yes / No'],
           answer: 1,
-          explain: 'A ZIP code is a label made of digits. Read as a number it can lose its leading zero (02134 becomes 2134), and nobody needs its total. Excel\'s help describes keeping leading zeros by treating such a column as text; its **Text** format "displays the content exactly as you type it, even when you type numbers."',
+          explain: 'A ZIP code is a label made of digits. Read as a number it can lose its leading zero (02134 becomes 2134), and nobody needs its total. Excel\'s help explains importing such a column as text "so you can preserve the leading zeros", and its **Text** format "displays the content exactly as you type it, even when you type numbers."',
         },
         {
           q: `In \`satisfied\`, ${blankSatisfied} tickets are blank. How should a summary treat them?`,
@@ -142,7 +144,7 @@ And every number has a **unit**. \`minutes_to_first_reply\` is in minutes, \`rev
         },
         {
           q: 'Why does a number need its unit?',
-          options: ['It doesn\'t: the number is enough', 'Because the same number means different things: 40 minutes is fast for an email and slow for a chat', 'Units are only for scientists', 'Spreadsheets need units to calculate'],
+          options: ['It doesn\'t: the number is enough', 'Because the same number means different things: a reply in 40 minutes is quick, in 40 hours it is not', 'Units are only for scientists', 'Spreadsheets need units to calculate'],
           answer: 1,
           explain: 'Without the unit, nobody can judge the number. Write the unit in the header or the data dictionary, and in every summary.',
         },
@@ -211,7 +213,7 @@ It takes ten minutes to write and saves every later question. In the next step, 
 ${previewTable(TICKETS_CSV, 4)}`,
       reasons: ['Wrong type', 'Wrong unit', 'Changes what a value means', 'Describes a column the file doesn\'t have'],
       lines: [
-        { text: '**ticket_id**: a number for each ticket. Average it to compare months.', wrong: true, reason: 0, explain: '`ticket_id` is a name made of digits, not an amount. Its average means nothing. It is text (an ID).' },
+        { text: '**ticket_id**: a number, an amount you can add up or average to compare months.', wrong: true, reason: 0, explain: '`ticket_id` is a name made of digits, not an amount. Its average means nothing. It is text (an ID).' },
         { text: '**opened**: the day the ticket was opened, written year-month-day (2026-04-03).' },
         { text: '**channel**: text, how the customer got in touch: Email, Phone or Chat.' },
         { text: '**category**: text, what the ticket is about: Billing, Delivery, Product or Account.' },
@@ -246,23 +248,22 @@ ${previewTable(TICKETS_CSV, 4)}`,
       minutes: 20,
       body: `Open your *Sample Co. analysis* spreadsheet (from Start here). Work on the **tickets** tab, and leave the **raw** tab as it is.
 
-**1. Keep the header in view.** With 50 rows you'll scroll, and the column names should stay on screen.
+**1. Keep the header in view.** With about 50 rows you'll scroll, and the column names should stay on screen.
 - **Google Sheets:** select row 1, then **View ► Freeze**, and choose to freeze one row.
 - **Excel:** select cell **A2** (the cell below the row to keep), then **View ► Freeze Panes ► Freeze Panes**. Excel freezes the rows above the selected cell.
 
-**2. Give each column its format.**
-- **Google Sheets:** select a column, then **Format ► Number**, and choose the format.
-- **Excel:** select a column, then on the **Home** tab choose from the **Number** drop-down (or press **Ctrl+1**, Format Cells).
+**2. Make the dates dates.** Select the \`opened\` column and give it a date format.
+- **Google Sheets:** **Format ► Number**, then choose a date format.
+- **Excel:** on the **Home** tab, open the **Number** drop-down and choose a date format.
 
-Set \`opened\` to a **date** format and \`minutes_to_first_reply\` to a **number** with no decimals. On your copy of sales (not the raw tab), set \`unit_price\` and \`revenue\` to **currency**. Leave \`ticket_id\` and \`order_id\` as they are, and never total them.
+If the dates don't change at all, the spreadsheet read them as text: write that down for Tutorial 3. Leave \`ticket_id\` as it is, and never total it.
 
 **3. Add a Notes tab.** Make a tab named **notes** with a data dictionary for \`tickets.csv\`: one row per column, with **Column, Meaning, Type, Unit, Example**. Use the corrected version from the Check the AI step: \`minutes_to_first_reply\` in minutes, a blank in \`satisfied\` means "no answer", and no \`resolved_on\`.
 
 **4. Write where the file came from**, under the dictionary: *Made-up sample data for this course: Sample Co.'s support tickets, April to June 2026.* At work, this line names the system, the person and the export date.`,
       checklist: [
         'The header row stays in place when I scroll the tickets tab',
-        'opened shows as a date, and minutes_to_first_reply as a whole number',
-        'revenue and unit_price show as currency on my working copy of sales',
+        'opened has a date format (or I noted that it stayed as text)',
         'My notes tab has a data dictionary with meaning, type, unit and example for every column of tickets.csv',
         'It says what a blank in satisfied means, and where the file came from',
       ],
