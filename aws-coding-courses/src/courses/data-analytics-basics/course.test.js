@@ -5,6 +5,7 @@ import course from './index';
 import { SALES_CSV, TICKETS_CSV, parseCsv, columnsOf } from './data';
 import { monthsCovered } from './tutorials/01-ask-a-question';
 import { blankSatisfied } from './tutorials/02-data-you-can-trust';
+import { FACTS } from './tutorials/03-cleaning';
 import { checkRewrite } from '../../engine/steps/rewriteCheck';
 import { checkAnswer } from '../../engine/steps/answerCheck';
 
@@ -44,6 +45,12 @@ describe('sample files', () => {
     expect([...new Set(tickets.map((r) => r.priority))].sort()).toEqual(['High', 'Low', 'Normal']);
     expect(tickets[0].opened).toBe('2026-04-03');
     expect(columnsOf(TICKETS_CSV)).not.toContain('resolved_on');
+    // Tutorial 3 quotes these
+    expect(FACTS).toEqual({ rows: 65, duplicates: 1, duplicateRevenue: 78, badRegions: 2, oddDates: 1, ordersAfter: 64 });
+    expect(sales.find((r) => r.order_id === '1041').revenue).toBe('36.00');
+    expect(sales.find((r) => r.order_id === '1017').revenue).toBe('92.00');
+    const [a, b] = ['1005', '1006'].map((id) => sales.find((r) => r.order_id === id));
+    expect([a.region, b.region, a.product !== b.product, (Date.parse(b.order_date) - Date.parse(a.order_date)) / 86400000]).toEqual(['North', 'North', true, 3]);
   });
 });
 
@@ -88,6 +95,6 @@ describe('lesson text', () => {
   });
 
   it('has a free Start here and a free Tutorial 1, then paid tutorials', () => {
-    expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true], [2, false]]);
+    expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true], [2, false], [3, false]]);
   });
 });
