@@ -143,5 +143,7 @@ describe('Tutorial 6: check the AI', () => {
   it('takes a correct reply and refuses the AI\'s claims', () => {
     expect(checkRewrite('June had 5 Delivery tickets; the 21 was all three months. Chat customers who answered were all satisfied, but that does not prove chat is the cause.', step).ok).toBe(true);
     expect(checkRewrite('June had 5 Delivery tickets, not 21 (that is all three months). Chat customers are happy because chat is fast, and 38% are repeat customers.', step).ok).toBe(false);
+    expect(checkRewrite('Delivery had 5 tickets in June versus 9 in May; the 21 was all three months. Chat is great since replies are fast, so we should move everyone to chat.', step).ok).toBe(false);
+    expect(checkRewrite('June had 5 Delivery tickets; the 21 covers all three months. Chat customers were satisfied, but we can\'t say that\'s because chat is faster.', step).ok).toBe(true);
   });
 });
