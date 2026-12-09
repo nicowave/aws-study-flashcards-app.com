@@ -92,7 +92,8 @@ const draw = (spec) => {
       parts.push(`<line x1="${left}" y1="8" x2="${left}" y2="${H - 22}" class="chart-axis"/>`);
       tickList.forEach((t) => text(scale(t), H - 6, fmt(t), 'chart-tick'));
     } else {
-      const left = 48; const bottom = H - 28; const topY = 14; const right = W - 10;
+      // A line's value labels sit 8 px above its points: leave room for the highest one
+      const left = 48; const bottom = H - 28; const topY = type === 'line' && showValues ? 22 : 14; const right = W - 10;
       const scale = (v) => bottom - ((v - lo) / (top - lo || 1)) * (bottom - topY);
       tickList.forEach((t) => {
         parts.push(`<line x1="${left}" y1="${r1(scale(t))}" x2="${right}" y2="${r1(scale(t))}" class="chart-grid"/>`);

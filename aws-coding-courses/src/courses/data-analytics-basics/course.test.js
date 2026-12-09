@@ -7,6 +7,7 @@ import { monthsCovered } from './tutorials/01-ask-a-question';
 import { blankSatisfied } from './tutorials/02-data-you-can-trust';
 import { FACTS } from './tutorials/03-cleaning';
 import { FACTS as SUMMARY } from './tutorials/04-summaries';
+import { FACTS as CHARTS } from './tutorials/05-honest-charts';
 import { checkRewrite } from '../../engine/steps/rewriteCheck';
 import { checkAnswer } from '../../engine/steps/answerCheck';
 
@@ -99,7 +100,7 @@ describe('lesson text', () => {
   });
 
   it('has a free Start here and a free Tutorial 1, then paid tutorials', () => {
-    expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true], [2, false], [3, false], [4, false]]);
+    expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true], [2, false], [3, false], [4, false], [5, false]]);
   });
 });
 
@@ -110,5 +111,18 @@ describe('Tutorial 4: the written answer for Dana', () => {
   });
   it('accepts more decimals than the lesson shows', () => {
     expect(checkRewrite('No, revenue rose 65.73% from May to June overall, but North fell from $708 to $181, so watch the regions.', step).ok).toBe(true);
+  });
+});
+
+describe('Tutorial 5: honest charts', () => {
+  it('quotes the figures the data gives', () => {
+    expect(CHARTS).toMatchObject({ north: 3162, south: 3641.5, online: 7239.5, northAboveCut: 162, southAboveCut: 641.5, looksTimes: 4, southMorePct: 15.2, may: 1729, june: 2865.5, change: 65.7, topProduct: 'Ink', products: 5, satLow: 77.8, satNormal: 76.2, satHigh: 75, highTickets: 9 });
+    expect(CHARTS.change).toBe(SUMMARY.change);
+  });
+  const step = course.tutorials.find((t) => t.slug === 'honest-charts').steps.find((s) => s.id === 'title-as-sentence');
+  it('takes a title with the finding, and refuses a label or the wrong direction', () => {
+    expect(checkRewrite('Revenue jumped 65.7% from May to June', step).ok).toBe(true);
+    expect(checkRewrite('Revenue by month, January to June 2026', step).ok).toBe(false);
+    expect(checkRewrite('June revenue fell 65.7% compared with May', step).ok).toBe(false);
   });
 });
