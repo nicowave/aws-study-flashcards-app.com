@@ -48,8 +48,8 @@ export const mapStepProblems = (s, where) => {
   const out = [];
   const files = s.files || [];
   if (s.kind === 'try' && !files.length) out.push(`${where}: a map step needs files`);
-  for (const f of files) if (!/\.(geojson|json)$/.test(f.path)) out.push(`${where}: ${f.path}: a map step takes .geojson and .json files`);
-  if (files.length && !files.some((f) => f.path.endsWith('.geojson'))) out.push(`${where}: a map step needs a .geojson layer`);
+  for (const f of files) if (!/\.(geojson|json|asc)$/.test(f.path)) out.push(`${where}: ${f.path}: a map step takes .geojson, .asc and .json files`);
+  if (files.length && !files.some((f) => /\.(geojson|asc)$/.test(f.path))) out.push(`${where}: a map step needs a .geojson or .asc layer`);
   if (s.solution && typeof s.solution === 'object') {
     for (const p of Object.keys(s.solution)) if (!files.some((f) => f.path === p)) out.push(`${where}: the solution names ${p}, which isn't one of the step's files`);
   }
