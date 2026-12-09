@@ -11,6 +11,8 @@
 //   register — sort phrases into formal / with the team / slang (a quiz underneath)
 //   rewrite — write a short text; checked for the key terms it must (and mustn't) use
 //   scenario — a troubleshooting ticket: pick the next move until it is fixed (scenarioMachine.js)
+//   spot  — check the AI: mark the wrong lines of an AI answer written in advance, and say why
+//   answer — type a number or short value; checked with a tolerance or accepted forms
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import Markdown from '../Markdown';
 import Terminal from '../Terminal';
@@ -26,6 +28,8 @@ import Cards from './Cards';
 import Checklist from './Checklist';
 import Rewrite from './Rewrite';
 import Scenario from './Scenario';
+import Spot from './Spot';
+import Answer from './Answer';
 import { registerQuestions } from './register';
 import { useT } from '../i18n';
 
@@ -194,6 +198,10 @@ const StepView = ({ tutorial, step, progressKey, progress, actions, onNext, next
       {step.kind === 'rewrite' && <Rewrite step={step} storageId={storageId} done={done} onDone={markDone} />}
 
       {step.kind === 'scenario' && <Scenario key={step.id} step={step} done={done} onDone={markDone} />}
+
+      {step.kind === 'spot' && <Spot step={step} storageId={storageId} done={done} onDone={markDone} />}
+
+      {step.kind === 'answer' && <Answer step={step} storageId={storageId} done={done} onDone={markDone} />}
 
       {step.kind === 'cards' && <Cards cards={step.cards} onFinish={markDone} />}
 

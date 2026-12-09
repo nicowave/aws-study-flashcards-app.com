@@ -8,7 +8,7 @@ import UnlockCard from './UnlockCard';
 import Markdown from './Markdown';
 import { useT } from './i18n';
 
-const KIND_ICON = { read: '📖', try: '⌨️', quiz: '✅', cards: '🃏', build: '🛠️', register: '🎚️', rewrite: '✍️', scenario: '🎫' };
+const KIND_ICON = { read: '📖', try: '⌨️', quiz: '✅', cards: '🃏', build: '🛠️', register: '🎚️', rewrite: '✍️', scenario: '🎫', spot: '🔎', answer: '🔢' };
 
 const TutorialPage = ({ course, tutorial, stepId, progress, actions, access, user, onSignIn }) => {
   const t = useT(course);
