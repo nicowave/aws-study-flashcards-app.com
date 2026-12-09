@@ -4,7 +4,7 @@
 # =============================================================================
 # Deploys the Study Hub Homepage, the certification study games, and Tutorials
 # Run from: ~/dev/sites/aws-study-flashcards.com/
-# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|tutorials|newsletter]
+# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|tutorials|newsletter]
 # =============================================================================
 
 set -e  # Exit on any error
@@ -576,6 +576,16 @@ tech_dist_id() { dist_id_for "$TECH_DIST_ID" "tech.aws-study-flashcards-app.com"
 # Old name only: tech.levelupstudyhub.com does not exist yet
 deploy_tech() { deploy_new_course tech-basics tech "${1:-$(tech_dist_id)}"; }
 
+# Data Analytics Basics (COURSE=data-analytics-basics), the first data course, at analytics.
+# (docs/launch-data-analytics-basics.md; the owner may still rename the site before it is created).
+# Like maps: no site yet, so the id is looked up by name and the deploy refuses until it exists.
+# Not part of "all" until then (launch step 1 adds it).
+ANALYTICS_DIST_ID=""
+analytics_dist_id() { dist_id_for "$ANALYTICS_DIST_ID" "analytics.aws-study-flashcards-app.com"; }
+
+# Old name only: analytics.levelupstudyhub.com does not exist yet
+deploy_analytics() { deploy_new_course data-analytics-basics analytics "${1:-$(analytics_dist_id)}"; }
+
 deploy_tutorials() {
     local site_name="Tutorials (Cognito-gated, static)"
     local site_path="${HOME}/dev/aws/tutorials-site/site"
@@ -833,6 +843,9 @@ case "${1:-}" in
     tech|tech-basics)
         deploy_tech
         ;;
+    analytics|data-analytics-basics)
+        deploy_analytics
+        ;;
     tutorials|tuts)
         deploy_tutorials
         ;;
@@ -843,7 +856,7 @@ case "${1:-}" in
         deploy_newsletter
         ;;
     -h|--help)
-        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|tutorials|next|newsletter]"
+        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|tutorials|next|newsletter]"
         echo ""
         echo "Options:"
         echo "  all    Deploy every site (Tech Spanish and React once their sites exist)"
@@ -860,6 +873,7 @@ case "${1:-}" in
         echo "  react       Deploy the React for AWS course site only (once its site exists)"
         echo "  maps        Deploy the Understanding GIS course site only (once its site exists; not in all yet)"
         echo "  tech        Deploy the Tech Basics for Everyone course site only (once its site exists; not in all yet)"
+        echo "  analytics   Deploy the Data Analytics Basics course site only (once its site exists; not in all yet)"
         echo "  tutorials  Deploy Tutorials site only (static, no build)"
         echo "  next   Deploy hidden test versions of the 5 apps at /next/"
         echo "  newsletter  Upload newsletter issues and email a preview of the next one"
@@ -885,8 +899,9 @@ case "${1:-}" in
         echo "  13) react - React for AWS course"
         echo "  14) maps  - Understanding GIS course"
         echo "  15) tech  - Tech Basics for Everyone course"
+        echo "  16) analytics - Data Analytics Basics course"
         echo ""
-        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech]: "
+        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics]: "
         
         case $choice in
             1|all) deploy_all ;;
@@ -904,6 +919,7 @@ case "${1:-}" in
             13|react) deploy_react ;;
             14|maps|understanding-gis) deploy_maps ;;
             15|tech|tech-basics) deploy_tech ;;
+            16|analytics|data-analytics-basics) deploy_analytics ;;
             *) print_error "Invalid choice" ;;
         esac
         ;;

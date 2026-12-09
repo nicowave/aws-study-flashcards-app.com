@@ -91,7 +91,7 @@ function makeRoot() {
     }
   }
   write('aws-coding-courses/node_modules/.package-lock.json', '{}');
-  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics']) {
+  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics', 'data-analytics-basics']) {
     write(`aws-coding-courses/dist/${course}/index.html`);
     write(`aws-coding-courses/dist/${course}/robots.txt`);
   }
@@ -232,6 +232,32 @@ test('tech: once the site exists, tests, builds COURSE=tech-basics and deploys o
 test('tech: not in all until its site exists (launch step 1)', { skip }, () => {
   const r = deploy('all');
   assert.ok(!r.buckets.includes(TECH.bucket));
+});
+
+// Data Analytics Basics: the same as maps (no site yet, docs/launch-data-analytics-basics.md)
+const ANALYTICS = { bucket: `analytics.${OLD}`, url: `https://analytics.${OLD}` };
+
+test('analytics: refuses, with the command that creates the site, while it has no distribution', { skip }, () => {
+  const r = deploy('analytics');
+  assert.notEqual(r.status, 0);
+  assert.match(r.output, /analytics\.aws-study-flashcards-app\.com has no CloudFront distribution yet/);
+  assert.match(r.output, /node scripts\/create-course-site\.mjs --from typescript --to analytics --apply/);
+  assert.equal(r.uploads, 0);
+  assert.deepEqual(r.npm, []);
+});
+
+test('analytics: once the site exists, tests, builds COURSE=data-analytics-basics and deploys on the old name', { skip }, () => {
+  const r = deploy('analytics', { setup: reactSite('EANALYTICS123') });
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(r.npm, ['test', 'run build']);
+  assert.deepEqual(r.buckets, [ANALYTICS.bucket]);
+  assert.deepEqual(r.invalidations, [['EANALYTICS123', '/*']]);
+  assert.deepEqual(r.urls, [ANALYTICS.url]);
+});
+
+test('analytics: not in all until its site exists (launch step 1)', { skip }, () => {
+  const r = deploy('all');
+  assert.ok(!r.buckets.includes(ANALYTICS.bucket));
 });
 
 test('all: every site once, the javascript. redirect never, and a summary on the new name', { skip }, () => {

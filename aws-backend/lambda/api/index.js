@@ -45,6 +45,7 @@ const CERT_IDS = new Set([
   'tech-spanish',
   'react-for-aws',
   'understanding-gis',
+  'data-analytics-basics',
   'tech-basics',
 ]);
 const MAX_PROGRESS_BYTES = 16 * 1024;
