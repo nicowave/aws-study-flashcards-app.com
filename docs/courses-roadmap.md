@@ -485,7 +485,7 @@ It is the fastest revenue on this list, because no content work is left.
 - [ ] **Per-course pricing plus Pro, with no track subscription yet.** *Recommendation: yes.*
 - [ ] **A product registry file,** so each course is one edit. *Recommendation: yes, in its own small pull request.*
 - [ ] **New sites on levelupstudyhub.com from day one,** by teaching `create-course-site.mjs` the new name. *Recommendation: yes, before the first launch.*
-- [ ] **Subdomains:** `analytics.` and `tech.` for the first two. *Recommendation: these, or your own, before `--apply`.*
+- [ ] **Subdomains:** `analytics.` and `tech.` for the first two (`tech.` confirmed by the owner 2026-12-09). *Recommendation: these, or your own, before `--apply`.*
 - [ ] **Homepage reorder now,** with coming-soon cards, before the first new course is live. *Recommendation: yes. The owner asked to stop opening with AWS.*
 - [ ] **Coding and AWS courses:** kept, sold and in Pro, with no new tutorials until three data courses are live. *Recommendation: yes.*
 - [ ] **Tech Spanish:** schedule the launch steps, and optionally add Module 9 (data and AI vocabulary). *Recommendation: launch now. Module 9 after.*
@@ -599,3 +599,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-08: Tech Basics Tutorial 6 (data and databases) in review.
 - 2026-12-08: Tech Basics Tutorial 7 (security basics) in review.
 - 2026-12-08: Tech Basics Tutorial 8 (troubleshoot like IT) in review: every planned Tech Basics tutorial is written (#161, #164, #165, #167 to #172). Still to add: one "check the AI" step per tutorial, once the `spot` kind (#162) is on main. Owner: the name `tech.` and `docs/launch-tech-basics.md`.
+- 2026-12-09: the owner confirmed `tech.` for Tech Basics (`docs/launch-tech-basics.md` step 0 done).
