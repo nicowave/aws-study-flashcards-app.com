@@ -9,9 +9,8 @@
 // own spreadsheet. No live AI anywhere on the page.
 //
 // Published: Start here and Tutorial 1 (both free), Tutorial 2 (data you can trust),
-// Tutorial 3 (cleaning), Tutorial 4 (summaries). Planned (roadmap, "First course to build
-// now"): summaries, honest charts, let AI analyze it
-// then check its work, and a one-page brief.
+// Tutorial 3 (cleaning), Tutorial 4 (summaries), Tutorial 5 (honest charts), Tutorial 6 (check the AI).
+// Planned (roadmap, "First course to build now"): a one-page brief.
 import meta from './meta.json';
 import { siblingsOf } from '../../shared/courseSites';
 import { pricingFaq } from '../../shared/pricingFaq';
@@ -20,6 +19,8 @@ import askAQuestion from './tutorials/01-ask-a-question';
 import dataYouCanTrust from './tutorials/02-data-you-can-trust';
 import cleaning from './tutorials/03-cleaning';
 import summaries from './tutorials/04-summaries';
+import honestCharts from './tutorials/05-honest-charts';
+import checkTheAi from './tutorials/06-check-the-ai';
 
 const course = {
   ...meta,
@@ -60,7 +61,7 @@ for the whole company and each region?`,
   afterCourse: `**Next steps:**
 - Pick one question someone asked you at work this month and write it the way Tutorial 1 does: what is measured, when, compared with what, and for which part.`,
   siblings: siblingsOf(meta.id),
-  tutorials: [startHere, askAQuestion, dataYouCanTrust, cleaning, summaries],
+  tutorials: [startHere, askAQuestion, dataYouCanTrust, cleaning, summaries, honestCharts, checkTheAi],
 };
 
 export default course;
