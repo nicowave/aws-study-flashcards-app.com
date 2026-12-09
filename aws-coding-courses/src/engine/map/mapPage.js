@@ -9,6 +9,7 @@
 // circles: Leaflet's default marker is a PNG it finds by a relative address,
 // which a srcdoc page cannot load (seen in the 2026-12-08 trial).
 import { readMapFiles, layersOf, featuresOf, drawnLayers, MAP_DOCUMENT } from './mapFiles';
+import { gridStats, reclassify, rampColor, CLASS_COLORS, UNMATCHED_COLOR } from './raster';
 
 const escapeScript = (code) => code
   .replace(/<\/(script)/gi, '<\\/$1')
@@ -39,13 +40,18 @@ function drawMap(config) {
       const g = L.geoJSON(layer.data, {
         attribution: layer.attribution || undefined,
         // style applies to every layer, circle markers too: points get theirs here
-        style: (feature) => (/Point$/.test(feature.geometry.type)
-          ? { color: '#ffffff', weight: 2, fillColor: layer.color, fillOpacity: 1 }
-          : { color: layer.color, weight: 2, fillOpacity: 0.35 }),
+        style: (feature) => {
+          // A raster cell: its colour comes from its value; a NoData cell is clear but can still be selected
+          if (feature.nodata) return { stroke: false, fillOpacity: 0 };
+          if (feature.fill) return { color: feature.fill, weight: 0.5, opacity: 0.8, fillColor: feature.fill, fillOpacity: 0.8 }; // a hairline of the same colour hides the seams between cells
+          return /Point$/.test(feature.geometry.type)
+            ? { color: '#ffffff', weight: 2, fillColor: layer.color, fillOpacity: 1 }
+            : { color: layer.color, weight: 2, fillOpacity: 0.35 };
+        },
         pointToLayer: (feature, latlng) => L.circleMarker(latlng, { radius: 7 }),
         onEachFeature: (feature, l) => l.bindPopup(table(layer.name, feature.properties)),
       }).addTo(map);
-      drawn.push({ name: layer.name, color: layer.color, group: g });
+      drawn.push({ name: layer.name, color: layer.color, group: g, items: layer.legend || [] });
     } catch (e) {
       notice(`${layer.file}: ${e.message === 'Invalid GeoJSON object.' ? 'this is JSON, but not GeoJSON (each feature needs a "type" and a "geometry").' : e.message}`);
     }
@@ -55,7 +61,10 @@ function drawMap(config) {
   const legend = L.control({ position: 'topright' });
   legend.onAdd = () => {
     const div = L.DomUtil.create('div', 'legend');
-    div.innerHTML = (config.title ? `<strong>${esc(config.title)}</strong>` : '') + drawn.slice().reverse().map((d) => `<div><span class="swatch" style="background:${esc(d.color)}"></span>${esc(d.name)}</div>`).join('');
+    const item = (i) => `<div class="legend-item"><span class="swatch" style="background:${esc(i.color)}"></span>${esc(i.label)}</div>`;
+    div.innerHTML = (config.title ? `<strong>${esc(config.title)}</strong>` : '') + drawn.slice().reverse().map((d) => (d.items.length
+      ? `<div>${esc(d.name)}</div>${d.items.map(item).join('')}`
+      : `<div><span class="swatch" style="background:${esc(d.color)}"></span>${esc(d.name)}</div>`)).join('');
     return div;
   };
   if (drawn.length) legend.addTo(map);
@@ -75,6 +84,7 @@ html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; }
 #notices p { margin: 4px 0; }
 .legend { background: #fff; padding: 6px 10px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .legend strong { display: block; margin-bottom: 2px; }
+.legend-item { padding-left: 10px; font-size: 13px; }
 .swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
 .identify table { border-collapse: collapse; margin-top: 4px; }
 .identify th, .identify td { border-top: 1px solid #ddd; padding: 2px 6px; text-align: left; font-weight: normal; }
@@ -84,6 +94,34 @@ html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; }
 const positions = (c, out = []) => { if (typeof c?.[0] === 'number') out.push(c); else if (Array.isArray(c)) c.forEach((x) => positions(x, out)); return out; };
 /** Every position a longitude and latitude? (A geometry Leaflet can place.) */
 const onEarth = (g) => (g.type === 'GeometryCollection' ? (g.geometries || []).every(onEarth) : positions(g.coordinates).every(([x, y]) => Math.abs(x) <= 180 && Math.abs(y) <= 90));
+
+const fmt = (n) => (n === null ? '–' : String(Math.round(n * 10) / 10));
+
+// Colours a raster layer's cells (in the grid's order) and makes its legend: a ramp
+// from the lowest to the highest value, or one colour per row of its reclass table
+const paintRaster = (layer, grid, features, notices) => {
+  const { min, max } = gridStats(grid);
+  if (layer.reclass) {
+    const { classOf, unmatched } = reclassify(grid, layer.reclass);
+    const rowOf = (v) => layer.reclass.findIndex((r) => r[2] === classOf(v));
+    for (const f of features) {
+      const v = f.properties.value;
+      if (v === null) { f.nodata = true; continue; }
+      const k = classOf(v);
+      f.properties = { ...f.properties, class: k === undefined ? null : k };
+      f.fill = k === undefined ? UNMATCHED_COLOR : CLASS_COLORS[rowOf(v) % CLASS_COLORS.length];
+    }
+    if (unmatched) notices.push(`${layer.file}: ${unmatched} cell${unmatched > 1 ? 's' : ''} fell in no range of the reclass table, so ${unmatched > 1 ? 'they keep their' : 'it keeps its'} original value (grey), as QGIS's Reclassify by table does by default.`);
+    const legend = layer.reclass.map((r, i) => ({ color: CLASS_COLORS[i % CLASS_COLORS.length], label: `${r[0] === null ? '−∞' : r[0]} < value ≤ ${r[1] === null ? '∞' : r[1]}: ${r[2]}` }));
+    return { legend: unmatched ? [...legend, { color: UNMATCHED_COLOR, label: 'In no range: kept as it was' }] : legend };
+  }
+  for (const f of features) {
+    const v = f.properties.value;
+    if (v === null) f.nodata = true;
+    else f.fill = rampColor(v, min, max);
+  }
+  return { legend: [{ color: `linear-gradient(90deg, ${rampColor(0, 0, 1)}, ${rampColor(0.5, 0, 1)}, ${rampColor(1, 0, 1)})`, label: `${fmt(min)} to ${fmt(max)}` }] };
+};
 
 /**
  * The whole page for a map step's preview.
@@ -114,7 +152,12 @@ export const buildMapPage = ({ files, leaflet }) => {
   const config = {
     title,
     notices,
-    layers: layers.map((l) => ({ ...l, data: { type: 'FeatureCollection', features: featuresOf(drawn[l.file]).filter((f) => f && f.geometry && f.geometry.type && onEarth(f.geometry)) } })),
+    layers: layers.map((l) => {
+      const features = featuresOf(drawn[l.file]).filter((f) => f && f.geometry && f.geometry.type && onEarth(f.geometry));
+      const out = { ...l, data: { type: 'FeatureCollection', features } };
+      if (l.raster) Object.assign(out, paintRaster(l, data[l.file], features, notices));
+      return out;
+    }),
   };
   const json = JSON.stringify(config).replace(/</g, '\\u003c');
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
