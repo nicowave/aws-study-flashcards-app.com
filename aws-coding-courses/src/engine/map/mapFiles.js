@@ -7,7 +7,11 @@
 //   { "title": "...", "layers": [{ "file": "parks.geojson", "name": "Parks", "color": "#2e7d32" }, ...] }
 // The first layer listed is drawn on top, as in QGIS's Layers panel (the list
 // is read top to bottom; the map is painted bottom to top). Without a
-// map.json every .geojson file is a layer, in the step's file order.
+// map.json every .geojson file is a layer, in the step's file order. A layer may
+// say which CRS its file's coordinates are in ("crs": "EPSG:26985"; projection.js):
+// GeoJSON is WGS 84 by its standard, so that is the default.
+
+import { CRS_DEFS, crsCode, toWgs84 } from './projection';
 
 export const MAP_DOCUMENT = 'map.json';
 export const DATA_FILE = /\.(geojson|json)$/;
@@ -164,7 +168,9 @@ export const layersOf = (files, data) => {
     if (!l || typeof l.file !== 'string') { problems.push(`Layer ${i + 1} in ${MAP_DOCUMENT} needs a "file".`); return; }
     if (!(l.file in files)) { problems.push(`${MAP_DOCUMENT} names ${l.file}, which isn't one of this step's files.`); return; }
     if (data[l.file] === null) return; // its own read error is already reported
-    layers.push({ file: l.file, name: l.name || l.file.replace(/\.geojson$/, ''), color: l.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length], attribution: l.attribution || null });
+    const crs = crsCode(l.crs);
+    if (!crs) { problems.push(`${MAP_DOCUMENT}: "crs": "${l.crs}" for ${l.file} isn't one the practice map knows (${Object.keys(CRS_DEFS).join(', ')}). Write it like "EPSG:4326".`); return; }
+    layers.push({ file: l.file, name: l.name || l.file.replace(/\.geojson$/, ''), color: l.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length], attribution: l.attribution || null, crs });
   });
   return { title: doc?.title || null, layers, problems };
 };
@@ -180,11 +186,16 @@ export const featuresOf = (value) => {
 
 /**
  * What a map step's check gets, the same on the site and in the tests:
- * { data: { path: value | null }, errors (unreadable files), layers (top first),
- *   problems (map.json naming files that aren't there), files (the texts), kind: 'run' }.
+ * { data: { path: value | null }, errors (unreadable files), layers (top first, each
+ *   with its "crs"), problems (map.json naming files that aren't there or a CRS we
+ *   don't know), drawn: { path: value in WGS 84 } (each layer as the map draws it:
+ *   data reprojected from its layer's crs), files (the texts), kind: 'run' }.
  */
 export const mapCheckArgs = (files) => {
   const { data, errors } = readMapFiles(files);
   const { layers, problems } = layersOf(files, data);
-  return { data, errors, layers, problems, files, kind: 'run' };
+  return { data, errors, layers, problems, drawn: drawnLayers(data, layers), files, kind: 'run' };
 };
+
+/** Every layer's data in WGS 84, as the map draws it. */
+export const drawnLayers = (data, layers) => Object.fromEntries(layers.map((l) => [l.file, toWgs84(data[l.file], l.crs)]));

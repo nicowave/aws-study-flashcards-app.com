@@ -6,14 +6,15 @@
 // No "Start here": the shared one sets up an AWS account and a terminal, which this course
 // doesn't need. Tutorial 1 installs QGIS in its Build it step instead.
 //
-// Published: Tutorial 1 (free) and Tutorial 2 (vector data and GeoJSON). Planned: datums, coordinate
-// systems and projections; raster data; asking the map questions; free data, licences
+// Published: Tutorial 1 (free), Tutorial 2 (vector data and GeoJSON) and Tutorial 3 (datums,
+// coordinate systems and projections). Planned: raster data; asking the map questions; free data, licences
 // and a map people can read. Until they are written the unlock card names what exists.
 import meta from './meta.json';
 import { siblingsOf } from '../../shared/courseSites';
 import { pricingFaq } from '../../shared/pricingFaq';
 import whatAGisIs from './tutorials/01-what-a-gis-is';
 import vectorData from './tutorials/02-vector-data-geojson';
+import whereOnEarth from './tutorials/03-where-on-earth';
 
 const course = {
   ...meta,
@@ -37,6 +38,7 @@ QGIS ► Layer ► Add Layer ► Add Vector Layer…`,
     'Choose between **points, lines and polygons**, and order layers so a map is readable',
     'Read and fix **GeoJSON**, the format web maps and many tools exchange data in',
     'Find and repair **invalid geometry** in QGIS, and package layers in a **GeoPackage**',
+    'Pick the right **coordinate reference system**, and measure areas and distances that are true on the ground',
   ],
   // The engine's defaults speak of a practice terminal and an AWS account; this course has neither
   labels: {
@@ -57,7 +59,7 @@ QGIS ► Layer ► Add Layer ► Add Vector Layer…`,
 - Rebuild one of the practice maps with real public data from your own town, and post the exported map with its sources.
 - Look at the other GIS courses on the [GIS track](https://aws-study-flashcards-app.com/gis/).`,
   siblings: siblingsOf(meta.id),
-  tutorials: [whatAGisIs, vectorData],
+  tutorials: [whatAGisIs, vectorData, whereOnEarth],
 };
 
 export default course;
