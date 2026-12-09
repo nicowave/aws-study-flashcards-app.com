@@ -54,6 +54,28 @@ export const shapeProblems = (feature, name = 'The feature') => {
   return out;
 };
 
+/**
+ * Rings wound against RFC 7946 3.1.6 (exterior counterclockwise, holes clockwise), in
+ * plain words; [] when every ring follows it. Kept apart from shapeProblems on purpose:
+ * the RFC says parsers SHOULD NOT reject such polygons, so only a step about winding
+ * asks for it. Note that QGIS's "Force right-hand-rule" winds the other way (exterior
+ * clockwise): the two "right-hand rules" disagree.
+ */
+export const windingProblems = (feature, name = 'The feature') => {
+  const g = feature?.geometry;
+  const polygons = g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : [];
+  const out = [];
+  for (const rings of polygons) {
+    (rings || []).forEach((ring, i) => {
+      if (!Array.isArray(ring) || ring.length < 4) return;
+      const clockwise = turf.booleanClockwise(ring);
+      if (i === 0 && clockwise) out.push(`${name}: its outer ring runs clockwise. GeoJSON wants outer rings counterclockwise.`);
+      if (i > 0 && !clockwise) out.push(`${name}: hole ${i} runs counterclockwise. GeoJSON wants holes clockwise.`);
+    });
+  }
+  return out;
+};
+
 /** Is the feature entirely inside the bounding box [west, south, east, north]? */
 export const insideBox = (feature, box) => positionsOf(feature?.geometry).every(([x, y]) => x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3]);
 

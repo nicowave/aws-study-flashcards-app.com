@@ -92,6 +92,7 @@ const PRODUCT_ENV = {
   "typescript-for-aws": "TYPESCRIPT_COURSE",
   "tech-spanish": "TECH_SPANISH_COURSE",
   "react-for-aws": "REACT_COURSE",
+  "understanding-gis": "UNDERSTANDING_GIS_COURSE",
 };
 const envPrice = (name) => process.env[name] || "";
 const INTERVALS = ["month", "year"];
@@ -453,30 +454,47 @@ async function buyerHistory(stripe, uid, customerId, email) {
 }
 
 // The default portal ("Manage billing") has plan switching off: its product list would let a
-// subscriber move to any other product. scripts/stripe-subscription-setup.mjs makes a second
-// configuration, tagged with this purpose, that the monthly -> yearly confirm link uses.
+// subscriber move to any other product. scripts/stripe-subscription-setup.mjs makes interval-switch
+// configurations, tagged with this purpose, that the monthly -> yearly confirm link uses. Stripe
+// allows at most 10 products per configuration, so there is one per group of 10 products, each
+// tagged metadata.plans (a comma-separated list): the link uses the one that lists the plan.
 const SWITCH_PORTAL_PURPOSE = "interval-switch";
 let switchConfigPromise = null;
-/** The interval-switch portal configuration's ID, or null (then the flow uses the default portal). */
-function switchConfigurationId(stripe) {
+/** The active interval-switch configurations (cached per container), or [] when the lookup fails. */
+function switchConfigurations(stripe) {
   if (!switchConfigPromise) {
     switchConfigPromise = (async () => {
       const { data } = await stripe.billingPortal.configurations.list({ active: true, limit: 100 });
-      return data.find((c) => !c.is_default && c.metadata?.purpose === SWITCH_PORTAL_PURPOSE)?.id || null;
+      return data.filter((c) => !c.is_default && c.metadata?.purpose === SWITCH_PORTAL_PURPOSE);
     })().catch((err) => {
-      console.error("[billing] Could not look up the interval-switch portal configuration:", err.message);
+      console.error("[billing] Could not look up the interval-switch portal configurations:", err.message);
       switchConfigPromise = null; // try again on the next call
-      return null;
+      return [];
     });
   }
   return switchConfigPromise;
 }
 
+/**
+ * The interval-switch configuration for a plan, or null (then the flow uses the default portal).
+ * A configuration from before groups existed has no metadata.plans: it served every plan, so it is
+ * used when no configuration names the plan.
+ */
+async function switchConfigurationId(stripe, plan) {
+  const configs = await switchConfigurations(stripe);
+  const named = configs.find((c) => (c.metadata?.plans || "").split(",").includes(plan));
+  if (named) return named.id;
+  const untagged = configs.find((c) => !c.metadata?.plans);
+  if (untagged) return untagged.id;
+  if (configs.length) console.error(`[billing] No interval-switch portal configuration lists ${plan}: run scripts/stripe-subscription-setup.mjs --apply`);
+  return null;
+}
+
 /** Portal page that confirms moving an active monthly subscription to the plan's yearly price. */
-async function intervalSwitchUrl(stripe, customerId, subscription, yearlyPrice, returnBase) {
+async function intervalSwitchUrl(stripe, customerId, subscription, yearlyPrice, returnBase, plan) {
   const params = { customer: customerId, return_url: returnBase };
   try {
-    const configuration = await switchConfigurationId(stripe);
+    const configuration = await switchConfigurationId(stripe, plan);
     const session = await stripe.billingPortal.sessions.create({
       ...params,
       ...(configuration && { configuration }),
@@ -567,7 +585,7 @@ async function createCheckoutSession(data, user, stripe) {
       const yearly = PRICES[plan]?.year;
       if (!yearly) throw new CallableError("FAILED_PRECONDITION", `Plan not available: ${plan} (yearly)`);
       console.log(`[billing] uid=${uid} switching ${plan} from monthly to yearly in the portal`);
-      return { url: await intervalSwitchUrl(stripe, customerId, current, yearly, returnBase), switchInterval: true };
+      return { url: await intervalSwitchUrl(stripe, customerId, current, yearly, returnBase, plan), switchInterval: true };
     }
     if (covered) {
       try {
