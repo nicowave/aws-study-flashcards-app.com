@@ -9,8 +9,8 @@
 // own spreadsheet. No live AI anywhere on the page.
 //
 // Published: Start here and Tutorial 1 (both free), Tutorial 2 (data you can trust),
-// Tutorial 3 (cleaning), Tutorial 4 (summaries), Tutorial 5 (honest charts), Tutorial 6 (check the AI).
-// Planned (roadmap, "First course to build now"): a one-page brief.
+// Tutorial 3 (cleaning), Tutorial 4 (summaries), Tutorial 5 (honest charts), Tutorial 6 (check the AI),
+// Tutorial 7 (present it): every planned tutorial, so the unlock card uses the default line.
 import meta from './meta.json';
 import { siblingsOf } from '../../shared/courseSites';
 import { pricingFaq } from '../../shared/pricingFaq';
@@ -21,6 +21,7 @@ import cleaning from './tutorials/03-cleaning';
 import summaries from './tutorials/04-summaries';
 import honestCharts from './tutorials/05-honest-charts';
 import checkTheAi from './tutorials/06-check-the-ai';
+import presentIt from './tutorials/07-present-it';
 
 const course = {
   ...meta,
@@ -46,7 +47,6 @@ for the whole company and each region?`,
   labels: {
     'home.tutorialsLede': 'Each one starts with a request someone really gets at work. Read a little, practise here, check an AI answer for mistakes, then do it for real in your own spreadsheet.',
     'unlock.project': 'A Build it task at the end of each tutorial, in your own spreadsheet, ending in a one-page brief you can show',
-    'unlock.allTutorials': () => 'Every tutorial, as each one is published',
   },
   pricingLede: 'Every tutorial with every practice step, quiz, flashcard deck and spreadsheet task. Pay monthly or yearly and cancel anytime. Also included in Pro, with every other course and certification game.',
   faq: [
@@ -61,7 +61,7 @@ for the whole company and each region?`,
   afterCourse: `**Next steps:**
 - Pick one question someone asked you at work this month and write it the way Tutorial 1 does: what is measured, when, compared with what, and for which part.`,
   siblings: siblingsOf(meta.id),
-  tutorials: [startHere, askAQuestion, dataYouCanTrust, cleaning, summaries, honestCharts, checkTheAi],
+  tutorials: [startHere, askAQuestion, dataYouCanTrust, cleaning, summaries, honestCharts, checkTheAi, presentIt],
 };
 
 export default course;
