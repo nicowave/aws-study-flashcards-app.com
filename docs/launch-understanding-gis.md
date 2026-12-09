@@ -11,7 +11,7 @@ The first course of the GIS track (`docs/courses-roadmap.md`, "GIS track"). Its 
 
 Every course footer shows the course as "coming soon".
 
-**What the code doesn't have yet: the course can't be sold.** Stripe's Customer Portal lets customers switch plans (monthly ↔ yearly) among **at most 10 products** per portal configuration. Stripe's docs say: "you can specify a maximum of 10 products for them to choose from in a single portal configuration" (docs.stripe.com/customer-management, Limitations, read 2026-12-08). The Study Hub sells 10 today, so Understanding GIS would be the 11th. Step 2 decides how to handle that, and only then does the course become a backend product.
+**Selling it:** Understanding GIS is the 11th product. Stripe's Customer Portal lets customers switch plans (monthly ↔ yearly) among **at most 10 products** per portal configuration. Stripe's docs say: "you can specify a maximum of 10 products for them to choose from in a single portal configuration" (docs.stripe.com/customer-management, Limitations, read 2026-12-08). The owner chose (2026-12-08) to split the switch portal: one configuration per group of up to 10 products, and checkout picks the one that lists the plan (`docs/stripe-setup.md`). The code for that and the course's product wiring are merged. What is left is step 2: run the setup script and deploy the backend.
 
 Run every step from the repo root on your Mac, with the **default** AWS profile.
 
@@ -40,25 +40,28 @@ It prints the new CloudFront id. Then make three changes in `deploy.sh`:
 2. Add `maps` to `all` the way `react` is.
 3. Add a `maps` row to `SITES` in `scripts/deploy.test.mjs`. Ask Claude to do the code part.
 
-## 2. Make the course sellable (code first, then Stripe)
+## 2. Prices, portal and backend (Stripe)
 
-This is a decision first. Then a pull request, then the usual price steps.
+Do this only once step 4 has put the course online (a buyer must find what they paid for). The code is ready: the course is a product in every list, and the switch portal is split into groups of 10.
 
-**Decide** how to handle the portal's 10-product limit:
-
-- **Split the switch portal (recommended).** The setup script makes one interval-switch portal configuration per group of at most 10 products. The monthly → yearly path picks the configuration that holds the subscription's product. Nothing changes for buyers.
-- **Something else** you prefer, for example keeping some products out of the in-portal switch.
-
-**Then a pull request.** The local branch `claude/understanding-gis-billing-wip` (in the session that wrote this) already lists `understanding-gis` everywhere a product is listed: `PRODUCTS`, `ALL_PRODUCTS`, `PRODUCT_ENV`, `PRICE_PRODUCTS`, the setup script and `access-codes.mjs`. It fails only the portal limit. The pull request adds the split, or whatever you choose.
-
-**After it merges**, as for React:
+Plan first, then apply:
 
 ```bash
 node scripts/stripe-subscription-setup.mjs
 node scripts/stripe-subscription-setup.mjs --apply --write-env
 ```
 
-Then `cdk deploy` in `aws-backend/`.
+The plan should show:
+
+- a new product "Understanding GIS" with its $11/month and $69/year prices;
+- an update of the existing switch configuration, which becomes group 1 with 10 products;
+- a new switch configuration for group 2, holding Understanding GIS.
+
+Then deploy the backend from `aws-backend/`:
+
+```bash
+npx cdk deploy
+```
 
 ## 3. Share image
 
@@ -70,7 +73,7 @@ Add an `understanding-gis` entry to `aws-study-homepage/scripts/build-share-imag
 ./deploy.sh maps
 ```
 
-Check the bundle hash changed (`curl` the page), open Tutorial 1, and do both map steps. You can do this before step 2: until then, the unlock card says purchases open soon.
+Check the bundle hash changed (`curl` the page), open Tutorial 1, and do both map steps. Do this before step 2: until then, the unlock card says purchases open soon.
 
 ## 5. Go live
 

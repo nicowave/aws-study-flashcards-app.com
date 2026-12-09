@@ -25,6 +25,8 @@ process.env.USER_POOL_CLIENT_ID = "test-client";
 process.env.STRIPE_PRICE_ALL_ACCESS_YEARLY = "price_pro_year";
 process.env.STRIPE_PRICE_REACT_COURSE_MONTHLY = "price_react_month";
 process.env.STRIPE_PRICE_REACT_COURSE_YEARLY = "price_react_year";
+process.env.STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY = "price_gis_month";
+process.env.STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_YEARLY = "price_gis_year";
 
 const lib = req("@aws-sdk/lib-dynamodb");
 let table = new Map();
@@ -54,10 +56,12 @@ function fresh() {
   table.set(key("USER#u1", "BILLING"), { PK: "USER#u1", SK: "BILLING", stripeCustomerId: "cus_me" });
 }
 // Just enough Stripe for a checkout and a webhook sync: no subscriptions yet, then the one checkout made
-function fakeStripe(subs = []) {
+function fakeStripe(subs = [], portalConfigs = []) {
   const sessions = [];
+  const portal = [];
   return {
     sessions,
+    portal,
     customers: {
       retrieve: async (id) => ({ id }),
       create: async () => ({ id: "cus_me" }),
@@ -72,7 +76,15 @@ function fakeStripe(subs = []) {
         },
       },
     },
-    billingPortal: { configurations: { list: async () => ({ data: [], has_more: false }) } },
+    billingPortal: {
+      configurations: { list: async () => ({ data: portalConfigs, has_more: false }) },
+      sessions: {
+        create: async (params) => {
+          portal.push(params);
+          return { url: "https://billing.stripe.test/switch" };
+        },
+      },
+    },
   };
 }
 
@@ -91,6 +103,7 @@ test("the plan's env name is the same in the function, the stack and the setup s
     "the setup script writes the names the function reads"
   );
   assert.equal(PRODUCT_ENV["react-for-aws"], "REACT_COURSE");
+  assert.equal(PRODUCT_ENV["understanding-gis"], "UNDERSTANDING_GIS_COURSE");
 });
 
 test("with its prices set, React for AWS sells monthly and yearly with those prices", async () => {
@@ -139,4 +152,47 @@ test("the webhook grants React for AWS for its prices, even without plan metadat
     assert.equal(ent.allAccess, false);
     assert.deepEqual(ent.certs, ["react-for-aws"]);
   }
+});
+
+test("with its prices set, Understanding GIS sells monthly and yearly, back to maps.", async () => {
+  for (const [interval, price] of [["month", "price_gis_month"], ["year", "price_gis_year"]]) {
+    fresh();
+    const stripe = fakeStripe();
+    const res = await createCheckoutSession(
+      { plan: "understanding-gis", interval, returnUrl: "https://maps.aws-study-flashcards-app.com" },
+      user,
+      stripe
+    );
+    assert.equal(res.url, "https://checkout.stripe.test/session");
+    const params = stripe.sessions[0];
+    assert.deepEqual(params.line_items, [{ price, quantity: 1 }]);
+    assert.equal(params.metadata.plan, "understanding-gis");
+    assert.match(params.success_url, /^https:\/\/maps\.aws-study-flashcards-app\.com\/\?checkout=success/);
+  }
+  assert.equal(planForPrice("price_gis_year"), "understanding-gis");
+});
+
+test("Understanding GIS, the 11th product, switches monthly to yearly through group 2's portal configuration", async () => {
+  fresh();
+  // Stripe allows 10 products per configuration: the setup script puts the 11th in a second group
+  const configs = [
+    { id: "bpc_switch", is_default: false, metadata: { purpose: "interval-switch", group: "1", plans: "cloud-practitioner,react-for-aws" } },
+    { id: "bpc_switch2", is_default: false, metadata: { purpose: "interval-switch", group: "2", plans: "understanding-gis" } },
+  ];
+  const monthly = {
+    id: "sub_gis",
+    status: "active",
+    customer: "cus_me",
+    metadata: { plan: "understanding-gis" },
+    items: { data: [{ id: "si_gis", price: { id: "price_gis_month", recurring: { interval: "month" } } }] },
+  };
+  const stripe = fakeStripe([monthly], configs);
+  const res = await createCheckoutSession(
+    { plan: "understanding-gis", interval: "year", returnUrl: "https://maps.aws-study-flashcards-app.com" },
+    user,
+    stripe
+  );
+  assert.equal(res.switchInterval, true);
+  assert.equal(stripe.portal[0].configuration, "bpc_switch2");
+  assert.deepEqual(stripe.portal[0].flow_data.subscription_update_confirm.items, [{ id: "si_gis", price: "price_gis_year", quantity: 1 }]);
 });
