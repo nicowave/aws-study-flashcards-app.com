@@ -39,8 +39,9 @@
 // Re-checked by an independent reviewer the same day. Not used: Microsoft's archived "best
 // practices for anonymous sharing" page.
 //
-// The "check the AI" step (an AI's sharing settings make a folder public) uses the `spot`
-// step kind: it is added once that is on main.
+// The "check the AI" step (an AI's sharing settings make a folder public) is in checkTheAi.js.
+
+import { cloudAndSaasAi } from './checkTheAi';
 
 const cloudAndSaas = {
   slug: 'cloud-and-saas',
@@ -220,6 +221,7 @@ An "Anyone" link is like a key under the doormat: whoever finds it, or is handed
         },
       },
     },
+    cloudAndSaasAi,
     {
       id: 'build-audit-sharing',
       kind: 'build',

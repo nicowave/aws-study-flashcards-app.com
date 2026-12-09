@@ -600,3 +600,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-08: Tech Basics Tutorial 7 (security basics) in review.
 - 2026-12-08: Tech Basics Tutorial 8 (troubleshoot like IT) in review: every planned Tech Basics tutorial is written (#161, #164, #165, #167 to #172). Still to add: one "check the AI" step per tutorial, once the `spot` kind (#162) is on main. Owner: the name `tech.` and `docs/launch-tech-basics.md`.
 - 2026-12-09: the owner confirmed `tech.` for Tech Basics (`docs/launch-tech-basics.md` step 0 done).
+- 2026-12-09: #160 and #162 merged (owner). Tech Basics stack brought up to main; one "check the AI" (`spot`) step per Tech Basics tutorial in review.

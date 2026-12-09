@@ -50,8 +50,9 @@
 // exact SmartScreen dialog text and its colour; that Installed apps
 // shows each app's version.
 //
-// The "check the AI" step (an AI recommends a download site that isn't the vendor's) uses
-// the `spot` step kind: it is added once that is on main.
+// The "check the AI" step (an AI recommends a download site that isn't the vendor's) is in checkTheAi.js.
+
+import { softwareAi } from './checkTheAi';
 
 const software = {
   slug: 'software',
@@ -220,6 +221,7 @@ Pictures, icons and music have licences too. **Creative Commons** licences give 
         },
       },
     },
+    softwareAi,
     {
       id: 'build-updates-and-versions',
       kind: 'build',

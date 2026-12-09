@@ -46,8 +46,9 @@
 // Not verified, so not in the lesson: "Copy as path" in File Explorer, Option-Command-C
 // on a Mac, and what the Recycle Bin does with files deleted from a network drive.
 //
-// The "check the AI" step (an AI's cleanup advice would delete the only copy) uses the
-// `spot` step kind: it is added once that is on main.
+// The "check the AI" step (an AI would empty the recycle bin before restoring) is in checkTheAi.js.
+
+import { filesAndFoldersAi } from './checkTheAi';
 
 const filesAndFolders = {
   slug: 'files-and-folders',
@@ -228,6 +229,7 @@ One trap: Microsoft notes that files deleted from the cloud, *"including files m
         },
       },
     },
+    filesAndFoldersAi,
     {
       id: 'build-find-a-file',
       kind: 'build',

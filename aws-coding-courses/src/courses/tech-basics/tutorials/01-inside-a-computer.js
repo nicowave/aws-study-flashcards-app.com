@@ -38,8 +38,9 @@
 // Re-checked by an independent reviewer the same day. Not verified, so not in the lesson: opening Activity Monitor from Spotlight, and
 // right-clicking Start for Task Manager (seen only in a search excerpt).
 //
-// The "check the AI" step (an AI says "buy more RAM" when the disk is full) uses the
-// `spot` step kind, built in another session: it is added once that is on main.
+// The "check the AI" step (an AI says "buy more RAM" when the disk is full) is in checkTheAi.js.
+
+import { insideAComputerAi } from './checkTheAi';
 
 const insideAComputer = {
   slug: 'inside-a-computer',
@@ -208,6 +209,7 @@ IT teams write problems down as **tickets** (a written request for help), and th
         },
       },
     },
+    insideAComputerAi,
     {
       id: 'build-look-inside',
       kind: 'build',

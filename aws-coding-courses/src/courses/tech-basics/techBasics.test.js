@@ -1,6 +1,7 @@
 // Tech Basics for Everyone: checks that the shared course tests don't make.
 // - Quizzes don't give their answers away by position (Quiz.jsx shows options in order).
 // - Tutorial 8's rewrite step passes good tickets written in other words, and fails poor ones.
+// - Every tutorial has a "check the AI" step, and the three reasons each get used.
 import { describe, it, expect } from 'vitest';
 import course from './index';
 import { checkRewrite } from '../../engine/steps/rewriteCheck';
@@ -39,5 +40,31 @@ describe('Tutorial 8: write a ticket that gets solved', () => {
     expect(ok('URGENT. My computer is a total mess since this morning and I\'m stuck on the budget report. Yesterday I complained to my team. I tried nothing. Access denied. Please hurry, fix it as soon as you can.')).toBe(false);
     expect(ok(step.source)).toBe(false);
     expect(ok('Access denied on the Budgets folder on S: since 9:00, worked yesterday, colleagues fine, restarted, fix ASAP for the noon report please, thanks.')).toBe(false);
+  });
+});
+
+describe('Check the AI (spot) steps', () => {
+  const tutorials = course.tutorials.filter((t) => t.number > 0);
+  const spots = tutorials.map((t) => ({ slug: t.slug, s: t.steps.find((x) => x.kind === 'spot') }));
+
+  it('every tutorial has one, before its Build it step', () => {
+    for (const { slug, s } of spots) expect(s, slug).toBeTruthy();
+    for (const t of tutorials) {
+      const kinds = t.steps.map((x) => x.kind);
+      expect(kinds.indexOf('spot'), t.slug).toBeLessThan(kinds.lastIndexOf('build'));
+    }
+  });
+
+  it('each step has at least two wrong lines and two right ones to leave alone', () => {
+    for (const { slug, s } of spots) {
+      const wrong = s.lines.map((l, i) => (l.wrong ? i : -1)).filter((i) => i >= 0);
+      expect(wrong.length, slug).toBeGreaterThanOrEqual(2);
+      expect(s.lines.length - wrong.length, slug).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('across the course, every reason is the answer at least twice', () => {
+    const used = spots.flatMap(({ s }) => s.lines.filter((l) => l.wrong).map((l) => l.reason));
+    for (const r of [0, 1, 2]) expect(used.filter((u) => u === r).length).toBeGreaterThanOrEqual(2);
   });
 });
