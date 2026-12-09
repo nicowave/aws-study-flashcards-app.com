@@ -7,7 +7,8 @@
 // doesn't need. Tutorial 1 installs QGIS in its Build it step instead.
 //
 // Published: Tutorial 1 (free), Tutorial 2 (vector data and GeoJSON), Tutorial 3 (datums,
-// coordinate systems and projections) and Tutorial 4 (raster data). Planned: asking the map questions; free data, licences
+// coordinate systems and projections), Tutorial 4 (raster data) and Tutorial 5 (asking the map
+// questions). Planned: free data, licences
 // and a map people can read. Until they are written the unlock card names what exists.
 import meta from './meta.json';
 import { siblingsOf } from '../../shared/courseSites';
@@ -16,6 +17,7 @@ import whatAGisIs from './tutorials/01-what-a-gis-is';
 import vectorData from './tutorials/02-vector-data-geojson';
 import whereOnEarth from './tutorials/03-where-on-earth';
 import rasterData from './tutorials/04-raster-data';
+import askingQuestions from './tutorials/05-asking-questions';
 
 const course = {
   ...meta,
@@ -41,6 +43,7 @@ QGIS ► Layer ► Add Layer ► Add Vector Layer…`,
     'Find and repair **invalid geometry** in QGIS, and package layers in a **GeoPackage**',
     'Pick the right **coordinate reference system**, and measure areas and distances that are true on the ground',
     'Read and fix **raster** data, reclassify elevation into zones, and make slope and hillshade layers',
+    'Ask the map questions: select by **expression**, by **location** and **within a distance**, without the classic traps',
   ],
   // The engine's defaults speak of a practice terminal and an AWS account; this course has neither
   labels: {
@@ -61,7 +64,7 @@ QGIS ► Layer ► Add Layer ► Add Vector Layer…`,
 - Rebuild one of the practice maps with real public data from your own town, and post the exported map with its sources.
 - Look at the other GIS courses on the [GIS track](https://aws-study-flashcards-app.com/gis/).`,
   siblings: siblingsOf(meta.id),
-  tutorials: [whatAGisIs, vectorData, whereOnEarth, rasterData],
+  tutorials: [whatAGisIs, vectorData, whereOnEarth, rasterData, askingQuestions],
 };
 
 export default course;

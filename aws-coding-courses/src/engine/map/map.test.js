@@ -11,6 +11,8 @@ import { shapeProblems, windingProblems, insideBox, areaKm2, turf } from './geom
 import { leafletFiles } from './leafletPlugin';
 import { LEAFLET_VERSION, LEAFLET_BANNER, usesMapRuntime } from './mapRuntime';
 import { CRS_DEFS, crsCode, project, toWgs84, WGS84 } from './projection';
+import { parseExpression, evaluate, selectByExpression } from './expression';
+import { selectionsOf, metresBetween } from './selection';
 import { parseAsciiGrid, gridStats, gridCells, gridExtent, reclassify, slopeGrid, writeAsciiGrid } from './raster';
 
 const require = createRequire(import.meta.url);
@@ -355,6 +357,92 @@ describe('raster layers (Esri ASCII grids)', () => {
     expect(bad.problems[0]).toMatch(/row 1 has a min \(5\) that isn't below its max \(2\)/);
     const vector = mapCheckArgs({ 'p.geojson': collection(POINT), 'map.json': JSON.stringify({ layers: [{ file: 'p.geojson', reclass: [[null, 1, 1]] }] }) });
     expect(vector.problems[0]).toMatch(/"reclass" is for a raster/);
+  });
+});
+
+describe('expressions (QGIS\'s Select by expression)', () => {
+  const props = { name: 'Town Library', type: 'library', opened: 1962, phone: null, open_daily: false };
+  const ev = (src) => evaluate(parseExpression(src), props);
+  it('reads fields in double quotes, text in single quotes, numbers bare', () => {
+    expect(ev(`"type" = 'library'`)).toBe(true);
+    expect(ev(`type = 'library'`)).toBe(true);
+    expect(ev('"opened" < 2000 AND "open_daily" = FALSE')).toBe(true);
+    expect(ev(`"name" || ' (' || "type" || ')'`)).toBe('Town Library (library)');
+    expect(ev(`'it''s'`)).toBe("it's");
+  });
+  it('follows QGIS with NULL: comparisons give NULL, IS tells', () => {
+    expect(ev('"phone" = NULL')).toBe(null);
+    expect(ev('NULL = NULL')).toBe(null);
+    expect(ev('"phone" IS NULL')).toBe(true);
+    expect(ev('"phone" IS NOT NULL')).toBe(false);
+    expect(ev(`"phone" <> '555'`)).toBe(null);
+    expect(ev(`"phone" = '1' OR "type" = 'library'`)).toBe(true); // NULL OR TRUE
+    expect(ev(`"phone" = '1' AND "type" = 'library'`)).toBe(null); // NULL AND TRUE
+    expect(ev(`NOT ("phone" = '1')`)).toBe(null);
+  });
+  it('matches LIKE (case-sensitive), ILIKE and IN', () => {
+    expect(ev(`"name" LIKE 'Town%'`)).toBe(true);
+    expect(ev(`"name" LIKE 'town%'`)).toBe(false);
+    expect(ev(`"name" ILIKE 'town%'`)).toBe(true);
+    expect(ev(`"name" LIKE 'Town Librar_'`)).toBe(true);
+    expect(ev(`"type" IN ('school', 'library')`)).toBe(true);
+    expect(ev(`"type" NOT IN ('school', 'library')`)).toBe(false);
+    expect(ev(`"type" IN ('school', NULL)`)).toBe(null);
+  });
+  it('says what is wrong, where', () => {
+    const fs = [{ properties: props }];
+    expect(selectByExpression(`"type" = "library"`, fs).error).toBe(`Column "library" not found (at character 10). Text values go in single quotes: 'library'.`);
+    expect(selectByExpression(`"type" = 'library`, fs).error).toMatch(/single quotes is not closed\. \(at character 10\)/);
+    expect(selectByExpression(`"type" = 'library' "opened" > 1`, fs).error).toMatch(/doesn't belong here\. Join conditions with AND or OR/);
+    expect(selectByExpression(`upper("type") = 'LIBRARY'`, fs).error).toMatch(/upper\(\) is a QGIS function/);
+    expect(selectByExpression('', fs).error).toMatch(/empty/);
+  });
+});
+
+describe('selections (by expression, location and distance)', () => {
+  const park = polygon([RING]);
+  const inside = { type: 'Feature', properties: { kind: 'bench' }, geometry: { type: 'Point', coordinates: [-77.03, 38.889] } };
+  const outside = { type: 'Feature', properties: { kind: 'bench' }, geometry: { type: 'Point', coordinates: [-77.0, 38.889] } };
+  const fc = (...fs) => ({ type: 'FeatureCollection', features: fs });
+  it('selects by location with QGIS\'s predicates, and any of a list', () => {
+    const layers = [{ file: 'p.geojson', select: { location: { predicate: 'are within', of: 'parks.geojson' } } }, { file: 'parks.geojson' }];
+    const drawn = { 'p.geojson': fc(inside, outside), 'parks.geojson': fc(park) };
+    expect(selectionsOf(layers, drawn).selected).toEqual({ 'p.geojson': [0] });
+    layers[0].select.location.predicate = 'disjoint';
+    expect(selectionsOf(layers, drawn).selected).toEqual({ 'p.geojson': [1] });
+    layers[0].select.location.predicate = ['are within', 'disjoint'];
+    expect(selectionsOf(layers, drawn).selected).toEqual({ 'p.geojson': [0, 1] });
+    layers[0].select.location.predicate = 'within';
+    expect(selectionsOf(layers, drawn).problems[0]).toMatch(/"within" isn't a predicate the practice map knows \(intersect, contain, disjoint, touch, are within\)/);
+  });
+  it('selects within a distance in metres, and joins every part with AND', () => {
+    expect(Math.round(metresBetween(outside, park))).toBe(779);
+    expect(metresBetween(inside, park)).toBe(0);
+    const layers = [{ file: 'p.geojson', select: { distance: { of: 'parks.geojson', metres: 3000 }, expression: `"kind" = 'bench'` } }, { file: 'parks.geojson' }];
+    const drawn = { 'p.geojson': fc(inside, outside), 'parks.geojson': fc(park) };
+    expect(selectionsOf(layers, drawn).selected['p.geojson']).toEqual([0, 1]);
+    layers[0].select.distance.metres = 100;
+    expect(selectionsOf(layers, drawn).selected['p.geojson']).toEqual([0]);
+    layers[0].select.expression = `"kind" = 'tree'`;
+    expect(selectionsOf(layers, drawn).selected['p.geojson']).toEqual([]);
+    layers[0].select.distance = { of: 'roads.geojson', metres: 1 };
+    expect(selectionsOf(layers, drawn).problems[0]).toMatch(/"distance" needs "of", a layer listed in map\.json \(not roads\.geojson\)/);
+  });
+  it('gives the check the selection and draws it yellow with a count in the legend', () => {
+    const files = { 'p.geojson': JSON.stringify(fc(inside, outside)), 'map.json': JSON.stringify({ layers: [{ file: 'p.geojson', name: 'Benches', select: { expression: `"kind" = 'bench'` } }] }) };
+    expect(mapCheckArgs(files).selected).toEqual({ 'p.geojson': [0, 1] });
+    const { window, document, errors } = openMap(files);
+    expect(errors).toEqual([]);
+    expect(window.__practiceLayers).toEqual([{ name: 'Benches (2 selected)', features: 2, selected: 2 }]);
+    expect([...document.querySelectorAll('.leaflet-overlay-pane path')].every((p) => p.getAttribute('fill') === '#ffff00')).toBe(true);
+    window.close();
+  });
+  it('shows an expression error on the map', () => {
+    const files = { 'p.geojson': JSON.stringify(fc(inside)), 'map.json': JSON.stringify({ layers: [{ file: 'p.geojson', select: { expression: `"kind" = "bench"` } }] }) };
+    expect(mapCheckArgs(files).problems[0]).toMatch(/map\.json, p\.geojson, expression: Column "bench" not found/);
+    const { window, document } = openMap(files);
+    expect(document.querySelector('#notices').textContent).toMatch(/Column "bench" not found/);
+    window.close();
   });
 });
 
