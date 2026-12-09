@@ -6,6 +6,7 @@ import { SALES_CSV, TICKETS_CSV, parseCsv, columnsOf } from './data';
 import { monthsCovered } from './tutorials/01-ask-a-question';
 import { blankSatisfied } from './tutorials/02-data-you-can-trust';
 import { FACTS } from './tutorials/03-cleaning';
+import { FACTS as SUMMARY } from './tutorials/04-summaries';
 import { checkRewrite } from '../../engine/steps/rewriteCheck';
 import { checkAnswer } from '../../engine/steps/answerCheck';
 
@@ -46,6 +47,9 @@ describe('sample files', () => {
     expect(tickets[0].opened).toBe('2026-04-03');
     expect(columnsOf(TICKETS_CSV)).not.toContain('resolved_on');
     // Tutorial 3 quotes these
+    // Tutorial 4 quotes these (the answer to Dana: up overall, North and South down)
+    expect(SUMMARY).toMatchObject({ orders: 64, may: 1729, june: 2865.5, change: 65.7, wrongChange: 39.7, northMay: 708, northJune: 181, southMay: 884.5, southJune: 605, onlineShareJune: 72.6, replyMean: 22.7, replyMedian: 13, yes: 36, answered: 47, satisfiedOfAnswers: 76.6, satisfiedOfAll: 70.6, sevenMean: 21.4, sevenMedian: 9 });
+    expect(SUMMARY.onlineJune).toBeGreaterThan(SUMMARY.onlineMay);
     expect(FACTS).toEqual({ rows: 65, duplicates: 1, duplicateRevenue: 78, badRegions: 2, oddDates: 1, ordersAfter: 64 });
     expect(sales.find((r) => r.order_id === '1041').revenue).toBe('36.00');
     expect(sales.find((r) => r.order_id === '1017').revenue).toBe('92.00');
@@ -95,6 +99,6 @@ describe('lesson text', () => {
   });
 
   it('has a free Start here and a free Tutorial 1, then paid tutorials', () => {
-    expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true], [2, false], [3, false]]);
+    expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true], [2, false], [3, false], [4, false]]);
   });
 });
