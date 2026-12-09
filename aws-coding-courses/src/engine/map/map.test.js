@@ -10,6 +10,7 @@ import { buildMapPage } from './mapPage';
 import { shapeProblems, windingProblems, insideBox, areaKm2, turf } from './geometry';
 import { leafletFiles } from './leafletPlugin';
 import { LEAFLET_VERSION, LEAFLET_BANNER, usesMapRuntime } from './mapRuntime';
+import { CRS_DEFS, crsCode, project, toWgs84, WGS84 } from './projection';
 
 const require = createRequire(import.meta.url);
 
@@ -206,6 +207,73 @@ describe('the map page', () => {
     const { window } = openMap(files);
     expect(window.hacked).toBe(undefined);
     expect(window.__practiceLayers[0].features).toBe(1);
+    window.close();
+  });
+});
+
+describe('coordinate reference systems (a layer\'s "crs")', () => {
+  it('reads EPSG codes the way people write them, and only ones it knows', () => {
+    expect(crsCode(undefined)).toBe(WGS84);
+    expect(crsCode('EPSG:26985')).toBe('EPSG:26985');
+    expect(crsCode('epsg:32618')).toBe('EPSG:32618');
+    expect(crsCode(3857)).toBe('EPSG:3857');
+    expect(crsCode('EPSG:9999')).toBe(null);
+    expect(crsCode('UTM 18')).toBe(null);
+  });
+
+  it('projects to the values each system is defined by', () => {
+    // UTM: the zone's central meridian (75 deg W for zone 18) on the equator is x 500 000 m, y 0
+    const [x, y] = project([-75, 0], WGS84, 'EPSG:32618');
+    expect(x).toBeCloseTo(500000, 3);
+    expect(y).toBeCloseTo(0, 3);
+    // Web Mercator: the antimeridian is half the sphere's circumference (radius 6 378 137 m) east
+    expect(project([180, 0], WGS84, 'EPSG:3857')[0]).toBeCloseTo(Math.PI * 6378137, 3);
+    // Maryland State Plane: its origin (77 deg W, 37 deg 40' N) is false easting 400 000 m, northing 0
+    const [e, n] = project([-77, 37 + 2 / 3], WGS84, 'EPSG:26985');
+    expect(e).toBeCloseTo(400000, 3);
+    expect(n).toBeCloseTo(0, 3);
+    // ... and the same place in US survey feet (1200 / 3937 m each)
+    expect(project([-77, 37 + 2 / 3], WGS84, 'EPSG:2248')[0]).toBeCloseTo(400000 * 3937 / 1200, 0);
+    for (const code of Object.keys(CRS_DEFS)) {
+      const back = project(project([-76.49, 38.98], WGS84, code), code, WGS84);
+      expect(back[0]).toBeCloseTo(-76.49, 8);
+      expect(back[1]).toBeCloseTo(38.98, 8);
+    }
+  });
+
+  it('reprojects a layer for the map and the check, and leaves the file\'s data as it was', () => {
+    const at = project([-77.0365, 38.8895], WGS84, 'EPSG:26985');
+    const file = collection({ ...POINT, geometry: { type: 'Point', coordinates: at } });
+    const files = { 'places.geojson': file, 'map.json': JSON.stringify({ layers: [{ file: 'places.geojson', crs: 'EPSG:26985' }] }) };
+    const args = mapCheckArgs(files);
+    expect(args.problems).toEqual([]);
+    expect(args.layers[0].crs).toBe('EPSG:26985');
+    expect(args.data['places.geojson'].features[0].geometry.coordinates).toEqual(at);
+    const [lon, lat] = args.drawn['places.geojson'].features[0].geometry.coordinates;
+    expect(lon).toBeCloseTo(-77.0365, 8);
+    expect(lat).toBeCloseTo(38.8895, 8);
+    expect(toWgs84(null, 'EPSG:3857')).toBe(null);
+  });
+
+  it('names a CRS it doesn\'t know, and the layer is left out', () => {
+    const files = { 'places.geojson': collection(POINT), 'map.json': JSON.stringify({ layers: [{ file: 'places.geojson', crs: 'EPSG:2283' }] }) };
+    const args = mapCheckArgs(files);
+    expect(args.layers).toEqual([]);
+    expect(args.problems[0]).toMatch(/"crs": "EPSG:2283" for places\.geojson isn't one the practice map knows/);
+  });
+
+  it('on the map, says why metres read as degrees aren\'t drawn, and draws them once the layer has its crs', () => {
+    const at = project([-77.0365, 38.8895], WGS84, 'EPSG:26985');
+    const file = collection({ ...POINT, geometry: { type: 'Point', coordinates: at } });
+    let { window, document, errors } = openMap({ 'places.geojson': file });
+    expect(errors).toEqual([]);
+    expect(document.querySelector('#notices').textContent).toMatch(/places\.geojson: feature 1 has coordinates outside longitude -180 to 180 and latitude -90 to 90, so it isn't drawn\. Are they metres or feet\?/);
+    expect(window.__practiceLayers).toEqual([{ name: 'places', features: 0 }]);
+    window.close();
+    ({ window, document, errors } = openMap({ 'places.geojson': file, 'map.json': JSON.stringify({ layers: [{ file: 'places.geojson', crs: 'EPSG:26985' }] }) }));
+    expect(errors).toEqual([]);
+    expect(document.querySelector('#notices').hidden).toBe(true);
+    expect(window.__practiceLayers).toEqual([{ name: 'places', features: 1 }]);
     window.close();
   });
 });
