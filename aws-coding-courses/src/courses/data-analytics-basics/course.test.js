@@ -102,3 +102,13 @@ describe('lesson text', () => {
     expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true], [2, false], [3, false], [4, false]]);
   });
 });
+
+describe('Tutorial 4: the written answer for Dana', () => {
+  const step = course.tutorials.find((t) => t.slug === 'summaries').steps.find((s) => s.id === 'write-the-answer');
+  it('refuses "down 65.7%": the total rose', () => {
+    expect(checkRewrite('Yes, sales are down 65.7% from May to June, and North fell from $708 to $181 as well this month.', step).ok).toBe(false);
+  });
+  it('accepts more decimals than the lesson shows', () => {
+    expect(checkRewrite('No, revenue rose 65.73% from May to June overall, but North fell from $708 to $181, so watch the regions.', step).ok).toBe(true);
+  });
+});

@@ -181,7 +181,7 @@ ${MONTH_TABLE}`,
           explain: `(${money(F.june)} − ${money(F.may)}) ÷ ${money(F.may)} × 100 = ${F.change}%. Up, not down.`,
         },
         {
-          q: 'By how many dollars did **North\'s** revenue fall from May to June?',
+          q: 'By how many dollars did **North\'s** revenue fall from May to June? Type the size of the fall, with no minus sign.',
           answer: round(F.northMay - F.northJune, 2),
           tolerance: 0.5,
           hint: 'North in May minus North in June.',
@@ -258,7 +258,7 @@ All ${F.tickets} tickets in \`tickets.csv\` show the same pattern: the average f
       questions: [
         {
           q: `${F.yes} customers said they were satisfied, ${F.answered - F.yes} said they were not, and ${F.tickets - F.answered} didn't answer. What share of the customers **who answered** were satisfied?`,
-          options: [`${F.satisfiedOfAll}% (${F.yes} ÷ ${F.tickets})`, `${F.satisfiedOfAnswers}% (${F.yes} ÷ ${F.answered})`, `${round((F.yes / (F.answered - F.yes)) * 100)}% (${F.yes} ÷ ${F.answered - F.yes})`, 'It can\'t be worked out'],
+          options: [`${F.satisfiedOfAll}% (${F.yes} ÷ ${F.tickets})`, `${F.satisfiedOfAnswers}% (${F.yes} ÷ ${F.answered})`, `${round((F.answered / F.tickets) * 100)}% (${F.answered} ÷ ${F.tickets})`, 'It can\'t be worked out'],
           answer: 1,
           explain: `The question is about the customers who answered, so the denominator is ${F.answered}. Dividing by ${F.tickets} counts the ${F.tickets - F.answered} blanks as unhappy (Tutorial 2: a blank is "no answer").`,
         },
@@ -296,9 +296,9 @@ All ${F.tickets} tickets in \`tickets.csv\` show the same pattern: the average f
         { text: 'Every region grew in June, led by Online.', wrong: true, reason: 1, explain: 'North and South both fell. Only Online grew. A line like this, after the line about North, should make you stop and check.' },
         { text: `${F.satisfiedOfAll}% of the customers who answered the survey were satisfied (${F.yes} of ${F.tickets}).`, wrong: true, reason: 0, explain: `${F.tickets} is every ticket, including the ${F.tickets - F.answered} that didn't answer. Of those who answered, ${F.yes} of ${F.answered}: ${F.satisfiedOfAnswers}%.` },
         { text: `A typical customer waited ${Math.round(F.replyMean)} minutes for a first reply (the average).`, wrong: true, reason: 2, explain: `The average is pulled up by a few long waits. The typical customer, the median, waited ${F.replyMedian} minutes.` },
-        { text: 'Chat got the fastest replies of the three channels.' },
+        { text: `Online brought in ${F.onlineShareJune}% of June's revenue.` },
       ],
-      success: 'The AI wasn\'t lazy with the arithmetic. It chose the wrong base twice and the wrong kind of average once, and every result sounded reasonable. That is why "what did you divide by?" is the first question to ask any summary.',
+      success: 'The AI wasn\'t lazy with the arithmetic. It chose the wrong base twice and the wrong kind of average once, and it said something its own previous line contradicts. Every one of those lines sounded reasonable. That is why "what did you divide by?" is the first question to ask any summary.',
     },
     {
       id: 'write-the-answer',
@@ -311,12 +311,14 @@ All ${F.tickets} tickets in \`tickets.csv\` show the same pattern: the average f
       minWords: 20,
       mustUse: [
         { any: ['revenue', 'sales'], label: 'what is measured (revenue)' },
-        { any: [`${F.change}`, `${String(F.change).replace('.', ',')}`, `${Math.round(F.change)}%`, `${Math.round(F.change)} percent`], label: `the change from May to June (${F.change}%)` },
+        { any: [`${F.change}*`, `${String(F.change).replace('.', ',')}*`, `${Math.round(F.change)}%`, `${Math.round(F.change)} percent`], label: `the change from May to June (${F.change}%)` },
+        { any: ['up', 'rose', 'rise*', 'grew', 'grow*', 'higher', 'increase*', 'more', 'not down', "isn't down", "aren't down"], label: 'that revenue rose overall' },
         { any: ['north'], label: 'what happened to North' },
         { any: ['fell', 'fall*', 'down', 'drop*', 'lower', 'decline*', 'less'], label: 'that North fell' },
       ],
       avoid: [
-        { any: [`${F.wrongChange}`], why: 'That figure divides by June. Compared with May, divide by May.' },
+        { any: [`${F.wrongChange}*`], why: 'That figure divides by June. Compared with May, divide by May.' },
+        { any: ['down 65*', 'down by 65*', 'fell 65*', 'fell by 65*', 'drop* 65*', 'drop* by 65*', 'decrease* 65*', 'decrease* by 65*', 'decline* 65*', 'decline* by 65*'], why: `Revenue rose by ${F.change}% overall; it was North and South that fell.` },
         { any: ['every region', 'all regions grew', 'all regions rose'], why: 'North and South fell; only Online grew.' },
       ],
       model: `No, revenue is not down overall: June brought in ${money(F.june)}, up ${F.change}% on May's ${money(F.may)}. But North fell from ${money(F.northMay)} to ${money(F.northJune)} and South also fell; the rise came from Online, so the July order should follow the regions, not the total.`,
@@ -343,7 +345,7 @@ All ${F.tickets} tickets in \`tickets.csv\` show the same pattern: the average f
       kind: 'build',
       title: 'Build it: a summary tab',
       minutes: 30,
-      body: `Open *Sample Co. analysis*. You'll summarise the **clean** tab from Tutorial 3 (order date in column B, region in C, revenue in G) and the **tickets** tab (minutes to first reply in F, satisfied in G). Make a new tab named **summary**. The formulas work the same in Excel and Google Sheets.
+      body: `Open *Sample Co. analysis*. You'll summarise the **clean** tab from Tutorial 3 (order date in column B, region in C, revenue in G) and the **tickets** tab (minutes to first reply in F, satisfied in G). Make a new tab named **summary**. The formulas work the same in Excel and Google Sheets. (If your spreadsheet uses a comma for decimals, as in much of Europe and Latin America, it separates a formula's parts with \`;\` instead of \`,\`.)
 
 **1. Revenue by month.** In A1 type *Month*, and in A2 and A3 type *May* and *June*. In B2, May's revenue:
 
@@ -351,9 +353,9 @@ All ${F.tickets} tickets in \`tickets.csv\` show the same pattern: the average f
 =SUMIFS(clean!G:G, clean!B:B, ">="&DATE(2026,5,1), clean!B:B, "<"&DATE(2026,6,1))
 \`\`\`
 
-SUMIFS adds the first column (revenue) for the rows where every condition is met: here, a date on or after 1 May and before 1 June. In B3, June: the same with \`DATE(2026,6,1)\` and \`DATE(2026,7,1)\`. You should get ${money(F.may)} and ${money(F.june)}. If you get 0, your dates are text, not dates: see Tutorial 3, step 4.
+SUMIFS adds the first column (revenue) for the rows where every condition is met: here, a date on or after 1 May and before 1 June. \`DATE(2026,5,1)\` makes the date 1 May 2026, and \`">="&\` glues "on or after" to the front of it. In B3, June: the same with \`DATE(2026,6,1)\` and \`DATE(2026,7,1)\`. You should get ${money(F.may)} and ${money(F.june)}. If you get 0, check that column B holds real dates: \`=ISNUMBER(clean!B2)\` should say TRUE. FALSE means the dates came in as text, which SUMIFS can't compare with a date: import \`sales.csv\` again as in Start here, so the spreadsheet reads them as dates, and redo Tutorial 3's fixes.
 
-**2. The change.** In B4: \`=(B3-B2)/B2\`, formatted as a percentage. It should read ${F.change}%.
+**2. The change.** In B4: \`=(B3-B2)/B2\`, formatted as a percentage with one decimal place (a percentage format may show no decimals, or two, until you set one). It should read ${F.change}%.
 
 **3. By region.** Add a condition pair for the region, for example North in May:
 
@@ -365,9 +367,9 @@ Fill in North, South and Online for May and June. Count orders the same way, wit
 
 **4. Reply times.** \`=MEDIAN(tickets!F:F)\` and \`=AVERAGE(tickets!F:F)\`: ${F.replyMedian} and about ${F.replyMean}. Write next to them which one you'd report, and why.
 
-**5. Satisfaction, with the right denominator.** \`=COUNTIFS(tickets!G:G, "Yes") / (COUNTIFS(tickets!G:G, "Yes") + COUNTIFS(tickets!G:G, "No"))\`: ${F.satisfiedOfAnswers}% of those who answered.
+**5. Satisfaction, with the right denominator.** \`=COUNTIFS(tickets!G:G, "Yes") / (COUNTIFS(tickets!G:G, "Yes") + COUNTIFS(tickets!G:G, "No"))\`: ${F.satisfiedOfAnswers}% of those who answered, with one decimal place.
 
-**Optional, a pivot table:** select the clean data, then **Insert ► PivotTable** in Excel or **Insert ► Pivot table** in Google Sheets. Put *region* in Rows and *revenue* in Values. The totals per region should match your SUMIFS for all six months together.`,
+**Optional, a pivot table:** a pivot table builds the same kind of summary for you: you pick a column to group by and a column to add up, and it makes the table. Select the clean data, then **Insert ► PivotTable** in Excel or **Insert ► Pivot table** in Google Sheets. Put *region* in Rows and *revenue* in Values. It adds up all six months, so the totals per region should read ${REGIONS.map((r) => `${r} ${money(MONTHS.reduce((t, m) => t + revenue(m, r), 0))}`).join(', ')} (${money(MONTHS.reduce((t, m) => t + revenue(m), 0))} in all). Unknown is order 1017, flagged in Tutorial 3.`,
       checklist: [
         `My summary tab shows May ${money(F.may)} and June ${money(F.june)}`,
         `It shows the change as +${F.change}%, with May as the base`,
