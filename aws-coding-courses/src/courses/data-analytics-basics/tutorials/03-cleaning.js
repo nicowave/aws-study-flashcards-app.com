@@ -85,12 +85,12 @@ ${PROBLEM_ROWS}
 | **A duplicate**: order 1052 appears twice, every value the same | 1052 | Counts one sale twice: revenue is $${FACTS.duplicateRevenue} too high |
 | **A blank**: order 1017 has no region | 1017 | Its revenue belongs to no region, so the regions don't add up to the total |
 | **A typo**: "Nroth" | 1041 | A spreadsheet treats "Nroth" as a fourth region, so North is $36 short |
-| **A different date format**: 03/15/2026 | 1029 | It may be read as text, or as another date, and drop out of March |
+| **A different date format**: 03/15/2026 | 1029 | Where dates are written day first, it is read as text (there is no month 15), and drops out of March |
 
 Each problem gets one of three treatments:
 
 - **Delete** only what is certainly not real. The second copy of order 1052 is the same order twice, so one copy goes.
-- **Fix** what you can fix for sure. "Nroth" can only be North, and 03/15/2026 can only be the 15th of March, since there is no month 15. Write them the way the rest of the file does: North, and 2026-03-15.
+- **Fix** what you can fix for sure. "Nroth" can only be North, and 03/15/2026 can only be the 15th of March, since there is no month 15. Write them the way the rest of the file does: North, and 2026-03-15. (Order 1029 also sits between orders from the 21st and the 24th of March, which is odd. That's worth a note in the log, not a change: you can't know the 15th is wrong.)
 - **Flag** what you can't fix for sure. Order 1017 is a real sale of $92. Don't delete it and don't guess a region. Find out from whoever owns the data, or mark it "Unknown" and say so in your summary.
 
 **Two habits make cleaning safe:**
@@ -221,7 +221,7 @@ ${[
       minutes: 25,
       body: `Open your *Sample Co. analysis* spreadsheet. The **raw** tab stays exactly as it is.
 
-**1. Make the copy.** Add a tab named **clean**. On the raw tab, select every cell with data, copy, and paste into cell A1 of **clean**. Before you change anything, note two numbers for the log: the row count (${FACTS.rows}) and the total of the revenue column.
+**1. Make the copy.** Add a tab named **clean**. On the raw tab, select every cell with data, copy, and paste into cell A1 of **clean**. Before you change anything, note two numbers for the log: the number of orders, ${FACTS.rows} (the last row is row ${FACTS.rows + 1}, because row 1 is the header), and the total revenue: in an empty cell, type \`=SUM(G2:G${FACTS.rows + 1})\`, since revenue is column G.
 
 **2. Remove the duplicate** on the clean tab.
 - **Google Sheets:** select the data, then **Data ► Data cleanup ► Remove duplicates**. Say the data has a header row, keep every column selected, and click **Remove duplicates**.
@@ -231,9 +231,11 @@ The message should say **one** duplicate was removed. If it says more, undo and 
 
 **3. Fix the typo.** Replace "Nroth" with "North".
 - **Google Sheets:** **Edit ► Find and replace**, tick **Match entire cell contents**, then **Replace all**.
-- **Excel:** **Ctrl+H** (or **Home ► Find & Select ► Replace**), then **Replace All**.
+- **Excel:** **Ctrl+H** (or **Home ► Editing ► Find & Select ► Replace**), then **Replace All**.
 
-**4. Fix the date.** In order 1029's row, type the date as **2026-03-15**.
+If the dialog lets you choose where to search, choose this sheet only. Afterwards, look at the raw tab: order 1041 should still say "Nroth" there.
+
+**4. Fix the date.** In order 1029's row, type the date as **2026-03-15**. Your spreadsheet may show every date in its own style (Excel set up for the US shows 3/15/2026): that's fine, as long as the cell is a real date like the others. If you aren't sure, give the column a date format, as in Tutorial 2, and check that 1029 changes along with the rest.
 
 **5. Flag the blank.** In order 1017's region, type **Unknown**.
 
@@ -243,7 +245,8 @@ The message should say **one** duplicate was removed. If it says more, undo and 
       checklist: [
         'The raw tab is unchanged',
         `The clean tab has ${FACTS.ordersAfter} orders: one duplicate removed`,
-        '"Nroth" is now North, and order 1029\'s date is 2026-03-15',
+        '"Nroth" is now North on the clean tab (and still Nroth on the raw tab)',
+        'Order 1029\'s date is a real date, 15 March 2026, like the others',
         'Order 1017 is still there, with its region marked Unknown',
         'The changes tab logs all four changes, with totals before and after',
       ],
