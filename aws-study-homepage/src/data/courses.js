@@ -21,7 +21,7 @@ export const COURSES = [
 export const OTHER_COURSES = [
   { id: 'tech-spanish', plan: 'tech-spanish', title: 'Tech Spanish ↔ Tech English', url: 'https://spanish.aws-study-flashcards-app.com', mark: 'ñ', color: '#f2a845',
     blurb: 'Talk and write about software, DevOps and AWS in Spanish and in English: what goes in a formal document, what the team really says, and what is slang.',
-    modules: 9, hours: 8, live: false },
+    modules: 8, hours: 9, live: false },
   { id: 'react', plan: 'react-for-aws', title: 'React for AWS', url: 'https://react.aws-study-flashcards-app.com', mark: 'JSX', color: '#5ccfe6',
     blurb: 'Components, props and state, data from an API with loading and error states, sign-in with Amazon Cognito, and a React app hosted on AWS. Follows JavaScript for AWS.',
     tutorials: 5, hours: 16, live: true },

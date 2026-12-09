@@ -439,7 +439,7 @@ Next update in 30 minutes, or sooner if anything changes. Postmortem tomorrow.`,
           ),
         },
         {
-          any: ['se cayo', 'se cayeron', 'se nos cayo', 'ardiendo', 'apagar incendios', 'apagando incendios'],
+          any: ['se cayó', 'se cayeron', 'se nos cayó', 'ardiendo', 'apagar incendios', 'apagando incendios'],
           why: both(
             'That is team talk or slang. For management: "se produjo una interrupción del servicio" or "el servicio no estuvo disponible".',
             'Eso es charla de equipo o jerga. Para la dirección: "se produjo una interrupción del servicio" o "el servicio no estuvo disponible".',

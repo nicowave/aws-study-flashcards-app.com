@@ -1,13 +1,14 @@
 # Level Up Study Hub
 
-> Study sites for Amazon Web Services (AWS) certification exams, plus hands-on coding courses for AWS. Each certification has a quiz game, flashcards, a study guide and a full-length timed exam simulator scored on the real 100–1,000 scale. Start free with no account; each certification and each course is a subscription at $11 a month or $69 a year, and Pro unlocks everything for $199 a year. Made by Nico Tek Solutions (https://nico-tek.com/study-hub), a location intelligence and cloud software studio in Bethesda, Maryland; not affiliated with Amazon Web Services.
+> Hands-on courses that help people in any job level up their tech skills, so they can understand, check and fix what AI produces for their everyday work. Courses in data analytics, spreadsheets, AI at work, security and everyday tech are coming soon; coding courses and practice exams for Amazon Web Services (AWS) certifications are live. Start free; each course and each certification is a subscription at $11 a month or $69 a year, and Pro unlocks everything for $199 a year. Made by Nico Tek Solutions (https://nico-tek.com/study-hub), a location intelligence and cloud software studio in Bethesda, Maryland; not affiliated with Amazon Web Services.
 
-## Certification prep
+## Coming soon (no site or price yet)
 
-- [AWS Certified Cloud Practitioner (CLF-C02)](https://cloud.levelupstudyhub.com/): 65-question, 90-minute exam simulator, pass mark 700. $11 a month or $69 a year.
-- [AWS Certified AI Practitioner (AIF-C01)](https://ai.levelupstudyhub.com/): generative AI, Amazon Bedrock, Amazon SageMaker. 65-question, 90-minute exam simulator, pass mark 700. $11 a month or $69 a year.
-- [AWS Certified Solutions Architect – Associate (SAA-C03)](https://architect.levelupstudyhub.com/): 65-question, 130-minute exam simulator, pass mark 720. $11 a month or $69 a year.
-- [AWS Certified Developer – Associate (DVA-C02)](https://developer.levelupstudyhub.com/): 65-question, 130-minute exam simulator, pass mark 720. $11 a month or $69 a year.
+- Start here: Tech Basics for Everyone, AI at Work, Security at Work.
+- Data Analytics: Data Analytics Basics, Spreadsheets for Data, SQL for Analysts, Dashboards and Charts, Statistics for Everyday Decisions, Python for Data.
+- Work smarter: Automate Your Work.
+- Languages: Tech Spanish ↔ Tech English.
+- Maps: GIS courses (https://levelupstudyhub.com/gis/).
 
 ## Coding courses
 
@@ -19,11 +20,18 @@ Practice in the browser (a practice terminal, real Python, a JavaScript and Type
 - [TypeScript for AWS](https://typescript.levelupstudyhub.com/): type-safe code, a command-line tool for AWS, infrastructure as code with the Cloud Development Kit, an API typed end to end, tests for the infrastructure before every deploy, and a typed Amazon SQS queue between two Lambda functions.
 - [React for AWS](https://react.aws-study-flashcards-app.com/): the flashcard page as React components, data from an API with loading and error states, sign-in with Amazon Cognito and protected pages, then routes, hosting on Amazon S3 and CloudFront and a deploy pipeline with GitHub Actions, practised with React 19 in the browser.
 
+## Certification prep
+
+- [AWS Certified Cloud Practitioner (CLF-C02)](https://cloud.levelupstudyhub.com/): 65-question, 90-minute exam simulator, pass mark 700. $11 a month or $69 a year.
+- [AWS Certified AI Practitioner (AIF-C01)](https://ai.levelupstudyhub.com/): generative AI, Amazon Bedrock, Amazon SageMaker. 65-question, 90-minute exam simulator, pass mark 700. $11 a month or $69 a year.
+- [AWS Certified Solutions Architect – Associate (SAA-C03)](https://architect.levelupstudyhub.com/): 65-question, 130-minute exam simulator, pass mark 720. $11 a month or $69 a year.
+- [AWS Certified Developer – Associate (DVA-C02)](https://developer.levelupstudyhub.com/): 65-question, 130-minute exam simulator, pass mark 720. $11 a month or $69 a year.
+
 ## Plans
 
-- Guest preview and free account: study guides, the first quiz domain and flashcard deck of every certification, the first tutorial of every course.
-- One certification or course: $11 a month or $69 a year. Renews automatically; cancel anytime.
-- Pro: every certification and every coding course for $199 a year, with a 14-day free trial for first-time members (card required).
+- Guest preview and free account: the first tutorial of every live course, and the study guides, the first quiz domain and flashcard deck of every certification.
+- One course or certification: $11 a month or $69 a year. Renews automatically; cancel anytime.
+- Pro: every course and every certification for $199 a year, with a 14-day free trial for first-time members (card required).
 - Unlocks bought before subscriptions keep their lifetime access.
 
 ## Optional

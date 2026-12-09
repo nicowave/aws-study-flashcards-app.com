@@ -6,6 +6,8 @@ import data from './glossary.json';
 import { both } from '../../engine/i18n';
 
 const BY_ID = new Map(data.terms.map((t) => [t.id, t]));
+// A group's name as the learner reads it on a flashcard chip, in the interface language
+const GROUP_LABEL = new Map(data.groups.map((g) => [g.id, both(g.en, g.es)]));
 
 export const GROUPS = data.groups;
 export const SOURCES = data.sources;
@@ -54,6 +56,9 @@ export const traps = (ids) => {
 /**
  * Flashcards for these terms in the Study Hub card shape, both directions by
  * default: English → Spanish ("-en-es") and Spanish → English ("-es-en").
+ * Tags are what the card's chips show: the group's name (both languages) and
+ * the direction, which Cards.jsx shows as "English → Spanish" / "Inglés → español"
+ * (STRINGS 'cards.tag.en-es').
  */
 export const cardsFor = (ids, { directions = ['en-es', 'es-en'] } = {}) => ids.flatMap((id) => {
   const t = term(id);
@@ -67,7 +72,7 @@ export const cardsFor = (ids, { directions = ['en-es', 'es-en'] } = {}) => ids.f
         `**${t.es}**\n\nEn el trabajo: ${t.atWork}\n\n*${t.example.es}*${warn}`,
       ),
       hint: t.example.en,
-      tags: [t.group, 'en-es'],
+      tags: [GROUP_LABEL.get(t.group), 'en-es'],
       difficulty: t.difficulty,
     }
     : {
@@ -75,7 +80,7 @@ export const cardsFor = (ids, { directions = ['en-es', 'es-en'] } = {}) => ids.f
       front: `**${t.es.split(';')[0].trim()}**`,
       back: `**${t.en}**\n\n*${t.example.en}*`,
       hint: t.example.es,
-      tags: [t.group, 'es-en'],
+      tags: [GROUP_LABEL.get(t.group), 'es-en'],
       difficulty: t.difficulty,
     }));
 });

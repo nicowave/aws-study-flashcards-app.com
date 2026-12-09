@@ -2520,7 +2520,14 @@
 .other-courses-title { margin: 0 0 14px; font-size: 1.15rem; }
 .course-note { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.75; }
 .course-card.coming-soon { cursor: default; }
+/* Whole tracks are coming soon: keep their text at full contrast (the "Coming soon" line says it), and still */
+.course-card.coming-soon, .course-card.coming-soon:hover { opacity: 1; transform: none; }
 .course-card.coming-soon .course-go { color: inherit; opacity: 0.7; }
+/* Tracks in the Courses section: the certification grid's category groups, a little closer together */
+.course-track { margin-bottom: 48px; }
+/* The AWS track: its numbers under the heading, and the "Am I ready?" check before the cards */
+.aws-stats { margin-top: 28px; }
+.certifications-section > .readiness-section { padding-left: 0; padding-right: 0; padding-bottom: 56px; }
 .courses-pro-card { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 22px 26px; border-radius: 14px; border: 1px solid rgba(236, 72, 153, 0.35); background: rgba(236, 72, 153, 0.07); }
 .courses-pro-card h3 { margin: 6px 0; }
 .courses-pro-card p { margin: 0; max-width: 60ch; }

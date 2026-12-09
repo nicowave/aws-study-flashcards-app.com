@@ -11,6 +11,9 @@ const Cards = ({ cards, onFinish }) => {
   const [showHint, setShowHint] = useState(false);
   const [known, setKnown] = useState(0);
   const card = cards.find((c) => c.id === queue[0]);
+  // A tag with a learner-facing name in STRINGS ('cards.tag.<tag>', e.g. the
+  // direction of a bilingual card) shows that name; any other tag shows as is
+  const tagLabel = (tag) => { const key = `cards.tag.${tag}`; const label = t(key); return label === key ? tag : label; };
 
   const answer = (gotIt) => {
     const [first, ...rest] = queue;
@@ -35,7 +38,7 @@ const Cards = ({ cards, onFinish }) => {
     <div className="cards">
       <div className="cards-meta">
         <span>{t('cards.known', known, cards.length)}</span>
-        {card.tags?.length ? <span className="tags">{card.tags.map((tag) => <span key={tag} className="tag">{tag}</span>)}</span> : null}
+        {card.tags?.length ? <span className="tags">{card.tags.map((tag) => <span key={tag} className="tag">{tagLabel(tag)}</span>)}</span> : null}
       </div>
       <button type="button" className={`flashcard ${flipped ? 'flipped' : ''}`} onClick={() => setFlipped(!flipped)} aria-label={flipped ? t('cards.showQuestion') : t('cards.showAnswer')}>
         <span className="flashcard-side">{flipped ? t('cards.answer') : t('cards.question')}</span>
