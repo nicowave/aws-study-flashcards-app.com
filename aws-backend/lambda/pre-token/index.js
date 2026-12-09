@@ -31,6 +31,7 @@ const ALL_PRODUCTS = [
   'typescript-for-aws',
   'tech-spanish',
   'react-for-aws',
+  'understanding-gis',
 ];
 
 // Access-code passes: campaign -> the instant after which none of its passes count, whatever a

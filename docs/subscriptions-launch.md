@@ -23,7 +23,7 @@ The deploy also moves both sign-in domains from the classic hosted UI to **manag
 
 ## 1. Create the prices in Stripe
 
-`scripts/stripe-subscription-setup.mjs` makes the 20 product prices ($11/month and $69/year for each of the 10 products) and the $199/year Pro price, sets up the Customer Portal (Manage billing: cancel at period end and invoices, no plan switching; a separate configuration for the monthly-to-yearly confirm link) and adds `customer.subscription.created` to the existing webhook. It finds what already exists, so running it twice changes nothing. Without `--apply` it only reads Stripe and prints the plan.
+`scripts/stripe-subscription-setup.mjs` makes the 22 product prices ($11/month and $69/year for each of the 11 products) and the $199/year Pro price, sets up the Customer Portal (Manage billing: cancel at period end and invoices, no plan switching; separate configurations, one per group of 10 products, for the monthly-to-yearly confirm link) and adds `customer.subscription.created` to the existing webhook. It finds what already exists, so running it twice changes nothing. Without `--apply` it only reads Stripe and prints the plan.
 
 It needs the Stripe SDK from the payment Lambda and the account's **live secret key** (`sk_live_…`: the restricted key the backend uses can't create prices). Put the key in the environment of this one shell, never in a file:
 

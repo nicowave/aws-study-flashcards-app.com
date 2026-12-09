@@ -152,7 +152,7 @@ test("paid Pro on the old $39 price is not sold a certificate that Pro includes"
 });
 
 test("Pro covers every coding course too (and Tech Spanish, and React)", async () => {
-  for (const plan of ["bash-for-aws", "python-for-aws", "javascript-for-aws", "typescript-for-aws", "tech-spanish", "react-for-aws"]) {
+  for (const plan of ["bash-for-aws", "python-for-aws", "javascript-for-aws", "typescript-for-aws", "tech-spanish", "react-for-aws", "understanding-gis"]) {
     account();
     const stripe = fakeStripe({ subs: [sub("active", "price_pro_year", "all-access", "year")] });
     const res = await createCheckoutSession({ plan, interval: "year" }, user, stripe);
@@ -375,6 +375,33 @@ test("the switch link uses the interval-switch portal configuration, never the d
   assert.equal(stripe.calls.portal[0].configuration, "bpc_switch");
 });
 
+test("with more than 10 products the switch link uses the configuration that lists the plan", async () => {
+  // Stripe allows 10 products per portal configuration, so the setup script makes one per group of 10
+  const portalConfigs = [
+    { id: "bpc_default", is_default: true, metadata: {} },
+    { id: "bpc_switch", is_default: false, metadata: { purpose: "interval-switch", group: "1", plans: "cloud-practitioner,bash-for-aws" } },
+    { id: "bpc_switch2", is_default: false, metadata: { purpose: "interval-switch", group: "2", plans: "solutions-architect-associate" } },
+  ];
+  for (const [plan, price, expected] of [["cloud-practitioner", "price_clf", "bpc_switch"], ["solutions-architect-associate", "price_saa", "bpc_switch2"]]) {
+    account();
+    const stripe = fakeStripe({ subs: [sub("active", `${price}_month`, plan, "month")], portalConfigs });
+    const res = await createCheckoutSession({ plan, interval: "year" }, user, stripe);
+    assert.equal(res.switchInterval, true, plan);
+    assert.equal(stripe.calls.portal[0].configuration, expected, plan);
+  }
+});
+
+test("a plan no switch configuration lists gets the default portal, not another group's", async () => {
+  account();
+  const portalConfigs = [
+    { id: "bpc_switch2", is_default: false, metadata: { purpose: "interval-switch", group: "2", plans: "understanding-gis" } },
+  ];
+  const stripe = fakeStripe({ subs: [sub("active", "price_clf_month", "cloud-practitioner", "month")], portalConfigs });
+  const res = await createCheckoutSession({ plan: "cloud-practitioner", interval: "year" }, user, stripe);
+  assert.equal(res.switchInterval, true);
+  assert.equal(stripe.calls.portal[0].configuration, undefined);
+});
+
 test("the monthly interval is also known from our metadata or our price table", async () => {
   // No recurring interval on the price object: metadata, then the table, tell it is monthly
   account();
@@ -521,8 +548,8 @@ test("coverageFor: says why, and prefers a yearly subscription over a monthly on
   assert.equal(coverageFor({ ...base, plan: "cloud-practitioner", subscriptions: [] }), null);
 });
 
-test("PRO_COVERS is Pro plus all ten products", () => {
-  assert.equal(PRODUCTS.length, 10);
+test("PRO_COVERS is Pro plus all eleven products", () => {
+  assert.equal(PRODUCTS.length, 11);
   assert.deepEqual([...PRO_COVERS].sort(), ["all-access", ...PRODUCTS].sort());
 });
 
