@@ -10,6 +10,7 @@
 // which a srcdoc page cannot load (seen in the 2026-12-08 trial).
 import { readMapFiles, layersOf, featuresOf, drawnLayers, MAP_DOCUMENT } from './mapFiles';
 import { gridStats, reclassify, rampColor, CLASS_COLORS, UNMATCHED_COLOR } from './raster';
+import { selectionsOf } from './selection';
 
 const escapeScript = (code) => code
   .replace(/<\/(script)/gi, '<\\/$1')
@@ -41,6 +42,10 @@ function drawMap(config) {
         attribution: layer.attribution || undefined,
         // style applies to every layer, circle markers too: points get theirs here
         style: (feature) => {
+          // A selected feature is yellow, as QGIS draws a selection
+          if (feature.selected) return /Point$/.test(feature.geometry.type)
+            ? { color: '#1f2937', weight: 2, fillColor: '#ffff00', fillOpacity: 1 }
+            : { color: '#ffff00', weight: 3, fillColor: '#ffff00', fillOpacity: 0.5 };
           // A raster cell: its colour comes from its value; a NoData cell is clear but can still be selected
           if (feature.nodata) return { stroke: false, fillOpacity: 0 };
           if (feature.fill) return { color: feature.fill, weight: 0.5, opacity: 0.8, fillColor: feature.fill, fillOpacity: 0.8 }; // a hairline of the same colour hides the seams between cells
@@ -51,7 +56,7 @@ function drawMap(config) {
         pointToLayer: (feature, latlng) => L.circleMarker(latlng, { radius: 7 }),
         onEachFeature: (feature, l) => l.bindPopup(table(layer.name, feature.properties)),
       }).addTo(map);
-      drawn.push({ name: layer.name, color: layer.color, group: g, items: layer.legend || [] });
+      drawn.push({ name: layer.selectedCount === undefined ? layer.name : `${layer.name} (${layer.selectedCount} selected)`, color: layer.color, group: g, items: layer.legend || [], selected: layer.selectedCount });
     } catch (e) {
       notice(`${layer.file}: ${e.message === 'Invalid GeoJSON object.' ? 'this is JSON, but not GeoJSON (each feature needs a "type" and a "geometry").' : e.message}`);
     }
@@ -74,7 +79,7 @@ function drawMap(config) {
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 });
   else map.setView([20, 0], 2);
   // Top layer first, as the legend and map.json list them
-  window.__practiceLayers = drawn.slice().reverse().map((d) => ({ name: d.name, features: d.group.getLayers().length }));
+  window.__practiceLayers = drawn.slice().reverse().map((d) => ({ name: d.name, features: d.group.getLayers().length, ...(d.selected === undefined ? {} : { selected: d.selected }) }));
 }
 
 const PAGE_CSS = `
@@ -131,9 +136,11 @@ export const buildMapPage = ({ files, leaflet }) => {
   const { data, errors } = readMapFiles(files);
   const { title, layers, problems } = layersOf(files, data);
   const drawn = drawnLayers(data, layers);
+  const { selected, problems: selectProblems } = selectionsOf(layers, drawn);
   const notices = [
     ...errors.map((e) => `${e.file}${e.line ? `, line ${e.line}` : ''}: ${e.message}`),
     ...problems,
+    ...selectProblems,
   ];
   // Leaflet skips what it can't draw without a word: say it instead
   for (const l of layers) {
@@ -153,9 +160,13 @@ export const buildMapPage = ({ files, leaflet }) => {
     title,
     notices,
     layers: layers.map((l) => {
-      const features = featuresOf(drawn[l.file]).filter((f) => f && f.geometry && f.geometry.type && onEarth(f.geometry));
+      const all = featuresOf(drawn[l.file]);
+      // Selected features are marked before any are left out, so indexes match the check's
+      if (selected[l.file]) for (const i of selected[l.file]) all[i] = { ...all[i], selected: true };
+      const features = all.filter((f) => f && f.geometry && f.geometry.type && onEarth(f.geometry));
       const out = { ...l, data: { type: 'FeatureCollection', features } };
       if (l.raster) Object.assign(out, paintRaster(l, data[l.file], features, notices));
+      if (selected[l.file]) out.selectedCount = selected[l.file].length;
       return out;
     }),
   };

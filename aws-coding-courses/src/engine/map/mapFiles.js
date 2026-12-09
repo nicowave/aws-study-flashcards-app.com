@@ -11,10 +11,12 @@
 // say which CRS its file's coordinates are in ("crs": "EPSG:26985"; projection.js):
 // GeoJSON is WGS 84 by its standard, so that is the default. An .asc file is a
 // raster layer (raster.js): a grid of cells, drawn as coloured squares; its layer may
-// have a "reclass" table (QGIS's Reclassify by table).
+// have a "reclass" table (QGIS's Reclassify by table). Any layer may have a "select"
+// (selection.js): features selected by expression, location or distance, drawn yellow.
 
 import { CRS_DEFS, crsCode, toWgs84 } from './projection';
 import { RASTER_FILE, parseAsciiGrid, gridCells, reclassProblems } from './raster';
+import { selectionsOf } from './selection';
 
 export const MAP_DOCUMENT = 'map.json';
 export const DATA_FILE = /\.(geojson|json|asc)$/;
@@ -183,7 +185,7 @@ export const layersOf = (files, data) => {
       const found = raster ? reclassProblems(l.reclass, `${MAP_DOCUMENT}, ${l.file}`) : [`${MAP_DOCUMENT}: "reclass" is for a raster (.asc) layer, not ${l.file}.`];
       if (found.length) { problems.push(...found); return; }
     }
-    layers.push({ file: l.file, name: l.name || l.file.replace(LAYER_FILE, ''), color: l.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length], attribution: l.attribution || null, crs, ...(raster ? { raster: true } : {}), ...(l.reclass ? { reclass: l.reclass } : {}) });
+    layers.push({ file: l.file, name: l.name || l.file.replace(LAYER_FILE, ''), color: l.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length], attribution: l.attribution || null, crs, ...(raster ? { raster: true } : {}), ...(l.reclass ? { reclass: l.reclass } : {}), ...('select' in l ? { select: l.select } : {}) });
   });
   return { title: doc?.title || null, layers, problems };
 };
@@ -203,12 +205,15 @@ export const featuresOf = (value) => {
  * { data: { path: value | null }, errors (unreadable files), layers (top first, each
  *   with its "crs"), problems (map.json naming files that aren't there or a CRS we
  *   don't know), drawn: { path: value in WGS 84 } (each layer as the map draws it:
- *   data reprojected from its layer's crs), files (the texts), kind: 'run' }.
+ *   data reprojected from its layer's crs), selected: { path: [feature indexes] } (each
+ *   layer's "select", selection.js), files (the texts), kind: 'run' }.
  */
 export const mapCheckArgs = (files) => {
   const { data, errors } = readMapFiles(files);
   const { layers, problems } = layersOf(files, data);
-  return { data, errors, layers, problems, drawn: drawnLayers(data, layers), files, kind: 'run' };
+  const drawn = drawnLayers(data, layers);
+  const { selected, problems: selectProblems } = selectionsOf(layers, drawn);
+  return { data, errors, layers, problems: [...problems, ...selectProblems], drawn, selected, files, kind: 'run' };
 };
 
 /** Every layer's data in WGS 84, as the map draws it. */
