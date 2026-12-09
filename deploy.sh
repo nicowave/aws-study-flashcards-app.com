@@ -568,9 +568,10 @@ maps_dist_id() { dist_id_for "$MAPS_DIST_ID" "maps.aws-study-flashcards-app.com"
 deploy_maps() { deploy_new_course understanding-gis maps "${1:-$(maps_dist_id)}"; }
 
 # Tech Basics for Everyone (COURSE=tech-basics), the generic IT course, at tech. (docs/launch-tech-basics.md).
-# Same as maps: no site yet, so the id is looked up by name and the deploy refuses, with the command that
-# creates the site, while there is none. Not part of "all" until the site exists (launch step 1).
-TECH_DIST_ID=""
+# Its site was made by scripts/create-course-site.mjs (launch step 1, 2026-12-09), which printed this
+# CloudFront id. With TECH_DIST_ID empty the id is looked up by the site's name, and "all" skips the site
+# while it has none (scripts/deploy.test.mjs tests both), as for React.
+TECH_DIST_ID="E18BH31RFY2BTM"
 tech_dist_id() { dist_id_for "$TECH_DIST_ID" "tech.aws-study-flashcards-app.com"; }
 
 # Old name only: tech.levelupstudyhub.com does not exist yet
@@ -756,6 +757,19 @@ deploy_all() {
         print_info "Skipping React for AWS: its site isn't created yet (docs/launch-react.md)"
     fi
     echo ""
+    local tech_id
+    tech_id=$(tech_dist_id)
+    if [ "$tech_id" = "LOOKUP_FAILED" ]; then
+        # The same rule as React: a site that may not exist must not fail every other one.
+        site_status[tech]=skipped
+        print_error "Skipping Tech Basics: could not look up its CloudFront distribution (the AWS CLI call failed). Check your credentials; once the site exists, write its id in TECH_DIST_ID."
+    elif [ -n "$tech_id" ]; then
+        run_site tech deploy_tech "$tech_id"
+    else
+        site_status[tech]=skipped
+        print_info "Skipping Tech Basics: its site isn't created yet (docs/launch-tech-basics.md)"
+    fi
+    echo ""
     run_site tutorials deploy_tutorials
 
     local end_time=$(date +%s)
@@ -782,6 +796,7 @@ deploy_all() {
     summary_line typescript "🔷 TypeScript: https://typescript.levelupstudyhub.com"
     summary_line spanish "ñ  Tech Spanish: https://spanish.aws-study-flashcards-app.com"
     summary_line react "⚛️  React: https://react.aws-study-flashcards-app.com"
+    summary_line tech "🧰 Tech Basics: https://tech.aws-study-flashcards-app.com"
     summary_line tutorials "📚 Tuts:  https://tutorials.levelupstudyhub.com"
     echo ""
     print_info "CloudFront invalidations may take 1-2 minutes to propagate"
@@ -872,7 +887,7 @@ case "${1:-}" in
         echo "  spanish     Deploy the Tech Spanish ↔ Tech English course site only"
         echo "  react       Deploy the React for AWS course site only (once its site exists)"
         echo "  maps        Deploy the Understanding GIS course site only (once its site exists; not in all yet)"
-        echo "  tech        Deploy the Tech Basics for Everyone course site only (once its site exists; not in all yet)"
+        echo "  tech        Deploy the Tech Basics for Everyone course site only"
         echo "  analytics   Deploy the Data Analytics Basics course site only (once its site exists; not in all yet)"
         echo "  tutorials  Deploy Tutorials site only (static, no build)"
         echo "  next   Deploy hidden test versions of the 5 apps at /next/"

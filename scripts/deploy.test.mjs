@@ -208,11 +208,31 @@ test('maps: not in all until its site exists (launch step 4)', { skip }, () => {
   assert.ok(!r.buckets.includes(MAPS.bucket));
 });
 
-// Tech Basics for Everyone: like maps, no id written yet (TECH_DIST_ID="")
-const TECH = { bucket: `tech.${OLD}`, url: `https://tech.${OLD}` };
+// Tech Basics for Everyone: its id is written in deploy.sh (TECH_DIST_ID), like React's; the
+// "no site yet" path blanks it first (noTechId) and deploy.sh then looks it up by name.
+const TECH_ID = /^TECH_DIST_ID="(E[A-Z0-9]+)"$/m.exec(readFileSync(DEPLOY, 'utf8'))?.[1];
+const TECH = { bucket: `tech.${OLD}`, oldDist: TECH_ID, url: `https://tech.${OLD}` };
+const noTechId = (root) => {
+  const file = join(root, 'deploy.sh');
+  const text = readFileSync(file, 'utf8');
+  const blank = text.replace(/^TECH_DIST_ID=".*"$/m, 'TECH_DIST_ID=""');
+  if (blank === text) throw new Error('deploy.sh has no TECH_DIST_ID line to blank');
+  writeFileSync(file, blank);
+};
 
-test('tech: refuses, with the command that creates the site, while it has no distribution', { skip }, () => {
+test('tech: deploys to the id written in deploy.sh, on the old name, with no lookup', { skip }, () => {
+  assert.ok(TECH_ID, 'TECH_DIST_ID in deploy.sh holds a CloudFront id');
   const r = deploy('tech');
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(r.npm, ['test', 'run build']);
+  assert.deepEqual(r.buckets, [TECH.bucket]);
+  assert.deepEqual(r.invalidations, [[TECH_ID, '/*']]);
+  assert.deepEqual(r.urls, [TECH.url]);
+  assert.equal(r.lookups, 0);
+});
+
+test('tech: with no id written, refuses, with the command that creates the site, while it has no distribution', { skip }, () => {
+  const r = deploy('tech', { setup: noTechId });
   assert.notEqual(r.status, 0);
   assert.match(r.output, /tech\.aws-study-flashcards-app\.com has no CloudFront distribution yet/);
   assert.match(r.output, /node scripts\/create-course-site\.mjs --from typescript --to tech --apply/);
@@ -220,17 +240,18 @@ test('tech: refuses, with the command that creates the site, while it has no dis
   assert.deepEqual(r.npm, []);
 });
 
-test('tech: once the site exists, tests, builds COURSE=tech-basics and deploys on the old name', { skip }, () => {
-  const r = deploy('tech', { setup: reactSite('ETECHFAKE123') });
+test('tech: with no id written, finds the site by name and deploys on the old name', { skip }, () => {
+  const r = deploy('tech', { setup: (root) => { noTechId(root); reactSite('ETECHFAKE123')(root); } });
   assert.equal(r.status, 0, r.output);
-  assert.deepEqual(r.npm, ['test', 'run build']);
   assert.deepEqual(r.buckets, [TECH.bucket]);
   assert.deepEqual(r.invalidations, [['ETECHFAKE123', '/*']]);
-  assert.deepEqual(r.urls, [TECH.url]);
 });
 
-test('tech: not in all until its site exists (launch step 1)', { skip }, () => {
-  const r = deploy('all');
+test('all: with no Tech Basics id written and no site yet, Tech Basics is skipped and listed as skipped', { skip }, () => {
+  const r = deploy('all', { setup: noTechId });
+  assert.equal(r.status, 0, r.output);
+  assert.match(r.output, /Skipping Tech Basics: its site isn't created yet/);
+  assert.ok(r.output.split('\n').some((l) => l.includes(TECH.url) && /\(skipped\)/.test(l)));
   assert.ok(!r.buckets.includes(TECH.bucket));
 });
 
@@ -266,13 +287,13 @@ test('all: every site once, the javascript. redirect never, and a summary on the
   assert.match(r.output, /Deployment Complete!/);
   assert.match(r.output, /All sites deployed successfully/);
   assert.doesNotMatch(r.output, /NOT deployed/);
-  assert.deepEqual(r.buckets.sort(), [...SITES, SPANISH, REACT].map((s) => s.bucket).sort());
-  const expected = [...SITES.flatMap((s) => [[s.oldDist, '/*'], [s.newDist, '/*']]), [SPANISH.oldDist, '/*'], [REACT.oldDist, '/*']];
+  assert.deepEqual(r.buckets.sort(), [...SITES, SPANISH, REACT, TECH].map((s) => s.bucket).sort());
+  const expected = [...SITES.flatMap((s) => [[s.oldDist, '/*'], [s.newDist, '/*']]), [SPANISH.oldDist, '/*'], [REACT.oldDist, '/*'], [TECH.oldDist, '/*']];
   const byId = (a, b) => a[0].localeCompare(b[0]);
   assert.deepEqual([...r.invalidations].sort(byId), expected.sort(byId));
   assert.ok(!r.invalidations.some(([id]) => id === JAVASCRIPT_REDIRECT_DIST));
   const summary = r.output.slice(r.output.indexOf('Deployment Complete!')).match(/https:\/\/\S+/g);
-  assert.deepEqual(summary.sort(), [...SITES, SPANISH, REACT].map((s) => s.url).sort());
+  assert.deepEqual(summary.sort(), [...SITES, SPANISH, REACT, TECH].map((s) => s.url).sort());
   assert.doesNotMatch(r.output, /\(skipped\)/);
   assert.equal(r.lookups, 0);
 });
@@ -334,7 +355,7 @@ test('all: a failed invalidation counts as one failed deployment and the other s
   const r = deploy('all', { fail: site('cloud').newDist });
   assert.match(r.output, /1 deployment\(s\) failed/);
   assert.doesNotMatch(r.output, /All sites deployed successfully/);
-  assert.equal(r.invalidations.length, SITES.length * 2 + 2);
+  assert.equal(r.invalidations.length, SITES.length * 2 + 3); // + Spanish, React, Tech Basics (one each)
 });
 
 // Regression: the summary listed every address under "Deployment Complete!" even when sites had failed
@@ -344,7 +365,7 @@ test('all: the summary marks a failed site as not deployed, and the run exits no
   assert.notEqual(r.status, 0);
   assert.doesNotMatch(r.output, /Deployment Complete!/);
   const summary = r.output.slice(r.output.indexOf('Deployment finished with failures')).split('\n').filter((l) => l.includes('https://'));
-  assert.equal(summary.length, SITES.length + 2);
+  assert.equal(summary.length, SITES.length + 3);
   for (const line of summary) {
     const failed = line.includes(`${cloud.url} `);
     assert.equal(/NOT deployed/.test(line), failed, line);
