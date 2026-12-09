@@ -8,6 +8,7 @@ import { blankSatisfied } from './tutorials/02-data-you-can-trust';
 import { FACTS } from './tutorials/03-cleaning';
 import { FACTS as SUMMARY } from './tutorials/04-summaries';
 import { FACTS as CHARTS } from './tutorials/05-honest-charts';
+import { FACTS as AI } from './tutorials/06-check-the-ai';
 import { checkRewrite } from '../../engine/steps/rewriteCheck';
 import { checkAnswer } from '../../engine/steps/answerCheck';
 
@@ -100,7 +101,7 @@ describe('lesson text', () => {
   });
 
   it('has a free Start here and a free Tutorial 1, then paid tutorials', () => {
-    expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true], [2, false], [3, false], [4, false], [5, false]]);
+    expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true], [2, false], [3, false], [4, false], [5, false], [6, false]]);
   });
 });
 
@@ -127,5 +128,22 @@ describe('Tutorial 5: honest charts', () => {
     expect(checkRewrite('Revenue rose 65.7% in June after May\'s drop', step).ok).toBe(true);
     expect(checkRewrite('June revenue 65.7% above May', step).ok).toBe(true);
     expect(checkRewrite('June revenue up 66 % on May', step).ok).toBe(true);
+  });
+});
+
+describe('Tutorial 6: check the AI', () => {
+  it('quotes the figures the data gives', () => {
+    expect(AI).toMatchObject({ orders: 64, total: 14135, averageOrder: 220.86, may: 1729, june: 2865.5, change: 65.7, tickets: 51, deliveryJune: 5, deliveryAll: 21, ticketsJune: 17, email: 27, chatYes: 16, chatAnswered: 16, chatMedian: 7, replyMedian: 13 });
+    expect(AI.change).toBe(SUMMARY.change);
+  });
+  it('plants a number sales.csv has no column for', () => {
+    expect(AI.salesColumns.some((c) => /customer/i.test(c))).toBe(false);
+  });
+  const step = course.tutorials.find((t) => t.slug === 'check-the-ai').steps.find((s) => s.id === 'corrected-findings');
+  it('takes a correct reply and refuses the AI\'s claims', () => {
+    expect(checkRewrite('June had 5 Delivery tickets; the 21 was all three months. Chat customers who answered were all satisfied, but that does not prove chat is the cause.', step).ok).toBe(true);
+    expect(checkRewrite('June had 5 Delivery tickets, not 21 (that is all three months). Chat customers are happy because chat is fast, and 38% are repeat customers.', step).ok).toBe(false);
+    expect(checkRewrite('Delivery had 5 tickets in June versus 9 in May; the 21 was all three months. Chat is great since replies are fast, so we should move everyone to chat.', step).ok).toBe(false);
+    expect(checkRewrite('June had 5 Delivery tickets; the 21 covers all three months. Chat customers were satisfied, but we can\'t say that\'s because chat is faster.', step).ok).toBe(true);
   });
 });
