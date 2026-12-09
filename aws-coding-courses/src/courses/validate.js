@@ -76,6 +76,10 @@ export const tutorialProblems = (t, lang = 'en') => {
     out.push(...mapStepProblems(s, at(s)));
     out.push(...spotStepProblems(s, at(s)));
     out.push(...answerStepProblems(s, at(s)));
+    // Outside facts cite the page they came from and the day it was read (shown under the step)
+    for (const src of s.sources || []) {
+      if (!(src.title && /^https:\/\//.test(src.url || '') && /^\d{4}-\d{2}-\d{2}$/.test(src.checked || ''))) out.push(`${at(s)}: every source needs a title, an https url and checked: 'YYYY-MM-DD'`);
+    }
     if (s.kind === 'read' && !s.body) out.push(`${at(s)}: a read step needs a body`);
     if (s.kind === 'try' && !(s.task && s.check && s.solution && s.scenario)) out.push(`${at(s)}: a try step needs task, check, solution and scenario`);
     if (s.kind === 'quiz') {
