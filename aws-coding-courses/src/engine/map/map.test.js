@@ -11,6 +11,7 @@ import { shapeProblems, windingProblems, insideBox, areaKm2, turf } from './geom
 import { leafletFiles } from './leafletPlugin';
 import { LEAFLET_VERSION, LEAFLET_BANNER, usesMapRuntime } from './mapRuntime';
 import { CRS_DEFS, crsCode, project, toWgs84, WGS84 } from './projection';
+import { parseAsciiGrid, gridStats, gridCells, gridExtent, reclassify, slopeGrid, writeAsciiGrid } from './raster';
 
 const require = createRequire(import.meta.url);
 
@@ -275,6 +276,85 @@ describe('coordinate reference systems (a layer\'s "crs")', () => {
     expect(document.querySelector('#notices').hidden).toBe(true);
     expect(window.__practiceLayers).toEqual([{ name: 'places', features: 1 }]);
     window.close();
+  });
+});
+
+describe('raster layers (Esri ASCII grids)', () => {
+  const ASC = 'ncols 3\nnrows 2\nxllcorner 1000\nyllcorner 2000\ncellsize 10\nNODATA_value -9999\n1 2 3\n4 -9999 6\n';
+  it('reads the header and the values, top row first', () => {
+    const { value: g } = parseAsciiGrid(ASC);
+    expect(g).toMatchObject({ type: 'AsciiGrid', ncols: 3, nrows: 2, xllcorner: 1000, yllcorner: 2000, cellsize: 10, nodata: -9999 });
+    expect(g.values).toEqual([[1, 2, 3], [4, -9999, 6]]);
+    expect(gridStats(g)).toEqual({ min: 1, max: 6, cells: 6, noData: 1 });
+    expect(gridExtent(g)).toEqual([1000, 2000, 1030, 2020]);
+    // headers in any case, a centre instead of a corner, values wrapped across lines
+    const { value: c } = parseAsciiGrid('NCOLS 3\nNROWS 2\nXLLCENTER 1005\nYLLCENTER 2005\nCELLSIZE 10\n1 2\n3 4 5 6\n');
+    expect([c.xllcorner, c.yllcorner, c.nodata]).toEqual([1000, 2000, null]);
+    expect(c.values).toEqual([[1, 2, 3], [4, 5, 6]]);
+  });
+
+  it('says what is wrong, with the line', () => {
+    expect(parseAsciiGrid(ASC.replace('1 2 3\n', '1 2\n')).error.message).toMatch(/3 × 2 = 6 cells, but the file has 5 values/);
+    expect(parseAsciiGrid(ASC.replace('cellsize 10', 'cell_size 10')).error).toEqual({ message: expect.stringMatching(/"cell_size" isn't a header line/), line: 5 });
+    expect(parseAsciiGrid(ASC.replace('ncols 3\n', '')).error.message).toMatch(/needs ncols/);
+    expect(parseAsciiGrid(ASC.replace('4 -9999', '4 n/a')).error).toEqual({ message: '"n/a" isn\'t a number.', line: 8 });
+    expect(mapCheckArgs({ 'dem.asc': ASC.replace('cellsize 10', 'cellsize 0') }).errors[0]).toMatchObject({ file: 'dem.asc', message: 'cellsize must be more than 0.' });
+  });
+
+  it('makes one square per cell, with NoData as null, and writes the format back', () => {
+    const { value: g } = parseAsciiGrid(ASC);
+    const cells = gridCells(g);
+    expect(cells).toHaveLength(6);
+    expect(cells[0].properties).toEqual({ row: 1, col: 1, value: 1 });
+    expect(cells[0].geometry.coordinates[0]).toEqual([[1000, 2010], [1010, 2010], [1010, 2020], [1000, 2020], [1000, 2010]]);
+    expect(cells[4].properties.value).toBe(null);
+    expect(parseAsciiGrid(writeAsciiGrid(g)).value).toEqual(g);
+  });
+
+  it('reclassifies as QGIS does by default: min < value <= max, a value in no range kept', () => {
+    const { value: g } = parseAsciiGrid(ASC);
+    const r = reclassify(g, [[null, 2, 10], [3, null, 30]]);
+    expect(r.values).toEqual([[10, 10, 3], [30, -9999, 30]]); // 3 is in no range (2 < 3 is not <= 2; 3 < 3 is false)
+    expect(r.unmatched).toBe(1);
+    expect(reclassify(g, [[null, 2, 10], [2, null, 30]]).unmatched).toBe(0);
+  });
+
+  it('measures slope like GDAL (Horn), NoData at the edges and beside NoData', () => {
+    // A plane rising 10 m every 100 m eastward: atan(0.1) = 5.7 degrees everywhere inside
+    const plane = { type: 'AsciiGrid', ncols: 4, nrows: 4, xllcorner: 0, yllcorner: 0, cellsize: 100, nodata: -9999, values: Array.from({ length: 4 }, () => [0, 10, 20, 30]) };
+    const s = slopeGrid(plane);
+    expect(s.values[1].slice(1, 3)).toEqual([5.7, 5.7]);
+    expect(s.values[0]).toEqual([-9999, -9999, -9999, -9999]);
+    plane.values[2][2] = -9999;
+    expect(slopeGrid(plane).values[1][1]).toBe(-9999);
+  });
+
+  it('draws a grid in its CRS, coloured by value, and a reclass table with what fell in no range', () => {
+    const [x, y] = project([-77.0365, 38.8895], WGS84, 'EPSG:26985').map(Math.round);
+    const asc = ASC.replace('xllcorner 1000', `xllcorner ${x}`).replace('yllcorner 2000', `yllcorner ${y}`);
+    const files = { 'dem.asc': asc, 'map.json': JSON.stringify({ layers: [{ file: 'dem.asc', name: 'Elevation', crs: 'EPSG:26985' }] }) };
+    const args = mapCheckArgs(files);
+    expect(args.problems).toEqual([]);
+    expect(args.layers[0]).toMatchObject({ raster: true, crs: 'EPSG:26985' });
+    expect(args.drawn['dem.asc'].features[0].geometry.coordinates[0][0][0]).toBeCloseTo(-77.0365, 3);
+    let { window, document, errors } = openMap(files);
+    expect(errors).toEqual([]);
+    expect(window.__practiceLayers).toEqual([{ name: 'Elevation', features: 6 }]);
+    expect(document.querySelector('.legend').textContent).toContain('1 to 6');
+    window.close();
+    files['map.json'] = JSON.stringify({ layers: [{ file: 'dem.asc', name: 'Zones', crs: 'EPSG:26985', reclass: [[null, 2, 10], [3, null, 30]] }] });
+    ({ window, document, errors } = openMap(files));
+    expect(errors).toEqual([]);
+    expect(document.querySelector('#notices').textContent).toMatch(/dem\.asc: 1 cell fell in no range of the reclass table, so it keeps its original value/);
+    expect(document.querySelector('.legend').textContent).toContain('In no range');
+    window.close();
+  });
+
+  it('turns down a reclass table it can\'t use, or one on a vector layer', () => {
+    const bad = mapCheckArgs({ 'dem.asc': ASC, 'map.json': JSON.stringify({ layers: [{ file: 'dem.asc', reclass: [[5, 2, 1]] }] }) });
+    expect(bad.problems[0]).toMatch(/row 1 has a min \(5\) that isn't below its max \(2\)/);
+    const vector = mapCheckArgs({ 'p.geojson': collection(POINT), 'map.json': JSON.stringify({ layers: [{ file: 'p.geojson', reclass: [[null, 1, 1]] }] }) });
+    expect(vector.problems[0]).toMatch(/"reclass" is for a raster/);
   });
 });
 

@@ -9,12 +9,16 @@
 // is read top to bottom; the map is painted bottom to top). Without a
 // map.json every .geojson file is a layer, in the step's file order. A layer may
 // say which CRS its file's coordinates are in ("crs": "EPSG:26985"; projection.js):
-// GeoJSON is WGS 84 by its standard, so that is the default.
+// GeoJSON is WGS 84 by its standard, so that is the default. An .asc file is a
+// raster layer (raster.js): a grid of cells, drawn as coloured squares; its layer may
+// have a "reclass" table (QGIS's Reclassify by table).
 
 import { CRS_DEFS, crsCode, toWgs84 } from './projection';
+import { RASTER_FILE, parseAsciiGrid, gridCells, reclassProblems } from './raster';
 
 export const MAP_DOCUMENT = 'map.json';
-export const DATA_FILE = /\.(geojson|json)$/;
+export const DATA_FILE = /\.(geojson|json|asc)$/;
+export const LAYER_FILE = /\.(geojson|asc)$/;
 
 /** Line and column (1-based) of a character offset in a text. */
 export const lineColumn = (text, offset) => {
@@ -120,6 +124,10 @@ export const firstJsonError = (text) => {
 /** Parses one data file: { value } or { error: { file, message, line, column } }. */
 export const readDataFile = (path, text) => {
   if (!String(text).trim()) return { error: { file: path, message: 'The file is empty.' } };
+  if (RASTER_FILE.test(path)) {
+    const r = parseAsciiGrid(text);
+    return r.error ? { error: { file: path, ...r.error } } : r;
+  }
   try {
     return { value: JSON.parse(text) };
   } catch (e) {
@@ -161,7 +169,7 @@ export const layersOf = (files, data) => {
     listed = doc.layers.map((l, i) => (typeof l === 'string' ? { file: l } : { ...l, _at: i }));
   } else {
     if (MAP_DOCUMENT in files && doc) problems.push(`${MAP_DOCUMENT} needs a "layers" list.`);
-    listed = Object.keys(files).filter((p) => p.endsWith('.geojson')).map((file) => ({ file }));
+    listed = Object.keys(files).filter((p) => LAYER_FILE.test(p)).map((file) => ({ file }));
   }
   const layers = [];
   listed.forEach((l, i) => {
@@ -170,7 +178,12 @@ export const layersOf = (files, data) => {
     if (data[l.file] === null) return; // its own read error is already reported
     const crs = crsCode(l.crs);
     if (!crs) { problems.push(`${MAP_DOCUMENT}: "crs": "${l.crs}" for ${l.file} isn't one the practice map knows (${Object.keys(CRS_DEFS).join(', ')}). Write it like "EPSG:4326".`); return; }
-    layers.push({ file: l.file, name: l.name || l.file.replace(/\.geojson$/, ''), color: l.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length], attribution: l.attribution || null, crs });
+    const raster = RASTER_FILE.test(l.file);
+    if ('reclass' in l) {
+      const found = raster ? reclassProblems(l.reclass, `${MAP_DOCUMENT}, ${l.file}`) : [`${MAP_DOCUMENT}: "reclass" is for a raster (.asc) layer, not ${l.file}.`];
+      if (found.length) { problems.push(...found); return; }
+    }
+    layers.push({ file: l.file, name: l.name || l.file.replace(LAYER_FILE, ''), color: l.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length], attribution: l.attribution || null, crs, ...(raster ? { raster: true } : {}), ...(l.reclass ? { reclass: l.reclass } : {}) });
   });
   return { title: doc?.title || null, layers, problems };
 };
@@ -178,6 +191,7 @@ export const layersOf = (files, data) => {
 /** GeoJSON features of one value (a FeatureCollection, a Feature, or a bare geometry). */
 export const featuresOf = (value) => {
   if (!value || typeof value !== 'object') return [];
+  if (value.type === 'AsciiGrid') return gridCells(value);
   if (value.type === 'FeatureCollection') return Array.isArray(value.features) ? value.features : [];
   if (value.type === 'Feature') return [value];
   if (typeof value.type === 'string' && 'coordinates' in value) return [{ type: 'Feature', properties: {}, geometry: value }];
@@ -198,4 +212,9 @@ export const mapCheckArgs = (files) => {
 };
 
 /** Every layer's data in WGS 84, as the map draws it. */
-export const drawnLayers = (data, layers) => Object.fromEntries(layers.map((l) => [l.file, toWgs84(data[l.file], l.crs)]));
+export const drawnLayers = (data, layers) => Object.fromEntries(layers.map((l) => {
+  const value = data[l.file];
+  // A grid is drawn as one square per cell
+  const asFeatures = value?.type === 'AsciiGrid' ? { type: 'FeatureCollection', features: gridCells(value) } : value;
+  return [l.file, toWgs84(asFeatures, l.crs)];
+}));
