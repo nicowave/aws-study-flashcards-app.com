@@ -8,14 +8,16 @@
 // checking an AI answer written in advance (spot); Build it steps happen in the learner's
 // own spreadsheet. No live AI anywhere on the page.
 //
-// Published: Start here and Tutorial 1 (both free). Planned (roadmap, "First course to
-// build now"): data you can trust, cleaning, summaries, honest charts, let AI analyze it
+// Published: Start here and Tutorial 1 (both free), Tutorial 2 (data you can trust),
+// Tutorial 3 (cleaning). Planned (roadmap, "First course to build now"): summaries, honest charts, let AI analyze it
 // then check its work, and a one-page brief.
 import meta from './meta.json';
 import { siblingsOf } from '../../shared/courseSites';
 import { pricingFaq } from '../../shared/pricingFaq';
 import startHere from './tutorials/00-start-here';
 import askAQuestion from './tutorials/01-ask-a-question';
+import dataYouCanTrust from './tutorials/02-data-you-can-trust';
+import cleaning from './tutorials/03-cleaning';
 
 const course = {
   ...meta,
@@ -56,7 +58,7 @@ for the whole company and each region?`,
   afterCourse: `**Next steps:**
 - Pick one question someone asked you at work this month and write it the way Tutorial 1 does: what is measured, when, compared with what, and for which part.`,
   siblings: siblingsOf(meta.id),
-  tutorials: [startHere, askAQuestion],
+  tutorials: [startHere, askAQuestion, dataYouCanTrust, cleaning],
 };
 
 export default course;

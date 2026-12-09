@@ -4,6 +4,8 @@ import { describe, it, expect } from 'vitest';
 import course from './index';
 import { SALES_CSV, TICKETS_CSV, parseCsv, columnsOf } from './data';
 import { monthsCovered } from './tutorials/01-ask-a-question';
+import { blankSatisfied } from './tutorials/02-data-you-can-trust';
+import { FACTS } from './tutorials/03-cleaning';
 import { checkRewrite } from '../../engine/steps/rewriteCheck';
 import { checkAnswer } from '../../engine/steps/answerCheck';
 
@@ -36,6 +38,19 @@ describe('sample files', () => {
     expect(sales.at(-1).order_date).toBe('2026-06-25');
     expect(new Set(tickets.map((r) => r.opened.slice(0, 7)))).toEqual(new Set(['2026-04', '2026-05', '2026-06']));
     expect(new Set(tickets.map((r) => r.satisfied))).toEqual(new Set(['Yes', 'No', '']));
+    expect(blankSatisfied).toBe(4);
+    // Tutorial 2's data dictionary check names these values
+    expect([...new Set(tickets.map((r) => r.channel))].sort()).toEqual(['Chat', 'Email', 'Phone']);
+    expect([...new Set(tickets.map((r) => r.category))].sort()).toEqual(['Account', 'Billing', 'Delivery', 'Product']);
+    expect([...new Set(tickets.map((r) => r.priority))].sort()).toEqual(['High', 'Low', 'Normal']);
+    expect(tickets[0].opened).toBe('2026-04-03');
+    expect(columnsOf(TICKETS_CSV)).not.toContain('resolved_on');
+    // Tutorial 3 quotes these
+    expect(FACTS).toEqual({ rows: 65, duplicates: 1, duplicateRevenue: 78, badRegions: 2, oddDates: 1, ordersAfter: 64 });
+    expect(sales.find((r) => r.order_id === '1041').revenue).toBe('36.00');
+    expect(sales.find((r) => r.order_id === '1017').revenue).toBe('92.00');
+    const [a, b] = ['1005', '1006'].map((id) => sales.find((r) => r.order_id === id));
+    expect([a.region, b.region, a.product !== b.product, (Date.parse(b.order_date) - Date.parse(a.order_date)) / 86400000]).toEqual(['North', 'North', true, 3]);
   });
 });
 
@@ -79,7 +94,7 @@ describe('lesson text', () => {
     expect(checkAnswer(q, '7')).toBe(false);
   });
 
-  it('has a free Start here and a free Tutorial 1', () => {
-    expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true]]);
+  it('has a free Start here and a free Tutorial 1, then paid tutorials', () => {
+    expect(course.tutorials.map((t) => [t.number, t.free])).toEqual([[0, true], [1, true], [2, false], [3, false]]);
   });
 });
