@@ -402,6 +402,25 @@ section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
 /* Messages keep their line breaks (a Slack update, a commit body), as the learner would type them */
 .rewrite-source .md p, .rewrite-model .md p { white-space: pre-line; }
 
+/* scenario step: a troubleshooting ticket */
+.scenario { margin-top: 18px; display: grid; gap: 12px; max-width: 720px; }
+.scenario-ticket { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: 12px 16px; }
+.scenario-ticket .eyebrow { display: block; margin-bottom: 4px; }
+.scenario-how { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.scenario-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.scenario-log > li { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; color: var(--muted); font-size: 0.94rem; }
+.scenario-move { margin: 6px 0 0; color: var(--text); }
+.scenario-note { font-size: 0.9rem; }
+.scenario-now { background: var(--surface-2); border-radius: var(--radius); padding: 14px 18px; }
+.scenario-now:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scenario-now.solved { border-left: 3px solid var(--ok); }
+.scenario-now.retry { border-left: 3px solid var(--danger); }
+.scenario-choices { border: 0; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.scenario-choices legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+.scenario-status:empty { display: none; }
+.scenario-result { margin: 10px 0; }
+.scenario-now.solved .scenario-result strong { color: var(--ok); }
+
 /* Spot steps: check what the AI gave you, line by line */
 .spot { margin-top: 18px; display: grid; gap: 12px; max-width: 760px; }
 .spot-how { margin: 0; color: var(--muted); font-size: 0.9rem; }

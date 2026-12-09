@@ -113,6 +113,7 @@ export const STRINGS = {
     'kind.build': 'Build it',
     'kind.register': 'Register',
     'kind.rewrite': 'Write it',
+    'kind.scenario': 'Troubleshoot',
     'kind.spot': 'Check the AI',
     'kind.answer': 'Work it out',
     'step.minutes': (n) => `${n} min`,
@@ -166,6 +167,17 @@ export const STRINGS = {
     'rewrite.avoid': 'Change this:',
     'rewrite.tooShort': (n) => `Write at least ${n} words.`,
     'rewrite.source': 'Original',
+
+    // scenario step: a troubleshooting ticket
+    'scenario.ticket': 'The ticket',
+    'scenario.howItWorks': 'Pick what you would do next. A wrong turn explains itself and you try again. Nothing here touches your computer.',
+    'scenario.what': 'What do you do next?',
+    'scenario.you': 'You:',
+    'scenario.notThis': 'Not this one:',
+    'scenario.solved': (moves, wrong) => `Ticket solved in ${moves} ${moves === 1 ? 'move' : 'moves'}${wrong ? `, after ${wrong} wrong ${wrong === 1 ? 'turn' : 'turns'}` : ', with no wrong turns'}.`,
+    'scenario.again': 'Work the ticket again',
+    'scenario.retryEnd': 'This ending is not the fix. Start the ticket again and try another way.',
+    'scenario.retry': 'Start the ticket again',
 
     // spot step: check what the AI gave you
     'spot.source': 'The AI\'s answer (written in advance for this lesson, not a live AI)',
@@ -347,6 +359,7 @@ export const STRINGS = {
     'kind.build': 'Constrúyelo',
     'kind.register': 'Registro',
     'kind.rewrite': 'Escríbelo',
+    'kind.scenario': 'Resuélvelo',
     'kind.spot': 'Revisa la IA',
     'kind.answer': 'Calcúlalo',
     'step.minutes': (n) => `${n} min`,
@@ -395,6 +408,16 @@ export const STRINGS = {
     'rewrite.avoid': 'Cambia esto:',
     'rewrite.tooShort': (n) => `Escribe al menos ${n} palabras.`,
     'rewrite.source': 'Original',
+
+    'scenario.ticket': 'El ticket',
+    'scenario.howItWorks': 'Elige qué harías a continuación. Un paso equivocado explica por qué y vuelves a intentarlo. Nada de esto toca tu computadora.',
+    'scenario.what': '¿Qué haces ahora?',
+    'scenario.you': 'Tú:',
+    'scenario.notThis': 'Esta no:',
+    'scenario.solved': (moves, wrong) => `Ticket resuelto en ${moves} ${moves === 1 ? 'paso' : 'pasos'}${wrong ? `, después de ${wrong} ${wrong === 1 ? 'intento equivocado' : 'intentos equivocados'}` : ', sin ningún paso equivocado'}.`,
+    'scenario.again': 'Resolver el ticket otra vez',
+    'scenario.retryEnd': 'Este final no es la solución. Empieza el ticket de nuevo y prueba otro camino.',
+    'scenario.retry': 'Empezar el ticket de nuevo',
 
     'spot.source': 'La respuesta de la IA (escrita de antemano para esta lección, no una IA en vivo)',
     'spot.how': 'Marca cada línea que esté mal y luego revisa. Las líneas que están bien quedan sin marcar.',
