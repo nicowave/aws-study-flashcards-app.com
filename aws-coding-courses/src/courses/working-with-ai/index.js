@@ -66,7 +66,8 @@ Fixed, linked, sent. You decided. ✓`,
   ],
   afterCourse: `**Next steps:**
 - Take your one-page AI use case to your manager and agree on one small pilot, with a person checking every result.
-- Learn the subject behind the work you hand to AI: [Data Analytics Basics](https://analytics.aws-study-flashcards-app.com) for numbers and reports, [Tech Basics for Everyone](https://tech.aws-study-flashcards-app.com) for IT, and [Python for AWS](https://python.aws-study-flashcards-app.com) for code.`,
+- Learn the subject behind the work you hand to AI: [Data Analytics Basics](https://analytics.aws-study-flashcards-app.com) for numbers and reports, [Tech Basics for Everyone](https://tech.aws-study-flashcards-app.com) for IT, and [Python for AWS](https://python.aws-study-flashcards-app.com) for code.
+- Keep your team's data safe when it works with AI: [AI Security](https://ai-security.aws-study-flashcards-app.com).`,
   siblings: siblingsOf(meta.id),
   tutorials: [startHere, howAiWorks, learnWithAi, askForUsefulWork, readWhatTheAiDid, humanInTheLoop, makeTheCase],
 };
