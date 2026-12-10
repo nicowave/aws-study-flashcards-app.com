@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import CodingCourses, { PromoBanner, COURSES as EXPORTED, OTHER_COURSES as OTHER_EXPORTED } from './CodingCourses';
 import { COURSES, OTHER_COURSES } from '../data/courses';
-import { TRACKS, NEW_COURSES, GIS_CARD, trackOf } from '../data/catalog';
+import { TRACKS, NEW_COURSES, GIS_CARD, GO_TO, GO_TO_LINE, trackOf } from '../data/catalog';
+import { goToRows } from '../data/goTo';
 import { PRODUCT_MONTHLY, PRODUCT_YEARLY, PRO_YEARLY } from '../data/prices';
 import { PROMOTIONS } from '../services/offers';
 import { SITE_SUBDOMAINS } from '../config/auth.config';
@@ -286,5 +287,30 @@ describe('PromoBanner', () => {
     expect(banner()).toHaveTextContent(`until ${promo.ends}`);
     expect(banner()).toHaveTextContent(/applied at checkout/i);
     expect(banner()).not.toHaveTextContent(/starts/i);
+  });
+});
+
+describe('the go-to line and its rows (catalog.js GO_TO)', () => {
+  it('says what the courses are for in one line, with "go-to person" in the Level Up gradient', () => {
+    render(<CodingCourses />);
+    const line = screen.getByText((_, el) => el?.classList.contains('courses-goto-line') && el.textContent === `${GO_TO_LINE.before}${GO_TO_LINE.highlight}${GO_TO_LINE.after}`);
+    expect(line.querySelector('.highlight')).toHaveTextContent(GO_TO_LINE.highlight);
+  });
+
+  it('pairs each job with its course: a live one links to its site on this name, one not live says coming soon with no link', () => {
+    render(<CodingCourses />);
+    const list = screen.getByRole('list', { name: /go-to person/i });
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows).toHaveLength(GO_TO.length);
+    for (const row of goToRows()) {
+      const li = rows.find((el) => el.textContent.startsWith(row.task));
+      expect(li, row.task).toBeTruthy();
+      if (row.live) {
+        expect(within(li).getByRole('link', { name: new RegExp(row.title) })).toHaveAttribute('href', onPageName(row.url));
+      } else {
+        expect(within(li).queryByRole('link')).toBeNull();
+        expect(li).toHaveTextContent(`${row.title} · coming soon`);
+      }
+    }
   });
 });

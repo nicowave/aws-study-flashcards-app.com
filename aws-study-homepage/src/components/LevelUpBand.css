@@ -1,12 +1,13 @@
-/* The Level Up band, first on the home page (LevelUpBand.jsx): the logo, one line, and the gamepad scene.
+/* The Level Up band, first on the home page (LevelUpBand.jsx): one line, and the gamepad scene.
    The hero follows it (homepage.css: .levelup-band + .hero).
-   Phone: the scene is a small 4:3 box. From 640 px: a wider 16:9 box. From 960 px: the full width of the page,
-   edge to edge, at most 560 px tall. Every box has a fixed shape (GamepadScene.css), so nothing moves while it
-   draws or resizes; a story's panel opens under it (docked to its right edge from 1280 px). The scene's shape and
-   the controller's width are set on the stage, so the panel reads them too. */
+   Phone: the scene is a square box. From 640 px: a wider 3:2 box. From 960 px: the full width of the page, edge to
+   edge, 2:1, at most 560 px tall and short enough to show whole under the header on a laptop. Every box has a fixed
+   shape (GamepadScene.css), so nothing moves while it draws or resizes; a story's panel opens under it (docked to its
+   right edge from 1280 px). The scene's shape and the controller's width are set on the stage, so the panel reads
+   them too. */
 .levelup-band {
   position: relative;
-  padding: 32px 0 0;
+  padding: 28px 0 0;
   text-align: center;
 }
 
@@ -16,17 +17,8 @@
   padding: 0 24px;
 }
 
-.levelup-band-logo {
-  display: block;
-  margin: 0 auto;
-}
-
-.levelup-band-logo--large {
-  display: none;
-}
-
 .levelup-band-title {
-  margin: 20px auto 32px;
+  margin: 0 auto 28px;
   font-size: 24px;
   font-weight: 700;
   line-height: 1.25;
@@ -35,10 +27,11 @@
 }
 
 .levelup-band-stage {
-  --pad-w: max(74%, 212px); /* a bigger controller on a phone, so its keys are easy to press; never under 212 px, so
+  --pad-w: max(80%, 212px); /* a big controller on a phone, so its keys are easy to press; never under 212 px, so
                                the mission screen's words fit its glass on the narrowest phones (280 px) */
-  /* 5:4 on a phone (4:3 before the controller got its long grips): room above it for the attract mode's two-line card */
-  --scene-ratio: 5 / 4;
+  /* Square on a phone (5:4 until 2026-12-10, 4:3 before the controller got its long grips): room above the controller
+     for the attract mode's two-line card, and the controller is the band's picture */
+  --scene-ratio: 1 / 1;
   padding: 0 24px;
 }
 
@@ -53,10 +46,9 @@
 }
 
 /* The narrowest phones: 16 px at the sides, so the pause and mute buttons keep room on one row, and 10 px around the
-   lockup (260 px wide), so a 280 px folded phone never scrolls sideways for it */
+   line */
 @media (max-width: 329px) {
   .levelup-band-stage {
-    --scene-ratio: 10 / 9; /* the controller is at its narrowest (212 px): a one-line card still fits above it */
     padding: 0 16px;
   }
 
@@ -71,21 +63,13 @@
 }
 
 @media (min-width: 640px) {
-  .levelup-band-logo--small {
-    display: none;
-  }
-
-  .levelup-band-logo--large {
-    display: block;
-  }
-
   .levelup-band-title {
     font-size: 30px;
   }
 
   .levelup-band-stage {
-    --scene-ratio: 16 / 9;
-    --pad-w: 44%;
+    --scene-ratio: 3 / 2;
+    --pad-w: 50%;
   }
 
   .levelup-band-scene {
@@ -99,24 +83,28 @@
 
 @media (min-width: 960px) {
   .levelup-band {
-    padding: 40px 0 0;
+    padding: 36px 0 0;
   }
 
   .levelup-band-title {
-    margin: 24px auto 40px;
+    margin: 0 auto 36px;
     font-size: 34px;
   }
 
   .levelup-band-stage {
-    --scene-ratio: 21 / 8;
-    --pad-w: min(30%, 440px);
+    --scene-ratio: 2 / 1;
+    --pad-w: min(34%, 480px);
     padding: 0;
   }
 
-  /* Full width: no side borders or corners, a thin line above and below */
+  /* Full width: no side borders or corners, a thin line above and below. 2:1 makes it 500 px tall on a 1000 px
+     window (381 at 21:8 until 2026-12-10); at most 560 px (a 1920 px band at 2x stays within the texts' pixel
+     budget, MAX_PIXELS in GamepadScene.jsx), and no taller than the window less the header and the line above it
+     (about 240 px), never under 480 px (500 px from 1280 px, below). 560 px alone where svh is unknown. */
   .levelup-band-scene {
     max-width: none;
     max-height: 560px;
+    max-height: clamp(480px, 100svh - 240px, 560px);
     border-left: 0;
     border-right: 0;
     border-radius: 0;
@@ -126,5 +114,19 @@
   .levelup-band-scene .gamepad-scene-controls {
     left: 32px;
     top: 16px;
+  }
+}
+
+/* From 1280 px the story panel docks beside the scene, as tall as it and as wide as the room right of the controller
+   (GamepadScene.css). The controller keeps the width it had before the scene grew, min(30%, 440px), so the panel
+   keeps its width, and the scene is never under 500 px, so every story fits the panel in a short laptop window too
+   (1280 x 720, 1536 x 730: measured 2026-12-10; the panel is denser there, GamepadScene.css) */
+@media (min-width: 1280px) {
+  .levelup-band-stage {
+    --pad-w: min(30%, 440px);
+  }
+
+  .levelup-band-scene {
+    max-height: clamp(500px, 100svh - 240px, 560px);
   }
 }

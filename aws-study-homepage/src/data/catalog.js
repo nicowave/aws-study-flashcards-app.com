@@ -43,6 +43,23 @@ export const NEW_COURSES = [
     blurb: 'Turn the copy-and-paste chores in your week into flows that run by themselves, without writing an app.' },
 ];
 
+// The Courses section's lead (CodingCourses.jsx) and the crawlers' copy (homePage.js): what the courses are for, in
+// as few words as we could (the owner's ask, 2026-12-10: be the person who modernizes things at work, so the company
+// need not hire a big consulting firm). Plain language, benefit first: no cost claim, no statistic.
+// GO_TO: the jobs someone becomes the go-to person for, each with the course or certification that teaches it.
+// `id` is a course in courses.js (COURSES, OTHER_COURSES), NEW_COURSES or gis.js, or a certification in
+// certifications.js; `title` is its name there (catalog.test.js checks both). A row whose course is not live says
+// "coming soon", with no link or price.
+export const GO_TO_LINE = { before: 'Fix it in-house. Be your team\'s ', highlight: 'go-to person', after: '.' };
+export const GO_TO = [
+  { task: 'Reports that build themselves', id: 'python', title: 'Python for AWS' },
+  { task: 'Inboxes that AI sorts', id: 'ai-practitioner', title: 'AWS AI Practitioner' },
+  { task: 'Paper forms, moved online', id: 'javascript', title: 'JavaScript for AWS' }, // its course builds a serverless contact form
+  { task: 'Answers from your data', id: 'data-analytics-basics', title: 'Data Analytics Basics' },
+  { task: 'Answers on a map', id: 'understanding-gis', title: 'Understanding GIS' },
+  { task: 'Laptop and Wi-Fi fixes', id: 'tech-basics', title: 'Tech Basics for Everyone' },
+];
+
 // The GIS track has its own page on the hub (/gis/), so its card links there (a page of this site, not a
 // course site). Its courses and their wording live in gis.js, owned by the GIS track.
 export const GIS_CARD = {

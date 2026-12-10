@@ -40,6 +40,9 @@ beforeEach(() => {
   fakeInterval();
 });
 
+// A slide's status line (its badge) is one paragraph whose status words are a gradient span inside it
+const eyebrow = (view, s) => view.getByText((_, el) => el?.classList.contains('hero-eyebrow') && el.textContent === s.badge);
+
 describe('HeroRotator', () => {
   describe('slides', () => {
     it('opens on the general Level Up slide (not AWS), as the one and only h1', () => {
@@ -48,8 +51,21 @@ describe('HeroRotator', () => {
       expect(titleOf(HERO_SLIDES[0])).not.toMatch(/\bAWS\b/);
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
       showing(HERO_SLIDES[0]);
-      expect(within(slide()).getByText(HERO_SLIDES[0].badge)).toBeInTheDocument();
+      expect(eyebrow(within(slide()), HERO_SLIDES[0])).toBeInTheDocument();
       expect(within(slide()).getByText(HERO_SLIDES[0].subtitle)).toBeInTheDocument();
+    });
+
+    it("says each slide's status in words, as plain text (no pill) with its status words in the Level Up gradient", async () => {
+      const user = userEvent.setup();
+      render(<HeroRotator />);
+      for (const s of HERO_SLIDES) {
+        await user.click(tab(s.track));
+        const line = eyebrow(within(slide()), s);
+        expect(line.tagName).toBe('P');
+        const status = [...line.querySelectorAll('.highlight')].map((el) => el.textContent);
+        expect(status).toEqual([s.badge.match(/coming soon|live now|now live/i)[0]]);
+        if (s.soon) expect(status[0]).toMatch(/^coming soon$/i);
+      }
     });
 
     it('has one track button per slide, in order, with the current one marked', () => {
@@ -77,7 +93,7 @@ describe('HeroRotator', () => {
       showing(s);
       expect(tab(s.track)).toHaveAttribute('aria-current', 'true');
       const view = within(slide());
-      expect(view.getByText(s.badge)).toBeInTheDocument();
+      expect(eyebrow(view, s)).toBeInTheDocument();
       expect(view.getByText(s.subtitle)).toBeInTheDocument();
       const links = view.getAllByRole('link');
       expect(links.map((a) => a.textContent)).toEqual(s.actions.map((a) => a.label));
@@ -111,7 +127,7 @@ describe('HeroRotator', () => {
       await user.click(tab(s.track));
       showing(s);
       expect(slide().textContent).not.toMatch(/\$\s?\d|\d+\s?(usd|dollars)|per month|\/mo\b|\/yr\b/i);
-      expect(within(slide()).getByText(s.badge)).toHaveTextContent(/soon/i);
+      expect(eyebrow(within(slide()), s)).toHaveTextContent(/soon/i);
     });
 
     it('keeps the soon slides free of prices in the data too', () => {

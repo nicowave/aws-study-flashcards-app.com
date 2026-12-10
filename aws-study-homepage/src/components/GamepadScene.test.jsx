@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import GamepadScene from './GamepadScene';
+import GamepadScene, { COURSE_CALLS, WIDE_MESSAGES } from './GamepadScene';
+import { goToRows } from '../data/goTo';
 import { BAND_COLOURS, CARD_LABEL, cardAt } from './problemCards';
 import { AUTOMATIONS, INVESTIGATIONS } from '../data/gamepadStories';
 
@@ -532,6 +533,17 @@ describe('the controller in 3D', () => {
     const css = readFileSync(join(process.cwd(), 'src/components/GamepadScene.css'), 'utf8');
     expect(/\n\.gamepad-stick \{([^}]*)\}/.exec(css)[1]).toMatch(/touch-action: none;/);
   });
+
+  // In 3D the browser hit-tests every plane by its depth: with the float tipped, the tilt's own invisible plane came
+  // in front of the keys furthest from the centre and half the taps on AI and Automate did nothing (measured on the
+  // live site, 2026-12-10). jsdom has no 3D hit test, so this pins the CSS that keeps presses on the real controls.
+  it('only the real controls take presses: the 3D wrappers let them through', () => {
+    const css = readFileSync(join(process.cwd(), 'src/components/GamepadScene.css'), 'utf8');
+    expect(/\n\.gamepad-stage \{([^}]*)\}/.exec(css)[1]).toMatch(/pointer-events: none;/);
+    const controls = /\n\.gamepad-stage \.gamepad-btn,\s*\.gamepad-stage \.gamepad-dpad,\s*\.gamepad-stage \.gamepad-stick \{([^}]*)\}/.exec(css);
+    expect(controls, 'the keys, the d-pad and the sticks take presses again').toBeTruthy();
+    expect(controls[1]).toMatch(/pointer-events: auto;/);
+  });
 });
 
 // The attract mode (attract.js, problemCards.js): until the visitor's first press, the scene shows a work problem on a
@@ -1025,5 +1037,36 @@ describe('the attract mode', () => {
     expect(css).toMatch(/\.gamepad-btn--skill\[data-demo\]::before \{\s*opacity: 0\.9;\s*\}/);
     expect(css).toMatch(/\.gamepad-btn:active,\s*\.gamepad-btn--skill\[data-demo='press'\] \{/);
     expect(css).not.toMatch(/is-pressed|\.gamepad-key\b/);
+  });
+});
+
+// The owner's ask (2026-12-10): a few courses in the animation, saying which job each one makes you the go-to person
+// for. The wide box's messages name them, in the Courses section's own words (the canvas is hidden from screen readers)
+describe('the courses in the wide box', () => {
+  it("names every go-to row's course, live by name and the others as coming soon, never with a price", () => {
+    const rows = goToRows();
+    expect(COURSE_CALLS).toHaveLength(rows.length);
+    COURSE_CALLS.forEach((call, i) => {
+      const r = rows[i];
+      expect(call.text.toLowerCase()).toBe(`team go-to: ${r.task.toLowerCase()}!`);
+      expect(call.sub).toBe(r.live ? r.title : `${r.title} · coming soon`);
+      expect(`${call.text} ${call.sub}`).not.toMatch(/\$|price|built with/i);
+      expect(call.text.length, call.text).toBeLessThanOrEqual(50); // as long as the longest result line, at most
+    });
+  });
+
+  it("plays each of them once in a round of the wide box's messages, after every second result line", () => {
+    const calls = WIDE_MESSAGES.filter((m) => typeof m === 'object');
+    expect(calls).toEqual(COURSE_CALLS);
+    WIDE_MESSAGES.forEach((m, i) => {
+      if (typeof m === 'object') expect(typeof WIDE_MESSAGES[i - 1], 'a short message before it').toBe('string');
+    });
+  });
+
+  // A plain line drew "function sub() { [native code] }" under itself once: a string has a .sub method
+  it('gives a plain line no second line: the scene never reads .sub off a string', () => {
+    const src = readFileSync(join(process.cwd(), 'src/components/GamepadScene.jsx'), 'utf8');
+    expect(src).toMatch(/typeof next === 'string' \? \{ text: next \} : next/);
+    expect(src).not.toMatch(/next\.sub/);
   });
 });

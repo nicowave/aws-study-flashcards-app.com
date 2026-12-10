@@ -69,10 +69,99 @@
   transition: all var(--transition-fast);
 }
 
+/* The slashes around it light up and frame it (below), so no box behind it: one crowded them */
 .nav-link:hover {
   color: var(--text-primary);
-  background: var(--surface-hover);
   text-decoration: none;
+}
+
+/* Once the page has scrolled (App.jsx sets data-scrolled), a 2 px Level Up line runs along the header's bottom edge:
+   the header stays put while the page moves under it, and now looks it. Drawn over the 1 px border, so the header
+   keeps its height (no layout shift). */
+.header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--brand-run);
+  opacity: 0;
+  transition: opacity 240ms linear;
+  pointer-events: none;
+}
+
+.header[data-scrolled]::after {
+  opacity: 1;
+}
+
+/* The Level Up slashes between the header's links: decorative bars (no text, so a screen reader reads nothing of
+   them, and they take no clicks), striped bottom to top in the mark's six flat colour bands, magenta to cyan, as
+   its arm climbs (levelUpArt.js). Each sits in the nav's 8 px gap, so the row gets no wider (a phone's two rows
+   have about 2 px to spare at 390 px). A link that starts a wrapped row has none (data-row-start, App.jsx).
+   Over a link (a mouse, or the keyboard's focus): the slash after it flips to a back slash, so the link stands under
+   a "/ \" roof, an arrow pointing up, and both slashes' bands climb one full turn, a band at a time, as the mark's
+   arm climbs in blocks. Under reduced motion they only light up and flip, with no climb and no easing. */
+.nav-link {
+  position: relative;
+}
+
+.nav-link + .nav-link::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -5.5px;
+  width: 3px;
+  height: 18px;
+  margin-top: -9px;
+  /* Two runs of the six bands in a picture twice the slash's height; at rest it shows the bottom run */
+  background: linear-gradient(to top, #ec4899 0 8.33%, #c84fd8 0 16.67%, #8b5cf6 0 25%, #3b82f6 0 33.33%,
+    #38bdf8 0 41.67%, #22d3ee 0 50%, #ec4899 0 58.33%, #c84fd8 0 66.67%, #8b5cf6 0 75%, #3b82f6 0 83.33%,
+    #38bdf8 0 91.67%, #22d3ee 0) 0 100% / 100% 200%;
+  border-radius: 1px;
+  transform: skewX(-20deg);
+  opacity: 0.6;
+  pointer-events: none;
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms linear;
+}
+
+.nav-link[data-row-start]::before {
+  display: none;
+}
+
+.nav-link:is(:hover, :focus-visible)::before,
+.nav-link:is(:hover, :focus-visible) + .nav-link::before {
+  opacity: 1;
+  animation: nav-slash-climb 540ms steps(6, end) 1;
+}
+
+.nav-link:is(:hover, :focus-visible) + .nav-link::before {
+  transform: skewX(20deg);
+}
+
+/* One turn of the bands: the picture starts on its top run and rises by one run, 3 px (a band) at a time, so each
+   colour steps up and the slash ends on the bottom run, as it was at rest */
+@keyframes nav-slash-climb {
+  from { background-position: 0 0; }
+  to { background-position: 0 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-link + .nav-link::before {
+    transition: none;
+  }
+
+  .nav-link:is(:hover, :focus-visible)::before,
+  .nav-link:is(:hover, :focus-visible) + .nav-link::before {
+    animation: none;
+  }
+}
+
+/* Windows' high contrast themes drop backgrounds: the slashes take the text colour there */
+@media (forced-colors: active) {
+  .nav-link + .nav-link::before {
+    background: CanvasText;
+  }
 }
 
 .nav-link.external {
@@ -191,6 +280,24 @@
 
 .badge-icon {
   font-size: 14px;
+}
+
+/* The home page hero's status line (HeroRotator.jsx): plain white text in the band line's typeface and weight
+   (LevelUpBand.css), its status words in the Level Up gradient (.highlight). A step smaller than the band's line, so
+   the headline under it stays the headline. Not a pill any more (the owner's choice, 2026-12-10) */
+.hero-eyebrow {
+  margin: 0 0 20px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.3px;
+  color: var(--text-primary);
+}
+
+@media (min-width: 640px) {
+  .hero-eyebrow {
+    font-size: 24px;
+  }
 }
 
 .hero-title {
@@ -2527,6 +2634,20 @@
 /* Whole tracks are coming soon: keep their text at full contrast (the "Coming soon" line says it), and still */
 .course-card.coming-soon, .course-card.coming-soon:hover { opacity: 1; transform: none; }
 .course-card.coming-soon .course-go { color: inherit; opacity: 0.7; }
+/* The Courses section's lead: what the courses are for in one line (catalog.js GO_TO_LINE), then the jobs it can
+   mean, each with the course that teaches it (GO_TO). Short rows, one column on a phone, three from 960 px. */
+.courses-goto-line { margin: 0 auto 14px; max-width: 640px; font-size: 22px; font-weight: 700; line-height: 1.3; letter-spacing: -0.3px; color: var(--text-primary); }
+@media (min-width: 640px) { .courses-goto-line { font-size: 26px; } }
+.courses-goto { list-style: none; margin: -16px auto 48px; padding: 0; max-width: 960px; display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 640px) { .courses-goto { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 960px) { .courses-goto { grid-template-columns: repeat(3, 1fr); } }
+.courses-goto-row { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-default); background: rgba(255, 255, 255, 0.03); text-align: left; }
+.courses-goto-task { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.courses-goto-course { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; color: #67e8f9; text-decoration: none; }
+a.courses-goto-course:hover, a.courses-goto-course:focus-visible { text-decoration: underline; }
+.courses-goto-soon { color: var(--text-secondary); white-space: nowrap; } /* "coming soon" moves to the next line whole */
+@media (min-width: 640px) { .courses-goto { gap: 10px; } .courses-goto-row { gap: 4px; padding: 12px 16px; } }
+span.courses-goto-course { color: var(--text-secondary); }
 /* Tracks in the Courses section: the certification grid's category groups, a little closer together */
 .course-track { margin-bottom: 48px; }
 /* The AWS track: its numbers under the heading, and the "Am I ready?" check before the cards */

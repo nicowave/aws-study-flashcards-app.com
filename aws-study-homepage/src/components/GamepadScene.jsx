@@ -4,6 +4,7 @@ import { GamepadStory, LAST_STEP, announcementOf, useGamepadStory } from './Game
 import { createGamepadSound, readSoundOn, saveSoundOn } from './gamepadSound';
 import { ATTRACT, createAttract } from './attract';
 import { CARD_LABEL, POOF_MS, cardAt, cardLayout, paintCard, payoffOf, poofSquares, squareAt } from './problemCards';
+import { goToRows } from '../data/goTo';
 import './GamepadScene.css';
 
 // The home page's Level Up band (LevelUpBand.jsx): an original modern game controller in the Level Up colours,
@@ -66,7 +67,17 @@ const RESULTS = [
   'Hospital wait times dashboard... LIVE!',
   'Data Analyst to Cloud Engineer... LEVEL UP!',
 ];
-const WIDE_MESSAGES = RESULTS.flatMap((line, i) => [line, MESSAGES[i % MESSAGES.length]]);
+// And the courses behind them: the Courses section's go-to rows (data/goTo.js), each an achievement over the course
+// that teaches it ("Python for AWS", or "Data Analytics Basics · coming soon"), in the same words, so a screen reader
+// finds them there (the canvas is hidden from it). One after every second result.
+export const COURSE_CALLS = goToRows().map((r) => ({
+  text: `Team go-to: ${r.task[0].toLowerCase()}${r.task.slice(1)}!`,
+  sub: r.live ? r.title : `${r.title} · coming soon`,
+}));
+export const WIDE_MESSAGES = RESULTS.flatMap((line, i) => [
+  line, MESSAGES[i % MESSAGES.length],
+  ...(i % 2 && COURSE_CALLS.length ? [COURSE_CALLS[((i - 1) / 2) % COURSE_CALLS.length]] : []),
+]);
 const WIDE_PX = 640; // from this box width, the longer lines join in
 const CODE = ['SELECT * FROM skills', 'WHERE level > 1', 'INSERT INTO resume', 'UPDATE career SET level = level + 1', 'JOIN certifications', 'ORDER BY xp DESC', 'COMMIT;', 'GROUP BY domain', 'aws s3 sync', 'git push', 'npm run build', 'if (ready) deploy()', 'chmod +x', '200 OK'];
 const COLOURS = ['#fde047', '#67e8f9', '#f472b6', '#a78bfa', '#4ade80', '#f2f5f9'];
@@ -313,10 +324,14 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
 
   const spawn = (kind, p = 0) => {
     let text;
+    let sub = null;
     let colour;
     if (kind === 'msg') {
       const pool = w >= WIDE_PX ? WIDE_MESSAGES : MESSAGES;
-      text = pool[nextMsg % pool.length];
+      const next = pool[nextMsg % pool.length];
+      // A line, or a course call: a line over the course's name (drawn like a payoff's second line)
+      // (a string has a sub method of its own, String.prototype.sub: only an object's sub is a second line)
+      ({ text, sub = null } = typeof next === 'string' ? { text: next } : next);
       colour = COLOURS[nextMsg % COLOURS.length];
       nextMsg += 1;
     } else if (kind === 'code') {
@@ -327,7 +342,7 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
       colour = rand() < 0.5 ? '#38bdf8' : '#8b5cf6';
     }
     parts.push({
-      kind, text, colour, p,
+      kind, text, sub, colour, p,
       // Messages leave from above the pad; code and bits fan out wider in a wide box
       x0: 0.5 + (rand() * 2 - 1) * (kind === 'msg' ? 0.24 / wide : 0.24 * (1 + (wide - 1) * 0.5)), rise: rand() * 0.04,
       x1: 0.5 + (rand() * 2 - 1) * 0.03, y1: 0.17 + rand() * 0.03,
@@ -816,19 +831,23 @@ const mixHex = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice
 const SLICES = Array.from({ length: 10 }, (_, i) => ({
   k: i + 1, side: mixHex('#c9cfd8', '#868f9d', (i + 1) / 10), bumper: i < 6 ? mixHex('#d3d8df', '#959dab', (i + 1) / 10) : null,
 })).reverse(); // the back one first
-const SKILL = 60; // a skill key's width, a tenth of the controller's: 24 px from a 375 px phone (narrower: a 24 px hit circle, GamepadScene.css)
+const SKILL = 60; // a skill key's width, a tenth of the controller's: 24 px from a 350 px phone (narrower: a 24 px hit circle, GamepadScene.css)
+// The diamond: 60 units across and 54 up and down from its centre (464, 174), so the keys stand 20 units apart and
+// their wells never touch (they were 13 apart and the wells met); mirrored by the d-pad (DPAD_AT)
 export const SKILL_KEYS = [ // in reading order: top to bottom, left to right (the keyboard's order too)
-  { key: 'ai', kind: 'ai', at: [452, 118], name: 'AI', label: 'AI: solve a work problem with AI' },
-  { key: 'modern', kind: 'modernize', at: [400, 170], name: 'MODERNIZE', label: 'Modernize an old way of working' },
-  { key: 'auto', kind: 'chore', at: [504, 170], name: 'AUTOMATE', label: 'Automate a work chore' },
-  { key: 'data', kind: 'sql', at: [452, 222], name: 'DATA', label: 'Data: investigate a problem with data' },
+  { key: 'ai', kind: 'ai', at: [464, 120], name: 'AI', label: 'AI: solve a work problem with AI' },
+  { key: 'modern', kind: 'modernize', at: [404, 174], name: 'MODERNIZE', label: 'Modernize an old way of working' },
+  { key: 'auto', kind: 'chore', at: [524, 174], name: 'AUTOMATE', label: 'Automate a work chore' },
+  { key: 'data', kind: 'sql', at: [464, 228], name: 'DATA', label: 'Data: investigate a problem with data' },
 ];
-// RUN's top right corner stays 34 units from Modernize's centre: clear of its 24 px hit circle on the narrowest phone
-const PILLS_AT = { pause: [264, 194, 62, 26], run: [336, 194, 62, 26] };
-const RUN_ALONE_AT = [300, 194, 62, 26]; // under reduced motion there is no animation to pause: RUN takes the middle
+// 30 units tall (11 px on the narrowest controller), so RUN's 10 px letters and PAUSE's glyph sit inside them. RUN's
+// rounded end stays 44 units from Modernize's centre: clear of its 24 px hit circle on the narrowest phone (34 units
+// there), with a visible gap from the key everywhere (it was 3 units)
+const PILLS_AT = { pause: [265, 200, 62, 30], run: [335, 200, 62, 30] };
+const RUN_ALONE_AT = [300, 200, 62, 30]; // under reduced motion there is no animation to pause: RUN takes the middle
 // Wide and tall enough for "MODERNIZE" over the XP line at 10 px on a 212 px controller (the narrowest)
 const SCREEN_AT = [300, 94, 192, 72];
-const STICKS_AT = [[200, 262], [400, 262]];
+const STICKS_AT = [[204, 264], [396, 264]]; // their wells clear of Data's and the d-pad's
 const STICK = 44;
 const RUN_LABEL = 'Run: surprise me with a level-up';
 const MARK_32 = MARK.sprites.s32; // 24 x 27, drawn 1:1 in the drawing's units
@@ -905,16 +924,19 @@ const MissionScreen = ({ aim, story, wins, hint, demo }) => {
   );
 };
 
-// The d-pad: one button over the whole well (at least 40 px across on any phone, 47 px from a 380 px one, so a finger finds it). It steers the
+// The d-pad: one button over the whole well (at least 40 px across on any phone, 51 px from a 380 px one, so a finger finds it). It steers the
 // controller: pressed, the controller slides the way the pressed arm points (a click, a tap or an arrow key) and
 // springs back on release; under a mouse it leans that way a little first, and that arm lights up. Under reduced
 // motion only the arm lights (GamepadScene.css). Enter or Space, and a screen reader's click, make it hop.
 // It only moves a picture, and its name says so: a screen reader user knows nothing else happens.
-const DPAD_AT = [148, 170, 116, 116]; // the button: a little wider than the drawn well (r 54), 41 px on a 212 px controller
+const DPAD_AT = [136, 174, 116, 116]; // the button: a little wider than the drawn well (r 54), 41 px on a 212 px controller
 const ARMS = { up: 0, right: 90, down: 180, left: 270 }; // each arm is the "up" arm turned this far
-// In the d-pad's own box (DPAD_AT, its centre at 0,0): a dark cross standing off the face, its arms' ends rounded
-const ARM = 'M-16,-16V-42Q-16,-50 -8,-50H8Q16,-50 16,-42V-16Z';
-const ARROW = 'M0,-41L-6.5,-30H6.5Z';
+// In the d-pad's own box (DPAD_AT, its centre at 0,0): a dark cross standing off the face, its arms' ends rounded.
+// It reaches 44 of the well's 54: standing off the face, a longer cross seemed to touch the well's rim (the up arm
+// most, as the controller leans back). Each arrow sits on its arm's middle (-29.5, between the hub's edge at -15 and
+// the end at -44): its base and tip a point either way of it, so it looks centred (a triangle's weight is in its base)
+const ARM = 'M-15,-15V-37Q-15,-44 -8,-44H8Q15,-44 15,-37V-15Z';
+const ARROW = 'M0,-36L-6,-26H6Z';
 const ARROW_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 
 // A held Enter repeats its keydown, and each one clicks the button again (a story and a blip 30 times a second):
@@ -1121,9 +1143,9 @@ const Gamepad = React.forwardRef(({ ids, onPress, onTakeOver, hint, sound, pause
     <svg className="gamepad-dpad-arms" style={keyBox(DPAD_AT)} viewBox="-58 -58 116 116" aria-hidden="true" focusable="false">
       <g transform="translate(0 3.5)" fill="#111418">
         {Object.values(ARMS).map((turn) => <path key={turn} d={ARM} transform={`rotate(${turn})`} />)}
-        <rect x="-16" y="-16" width="32" height="32" />
+        <rect x="-15" y="-15" width="30" height="30" />
       </g>
-      <rect x="-16.5" y="-16.5" width="33" height="33" fill="#353c47" />
+      <rect x="-15.5" y="-15.5" width="31" height="31" fill="#353c47" />
       {Object.entries(ARMS).map(([dir, turn]) => (
         <g key={dir} className={`gamepad-arm${lit === dir ? ' is-lit' : ''}`}>
           <g transform={`rotate(${turn})`}>

@@ -40,11 +40,18 @@ const resolve = (href) => {
   return href;
 };
 
+// A slide's status line: plain text in the band line's typeface, its status words ("coming soon", "live now") in
+// the Level Up gradient, as the band's "Have fun doing it." is (the owner's choice, 2026-12-10, instead of a pill)
+const STATUS = /(coming soon|live now|now live)/i;
+const Eyebrow = ({ text }) => (
+  <p className="hero-eyebrow">
+    {text.split(STATUS).map((part, i) => (i % 2 ? <span key={i} className="highlight">{part}</span> : part))}
+  </p>
+);
+
 const SlideBody = ({ s, Title }) => (
   <>
-    <div className={`hero-badge${s.soon ? ' hero-badge-soon' : ''}`}>
-      <span className="badge-text mono">{s.badge}</span>
-    </div>
+    <Eyebrow text={s.badge} />
     <Title className="hero-title">
       {s.before}<span className="highlight">{s.highlight}</span>{s.after}
     </Title>
