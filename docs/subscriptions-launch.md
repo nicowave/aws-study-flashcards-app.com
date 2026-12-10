@@ -45,7 +45,7 @@ Read the plan: every line is `ok` (exists) or `WOULD …` (to create). If it lis
 node scripts/stripe-subscription-setup.mjs --apply --write-env
 ```
 
-`--write-env` puts the `STRIPE_PRICE_<X>_MONTHLY`, `STRIPE_PRICE_<X>_YEARLY` and `STRIPE_PRICE_ALL_ACCESS_YEARLY` lines into `aws-backend/.env`, replacing old values and keeping everything else. Leave the old names (`STRIPE_PRICE_ALL_ACCESS`, `STRIPE_PRICE_DEVELOPER_PATH`, the one-time `STRIPE_PRICE_<X>`) in the file: the backend reads them so old purchases and the $39 Pro subscriptions keep counting.
+`--write-env` puts the `STRIPE_PRICE_<X>_MONTHLY`, `STRIPE_PRICE_<X>_YEARLY` and `STRIPE_PRICE_ALL_ACCESS_YEARLY` lines into `aws-backend/.env`, replacing old values and keeping everything else. A line with `#` in front (a course held back until its site is live) stays commented: the script only updates its value and never adds a live copy. Leave the old names (`STRIPE_PRICE_ALL_ACCESS`, `STRIPE_PRICE_DEVELOPER_PATH`, the one-time `STRIPE_PRICE_<X>`) in the file: the backend reads them so old purchases and the $39 Pro subscriptions keep counting.
 
 Rehearse first if you like: a sandbox key (`sk_test_…`) with `--test-mode`, and `--env-file <some other file>` instead of the real `.env`.
 

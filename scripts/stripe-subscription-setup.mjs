@@ -14,12 +14,13 @@
  *                      price sold now (monthly; yearly for Pro); the Developer Path product, with nothing
  *                      left to sell, is archived itself and keeps its price. One refused price doesn't
  *                      stop the others.
- *   --write-env        put the STRIPE_PRICE_* lines into aws-backend/.env (replaces old values, no duplicates)
+ *   --write-env        put the STRIPE_PRICE_* lines into aws-backend/.env (replaces old values, no duplicates;
+ *                      a line commented out with `#` stays commented: a course held back until its launch)
  *   --env-file <path>  a different .env (default aws-backend/.env)
  *   --test-mode        allow a test key (sandbox rehearsal). Without it only live keys run.
  *
  * What it does, idempotently (a second run finds everything and changes nothing):
- *   1. For each of the 11 products: finds the Stripe product (metadata.plan, else the product of a price
+ *   1. For each of the 12 products: finds the Stripe product (metadata.plan, else the product of a price
  *      already in .env, else the exact name; creates it if missing), then makes sure it has an active
  *      USD price of $11/month and $69/year tagged metadata { plan, interval }.
  *   2. Pro (all-access): makes sure the existing Pro product has a $199/year price tagged
@@ -161,18 +162,30 @@ export async function listAll(list, params = {}) {
 /**
  * .env text with `values` set: an existing KEY= line is replaced in place, later duplicates are
  * dropped, missing keys are appended under one comment. Other lines are kept as they are.
+ * A key with no live line but a commented-out `# KEY=` one is a course held back on purpose (its site
+ * isn't live yet): the first such line gets the new value and keeps its `#`, and no live copy is
+ * appended, so a later run never opens that checkout by itself. Remove the `#` by hand on the course's
+ * launch day. Where a live line exists, commented ones (old values kept as notes) are left alone.
  */
 export function mergeEnv(text, values) {
   for (const [k, v] of Object.entries(values)) {
     if (!/^STRIPE_PRICE_[A-Z_]+$/.test(k) || !/^price_[A-Za-z0-9]+$/.test(v)) throw new Error(`Refusing to write ${k}=${v}`)
   }
+  const lines = String(text).split('\n')
+  // m[1]: the `#` of a commented-out line; m[2]: the key.
+  const parse = (line) => line.match(/^\s*(#\s*)?(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/)
+  const live = new Set(lines.map(parse).filter((m) => m && !m[1]).map((m) => m[2]))
   const seen = new Set()
   const out = []
-  for (const line of String(text).split('\n')) {
-    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/)
-    if (m && Object.hasOwn(values, m[1])) {
-      if (!seen.has(m[1])) out.push(`${m[1]}=${values[m[1]]}`)
-      seen.add(m[1])
+  for (const line of lines) {
+    const m = parse(line)
+    const managed = m && Object.hasOwn(values, m[2])
+    if (managed && !m[1]) {
+      if (!seen.has(m[2])) out.push(`${m[2]}=${values[m[2]]}`)
+      seen.add(m[2])
+    } else if (managed && !live.has(m[2]) && !seen.has(m[2])) {
+      out.push(`# ${m[2]}=${values[m[2]]}`)
+      seen.add(m[2])
     } else out.push(line)
   }
   const missing = Object.keys(values).filter((k) => !seen.has(k))

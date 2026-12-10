@@ -48,14 +48,24 @@ node scripts/stripe-subscription-setup.mjs
 node scripts/stripe-subscription-setup.mjs --apply --write-env
 ```
 
-Check that `aws-backend/.env` now has `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_MONTHLY` and `_YEARLY`. The script also writes the Understanding GIS lines: put `#` in front of those until the maps. site exists (`docs/launch-understanding-gis.md`). Then run `cdk diff`, ask Claude to read it, and deploy:
+Check that `aws-backend/.env` now has `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_MONTHLY` and `_YEARLY`.
+
+The script writes every product's lines, so it may also add lines for courses that must not sell yet. Put `#` in front of each pair whose course isn't launching now, or the `cdk deploy` below opens its checkout:
+
+- `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_*`: until the maps. site exists (`docs/launch-understanding-gis.md`).
+- `STRIPE_PRICE_TECH_SPANISH_COURSE_*`: until Tech Spanish launches (`docs/launch-tech-spanish.md`).
+- `STRIPE_PRICE_REACT_COURSE_*`: only if React's paid tutorials aren't deployed yet (`docs/launch-react.md` step 2).
+
+A line with `#` in front stays that way on later runs of the script (it only updates the value), so a held-back course never opens by itself. On its launch day, remove the `#`.
+
+Then run `cdk diff`, ask Claude to read it, and deploy. Each command runs from the repo root (the brackets keep your terminal there):
 
 ```bash
-cd aws-backend && npx cdk diff
+(cd aws-backend && npx cdk diff)
 ```
 
 ```bash
-cd aws-backend && npx cdk deploy
+(cd aws-backend && npx cdk deploy)
 ```
 
 The deploy also carries the site's addresses to the API's CORS rules. Until it runs, sign-in from the new site is refused (the page loads, but progress doesn't save).
@@ -65,10 +75,14 @@ The deploy also carries the site's addresses to the API's CORS rules. Until it r
 The entry is in `aws-study-homepage/scripts/build-share-images.mjs`. Draw the picture on the Mac, so its font matches the other share images, then deploy the hub:
 
 ```bash
-cd aws-study-homepage && node scripts/build-share-images.mjs --site=data-analytics-basics
+(cd aws-study-homepage && node scripts/build-share-images.mjs --site=data-analytics-basics)
 ```
 
-Commit `aws-study-homepage/public/og/data-analytics-basics.png`, then `./deploy.sh hub`.
+Commit `aws-study-homepage/public/og/data-analytics-basics.png`, then, from the repo root:
+
+```bash
+./deploy.sh hub
+```
 
 ## 5. Deploy
 

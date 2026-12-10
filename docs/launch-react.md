@@ -50,7 +50,7 @@ If it reports **"No Route 53 record to copy"** for a name, that domain's DNS liv
 
 Wait until paid tutorials exist (see "What is public, and when" above).
 
-1. With the live secret key in the shell environment (never in a file), plan the prices. Every live product should say `ok`; React for AWS is new (a product and two prices, $11/month and $69/year). The script always works on every product: **if Tech Spanish's prices were never created** ([launch-tech-spanish.md](launch-tech-spanish.md) step 2 still open), its product and two prices show up as new too, and `--write-env` writes its `STRIPE_PRICE_TECH_SPANISH_COURSE_*` lines. That's expected; but if Tech Spanish isn't launching now, put a `#` in front of those two lines in `aws-backend/.env` after `--write-env` (sub-step 2), or the `cdk deploy` below opens its checkout too. Remove the `#` on Tech Spanish's launch day.
+1. With the live secret key in the shell environment (never in a file), plan the prices. Every live product should say `ok`; React for AWS is new (a product and two prices, $11/month and $69/year). The script always works on every product: **if Tech Spanish's prices were never created** ([launch-tech-spanish.md](launch-tech-spanish.md) step 2 still open), its product and two prices show up as new too, and `--write-env` writes its `STRIPE_PRICE_TECH_SPANISH_COURSE_*` lines. That's expected; but if Tech Spanish isn't launching now, put a `#` in front of those two lines in `aws-backend/.env` after `--write-env` (sub-step 2), or the `cdk deploy` below opens its checkout too. Remove the `#` on Tech Spanish's launch day. The same goes for `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_*` (until the maps. site exists) and `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_*` (unless the analytics. site is deployed: [launch-data-analytics-basics.md](launch-data-analytics-basics.md)). A line with `#` in front stays commented on later runs: the script only updates its value.
    ```bash
    node scripts/stripe-subscription-setup.mjs
    ```
@@ -58,7 +58,7 @@ Wait until paid tutorials exist (see "What is public, and when" above).
    ```bash
    node scripts/stripe-subscription-setup.mjs --apply --write-env
    ```
-2. Check `aws-backend/.env` has both lines (and, unless Tech Spanish is launching too, that its lines start with `#`):
+2. Check `aws-backend/.env` has both lines (and that the lines of every course not launching now start with `#`):
    ```
    STRIPE_PRICE_REACT_COURSE_MONTHLY=price_...
    STRIPE_PRICE_REACT_COURSE_YEARLY=price_...

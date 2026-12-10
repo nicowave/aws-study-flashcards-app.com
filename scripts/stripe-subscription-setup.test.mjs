@@ -735,6 +735,36 @@ test('mergeEnv replaces in place, drops duplicates, appends the rest, keeps ever
   assert.throws(() => mergeEnv('', { PATH: 'price_a' }), /Refusing/)
 })
 
+test('mergeEnv keeps a held-back course commented: new value, no live copy appended', () => {
+  const values = {
+    STRIPE_PRICE_BASH_COURSE_MONTHLY: 'price_m',
+    STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY: 'price_g',
+    STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_YEARLY: 'price_gy',
+  }
+  const before = [
+    '# STRIPE_PRICE_BASH_COURSE_MONTHLY=price_older',
+    'STRIPE_PRICE_BASH_COURSE_MONTHLY=price_live',
+    '#STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY=price_g0',
+    '# STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_YEARLY=price_gy',
+    '',
+  ].join('\n')
+  const after = mergeEnv(before, values)
+  assert.equal(after, [
+    // A live line wins; an old value kept as a note stays as it was.
+    '# STRIPE_PRICE_BASH_COURSE_MONTHLY=price_older',
+    'STRIPE_PRICE_BASH_COURSE_MONTHLY=price_m',
+    // Held back: updated, still commented, nothing appended.
+    '# STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY=price_g',
+    '# STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_YEARLY=price_gy',
+    '',
+  ].join('\n'))
+  assert.equal(mergeEnv(after, values), after)
+  assert.deepEqual(parseEnv(after), { STRIPE_PRICE_BASH_COURSE_MONTHLY: 'price_m' })
+  // Launch day: the owner removes the `#`, and the next run keeps the line live, once.
+  const launched = after.replace('# STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY', 'STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY')
+  assert.equal(mergeEnv(launched, values), launched)
+})
+
 test('writeEnvFile keeps the file mode and refuses a missing file', () => {
   const dir = mkdtempSync(join(tmpdir(), 'stripe-setup-'))
   const file = join(dir, '.env')
