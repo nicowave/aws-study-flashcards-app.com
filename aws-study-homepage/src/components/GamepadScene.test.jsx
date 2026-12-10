@@ -449,6 +449,91 @@ describe('GamepadScene', () => {
   });
 });
 
+// The controller in 3D (GamepadScene.css): it floats with the scene, turns toward a mouse, and tilts with a thumbstick
+describe('the controller in 3D', () => {
+  const pointerAt = (el, type, { pointerType = 'mouse', x = 0, y = 0, button = 0 } = {}) => {
+    const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button });
+    Object.defineProperty(e, 'pointerType', { value: pointerType });
+    Object.defineProperty(e, 'pointerId', { value: 1 });
+    act(() => { el.dispatchEvent(e); });
+  };
+  const padOf = (container) => container.querySelector('.gamepad-scene-pad');
+
+  it('floats with the scene, on its own clock, at most 30 times a second, and stops where it is when paused', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<GamepadScene />);
+    const float = container.querySelector('.gamepad-float');
+    expect(float.style.transform).toBe(''); // the first, still picture is level
+    runFrame(16);
+    const first = float.style.transform;
+    expect(first).toMatch(/^translate3d\(0, -?[\d.]+cqi, 0\) rotateX\(-?[\d.]+deg\) rotateY\(-?[\d.]+deg\)$/);
+    runFrame(20); // 4 ms later: no drawing, so no new float either
+    expect(float.style.transform).toBe(first);
+    runFrame(60);
+    const moved = float.style.transform;
+    expect(moved).not.toBe(first);
+    await user.click(screen.getByRole('button', { name: 'Pause animation' }));
+    runFrame(4000); // nothing waiting: it stays where it was
+    expect(float.style.transform).toBe(moved);
+  });
+
+  it('stays level under reduced motion and where the canvas cannot draw (no float, no turn toward the mouse)', () => {
+    window.matchMedia.mockRestore();
+    mediaQueries(true);
+    const { container, unmount } = render(<GamepadScene />);
+    pointerAt(container.querySelector('.gamepad-scene'), 'pointermove', { x: 400, y: 0 });
+    expect(container.querySelector('.gamepad-float').style.transform).toBe('');
+    expect(padOf(container).style.getPropertyValue('--look-x')).toBe('');
+    unmount();
+    // The CSS keeps it still too: every turn is zeroed and nothing eases
+    const css = readFileSync(join(process.cwd(), 'src/components/GamepadScene.css'), 'utf8');
+    const reducedCss = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(reducedCss).toMatch(/\.gamepad-stage \{\s*--rx: 0;\s*--ry: 0;\s*--stick-x: 0;\s*\}/);
+    expect(reducedCss).toMatch(/\.gamepad-float \{\s*transform: none !important;\s*\}/);
+  });
+
+  it('turns toward a mouse over the scene, from the box\'s centre, and back when it leaves; a finger does not turn it', () => {
+    const { container } = render(<GamepadScene />); // every box is 400 x 300 at 0,0 here
+    const box = container.querySelector('.gamepad-scene');
+    const pad = padOf(container);
+    pointerAt(box, 'pointermove', { x: 400, y: 0 });
+    expect([pad.style.getPropertyValue('--look-x'), pad.style.getPropertyValue('--look-y')]).toEqual(['1.000', '-1.000']);
+    pointerAt(box, 'pointermove', { x: 100, y: 225 });
+    expect([pad.style.getPropertyValue('--look-x'), pad.style.getPropertyValue('--look-y')]).toEqual(['-0.500', '0.500']);
+    fireEvent.pointerLeave(box); // React hears a leave as pointerout
+    expect(pad.style.getPropertyValue('--look-x')).toBe('');
+    pointerAt(box, 'pointermove', { pointerType: 'touch', x: 400, y: 0 });
+    expect(pad.style.getPropertyValue('--look-x')).toBe('');
+  });
+
+  it('tilts with a dragged thumbstick, which is no key: hidden from screen readers, out of the Tab order, no page scroll', () => {
+    const { container } = render(<GamepadScene />);
+    const pad = padOf(container);
+    const sticks = container.querySelectorAll('.gamepad-stick');
+    expect(sticks).toHaveLength(2);
+    for (const stick of sticks) {
+      expect(stick).toHaveAttribute('aria-hidden', 'true');
+      expect(stick.tabIndex).toBe(-1);
+    }
+    const [, right] = sticks;
+    pointerAt(right, 'pointerdown', { x: 100, y: 100 });
+    expect(pad).toHaveAttribute('data-stick');
+    pointerAt(right, 'pointermove', { x: 136, y: 73 }); // 400 px wide here: 90% of it is a full push
+    expect([pad.style.getPropertyValue('--stick-x'), pad.style.getPropertyValue('--stick-y')]).toEqual(['0.100', '-0.075']);
+    pointerAt(right, 'pointermove', { x: 1000, y: 100 }); // past the rim: a full push, no further
+    expect(pad.style.getPropertyValue('--stick-x')).toBe('1.000');
+    expect(right.style.translate).toBe('22.0% 0.0%');
+    pointerAt(right, 'pointerup');
+    expect(pad).not.toHaveAttribute('data-stick');
+    expect(pad.style.getPropertyValue('--stick-x')).toBe('');
+    expect(right.style.translate).toBe('');
+    pointerAt(right, 'pointerdown', { button: 2 }); // a right click is no push
+    expect(pad).not.toHaveAttribute('data-stick');
+    const css = readFileSync(join(process.cwd(), 'src/components/GamepadScene.css'), 'utf8');
+    expect(/\n\.gamepad-stick \{([^}]*)\}/.exec(css)[1]).toMatch(/touch-action: none;/);
+  });
+});
+
 // The attract mode (attract.js, problemCards.js): until the visitor's first press, the scene shows a work problem on a
 // card above the controller, rings and presses the key that fixes it, and bursts the card. These tests give the scene
 // a real layout (layoutRects: a 390 px phone unless said otherwise) and run its frames 20 ms apart, so the attract
@@ -586,7 +671,8 @@ describe('the attract mode', () => {
     const focused = document.activeElement;
     begin();
     advance(8000);
-    const changes = observer.takeRecords().filter((r) => !r.target.classList?.contains('gamepad-scene-light'));
+    // The light's breathing and the controller's idle float are style changes only, read by no assistive technology
+    const changes = observer.takeRecords().filter((r) => !['gamepad-scene-light', 'gamepad-float'].some((c) => r.target.classList?.contains(c)));
     observer.disconnect();
     expect(new Set(changes.map((r) => `${r.type} ${r.attributeName}`))).toEqual(new Set(['attributes data-demo']));
     expect(screen.getByRole('status')).toHaveTextContent('');

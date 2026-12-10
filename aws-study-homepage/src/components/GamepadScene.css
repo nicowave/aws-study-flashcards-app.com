@@ -48,7 +48,7 @@
   left: 50%;
   bottom: 7%;
   width: var(--pad-w, 62%);
-  aspect-ratio: 560 / 268; /* VIEW */
+  aspect-ratio: 600 / 374; /* VIEW */
   transform: translateX(-50%);
   container-type: inline-size;
 }
@@ -73,18 +73,135 @@
 .gamepad-scene-pad[data-move="left"] { translate: -6% 0; }
 .gamepad-scene-pad[data-move="right"] { translate: 6% 0; }
 
-/* The arm the controller goes (pressed) or would go (a hovering mouse) lights up, its arrow dark on it */
+/* The controller in 3D (GamepadScene.jsx). The stage gives depth: a perspective set in the controller's own width, so
+   it looks the same at any size. The tilt turns it a few degrees toward a mouse over the scene (--look-x, --look-y, -1
+   to 1), the way the d-pad steers it (data-move, data-lean: --move-rx, --move-ry, in degrees) and the way a
+   thumbstick is pushed (--stick-x, --stick-y), easing there; the float inside it is the scene's slow idle float
+   (createScene, only while the scene moves). The d-pad and a stick win over the mouse while they are held. */
+.gamepad-stage {
+  --rest-rx: 8; /* leaned back a little at rest, so the body's thickness shows along its bottom edge (still picture too) */
+  --rx: calc(var(--look-y, 0) * -7 + var(--move-rx, 0) - var(--stick-y, 0) * 10);
+  --ry: calc(var(--look-x, 0) * 11 + var(--move-ry, 0) + var(--stick-x, 0) * 14);
+  position: absolute;
+  inset: 0;
+  perspective: 217cqi;
+}
+
+.gamepad-scene-pad[data-move] > .gamepad-stage,
+.gamepad-scene-pad[data-stick] > .gamepad-stage {
+  --look-x: 0;
+  --look-y: 0;
+}
+
+.gamepad-scene-pad[data-lean='up'] { --move-rx: 3; }
+.gamepad-scene-pad[data-lean='down'] { --move-rx: -3; }
+.gamepad-scene-pad[data-lean='left'] { --move-ry: -4; }
+.gamepad-scene-pad[data-lean='right'] { --move-ry: 4; }
+.gamepad-scene-pad[data-move='up'] { --move-rx: 10; }
+.gamepad-scene-pad[data-move='down'] { --move-rx: -10; }
+.gamepad-scene-pad[data-move='left'] { --move-ry: -12; }
+.gamepad-scene-pad[data-move='right'] { --move-ry: 12; }
+
+.gamepad-tilt,
+.gamepad-float {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.gamepad-tilt {
+  transform: translateX(calc(var(--stick-x, 0) * 3cqi)) rotateX(calc((var(--rest-rx) + var(--rx)) * 1deg))
+    rotateY(calc(var(--ry) * 1deg)) rotateZ(calc(var(--ry) * 0.12deg));
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Quick while the d-pad or a stick is held; let go, it eases back */
+.gamepad-scene-pad[data-move] .gamepad-tilt { transition-duration: 160ms; }
+.gamepad-scene-pad[data-stick] .gamepad-tilt { transition-duration: 90ms; }
+
+/* The highlight on the face moves against the tilt, so the light seems to stay put (SVG units: 1px is one unit) */
+.gamepad-hl {
+  transform: translate(calc(var(--ry) * -7px), calc(var(--rx) * 6px));
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A soft shadow on the floor under the controller; it stays on the floor when the d-pad lifts the controller */
+.gamepad-floor-shadow {
+  position: absolute;
+  left: 13%;
+  right: 13%;
+  bottom: -5%;
+  height: 13%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.25) 55%, transparent);
+  transform: translateX(calc((var(--ry) * 0.4 + var(--stick-x, 0) * 3) * 1cqi));
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), translate 140ms ease-out, opacity 140ms ease-out;
+  pointer-events: none;
+}
+
+.gamepad-scene-pad[data-move='up'] .gamepad-floor-shadow {
+  translate: 0 77%; /* the controller's 10% up, in the shadow's own height (13%) */
+  opacity: 0.55;
+}
+
+/* The body's thickness: the outline stacked behind the face (SLICES), each 2.3 of the drawing's 600 units further back */
+.gamepad-slice {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: translateZ(calc(var(--k) * -0.383cqi));
+  pointer-events: none;
+}
+
+/* The d-pad's cross stands off the face. The arm the controller goes (pressed) or would go (a hovering mouse) lights
+   up, its arrow dark on it */
+.gamepad-dpad-arms {
+  position: absolute;
+  overflow: visible;
+  transform: translateZ(1.1cqi);
+  pointer-events: none;
+}
+
 .gamepad-arm-cap,
 .gamepad-arrow {
   transition: fill 120ms linear;
 }
 
 .gamepad-arm.is-lit .gamepad-arm-cap {
-  fill: #67e8f9;
+  fill: #22d3ee;
 }
 
 .gamepad-arrow.is-lit {
-  fill: #070b16;
+  fill: #0b1220;
+}
+
+/* The thumbsticks: pointer-only (GamepadScene.jsx). Dragged, the cap follows the finger a little; let go, it springs
+   home. A finger on one tilts the controller and never scrolls the page. */
+.gamepad-stick {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 44%, #454c58 0 26%, #2a2f37 58%, #15181d 100%);
+  box-shadow: inset 0 0.67cqi 0.83cqi rgba(0, 0, 0, 0.6), inset 0 -0.25cqi 0 rgba(255, 255, 255, 0.08),
+    0 1.17cqi 0 #0b0d10, 0 2cqi 2cqi rgba(0, 0, 0, 0.3);
+  transform: translateZ(2.2cqi);
+  cursor: grab;
+  touch-action: none;
+  transition: translate 250ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.gamepad-stick::before {
+  content: '';
+  position: absolute;
+  inset: 16%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 50%;
+}
+
+.gamepad-stick[data-drag] {
+  cursor: grabbing;
+  transition: none;
 }
 
 /* The d-pad's one button covers the whole well; it shows only its focus ring */
@@ -100,32 +217,37 @@
      slide the picture and play its swoosh while the visitor only meant to scroll (only the d-pad's own box,
      DPAD_AT: at least 40 px across, about 41 px on the narrowest phones; the rest of the band scrolls as usual) */
   touch-action: none;
+  transform: translateZ(1.4cqi);
 }
 
+/* Focus rings are dark: they sit on the light body (cyan on white would be 1.3:1) */
 .gamepad-dpad:focus-visible {
-  outline: 2px solid var(--brand-spark, #67e8f9);
+  outline: 2px solid #0b1220;
   outline-offset: 2px;
 }
 
 .gamepad-body {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
 }
 
-.gamepad-body text {
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
-  font-weight: 700;
+.gamepad-print {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-weight: 600;
   dominant-baseline: central;
 }
 
-/* The keys: round (the skills) or pill (PAUSE, RUN), a top highlight and a solid edge below for depth; pressed, they
-   sink onto that edge */
+/* The keys: round (the skills) or pill (PAUSE, RUN), standing off the face (--lift), lit from the top left, with a
+   solid edge below for depth; pressed, they sink onto that edge */
 .gamepad-btn {
-  --key: #67e8f9;
-  --key-edge: #1aa5bd;
-  --depth: 0.9cqi;
+  --key: #06b6d4;
+  --key-edge: #036475;
+  --depth: 0.83cqi;
+  --lift: 1.5cqi;
   position: absolute;
   display: grid;
   place-items: center;
@@ -133,13 +255,14 @@
   font-family: 'IBM Plex Sans', system-ui, sans-serif;
   font-weight: 700;
   line-height: 1;
-  color: #070b16;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--key) 74%, #ffffff) 0%, var(--key) 55%);
+  color: #0b1220;
+  background: radial-gradient(circle at 36% 28%, color-mix(in srgb, var(--key) 45%, #ffffff) 0 9%, var(--key) 46%,
+    color-mix(in srgb, var(--key) 74%, #000000) 100%);
   border: 0;
   border-radius: 999px;
-  box-shadow: 0 var(--depth) 0 var(--key-edge), inset 0 0.35cqi 0 rgba(255, 255, 255, 0.45);
+  box-shadow: 0 var(--depth) 0 var(--key-edge), 0 calc(var(--depth) * 2) calc(var(--depth) * 2) rgba(0, 0, 0, 0.3);
   cursor: pointer;
-  transform: translateY(calc(var(--depth) * -0.4));
+  transform: translateZ(var(--lift)) translateY(calc(var(--depth) * -0.4));
   transition: transform 90ms ease-out, box-shadow 90ms ease-out, filter 90ms ease-out;
   -webkit-tap-highlight-color: transparent;
 }
@@ -149,13 +272,15 @@
   pointer-events: none;
 }
 
-/* The skill diamond: AI violet, Modernize amber, Automate pink, Data cyan, each with its icon in dark ink */
+/* The skill diamond: AI violet, Modernize amber, Automate pink, Data cyan, each with its icon (white on violet, 5.7:1,
+   and pink, 4.6:1; dark on amber and cyan). Not the mark's own colours: those are the burst's (problemCards.js) */
 .gamepad-btn--skill {
-  --depth: 1.1cqi;
+  --depth: 0.83cqi;
 }
 
 /* A skill key is a tenth of the controller's width: 24 px from a 375 px phone, about 21 px on narrower ones. There an
-   invisible circle around it answers a finger too, 24 px across (WCAG 2.5.8), clear of the next key's circle */
+   invisible circle around it answers a finger too, 24 px across (WCAG 2.5.8), clear of the next key's circle and of
+   RUN's (SKILL_KEYS, PILLS_AT) */
 .gamepad-btn--skill::after {
   content: '';
   position: absolute;
@@ -192,26 +317,29 @@
   height: 52%;
 }
 
-.gamepad-btn--ai { --key: #a78bfa; --key-edge: #5b3fc4; }
-.gamepad-btn--modern { --key: #fbbf24; --key-edge: #a16207; }
-.gamepad-btn--auto { --key: #f472b6; --key-edge: #a8326f; }
-.gamepad-btn--data { --key: #67e8f9; --key-edge: #1a8fa6; }
+.gamepad-btn--ai { --key: #7c3aed; --key-edge: #442082; color: #ffffff; }
+.gamepad-btn--modern { --key: #fbbf24; --key-edge: #8a6914; }
+.gamepad-btn--auto { --key: #db2777; --key-edge: #781541; color: #ffffff; }
+.gamepad-btn--data { --key: #06b6d4; --key-edge: #036475; }
 
 /* PAUSE and RUN: small dark keys in the middle, as a controller's menu keys are. Flat, not the round keys' light top:
-   RUN's green letters need 4.5:1 behind every pixel (5.35:1 on #34447a, 4.86:1 on the ring they touch on a phone) */
+   RUN's green letters need 4.5:1 behind every pixel (9.3:1 on #1b212b) */
 .gamepad-btn--pill {
-  --key: #34447a;
-  --key-edge: #141b36;
-  --depth: 0.7cqi;
-  font-size: max(10px, 2.3cqi); /* never below 10 px, though the drawing is small on a phone */
-  letter-spacing: 0.06em;
+  --key: #1b212b;
+  --key-edge: #0c0f14;
+  --depth: 0.5cqi;
+  --lift: 0.65cqi;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: max(10px, 2.1cqi); /* never below 10 px, though the drawing is small on a phone */
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: #4ade80;
   background: var(--key);
-  box-shadow: 0 var(--depth) 0 var(--key-edge), inset 0 0 0 1px #3b4a80;
+  box-shadow: 0 var(--depth) 0 var(--key-edge);
 }
 
 .gamepad-btn--pause {
-  color: #c9d6ee;
+  color: #d3d9e2;
 }
 
 .gamepad-btn--pause .gamepad-btn-icon {
@@ -219,12 +347,13 @@
   height: max(10px, 3.2cqi);
 }
 
-/* The pills are short on a phone (10 px): an invisible margin below them makes them easier to hit, 24 px tall or more
-   (WCAG 2.5.8). Below only: above RUN is the Modernize key, and there is only the controller's body under them */
+/* The pills are short on a phone (9 px): an invisible margin below them makes them easier to hit, 24 px tall or more
+   (WCAG 2.5.8). Below only and no wider than the key: beside RUN is the Modernize key, under them only the body
+   (the thumbsticks are further out) */
 .gamepad-btn--pill::after {
   content: '';
   position: absolute;
-  inset: 0 -1px -15px;
+  inset: 0 0 -15px;
 }
 
 .gamepad-btn:hover {
@@ -233,17 +362,17 @@
 
 .gamepad-btn:active,
 .gamepad-btn--skill[data-demo='press'] {
-  transform: translateY(calc(var(--depth) * 0.5));
-  box-shadow: 0 0 0 var(--key-edge), inset 0 0.35cqi 0 rgba(255, 255, 255, 0.35);
+  transform: translateZ(var(--lift)) translateY(calc(var(--depth) * 0.5));
+  box-shadow: 0 calc(var(--depth) * 0.2) 0 var(--key-edge), 0 calc(var(--depth) * 0.6) calc(var(--depth) * 0.8) rgba(0, 0, 0, 0.3);
   filter: brightness(1.12);
 }
 
 .gamepad-btn--pill:active {
-  box-shadow: 0 0 0 var(--key-edge), inset 0 0 0 1px #3b4a80;
+  box-shadow: 0 0 0 var(--key-edge);
 }
 
 .gamepad-btn:focus-visible {
-  outline: 2px solid var(--brand-spark, #67e8f9);
+  outline: 2px solid #0b1220;
   outline-offset: 3px;
 }
 
@@ -255,11 +384,12 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.7cqi;
+  gap: 0.4cqi;
   padding: 0 1.6cqi;
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.1; /* two 10 px lines fit the glass on a 212 px controller */
+  transform: translateZ(0.3cqi);
   white-space: nowrap;
   overflow: visible; /* with a reader's own wider text spacing (WCAG 1.4.12) the words may run past the glass, never cut */
   pointer-events: none;
@@ -807,9 +937,32 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* The d-pad only lights its arm: the controller stays where it is */
+  /* The d-pad only lights its arm: the controller stays where it is, leaned back as at rest, and does not turn toward
+     the mouse, the d-pad or a thumbstick (a stick's cap still follows the finger), nor float */
   .gamepad-scene-pad {
     translate: none !important;
+    transition: none;
+  }
+
+  .gamepad-stage {
+    --rx: 0;
+    --ry: 0;
+    --stick-x: 0;
+  }
+
+  .gamepad-float {
+    transform: none !important;
+  }
+
+  .gamepad-floor-shadow {
+    translate: none !important;
+    opacity: 1 !important;
+  }
+
+  .gamepad-tilt,
+  .gamepad-hl,
+  .gamepad-floor-shadow,
+  .gamepad-stick {
     transition: none;
   }
 

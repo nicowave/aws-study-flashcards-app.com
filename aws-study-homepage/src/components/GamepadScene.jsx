@@ -79,8 +79,9 @@ const DEMO_KEYS = ['ai', 'modern', 'auto', 'data']; // the only keys the attract
 // light: how bright the white-cyan core of the light is. In calm mode it stays below the headline and the buttons,
 // so the eye goes to the words first.
 const MODES = {
-  calm: { bitEvery: 260, msgEvery: 3200, size: 0.82, dim: 0.6, light: 0.55, msgs: 3, bits: 26 },
-  lively: { bitEvery: 150, msgEvery: 1700, size: 1, dim: 1, light: 1, msgs: 6, bits: 46 },
+  // float: the controller's idle float, [degrees across, degrees round, cqi up and down]
+  calm: { bitEvery: 260, msgEvery: 3200, size: 0.82, dim: 0.6, light: 0.55, msgs: 3, bits: 26, float: [2, 3.5, 0.6] },
+  lively: { bitEvery: 150, msgEvery: 1700, size: 1, dim: 1, light: 1, msgs: 6, bits: 46, float: [4.5, 8, 1.4] },
 };
 
 // Messages in the site's own sans serif, bold: the pixel lettering of the first version was hard to read
@@ -173,6 +174,17 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
   let hidden = typeof document !== 'undefined' && document.hidden;
   let frame = 0;
   let alive = true;
+  // The controller floats while the scene moves, on the scene's own clock (it stops where it is when the scene does,
+  // and goes on from there), written with each drawing: at most 30 times a second
+  const floater = pad?.querySelector?.('.gamepad-float') ?? null;
+  let floatT = 0;
+  const drawFloat = () => {
+    if (!floater) return;
+    const [across, round, up] = m.float;
+    const s = (floatT / 1000) * 2 * Math.PI;
+    floater.style.transform = `translate3d(0, ${(Math.sin(s / 6) * up).toFixed(3)}cqi, 0) `
+      + `rotateX(${(Math.sin(s / 9 + 1) * across).toFixed(2)}deg) rotateY(${(Math.sin(s / 7) * round).toFixed(2)}deg)`;
+  };
 
   const animating = () => alive && canLoop && !still && !paused && onScreen && !hidden;
 
@@ -572,6 +584,7 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     if (!alive) return;
     const dt = Math.min(64, t - (last || t));
     last = t;
+    floatT += dt;
     sinceBit += dt;
     if (!showing()) sinceMsg += dt; // while a card is on show it is the one thing to read: no messages
     if (sinceBit > m.bitEvery / more) { sinceBit = 0; spawn(rand() < 0.3 ? 'code' : 'bit'); }
@@ -596,6 +609,7 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     if (t - drawnAt >= DRAW_EVERY) {
       drawnAt = t;
       draw(t);
+      drawFloat();
     }
     if (animating()) frame = window.requestAnimationFrame(step);
   };
@@ -740,6 +754,7 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
       alive = false;
       if (frame) window.cancelAnimationFrame(frame);
       frame = 0;
+      if (floater) floater.style.transform = ''; // a scene made again (reduced motion switched on) starts level
       applyDemo(null);
       delete box.dataset.squash;
       pad?.removeEventListener('pointerenter', onPointerEnter);
@@ -755,32 +770,68 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
   };
 }
 
-// The controller: an original modern controller in the Level Up colours (grips, shoulder bumpers, flat colours, a
-// hard violet shadow), not any console maker's design. Left, the d-pad: four separate arms in a round well, which
-// moves the controller (DPAD_AT below). Right, the skill diamond: four round keys that each play a story in the side
-// panel (GamepadStory.jsx), AI on top, Modernize left, Automate right, Data below. Between them the mission screen
-// (MissionScreen), the Level Up mark, and two small keys: PAUSE (the scene's own pause, as a controller key) and RUN
-// (any story). A fifth skill, Map (spatial analysis), waits for a GIS course to back it.
-// Everything is placed in the drawing's own units (VIEW): the keys are HTML buttons over the SVG.
-const VIEW = { x: 0, y: 16, w: 560, h: 268 }; // the drawing's viewBox: the body, its shadow, and a little room above
+// The controller: an original modern controller, white and gray, in 2.5D (the owner's pick, 2026-12-10): long grips
+// angled down, shoulder bumpers, dotted grips, two thumbsticks, the mission screen on top and the Level Up mark. Not
+// any console maker's design: its own outline, key icons and colours, and no console maker's logo, lettering or button
+// symbols. Left, the d-pad: four separate arms in a round well, which moves the controller (DPAD_AT below). Right, the
+// skill diamond: four round keys that each play a story in the side panel (GamepadStory.jsx), AI on top, Modernize
+// left, Automate right, Data below. In the middle the mission screen (MissionScreen), the Level Up mark, and two small
+// keys: PAUSE (the scene's own pause, as a controller key) and RUN (any story). A fifth skill, Map (spatial analysis),
+// waits for a GIS course to back it.
+// Everything is placed in the drawing's own units (VIEW): the keys are HTML buttons over the SVG. Depth is real CSS 3D
+// (GamepadScene.css): the outline stacked behind the face gives the body its thickness (SLICES), the keys stand off the
+// face, and the whole controller tilts toward the mouse, with the d-pad and with a thumbstick, and floats while the
+// scene moves (createScene, at most 30 times a second).
+const VIEW = { x: 0, y: 16, w: 600, h: 374 }; // the drawing's viewBox: the bumpers' top to the grips' bottom
 const pct = (n) => `${+(n * 100).toFixed(4)}%`;
 const keyBox = ([cx, cy, w, h]) => ({
   left: pct((cx - w / 2 - VIEW.x) / VIEW.w), top: pct((cy - h / 2 - VIEW.y) / VIEW.h), width: pct(w / VIEW.w), height: pct(h / VIEW.h),
 });
-const BODY = 'M112,40C176,22 384,22 448,40C514,58 548,152 550,222C552,268 510,284 480,260C462,246 448,234 412,232L148,232'
-  + 'C112,234 98,246 80,260C50,284 8,268 10,222C12,152 46,58 112,40Z';
-const SKILL = 56; // a skill key's width: 24 px from a 375 px phone (narrower: a 24 px hit circle, GamepadScene.css)
-export const SKILL_KEYS = [ // in reading order: top to bottom, left to right (the keyboard's order too)
-  { key: 'ai', kind: 'ai', at: [432, 88], name: 'AI', label: 'AI: solve a work problem with AI' },
-  { key: 'modern', kind: 'modernize', at: [380, 140], name: 'MODERNIZE', label: 'Modernize an old way of working' },
-  { key: 'auto', kind: 'chore', at: [484, 140], name: 'AUTOMATE', label: 'Automate a work chore' },
-  { key: 'data', kind: 'sql', at: [432, 192], name: 'DATA', label: 'Data: investigate a problem with data' },
+// The outline's right half, from the top middle round the right grip to the bottom middle (cubic segments: two
+// control points, then the end), mirrored for the left half
+const OUTLINE = [
+  [372, 48, 428, 40, 470, 44], [505, 46, 532, 56, 546, 74], [568, 100, 578, 160, 584, 220], [590, 290, 592, 340, 566, 368],
+  [540, 392, 496, 388, 478, 362], [466, 342, 452, 316, 420, 308], [384, 302, 340, 304, 300, 304],
 ];
-const PILLS_AT = { pause: [238, 183, 68, 26], run: [322, 183, 68, 26] };
-const RUN_ALONE_AT = [280, 183, 68, 26]; // under reduced motion there is no animation to pause: RUN takes the middle
-const SCREEN_AT = [276, 71, 192, 66];
+const BODY = (() => {
+  let d = 'M300,48';
+  const starts = [];
+  let at = [300, 48];
+  for (const [a, b, c, e, f, g] of OUTLINE) {
+    starts.push(at);
+    d += `C${a},${b} ${c},${e} ${f},${g}`;
+    at = [f, g];
+  }
+  for (let i = OUTLINE.length - 1; i >= 0; i -= 1) {
+    const [a, b, c, e] = OUTLINE[i];
+    const [sx, sy] = starts[i];
+    d += `C${600 - c},${e} ${600 - a},${b} ${600 - sx},${sy}`;
+  }
+  return `${d}Z`;
+})();
+// The body's thickness: the outline 10 times over behind the face, darker as it goes back; the shoulder bumpers are
+// in the front six, peeking over the body's top edge
+const mixHex = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t)
+  .toString(16).padStart(2, '0')).join('')}`;
+const SLICES = Array.from({ length: 10 }, (_, i) => ({
+  k: i + 1, side: mixHex('#c9cfd8', '#868f9d', (i + 1) / 10), bumper: i < 6 ? mixHex('#d3d8df', '#959dab', (i + 1) / 10) : null,
+})).reverse(); // the back one first
+const SKILL = 60; // a skill key's width, a tenth of the controller's: 24 px from a 375 px phone (narrower: a 24 px hit circle, GamepadScene.css)
+export const SKILL_KEYS = [ // in reading order: top to bottom, left to right (the keyboard's order too)
+  { key: 'ai', kind: 'ai', at: [452, 118], name: 'AI', label: 'AI: solve a work problem with AI' },
+  { key: 'modern', kind: 'modernize', at: [400, 170], name: 'MODERNIZE', label: 'Modernize an old way of working' },
+  { key: 'auto', kind: 'chore', at: [504, 170], name: 'AUTOMATE', label: 'Automate a work chore' },
+  { key: 'data', kind: 'sql', at: [452, 222], name: 'DATA', label: 'Data: investigate a problem with data' },
+];
+// RUN's top right corner stays 34 units from Modernize's centre: clear of its 24 px hit circle on the narrowest phone
+const PILLS_AT = { pause: [264, 194, 62, 26], run: [336, 194, 62, 26] };
+const RUN_ALONE_AT = [300, 194, 62, 26]; // under reduced motion there is no animation to pause: RUN takes the middle
+// Wide and tall enough for "MODERNIZE" over the XP line at 10 px on a 212 px controller (the narrowest)
+const SCREEN_AT = [300, 94, 192, 72];
+const STICKS_AT = [[200, 262], [400, 262]];
+const STICK = 44;
 const RUN_LABEL = 'Run: surprise me with a level-up';
-const MARK_16 = MARK.sprites.s16;
+const MARK_32 = MARK.sprites.s32; // 24 x 27, drawn 1:1 in the drawing's units
 
 // The skill keys' icons, drawn in the key's own ink (currentColor) in a 24 x 24 box
 const GEAR = (() => {
@@ -859,10 +910,11 @@ const MissionScreen = ({ aim, story, wins, hint, demo }) => {
 // springs back on release; under a mouse it leans that way a little first, and that arm lights up. Under reduced
 // motion only the arm lights (GamepadScene.css). Enter or Space, and a screen reader's click, make it hop.
 // It only moves a picture, and its name says so: a screen reader user knows nothing else happens.
-const DPAD_AT = [128, 140, 108, 108];
+const DPAD_AT = [148, 170, 116, 116]; // the button: a little wider than the drawn well (r 54), 41 px on a 212 px controller
 const ARMS = { up: 0, right: 90, down: 180, left: 270 }; // each arm is the "up" arm turned this far
-const ARM = 'M-12,-16L-12,-40Q-12,-46 -6,-46L6,-46Q12,-46 12,-40L12,-16L0,-6Z';
-const ARROW = 'M0,-41L-5.5,-32.5H5.5Z';
+// In the d-pad's own box (DPAD_AT, its centre at 0,0): a dark cross standing off the face, its arms' ends rounded
+const ARM = 'M-16,-16V-42Q-16,-50 -8,-50H8Q16,-50 16,-42V-16Z';
+const ARROW = 'M0,-41L-6.5,-30H6.5Z';
 const ARROW_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 
 // A held Enter repeats its keydown, and each one clicks the button again (a story and a blip 30 times a second):
@@ -888,21 +940,31 @@ export const dpadDirection = (x, y, rect) => {
   return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
 };
 
-// Where the d-pad sits with the controller at rest: its layout box (offsets leave out the slide and the lean) placed
-// from the scene's box, which never moves, plus the controller's centring transform. Hover is measured from here, so
-// the lean, which moves the d-pad toward the mouse, cannot change the lean it is measured for (it shook on and off
-// at the edge of the centre's dead zone). jsdom has no layout: there it is the button's own box.
+// Where the d-pad sits with the controller at rest: its layout box (offsets leave out the slide, the lean and the 3D
+// tilt) placed from the scene's box, which never moves, plus the controller's centring transform. Hover is measured
+// from here, so the lean, which moves the d-pad toward the mouse, cannot change the lean it is measured for (it shook
+// on and off at the edge of the centre's dead zone). jsdom has no layout: there it is the button's own box.
 const restingRect = (button) => {
-  const pad = button.offsetParent;
+  const pad = button.closest?.('.gamepad-scene-pad');
   const scene = pad?.offsetParent;
   if (!pad || !scene) return button.getBoundingClientRect();
+  // The button sits in the 3D layers (stage, tilt, float: each the pad's full size), offsets counted up to the pad
+  let x = 0;
+  let y = 0;
+  let el = button;
+  while (el && el !== pad) {
+    x += el.offsetLeft;
+    y += el.offsetTop;
+    el = el.offsetParent;
+  }
+  if (el !== pad) return button.getBoundingClientRect();
   const box = scene.getBoundingClientRect();
   const transform = getComputedStyle(pad).transform;
   const centring = typeof DOMMatrixReadOnly === 'function' && transform && transform !== 'none' ? new DOMMatrixReadOnly(transform) : { m41: 0, m42: 0 };
   // scrollLeft / scrollTop: 0 where the box clips (GamepadScene.css), and counted where it can only hide
   return {
-    left: box.left + scene.clientLeft - scene.scrollLeft + pad.offsetLeft + centring.m41 + button.offsetLeft,
-    top: box.top + scene.clientTop - scene.scrollTop + pad.offsetTop + centring.m42 + button.offsetTop,
+    left: box.left + scene.clientLeft - scene.scrollLeft + pad.offsetLeft + centring.m41 + x,
+    top: box.top + scene.clientTop - scene.scrollTop + pad.offsetTop + centring.m42 + y,
     width: button.offsetWidth,
     height: button.offsetHeight,
   };
@@ -943,9 +1005,52 @@ const Gamepad = React.forwardRef(({ ids, onPress, onTakeOver, hint, sound, pause
     if (wait > 0) timer.current = window.setTimeout(() => setMove(null), wait);
     else setMove(null);
   };
+  // A thumbstick held: the controller tilts the way it is pushed (GamepadScene.css reads --stick-x and --stick-y, -1
+  // to 1), quicker while held (data-stick); let go, it settles back
+  const drag = useRef(null);
+  const tiltStick = (el, at) => {
+    const pad = el.closest('.gamepad-scene-pad');
+    if (!pad) return;
+    if (at) {
+      pad.dataset.stick = '';
+      pad.style.setProperty('--stick-x', at.x.toFixed(3));
+      pad.style.setProperty('--stick-y', at.y.toFixed(3));
+      el.dataset.drag = '';
+      el.style.translate = `${(at.x * 22).toFixed(1)}% ${(at.y * 22).toFixed(1)}%`;
+    } else {
+      delete pad.dataset.stick;
+      pad.style.removeProperty('--stick-x');
+      pad.style.removeProperty('--stick-y');
+      delete el.dataset.drag;
+      el.style.translate = '';
+    }
+  };
+  const letStickGo = (e) => {
+    if (drag.current?.el !== e.currentTarget) return;
+    tiltStick(drag.current.el, null);
+    drag.current = null;
+  };
   const lit = move || lean;
+  const url = (name) => `url(#${ids[name]})`;
   return (
   <div ref={ref} className="gamepad-scene-pad" data-move={move || undefined} data-lean={!move && lean ? lean : undefined}>
+    {/* The 3D stage (GamepadScene.css): a soft shadow on the floor, then the controller, which tilts (.gamepad-tilt,
+        from the mouse, the d-pad and a thumbstick) and floats (.gamepad-float, moved by the scene) */}
+    <div className="gamepad-stage">
+    <div className="gamepad-floor-shadow" aria-hidden="true" />
+    <div className="gamepad-tilt">
+    <div className="gamepad-float">
+    {SLICES.map(({ k, side, bumper }) => (
+      <svg key={k} className="gamepad-slice" style={{ '--k': k }} viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} aria-hidden="true" focusable="false">
+        {bumper && (
+          <>
+            <rect x="92" y="28" width="124" height="32" rx="16" transform="rotate(-7 154 44)" fill={bumper} />
+            <rect x="384" y="28" width="124" height="32" rx="16" transform="rotate(7 446 44)" fill={bumper} />
+          </>
+        )}
+        <path d={BODY} fill={side} />
+      </svg>
+    ))}
     <svg className="gamepad-body" viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} role="img" aria-label="Game controller">
       <defs>
         <linearGradient id={ids.run} x1="0" x2="1" y1="0" y2="0">
@@ -953,42 +1058,81 @@ const Gamepad = React.forwardRef(({ ids, onPress, onTakeOver, hint, sound, pause
           <stop offset=".5" stopColor="#ec4899" />
           <stop offset="1" stopColor="#22d3ee" />
         </linearGradient>
-        <linearGradient id={ids.body} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#2e3b6e" />
-          <stop offset="1" stopColor="#1a2243" />
+        <linearGradient id={ids.top} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#fbfcfd" />
+          <stop offset="1" stopColor="#dde2e9" />
         </linearGradient>
+        {/* The highlight: moves against the tilt (GamepadScene.css), so the light seems to stay where it is */}
+        <radialGradient id={ids.hl} gradientUnits="userSpaceOnUse" cx="192" cy="90" r="270">
+          <stop offset="0" stopColor="#ffffff" stopOpacity=".85" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={ids.well} cx=".5" cy=".64" r=".62">
+          <stop offset="0" stopColor="#e8ecf1" />
+          <stop offset="1" stopColor="#c6cdd7" />
+        </radialGradient>
+        <linearGradient id={ids.glass} x1="0" x2=".3" y1="0" y2="1">
+          <stop offset="0" stopColor="#121a2e" />
+          <stop offset="1" stopColor="#060a12" />
+        </linearGradient>
+        <linearGradient id={ids.sheen} x1="0" x2=".6" y1="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity=".13" />
+          <stop offset=".38" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+        <clipPath id={ids.clip}><path d={BODY} /></clipPath>
+        <pattern id={ids.dots} width="7" height="7" patternUnits="userSpaceOnUse">
+          <circle cx="3.5" cy="3.5" r="1.15" fill="#1e283c" fillOpacity=".13" />
+        </pattern>
       </defs>
-      {/* The shoulder bumpers, half hidden behind the body; then a hard shadow down and to the right, as the logo has */}
-      <path d="M44,92C54,66 76,47 116,35M516,92C506,66 484,47 444,35" fill="none" stroke="#2c3a6c" strokeWidth="22" strokeLinecap="round" />
-      <path d="M40,84C51,62 72,45 108,34M520,84C509,62 488,45 452,34" fill="none" stroke="#4a5b96" strokeWidth="2" strokeLinecap="round" />
-      <path d={BODY} transform="translate(6 8)" fill="#3b1d8f" />
-      <path d={BODY} fill={`url(#${ids.body})`} stroke="#4a5b96" strokeWidth="2" />
-      <path d="M150,36C210,27 350,27 410,36" fill="none" stroke="#ffffff" strokeOpacity=".09" strokeWidth="2" strokeLinecap="round" />
-      {/* The d-pad's well and its four arms, each with its arrow (the lit one shows where the controller goes) */}
-      <circle cx={DPAD_AT[0]} cy={DPAD_AT[1]} r="54" fill="#121a36" stroke="#26335f" strokeWidth="1.5" />
-      <g>
-        <g transform={`translate(${DPAD_AT[0]} ${DPAD_AT[1] + 3})`} fill="#0b1124">
-          {Object.values(ARMS).map((turn) => <path key={turn} d={ARM} transform={`rotate(${turn})`} />)}
-        </g>
-        {Object.entries(ARMS).map(([dir, turn]) => (
-          <g key={dir} className={`gamepad-arm${lit === dir ? ' is-lit' : ''}`} transform={`translate(${DPAD_AT[0]} ${DPAD_AT[1]}) rotate(${turn})`}>
-            <path className="gamepad-arm-cap" d={ARM} fill="#34457d" stroke="#4a5b96" />
-            <path className={`gamepad-arrow${lit === dir ? ' is-lit' : ''}`} data-dir={dir} d={ARROW} fill="#c9d6ee" />
-          </g>
-        ))}
-        <circle cx={DPAD_AT[0]} cy={DPAD_AT[1]} r="5" fill="#26335f" />
+      {/* The face: light plastic, dotted grips, a moving highlight, a light lip along the edge and a shade inside it */}
+      <path d={BODY} fill={url('top')} />
+      <g clipPath={url('clip')}>
+        <rect x="0" y="280" width="170" height="120" fill={url('dots')} />
+        <rect x="430" y="280" width="170" height="120" fill={url('dots')} />
+        <rect className="gamepad-hl" x="-200" y="-150" width="1000" height="700" fill={url('hl')} />
+        <path d={BODY} fill="none" stroke="#ffffff" strokeOpacity=".75" strokeWidth="4" transform="translate(0 3)" />
+        <path d={BODY} fill="none" stroke="#000000" strokeOpacity=".1" strokeWidth="12" transform="translate(0 -6)" />
       </g>
+      <path d={BODY} fill="none" stroke="#a6afbb" strokeWidth="1.5" />
+      {/* Wells for the d-pad, the skill keys, the thumbsticks and the two small keys */}
+      <g fill={url('well')} stroke="#b5bdc8" strokeWidth="1.5">
+        <circle cx={DPAD_AT[0]} cy={DPAD_AT[1]} r="54" />
+        {SKILL_KEYS.map(({ key, at: [cx, cy] }) => <circle key={key} cx={cx} cy={cy} r={SKILL / 2 + 4} />)}
+        {STICKS_AT.map(([cx, cy]) => <circle key={cx} cx={cx} cy={cy} r={STICK / 2 + 8} />)}
+      </g>
+      {(onPause ? [PILLS_AT.pause, PILLS_AT.run] : [RUN_ALONE_AT]).map(([cx, cy, w, h]) => (
+        <rect key={cx} x={cx - w / 2 - 3} y={cy - h / 2 - 3} width={w + 6} height={h + 6} rx={h / 2 + 3} fill={url('well')} />
+      ))}
       {/* The mission screen's glass, framed in the brand's run of colours (its words are HTML: MissionScreen) */}
-      <rect x={SCREEN_AT[0] - SCREEN_AT[2] / 2} y={SCREEN_AT[1] - SCREEN_AT[3] / 2} width={SCREEN_AT[2]} height={SCREEN_AT[3]} rx="11" fill="#070b16" stroke={`url(#${ids.run})`} strokeWidth="2.5" />
-      {/* The skill keys sit in shallow sockets */}
-      {SKILL_KEYS.map(({ key, at: [cx, cy] }) => <circle key={key} cx={cx} cy={cy + 1} r={SKILL / 2 + 4} fill="#121a36" />)}
+      <rect x={SCREEN_AT[0] - SCREEN_AT[2] / 2 - 4} y={SCREEN_AT[1] - SCREEN_AT[3] / 2 - 4} width={SCREEN_AT[2] + 8} height={SCREEN_AT[3] + 8} rx="17" fill="none" stroke="#b5bdc8" strokeWidth="1.5" />
+      {[url('glass'), url('sheen')].map((fill, i) => (
+        <rect
+          key={fill} x={SCREEN_AT[0] - SCREEN_AT[2] / 2} y={SCREEN_AT[1] - SCREEN_AT[3] / 2} width={SCREEN_AT[2]} height={SCREEN_AT[3]}
+          rx="13" fill={fill} stroke={i ? 'none' : url('run')} strokeWidth="2.5"
+        />
+      ))}
       {/* The Level Up mark and name, printed on the controller as a console prints its maker's */}
-      <g className="gamepad-brand">
-        <svg x="222" y="123" width="18" height="21" viewBox={`0 0 ${MARK_16.w} ${MARK_16.h}`} shapeRendering="crispEdges">
-          {MARK_16.rects.map(([x, y, w, h, ch]) => <rect key={`${x},${y},${ch}`} x={x} y={y} width={w} height={h} fill={MARK.colors[ch]} />)}
-        </svg>
-        <text x="248" y="135" fontSize="16" fill={`url(#${ids.run})`} letterSpacing="1.6">LEVEL UP</text>
+      <svg x="242" y="142" width={MARK_32.w} height={MARK_32.h} viewBox={`0 0 ${MARK_32.w} ${MARK_32.h}`} shapeRendering="crispEdges">
+        {MARK_32.rects.map(([x, y, w, h, ch]) => <rect key={`${x},${y},${ch}`} x={x} y={y} width={w} height={h} fill={MARK.colors[ch]} />)}
+      </svg>
+      <text className="gamepad-print" x="273" y="156" fontSize="15" letterSpacing="1.8" fill="#4b5564">LEVEL UP</text>
+    </svg>
+    {/* The d-pad's cross stands off the face; the arm it goes (pressed) or would go (a hovering mouse) lights up */}
+    <svg className="gamepad-dpad-arms" style={keyBox(DPAD_AT)} viewBox="-58 -58 116 116" aria-hidden="true" focusable="false">
+      <g transform="translate(0 3.5)" fill="#111418">
+        {Object.values(ARMS).map((turn) => <path key={turn} d={ARM} transform={`rotate(${turn})`} />)}
+        <rect x="-16" y="-16" width="32" height="32" />
       </g>
+      <rect x="-16.5" y="-16.5" width="33" height="33" fill="#353c47" />
+      {Object.entries(ARMS).map(([dir, turn]) => (
+        <g key={dir} className={`gamepad-arm${lit === dir ? ' is-lit' : ''}`}>
+          <g transform={`rotate(${turn})`}>
+            <path className="gamepad-arm-cap" d={ARM} fill="#353c47" />
+            <path className={`gamepad-arrow${lit === dir ? ' is-lit' : ''}`} data-dir={dir} d={ARROW} fill="#8d97a6" />
+          </g>
+        </g>
+      ))}
+      <circle r="4.5" fill="#262b33" />
     </svg>
     <MissionScreen aim={aim} story={story} wins={wins} hint={hint} demo={demo} />
     <button
@@ -1050,6 +1194,36 @@ const Gamepad = React.forwardRef(({ ids, onPress, onTakeOver, hint, sound, pause
         letGo();
       }}
     />
+    {/* The thumbsticks: drag one and the whole controller tilts with it (a mouse, a pen or a finger; under reduced
+        motion only the stick moves). They only move the picture, so they are not keys: the keyboard has the d-pad for
+        that, and screen readers hear nothing of them. Silent, and the end of the attract mode, as the d-pad is */}
+    {STICKS_AT.map(([cx, cy]) => (
+      <span
+        key={cx}
+        className="gamepad-stick"
+        style={keyBox([cx, cy, STICK, STICK])}
+        aria-hidden="true"
+        onPointerDown={(e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          const el = e.currentTarget;
+          onTakeOver?.();
+          el.setPointerCapture?.(e.pointerId);
+          drag.current = { el, x: e.clientX, y: e.clientY, reach: el.getBoundingClientRect().width * 0.9 || 1 };
+          tiltStick(el, { x: 0, y: 0 });
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (d?.el !== e.currentTarget) return;
+          let x = (e.clientX - d.x) / d.reach;
+          let y = (e.clientY - d.y) / d.reach;
+          const n = Math.hypot(x, y);
+          if (n > 1) { x /= n; y /= n; }
+          tiltStick(d.el, { x, y });
+        }}
+        onPointerUp={letStickGo}
+        onPointerCancel={letStickGo}
+      />
+    ))}
     {/* PAUSE: the scene's own Pause, as a key on the controller (not there under reduced motion: nothing moves) */}
     {onPause && (
       <button
@@ -1092,6 +1266,9 @@ const Gamepad = React.forwardRef(({ ids, onPress, onTakeOver, hint, sound, pause
         {b.at ? <SkillIcon name={b.key} /> : <span aria-hidden="true">RUN</span>}
       </button>
     ))}
+    </div>
+    </div>
+    </div>
   </div>
   );
 });
@@ -1191,7 +1368,7 @@ const GamepadScene = ({ mode = 'calm', className = '', attract = true }) => {
   const [demo, setDemo] = useState(false); // the attract mode is showing a card (told by the scene, only on a change)
   const takenOverRef = useRef(false); // the visitor has pressed something: no attract mode again in this page view
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const ids = { run: `gamepad-run-${uid}`, body: `gamepad-body-${uid}` };
+  const ids = Object.fromEntries(['run', 'top', 'hl', 'well', 'glass', 'sheen', 'clip', 'dots'].map((n) => [n, `gamepad-${n}-${uid}`]));
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
   const lightRef = useRef(null);
@@ -1264,6 +1441,22 @@ const GamepadScene = ({ mode = 'calm', className = '', attract = true }) => {
     pressedRef.current?.focus?.();
   };
 
+  // The controller turns a little toward a mouse over the scene (GamepadScene.css reads --look-x and --look-y, -1 to 1
+  // from the box's centre; browsers send pointer moves once a frame at most, and CSS eases the turn). Not for a finger
+  // (a tap is not a look), not under reduced motion
+  const look = (at) => {
+    const pad = padRef.current;
+    if (!pad) return;
+    if (at) {
+      pad.style.setProperty('--look-x', at.x.toFixed(3));
+      pad.style.setProperty('--look-y', at.y.toFixed(3));
+    } else {
+      pad.style.removeProperty('--look-x');
+      pad.style.removeProperty('--look-y');
+    }
+  };
+  useEffect(() => { if (reduced) look(null); }, [reduced]);
+
   // The panel is outside the scene's box: below 1280 px it opens under the box, and the box keeps its shape (the
   // controller stays under the visitor's pointer, nothing in the box is cut off). From 1280 px it is docked to the
   // box's right edge, as tall as the box (GamepadScene.css). Escape closes it from anywhere in the wrapper.
@@ -1272,6 +1465,13 @@ const GamepadScene = ({ mode = 'calm', className = '', attract = true }) => {
       <div
         ref={boxRef}
         className={`gamepad-scene${reduced ? ' is-still' : ''}${story ? ' has-story' : ''}${className ? ` ${className}` : ''}`}
+        onPointerMove={(e) => {
+          if (reduced || e.pointerType !== 'mouse') return;
+          const r = e.currentTarget.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          look({ x: clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1), y: clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1) });
+        }}
+        onPointerLeave={() => look(null)}
       >
         <canvas ref={lightRef} className="gamepad-scene-light" aria-hidden="true" />
         <canvas ref={canvasRef} className="gamepad-scene-texts" aria-hidden="true" />
