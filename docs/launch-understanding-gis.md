@@ -44,10 +44,23 @@ It prints the new CloudFront id. Then make three changes in `deploy.sh`:
 
 Do this only once step 4 has put the course online (a buyer must find what they paid for). The code is ready: the course is a product in every list, and the switch portal is split into groups of 10.
 
+Open a terminal at the repo root. The script needs the payment function's packages and the account's live secret key, kept in this one shell, never in a file:
+
+```bash
+(cd aws-backend/lambda/callables && npm ci)
+```
+
+```bash
+read -rs "STRIPE_SECRET_KEY?Stripe live secret key: " && export STRIPE_SECRET_KEY && echo
+```
+
 Plan first, then apply:
 
 ```bash
 node scripts/stripe-subscription-setup.mjs
+```
+
+```bash
 node scripts/stripe-subscription-setup.mjs --apply --write-env
 ```
 
@@ -55,14 +68,21 @@ The plan should show:
 
 - a new product "Understanding GIS" with its $11/month and $69/year prices;
 - an update of the existing switch configuration, which becomes group 1 with 10 products;
-- a new switch configuration for group 2, holding Understanding GIS and Data Analytics Basics (the 12th product).
+- a new switch configuration for group 2, holding Understanding GIS and Data Analytics Basics (the 12th product);
+- on a first run, other courses that have no prices yet (Tech Spanish, React, Data Analytics Basics) as new products too.
 
-If the script already ran for another course's launch (React, Tech Spanish, Data Analytics Basics), these exist already and the plan says `ok` for them: the Understanding GIS lines are then in `aws-backend/.env` with a `#` in front (put there so the course didn't sell before its site existed; the script keeps such a line commented and only updates its value). Remove the `#` from `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY` and `_YEARLY` before the backend deploy. Leave the `#` on any other course that isn't launching now (Tech Spanish, Data Analytics Basics or React, as their runbooks say).
+If the script already ran for another course's launch (React, Tech Spanish, Data Analytics Basics), these exist already and the plan says `ok` for them: the Understanding GIS lines are then in `aws-backend/.env` with a `#` in front (put there so the course didn't sell before its site existed; the script keeps such a line commented and only updates its value). Remove the `#` from `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY` and `_YEARLY` before the backend deploy.
 
-Then deploy the backend from `aws-backend/`:
+Either way, the script writes every product's lines. Put `#` in front of each pair whose course isn't launching now (or keep the `#` an earlier launch put there), or the deploy below opens its checkout:
+
+- `STRIPE_PRICE_TECH_SPANISH_COURSE_*`: until Tech Spanish launches (`docs/launch-tech-spanish.md`).
+- `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_*`: until the analytics. site is deployed (`docs/launch-data-analytics-basics.md`).
+- `STRIPE_PRICE_REACT_COURSE_*`: only if React's paid tutorials aren't deployed yet (`docs/launch-react.md` step 2).
+
+The end of the script's output says which courses the next `cdk deploy` sells and which are held back. Then deploy the backend (the brackets keep your terminal at the repo root):
 
 ```bash
-npx cdk deploy
+(cd aws-backend && npx cdk deploy)
 ```
 
 ## 3. Share image

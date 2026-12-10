@@ -38,7 +38,19 @@ The owner ran `node scripts/create-course-site.mjs --from typescript --to analyt
 
 ## 2 and 3. Prices, then the backend (one `cdk deploy` for both)
 
-The portal split has merged and the code now lists `data-analytics-basics` as a product, so the setup script makes its two prices and adds it to the second interval-switch configuration (with Understanding GIS). Plan first, then apply:
+The portal split has merged and the code now lists `data-analytics-basics` as a product, so the setup script makes its two prices and adds it to the second interval-switch configuration (with Understanding GIS).
+
+Open a terminal at the repo root. The script needs the payment function's packages and the account's live secret key, kept in this one shell, never in a file:
+
+```bash
+(cd aws-backend/lambda/callables && npm ci)
+```
+
+```bash
+read -rs "STRIPE_SECRET_KEY?Stripe live secret key: " && export STRIPE_SECRET_KEY && echo
+```
+
+Plan first, then apply:
 
 ```bash
 node scripts/stripe-subscription-setup.mjs
@@ -48,7 +60,7 @@ node scripts/stripe-subscription-setup.mjs
 node scripts/stripe-subscription-setup.mjs --apply --write-env
 ```
 
-Check that `aws-backend/.env` now has `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_MONTHLY` and `_YEARLY`.
+Check that `aws-backend/.env` now has `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_MONTHLY` and `_YEARLY`, with no `#` in front. If they start with `#` (an earlier launch held them back, as the React and Tech Spanish runbooks say), remove the `#` from both: the script keeps a commented line commented. The end of the script's output says which courses the next `cdk deploy` sells and which are held back.
 
 The script writes every product's lines, so it may also add lines for courses that must not sell yet. Put `#` in front of each pair whose course isn't launching now, or the `cdk deploy` below opens its checkout:
 
@@ -56,7 +68,7 @@ The script writes every product's lines, so it may also add lines for courses th
 - `STRIPE_PRICE_TECH_SPANISH_COURSE_*`: until Tech Spanish launches (`docs/launch-tech-spanish.md`).
 - `STRIPE_PRICE_REACT_COURSE_*`: only if React's paid tutorials aren't deployed yet (`docs/launch-react.md` step 2).
 
-A line with `#` in front stays that way on later runs of the script (it only updates the value), so a held-back course never opens by itself. On its launch day, remove the `#`.
+A line with `#` in front stays that way on later runs of the script (it only updates the value), so a held-back course never opens by itself. Each of those courses' runbooks says to remove its `#` on its launch day.
 
 Then run `cdk diff`, ask Claude to read it, and deploy. Each command runs from the repo root (the brackets keep your terminal there):
 

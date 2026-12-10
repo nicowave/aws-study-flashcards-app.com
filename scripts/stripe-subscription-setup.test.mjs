@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  setup, mergeEnv, writeEnvFile, keyProblem, scrub, envLines, envName, parseEnv,
+  setup, mergeEnv, envState, writeEnvFile, keyProblem, scrub, envLines, envName, parseEnv,
   PRODUCTS, PRO, PRODUCT_TAX_CODE, PRODUCT_MONTHLY_CENTS, PRODUCT_YEARLY_CENTS, PRO_YEARLY_CENTS, WEBHOOK_EVENT, SWITCH_PORTAL_PURPOSE,
   PORTAL_CUSTOMER_UPDATES, SWITCH_PORTAL_EXPAND,
 } from './stripe-subscription-setup.mjs'
@@ -763,6 +763,21 @@ test('mergeEnv keeps a held-back course commented: new value, no live copy appen
   // Launch day: the owner removes the `#`, and the next run keeps the line live, once.
   const launched = after.replace('# STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY', 'STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY')
   assert.equal(mergeEnv(launched, values), launched)
+})
+
+test('mergeEnv: any comment mark holds a course back; a comment without a price id does not', () => {
+  const key = 'STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY'
+  for (const mark of ['#', '##', '# #', '#-', '  #  ']) {
+    const after = mergeEnv(`A=1\n${mark} ${key}=price_old\n`, { [key]: 'price_new' })
+    assert.equal(after, `A=1\n# ${key}=price_new\n`, `mark ${JSON.stringify(mark)}`)
+    assert.deepEqual(envState(after, { [key]: 'price_new' }), { live: [], held: [key] })
+  }
+  // The plan's own placeholder (envLines before --apply) is a note, not a hold-back: the price goes live.
+  const placeholder = envLines({ [key]: '' }).find((l) => l.includes(key))
+  assert.match(placeholder, /^# .*\(created on --apply\)/)
+  const after = mergeEnv(`${placeholder}\n`, { [key]: 'price_new' })
+  assert.deepEqual(parseEnv(after), { [key]: 'price_new' })
+  assert.deepEqual(envState(after, { [key]: 'price_new' }), { live: [key], held: [] })
 })
 
 test('writeEnvFile keeps the file mode and refuses a missing file', () => {

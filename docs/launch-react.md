@@ -58,7 +58,7 @@ Wait until paid tutorials exist (see "What is public, and when" above).
    ```bash
    node scripts/stripe-subscription-setup.mjs --apply --write-env
    ```
-2. Check `aws-backend/.env` has both lines (and that the lines of every course not launching now start with `#`):
+2. Check `aws-backend/.env` has both lines, with no `#` in front. If they start with `#` (an earlier launch held React back, as the Tech Spanish and Data Analytics runbooks say), remove the `#` from both: the script keeps a commented line commented. Also check that the lines of every course not launching now start with `#`. The end of the script's output lists which courses the next `cdk deploy` sells and which are held back:
    ```
    STRIPE_PRICE_REACT_COURSE_MONTHLY=price_...
    STRIPE_PRICE_REACT_COURSE_YEARLY=price_...
@@ -70,7 +70,7 @@ Wait until paid tutorials exist (see "What is public, and when" above).
    ```bash
    (cd aws-backend && npx cdk diff)
    ```
-   `cdk diff` compares with what is deployed now, so it also shows every backend change merged since your last `cdk deploy`. In particular, if `cdk deploy` hasn't run since [domain-switch.md](domain-switch.md) step 3, the levelupstudyhub.com origins and callback URLs of every site appear too, and if Tech Spanish's price lines are not commented out, its two `STRIPE_PRICE_TECH_SPANISH_COURSE_*` variables. Check those against their own docs. For React, the diff should show:
+   `cdk diff` compares with what is deployed now, so it also shows every backend change merged since your last `cdk deploy`. In particular, if `cdk deploy` hasn't run since [domain-switch.md](domain-switch.md) step 3, the levelupstudyhub.com origins and callback URLs of every site appear too, and, for each of Tech Spanish, Understanding GIS and Data Analytics Basics whose price lines are not commented out, its two `STRIPE_PRICE_*_COURSE_*` variables (they should be commented out unless that course launches too). Check those against their own docs. For React, the diff should show:
    - the payments function (`CallablesFn`): two new environment variables, `STRIPE_PRICE_REACT_COURSE_MONTHLY` and `STRIPE_PRICE_REACT_COURSE_YEARLY`, and new code (the plan `react-for-aws` and both react. names as return addresses);
    - the API and pre-token functions: new code (`react-for-aws` in `CERT_IDS` and `ALL_PRODUCTS`);
    - the HTTP API's CORS origins and the Cognito app client's callback and logout URLs: `https://react.aws-study-flashcards-app.com` and `https://react.levelupstudyhub.com` added (callbacks also with `/next/`, like every site).
@@ -157,7 +157,7 @@ ls aws-coding-courses/dist/react/assets | grep react-19
 - [x] Lessons written and merged (Tutorial 5 merged 2026-12-04, #146); course copy and `hours` updated
 - [x] Launch pull request (hub card's counts `tutorials: 5` and `hours: 16`, `live: true` in the hub's `courses.js` and in `courseSites.js`, the footer test, `llms.txt`) merged (#147; step 5)
 - [x] Site created with `create-course-site.mjs --apply`; `REACT_DIST_ID` in `deploy.sh` (`E1K1K0IH4R6SRT`); CLAUDE.md Apps table filled in (step 1)
-- [ ] Paid tutorials merged and deployed, then Stripe prices created; both `STRIPE_PRICE_REACT_COURSE_*` lines in `aws-backend/.env`, Tech Spanish's commented out unless it launches too (step 2)
+- [ ] Paid tutorials merged and deployed, then Stripe prices created; both `STRIPE_PRICE_REACT_COURSE_*` lines in `aws-backend/.env` with no `#`; Tech Spanish's, Understanding GIS's and Data Analytics Basics' commented out unless they launch too (step 2)
 - [ ] `npm ci` in `aws-backend/lambda/callables`; `cdk diff` shows only the changes step 2 explains; `cdk deploy` done
 - [ ] Share image built; `./deploy.sh hub` (step 3)
 - [ ] `./deploy.sh react` (step 4)

@@ -28,7 +28,7 @@ If it reports **"No Route 53 record to copy"** for a name, that domain's DNS liv
 
 Like every course, it sells as a subscription: **$11/month or $69/year**, and Pro includes it.
 
-1. The prices come from the setup script, not the Dashboard. If you already ran it for the subscription launch ([subscriptions-launch.md](subscriptions-launch.md), step 1), they exist and are in `aws-backend/.env`: skip to 3. Otherwise, with the live secret key in the shell environment (never in a file):
+1. The prices come from the setup script, not the Dashboard. If you already ran it for the subscription launch ([subscriptions-launch.md](subscriptions-launch.md), step 1), they exist and are in `aws-backend/.env`: skip to 2. Otherwise, with the live secret key in the shell environment (never in a file):
    ```bash
    node scripts/stripe-subscription-setup.mjs
    ```
@@ -36,7 +36,7 @@ Like every course, it sells as a subscription: **$11/month or $69/year**, and Pr
    ```bash
    node scripts/stripe-subscription-setup.mjs --apply --write-env
    ```
-2. Check `aws-backend/.env` has both lines:
+2. Check `aws-backend/.env` has both lines, with no `#` in front. If they start with `#` (an earlier launch held Tech Spanish back, as the React and Data Analytics runbooks say), remove the `#` from both: the script keeps a commented line commented. The end of the script's output lists which courses the next deploy sells and which are held back:
    ```
    STRIPE_PRICE_TECH_SPANISH_COURSE_MONTHLY=price_...
    STRIPE_PRICE_TECH_SPANISH_COURSE_YEARLY=price_...

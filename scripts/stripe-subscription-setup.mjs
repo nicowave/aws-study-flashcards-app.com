@@ -159,33 +159,51 @@ export async function listAll(list, params = {}) {
   }
 }
 
+/** The key of a live `KEY=` (or `export KEY=`) line, else null. */
+const liveKey = (line) => line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/)?.[1] ?? null
+
+/** The key of a commented-out line that holds a price id (`# KEY=price_...`), else null. */
+const heldKey = (line) => line.match(/^\s*#[#\s*-]*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*price_[A-Za-z0-9]+\b/)?.[1] ?? null
+
+/**
+ * Which of `values`' keys the .env text sells (a live line) and which it holds back (only a
+ * commented-out line with a price id). For the run's report.
+ */
+export function envState(text, values) {
+  const lines = String(text).split('\n')
+  const live = new Set(lines.map(liveKey).filter(Boolean))
+  const held = new Set(lines.map(heldKey).filter((k) => k && !live.has(k)))
+  const keys = Object.keys(values)
+  return { live: keys.filter((k) => live.has(k)), held: keys.filter((k) => held.has(k)) }
+}
+
 /**
  * .env text with `values` set: an existing KEY= line is replaced in place, later duplicates are
  * dropped, missing keys are appended under one comment. Other lines are kept as they are.
- * A key with no live line but a commented-out `# KEY=` one is a course held back on purpose (its site
- * isn't live yet): the first such line gets the new value and keeps its `#`, and no live copy is
- * appended, so a later run never opens that checkout by itself. Remove the `#` by hand on the course's
- * launch day. Where a live line exists, commented ones (old values kept as notes) are left alone.
+ * A key with no live line but a commented-out one holding a price id (`# KEY=price_...`, also `## `,
+ * `# # `, `#- `) is a course held back on purpose (its site isn't live yet): the first such line gets
+ * the new value and keeps its `#`, and no live copy is appended, so a later run never opens that
+ * checkout by itself. Remove the `#` by hand on the course's launch day. Where a live line exists,
+ * commented ones (old values kept as notes) are left alone, and a commented line without a price id
+ * (the plan's `# KEY=   (created on --apply)`) is only a note: the key is appended live as before.
  */
 export function mergeEnv(text, values) {
   for (const [k, v] of Object.entries(values)) {
     if (!/^STRIPE_PRICE_[A-Z_]+$/.test(k) || !/^price_[A-Za-z0-9]+$/.test(v)) throw new Error(`Refusing to write ${k}=${v}`)
   }
   const lines = String(text).split('\n')
-  // m[1]: the `#` of a commented-out line; m[2]: the key.
-  const parse = (line) => line.match(/^\s*(#\s*)?(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/)
-  const live = new Set(lines.map(parse).filter((m) => m && !m[1]).map((m) => m[2]))
+  const live = new Set(lines.map(liveKey).filter(Boolean))
   const seen = new Set()
   const out = []
   for (const line of lines) {
-    const m = parse(line)
-    const managed = m && Object.hasOwn(values, m[2])
-    if (managed && !m[1]) {
-      if (!seen.has(m[2])) out.push(`${m[2]}=${values[m[2]]}`)
-      seen.add(m[2])
-    } else if (managed && !live.has(m[2]) && !seen.has(m[2])) {
-      out.push(`# ${m[2]}=${values[m[2]]}`)
-      seen.add(m[2])
+    const key = liveKey(line)
+    const held = heldKey(line)
+    if (key && Object.hasOwn(values, key)) {
+      if (!seen.has(key)) out.push(`${key}=${values[key]}`)
+      seen.add(key)
+    } else if (held && Object.hasOwn(values, held) && !live.has(held) && !seen.has(held)) {
+      out.push(`# ${held}=${values[held]}`)
+      seen.add(held)
     } else out.push(line)
   }
   const missing = Object.keys(values).filter((k) => !seen.has(k))
@@ -653,7 +671,15 @@ async function main(argv) {
   if (has('--write-env')) {
     const values = Object.fromEntries(Object.entries(env).filter(([, v]) => v))
     if (Object.keys(values).length !== Object.keys(env).length) console.log(`\nNot writing ${envFile}: some prices don't exist yet (run with --apply).`)
-    else console.log(writeEnvFile(envFile, values) ? `\nWrote ${Object.keys(values).length} lines to ${envFile}` : `\n${envFile} already has these values`)
+    else {
+      console.log(writeEnvFile(envFile, values) ? `\nWrote ${Object.keys(values).length} lines to ${envFile}` : `\n${envFile} already has these values`)
+      // Say which courses the next cdk deploy will sell, so a course that must wait gets its `#`.
+      const state = envState(readFileSync(envFile, 'utf8'), values)
+      const plans = (keys) => [...new Set(keys.map((k) => [...PRODUCTS, PRO].find((p) => [`STRIPE_PRICE_${p.env}_MONTHLY`, `STRIPE_PRICE_${p.env}_YEARLY`].includes(k))?.name ?? k))]
+      console.log(`Sells after the next cdk deploy: ${plans(state.live).join(', ') || 'none'}`)
+      if (state.held.length) console.log(`Held back (lines start with #): ${plans(state.held).join(', ')}. Remove the # on each one's launch day.`)
+      console.log('Put # in front of the lines of any course above that must not sell yet (its site or paid lessons are not deployed).')
+    }
   }
 
   if (problems.length) {
