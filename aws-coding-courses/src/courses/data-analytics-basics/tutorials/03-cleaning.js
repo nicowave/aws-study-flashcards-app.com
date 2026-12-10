@@ -1,7 +1,8 @@
-// Tutorial 3: cleaning. The four problems planted in sales.csv (data.js): a duplicate
-// row, a blank region, a typo, a date written another way. What to delete (only the
-// duplicate), what to fix, what to flag, and a change log; then a check of an AI's
-// cleanup report that deleted a real order and merged two different ones.
+// Tutorial 3: cleaning. The problems planted in disbursements.csv (data.js): a duplicate
+// row, a blank country, Côte d'Ivoire spelled three ways, a date written another way and
+// an amount typed in thousands. What to delete (only the duplicate), what to fix, what to
+// flag, and a change log; then a check of an AI's cleanup report that deleted a real
+// payment, merged two different ones, left the unit slip and claimed nothing changed.
 //
 // Facts read on 2026-12-09 (cited in the steps' sources):
 // - Google Docs Editors Help, "Split text, remove duplicates, or trim whitespace": select
@@ -18,7 +19,7 @@
 //   duplicate values"; a message says how many duplicates were removed.
 // - Microsoft Support, "Find or replace text and numbers on a worksheet": Ctrl+H, or
 //   Home ► Editing ► Find & Select ► Replace; Replace All.
-import { SALES_CSV, parseCsv, SAMPLE_DOWNLOADS } from '../data';
+import { DISBURSEMENTS_CSV, parseCsv, cleanDisbursements, usd, SAMPLE_DOWNLOADS, MADE_UP } from '../data';
 
 const READ = '2026-12-09';
 const SRC = {
@@ -29,107 +30,123 @@ const SRC = {
 };
 
 // Every figure the lesson quotes, computed from the file so the text can't drift from it
-const SALES = parseCsv(SALES_CSV);
-const REGIONS = ['North', 'South', 'Online'];
+const RAW = parseCsv(DISBURSEMENTS_CSV);
+const COUNTRIES = ['Peru', 'Kenya', "Côte d'Ivoire"];
 const seen = new Set();
-const duplicateRows = SALES.filter((r) => {
+const duplicateRows = RAW.filter((r) => {
   const key = JSON.stringify(r);
   if (seen.has(key)) return true;
   seen.add(key);
   return false;
 });
+const total = (rows) => rows.reduce((sum, r) => sum + Number(r.amount_usd), 0);
+const row = (id) => RAW.find((r) => r.disbursement_id === id);
 export const FACTS = {
-  rows: SALES.length,
+  rows: RAW.length,
   duplicates: duplicateRows.length,
-  duplicateRevenue: duplicateRows.reduce((sum, r) => sum + Number(r.revenue), 0),
-  badRegions: SALES.filter((r) => !REGIONS.includes(r.region)).length,
-  oddDates: SALES.filter((r) => !/^\d{4}-\d{2}-\d{2}$/.test(r.order_date)).length,
-  ordersAfter: new Set(SALES.map((r) => r.order_id)).size,
+  duplicateAmount: total(duplicateRows),
+  badCountries: RAW.filter((r) => !COUNTRIES.includes(r.country)).length,
+  spellings: new Set(RAW.filter((r) => r.iso3 === 'CIV').map((r) => r.country)).size,
+  oddDates: RAW.filter((r) => !/^\d{4}-\d{2}-\d{2}$/.test(r.date)).length,
+  unitRows: RAW.filter((r) => Number(r.amount_usd) < 1000).length,
+  unitTyped: Number(row('D1023').amount_usd),
+  unitShortfall: Number(row('D1023').amount_usd) * 1000 - Number(row('D1023').amount_usd),
+  blankAmount: Number(row('D1017').amount_usd),
+  paymentsAfter: new Set(RAW.map((r) => r.disbursement_id)).size,
+  totalBefore: total(RAW),
+  totalAfter: cleanDisbursements().reduce((sum, r) => sum + r.amount_usd, 0),
 };
 
-const row = (id) => SALES.find((r) => r.order_id === id);
-const asLine = (r) => `| ${['order_id', 'order_date', 'region', 'product', 'units', 'unit_price', 'revenue'].map((c) => r[c] || ' ').join(' | ')} |`;
+const COLS = ['disbursement_id', 'date', 'country', 'iso3', 'sector', 'amount_usd'];
+const asLine = (r) => `| ${COLS.map((c) => r[c] || ' ').join(' | ')} |`;
+const table = (...ids) => [`| ${COLS.join(' | ')} |`, `|${COLS.map(() => '---').join('|')}|`, ...ids.map((id) => asLine(row(id)))].join('\n');
 const PROBLEM_ROWS = [
-  '| order_id | order_date | region | product | units | unit_price | revenue |',
-  '|---|---|---|---|---|---|---|',
-  asLine(row('1017')),
-  asLine(row('1029')),
-  asLine(row('1041')),
-  asLine(row('1052')),
-  asLine(row('1052')),
+  table('D1017', 'D1029', 'D1036', 'D1049', 'D1023', 'D1052'),
+  asLine(row('D1052')),
 ].join('\n');
 
 const cleaning = {
   slug: 'cleaning',
   number: 3,
-  title: 'Cleaning: duplicates, blanks, dates and typos',
-  situation: 'Before Thursday you want one total for revenue you can stand behind. sales.csv has a few problems in it, like most real exports. Clean too little and the numbers are wrong; clean too much and you quietly delete real sales. This tutorial is about cleaning exactly enough, and writing down what you changed.',
+  title: 'Cleaning: duplicates, blanks, country names, dates and units',
+  situation: 'Before Thursday\'s review you want one total you can stand behind. disbursements.csv has a few problems in it, like most real exports and most country lists: a country spelled three ways, a date written another way, an amount typed in thousands. Clean too little and the numbers are wrong; clean too much and you quietly delete real payments. This tutorial is about cleaning exactly enough, and writing down what you changed.',
   level: 'Beginner',
   hours: 1,
   free: false,
-  skills: ['duplicates', 'blanks', 'consistent dates', 'typos in labels', 'a change log', 'checking an AI cleanup'],
+  skills: ['duplicates', 'blanks', 'one name per country code', 'consistent dates', 'units', 'a change log', 'checking an AI cleanup'],
   aws: [],
-  overview: 'Find the four problems in sales.csv, decide for each one whether to delete, fix or flag it, keep the raw data untouched, and check an AI\'s cleanup report.',
+  overview: 'Find the problems in disbursements.csv, decide for each one whether to delete, fix or flag it, keep the raw data untouched, and check an AI\'s cleanup report.',
   steps: [
     {
       id: 'four-problems',
       kind: 'read',
-      title: 'Four problems, three ways to handle them',
-      minutes: 7,
-      body: `\`sales.csv\` has ${FACTS.rows} rows. A careful look finds these:
+      title: 'Five problems, four ways to handle them',
+      minutes: 8,
+      body: `\`disbursements.csv\` has ${FACTS.rows} rows. A careful look finds these:
 
 ${PROBLEM_ROWS}
 
+${MADE_UP}
+
 | Problem | Rows | What it does to the numbers |
 |---|---|---|
-| **A duplicate**: order 1052 appears twice, every value the same | 1052 | Counts one sale twice: revenue is $${FACTS.duplicateRevenue} too high |
-| **A blank**: order 1017 has no region | 1017 | Its revenue belongs to no region, so the regions don't add up to the total |
-| **A typo**: "Nroth" | 1041 | A spreadsheet treats "Nroth" as a fourth region, so North is $36 short |
-| **A different date format**: 03/15/2026 | 1029 | Where dates are written day first, it is read as text (there is no month 15), and drops out of March |
+| **A duplicate**: D1052 appears twice, every value the same | D1052 | Counts one payment twice: the total is ${usd(FACTS.duplicateAmount)} too high |
+| **A blank**: D1017 has no country and no code | D1017 | Its ${usd(FACTS.blankAmount)} belongs to no country, so the countries don't add up to the total |
+| **One country, ${FACTS.spellings} spellings**: "Côte d'Ivoire", "Cote d'Ivoire" and "Ivory Coast" | D1036, D1049 | A spreadsheet treats each spelling as a separate country, so Côte d'Ivoire comes up short |
+| **A different date format**: 03/15/2026 | D1029 | Where dates are written day first, it is read as text (there is no month 15), and drops out of March |
+| **A different unit**: 270, in a column of whole dollars | D1023 | Typed in thousands: the payment was $270,000, so the total is ${usd(FACTS.unitShortfall)} short |
 
 Each problem gets one of three treatments:
 
-- **Delete** only what is certainly not real. The second copy of order 1052 is the same order twice, so one copy goes.
-- **Fix** what you can fix for sure. "Nroth" can only be North, and 03/15/2026 can only be the 15th of March, since there is no month 15. Write them the way the rest of the file does: North, and 2026-03-15. (Order 1029 also sits between orders from the 21st and the 24th of March, which is odd. That's worth a note in the log, not a change: you can't know the 15th is wrong.)
-- **Flag** what you can't fix for sure. Order 1017 is a real sale of $92. Don't delete it and don't guess a region. Find out from whoever owns the data, or mark it "Unknown" and say so in your summary.
+- **Delete** only what is certainly not real. The second copy of D1052 is the same payment twice, so one copy goes.
+- **Fix** what you can fix for sure. All three spellings carry the same code, CIV, so they are one country: write the name the way most rows do, *Côte d'Ivoire*. That is why codes matter: a name can be spelled many ways, a code one way. And 03/15/2026 can only be the 15th of March, since there is no month 15: write it 2026-03-15, like the rest. (D1029 sits between payments dated the 21st and the 24th, so the 15th is out of order. Exports are not always sorted by date, so that alone is no reason to change it: note it in the log, and change only what you are sure of.)
+- **Fix after a check** what is almost certainly a slip. A $270 project payment, among payments of tens or hundreds of thousands, is almost surely 270 thousand. Confirm with the finance team before you change it (in this course, take it as confirmed: $270,000), then fix it and log who confirmed it.
+- **Flag** what you can't fix for sure. D1017 is a real payment of ${usd(FACTS.blankAmount)}. Don't delete it and don't guess a country. Find out from whoever owns the data, or mark it "Unknown" and say so in your summary.
 
 **Two habits make cleaning safe:**
 
 1. **Never clean the raw data.** Work on a copy. If a step goes wrong, you start again from the original.
-2. **Keep a change log**: one line per change, with the order, the column, the value before, the value after, and why. When someone asks "why is your total different from Finance's?", the log answers in a minute.`,
+2. **Keep a change log**: one line per change, with the reference, the column, the value before, the value after, and why. When someone asks "why is your total different from Finance's?", the log answers in a minute.`,
     },
     {
       id: 'count-it',
       kind: 'answer',
       title: 'Count what the cleanup should change',
-      minutes: 5,
-      body: `Use the table above, and the rule: delete only what is certainly not real.`,
+      minutes: 6,
+      body: 'Use the table above, and the rule: delete only what is certainly not real.',
       questions: [
         {
           q: 'How many rows should the cleanup **delete**?',
           answer: FACTS.duplicates,
-          hint: 'Only rows that are certainly not real sales. A blank region is still a real sale.',
-          explain: 'Just one: the second copy of order 1052. Order 1017 stays (flagged), and the typo and the date are fixed in place.',
+          hint: 'Only rows that are certainly not real payments. A blank country is still a real payment.',
+          explain: 'Just one: the second copy of D1052. D1017 stays (flagged), and the spellings, the date and the unit are fixed in place.',
         },
         {
-          q: 'How many orders are left after a correct cleanup?',
-          answer: FACTS.ordersAfter,
-          unit: 'orders',
+          q: 'How many payments are left after a correct cleanup?',
+          answer: FACTS.paymentsAfter,
+          unit: 'payments',
           hint: `The file has ${FACTS.rows} rows. Take away the deleted ones.`,
-          explain: `${FACTS.rows} rows minus the one duplicate: ${FACTS.ordersAfter} orders, each with its own order_id.`,
+          explain: `${FACTS.rows} rows minus the one duplicate: ${FACTS.paymentsAfter} payments, each with its own reference.`,
         },
         {
-          q: 'How many rows have a region that a summary by region can\'t use as written?',
-          answer: FACTS.badRegions,
-          hint: 'Look for regions that aren\'t exactly North, South or Online.',
-          explain: 'Two: the blank in 1017 and "Nroth" in 1041. One gets fixed, one gets flagged.',
+          q: 'How many rows have a country name that a summary by country can\'t use as written?',
+          answer: FACTS.badCountries,
+          hint: 'Look for names that aren\'t exactly Peru, Kenya or Côte d\'Ivoire, blanks included.',
+          explain: `${FACTS.badCountries}: the blank in D1017, "Cote d'Ivoire" in D1036 and "Ivory Coast" in D1049. Two get fixed from their code, one gets flagged.`,
         },
         {
-          q: 'While the duplicate is still in, total revenue is too high by how many dollars?',
-          answer: FACTS.duplicateRevenue,
+          q: 'While the duplicate is still in, the total is too high by how many dollars?',
+          answer: FACTS.duplicateAmount,
           unit: 'dollars',
-          hint: 'It\'s the revenue of the order that appears twice.',
-          explain: `$${FACTS.duplicateRevenue}: order 1052's revenue, counted a second time.`,
+          hint: 'It\'s the amount of the payment that appears twice.',
+          explain: `${usd(FACTS.duplicateAmount)}: D1052's amount, counted a second time.`,
+        },
+        {
+          q: 'While D1023 still says 270, the total is too low by how many dollars?',
+          answer: FACTS.unitShortfall,
+          unit: 'dollars',
+          hint: 'The payment was $270,000. Take away the $270 the file counts.',
+          explain: `$270,000 − $270 = ${usd(FACTS.unitShortfall)}. One slip in the unit moves the total far more than the duplicate does.`,
         },
       ],
     },
@@ -140,25 +157,31 @@ Each problem gets one of three treatments:
       minutes: 5,
       questions: [
         {
-          q: 'Two rows have the same order_id and every value the same. What do you do?',
-          options: ['Keep both: they are both in the file', 'Delete one copy, keep the other, and log it', 'Delete both', 'Add their revenue together'],
+          q: 'Two rows have the same reference and every value the same. What do you do?',
+          options: ['Keep both: they are both in the file', 'Delete one copy, keep the other, and log it', 'Delete both', 'Add their amounts together'],
           answer: 1,
-          explain: 'It is one order exported twice. Keep one copy. Excel\'s Remove Duplicates keeps the first one it finds.',
+          explain: 'It is one payment exported twice. Keep one copy. Excel\'s Remove Duplicates keeps the first one it finds.',
         },
         {
-          q: 'Two **different** order_ids, same region, same day, same product and units. Are they duplicates?',
-          options: ['Yes: delete one', 'Not necessarily: two customers can buy the same thing on the same day. Ask before deleting.', 'Yes, if the revenue is the same', 'Merge them into one row'],
+          q: 'Two **different** references, same country, same day, same sector and amount. Are they duplicates?',
+          options: ['Yes: delete one', 'Not necessarily: two projects can receive the same amount on the same day. Ask before deleting.', 'Yes, if the amount is the same', 'Merge them into one row'],
           answer: 1,
-          explain: 'Different order numbers mean the system recorded two orders. Look alike is not the same as the same. Check with whoever owns the data before you remove anything.',
+          explain: 'Different references mean the system recorded two payments. Look alike is not the same as the same. Check with whoever owns the data before you remove anything.',
         },
         {
-          q: 'An order has a blank region. What is the safest treatment?',
-          options: ['Delete the row', 'Guess the most common region', 'Keep it, find out the region or mark it Unknown, and say so in the summary', 'Leave it and don\'t mention it'],
+          q: 'A beneficiary list has "Côte d\'Ivoire", "Cote d\'Ivoire" and "Ivory Coast", all with the code CIV. What do you do?',
+          options: ['Leave them: they are different names', 'Write one name for all three, because the code says they are the same country, and log it', 'Delete the rows with unusual spellings', 'Count them as three countries'],
+          answer: 1,
+          explain: 'The code is the reliable part. Pick one spelling (the one most rows use, or your organization\'s house style), apply it to every row with that code, and group by the code where you can.',
+        },
+        {
+          q: 'A payment has a blank country. What is the safest treatment?',
+          options: ['Delete the row', 'Guess the country that receives the most', 'Keep it, find out the country or mark it Unknown, and say so in the summary', 'Leave it and don\'t mention it'],
           answer: 2,
-          explain: 'It is a real sale. Deleting it lowers revenue; guessing puts it in the wrong region. Flag it and be open about it.',
+          explain: 'It is a real payment. Deleting it lowers the total; guessing puts it in the wrong country. Flag it and be open about it.',
         },
         {
-          q: 'Google Sheets\' Remove duplicates treats "North" and "north" as…',
+          q: 'Google Sheets\' Remove duplicates treats "Kenya" and "kenya" as…',
           options: ['Different values', 'Duplicates', 'An error', 'Blanks'],
           answer: 1,
           explain: 'Google\'s help says cells with identical values but different letter cases are considered duplicates. Good to know before you trust its count.',
@@ -177,25 +200,23 @@ Each problem gets one of three treatments:
       kind: 'spot',
       title: 'Check the AI: its cleanup report',
       minutes: 8,
-      task: `A colleague uploaded \`sales.csv\` to an AI tool and asked it to "clean this file". It sent back a cleaned file and this report. **Three lines are wrong.** Mark them and choose why. The problem rows are below; orders 1005 and 1006 are:
+      task: `A colleague uploaded \`disbursements.csv\` to an AI tool and asked it to "clean this file". It sent back a cleaned file and this report. **Four lines are wrong.** Mark them and choose why. The problem rows are in the first step; D1005 and D1006 are:
 
-${[
-  '| order_id | order_date | region | product | units | unit_price | revenue |',
-  '|---|---|---|---|---|---|---|',
-  asLine(row('1005')),
-  asLine(row('1006')),
-].join('\n')}`,
-      reasons: ['Deletes a real order', 'Joins orders that are different', 'Says something the numbers contradict'],
+${table('D1005', 'D1006')}
+
+${MADE_UP}`,
+      reasons: ['Deletes a real payment', 'Joins payments that are different', 'Leaves a unit problem in', 'Says something the numbers contradict'],
       lines: [
         { text: 'I kept your original data untouched and did the cleanup on a copy.' },
-        { text: 'I removed one exact duplicate: order 1052 appeared twice with every value the same.' },
-        { text: 'I deleted order 1017 because its region was blank.', wrong: true, reason: 0, explain: 'Order 1017 is a real $92 sale. A blank region is a reason to ask or to flag "Unknown", not to delete.' },
-        { text: 'I changed the region of order 1041 from "Nroth" to "North".' },
-        { text: 'I rewrote order 1029\'s date, 03/15/2026, as 2026-03-15, like the other dates.' },
-        { text: 'Orders 1005 and 1006 are both North sales three days apart, so I merged them into one order.', wrong: true, reason: 1, explain: 'They have different order numbers, different products (pens and ink) and different dates. Two real orders became one, and one of them disappeared from the count.' },
-        { text: 'Total revenue is the same as before cleaning, so nothing real was lost.', wrong: true, reason: 2, explain: `Removing the duplicate must lower total revenue by $${FACTS.duplicateRevenue}; that is the point of removing it. And deleting order 1017 lowered it by $92 more. Unchanged totals would mean the duplicate was never removed. Always compare the totals before and after, and explain the difference.` },
+        { text: 'I removed one exact duplicate: D1052 appeared twice with every value the same.' },
+        { text: 'I deleted D1017 because its country was blank.', wrong: true, reason: 0, explain: `D1017 is a real payment of ${usd(FACTS.blankAmount)}. A blank country is a reason to ask or to flag "Unknown", not to delete.` },
+        { text: 'I wrote "Cote d\'Ivoire" and "Ivory Coast" as "Côte d\'Ivoire": all three have the code CIV.' },
+        { text: 'I rewrote D1029\'s date, 03/15/2026, as 2026-03-15, like the other dates.' },
+        { text: 'D1005 and D1006 are both Peru payments three days apart, so I merged them into one.', wrong: true, reason: 1, explain: 'They have different references, different sectors (water and health) and different dates. Two real payments became one, and one of them disappeared from the count.' },
+        { text: 'D1023 is $270, probably a bank fee, so I left it as it is.', wrong: true, reason: 2, explain: `Every other payment is in the tens or hundreds of thousands. 270 is $270,000 typed in thousands: left as it is, the total is ${usd(FACTS.unitShortfall)} short. Flag a value that is out of scale with its column; don't explain it away.` },
+        { text: 'The total disbursed is the same as before cleaning, so nothing real was lost.', wrong: true, reason: 3, explain: `Removing the duplicate must lower the total by ${usd(FACTS.duplicateAmount)}; that is the point of removing it. And deleting D1017 lowered it by ${usd(FACTS.blankAmount)} more. An unchanged total would mean the duplicate was never removed. Always compare the totals before and after, and explain the difference.` },
       ],
-      success: 'An AI cleanup can be tidy and still wrong. The quick test: compare the row count and total revenue before and after, and make sure every difference is explained by a line in the change log.',
+      success: 'An AI cleanup can be tidy and still wrong. The quick test: compare the row count and the total before and after, scan each amount column for values out of scale, and make sure every difference is explained by a line in the change log.',
     },
     {
       id: 'cards',
@@ -203,14 +224,14 @@ ${[
       title: 'Flashcards',
       minutes: 4,
       cards: [
-        { id: 'da3-three', front: 'Three ways to handle a data problem', back: 'Delete (only what is certainly not real), fix (only what you can fix for sure), flag (everything else).', tags: ['cleaning'], difficulty: 'easy' },
+        { id: 'da3-three', front: 'Three ways to handle a data problem', back: 'Delete (only what is certainly not real), fix (only what you can fix for sure, after a check if needed), flag (everything else).', tags: ['cleaning'], difficulty: 'easy' },
         { id: 'da3-dup', front: 'An exact duplicate row', back: 'The same record twice. Keep one copy, delete the other, and log it.', tags: ['duplicates'], difficulty: 'easy' },
-        { id: 'da3-lookalike', front: 'Two rows that look alike but have different IDs', back: 'Not duplicates until someone who owns the data says so.', tags: ['duplicates'], difficulty: 'medium' },
+        { id: 'da3-lookalike', front: 'Two rows that look alike but have different references', back: 'Not duplicates until someone who owns the data says so.', tags: ['duplicates'], difficulty: 'medium' },
         { id: 'da3-blank', front: 'A real row with a blank field', back: 'Keep it. Find the value or mark it Unknown, and say so in the summary.', tags: ['blanks'], difficulty: 'medium' },
-        { id: 'da3-typo', front: '"Nroth" in a region column', back: 'Fix it to North (it can only be North), and log the change.', tags: ['typos'], difficulty: 'easy' },
+        { id: 'da3-names', front: 'One country spelled three ways', back: 'Trust the code (CIV): write one name for every row with it, log the change, and group by the code where you can.', tags: ['country names'], difficulty: 'easy' },
         { id: 'da3-dates', front: 'One date written 03/15/2026, the rest 2026-03-15', back: 'Rewrite it like the others, after checking it can only mean one day.', tags: ['dates'], difficulty: 'easy' },
-        { id: 'da3-raw', front: 'Why clean a copy', back: 'Removing duplicates deletes data for good. The untouched raw tab lets you check and start again.', tags: ['habits'], difficulty: 'easy' },
-        { id: 'da3-log', front: 'A change log line', back: 'Order, column, value before, value after, why.', tags: ['habits'], difficulty: 'easy' },
+        { id: 'da3-units', front: 'A $270 payment among payments of $100,000', back: 'Probably typed in thousands. Confirm with the owner, fix it, and log who confirmed.', tags: ['units'], difficulty: 'medium' },
+        { id: 'da3-log', front: 'A change log line', back: 'Reference, column, value before, value after, why.', tags: ['habits'], difficulty: 'easy' },
         { id: 'da3-ai', front: 'Quick test of any cleanup (yours or an AI\'s)', back: 'Compare row count and total before and after; every difference must match a line in the change log.', tags: ['check the AI'], difficulty: 'medium' },
       ],
     },
@@ -219,9 +240,9 @@ ${[
       kind: 'build',
       title: 'Build it: a clean tab and a change log',
       minutes: 25,
-      body: `Open your *Sample Co. analysis* spreadsheet. The **raw** tab stays exactly as it is.
+      body: `Open your *Meridian analysis* spreadsheet. The **raw** tab stays exactly as it is.
 
-**1. Make the copy.** Add a tab named **clean**. On the raw tab, select every cell with data, copy, and paste into cell A1 of **clean**. Before you change anything, note two numbers for the log: the number of orders, ${FACTS.rows} (the last row is row ${FACTS.rows + 1}, because row 1 is the header), and the total revenue: in an empty cell, type \`=SUM(G2:G${FACTS.rows + 1})\`, since revenue is column G.
+**1. Make the copy.** Add a tab named **clean**. On the raw tab, select every cell with data, copy, and paste into cell A1 of **clean**. Before you change anything, note two numbers for the log: the number of payments, ${FACTS.rows} (the last row is row ${FACTS.rows + 1}, because row 1 is the header), and the total: in an empty cell, type \`=SUM(F2:F${FACTS.rows + 1})\`, since \`amount_usd\` is column F. It should read ${usd(FACTS.totalBefore)}.
 
 **2. Remove the duplicate** on the clean tab.
 - **Google Sheets:** select the data, then **Data ► Data cleanup ► Remove duplicates**. Say the data has a header row, keep every column selected, and click **Remove duplicates**.
@@ -229,26 +250,29 @@ ${[
 
 The message should say **one** duplicate was removed. If it says more, undo and look at what it found.
 
-**3. Fix the typo.** Replace "Nroth" with "North".
+**3. One name for Côte d'Ivoire.** Replace "Cote d'Ivoire" and then "Ivory Coast" with **Côte d'Ivoire** (copy it from a cell that has it, to get the ô).
 - **Google Sheets:** **Edit ► Find and replace**, tick **Match entire cell contents**, then **Replace all**.
 - **Excel:** **Ctrl+H** (or **Home ► Editing ► Find & Select ► Replace**), then **Replace All**.
 
-If the dialog lets you choose where to search, choose this sheet only. Afterwards, look at the raw tab: order 1041 should still say "Nroth" there.
+If the dialog lets you choose where to search, choose this sheet only. Afterwards, look at the raw tab: D1049 should still say "Ivory Coast" there.
 
-**4. Fix the date.** In order 1029's row, type the date as **2026-03-15**. Your spreadsheet may show every date in its own style (Excel set up for the US shows 3/15/2026): that's fine, as long as the cell is a real date like the others. If you aren't sure, give the column a date format, as in Tutorial 2, and check that 1029 changes along with the rest.
+**4. Fix the date.** In D1029's row, type the date as **2026-03-15**. Your spreadsheet may show every date in its own style (Excel set up for the US shows 3/15/2026): that's fine, as long as the cell is a real date like the others. If you aren't sure, give the column a date format, as in Tutorial 2, and check that D1029 changes along with the rest.
 
-**5. Flag the blank.** In order 1017's region, type **Unknown**.
+**5. Fix the unit.** In D1023's row, type the amount as **270000** (confirmed with the finance team, in this course).
 
-**6. Write the change log.** Add a tab named **changes** with the columns *Order, Column, Before, After, Why*. Write one line for each of the four changes. Under it, write the row count and total revenue before and after, and check that the difference in revenue is exactly the duplicate's $${FACTS.duplicateRevenue}.
+**6. Flag the blank.** In D1017's country, type **Unknown**.
 
-**Optional, with your own AI tool:** give it the made-up \`sales.csv\` and ask it to clean the file and report what it changed. Check its report the way you did in the Check the AI step: did it delete a real order, merge two, or claim the total didn't change?`,
+**7. Write the change log.** Add a tab named **changes** with the columns *Reference, Column, Before, After, Why*. Write one line for each change (six rows changed). Under it, write the row count and the total before and after, and check the difference: the total should now read ${usd(FACTS.totalAfter)}, which is ${usd(FACTS.totalBefore)} plus ${usd(FACTS.unitShortfall)} (the unit) minus ${usd(FACTS.duplicateAmount)} (the duplicate).
+
+**Optional, with your own AI tool:** give it the made-up \`disbursements.csv\` and ask it to clean the file and report what it changed. Check its report the way you did in the Check the AI step: did it delete a real payment, merge two, leave the 270, or claim the total didn't change?`,
       checklist: [
         'The raw tab is unchanged',
-        `The clean tab has ${FACTS.ordersAfter} orders: one duplicate removed`,
-        '"Nroth" is now North on the clean tab (and still Nroth on the raw tab)',
-        'Order 1029\'s date is a real date, 15 March 2026, like the others',
-        'Order 1017 is still there, with its region marked Unknown',
-        'The changes tab logs all four changes, with totals before and after',
+        `The clean tab has ${FACTS.paymentsAfter} payments: one duplicate removed`,
+        'Every CIV row says Côte d\'Ivoire on the clean tab (and the raw tab still has the three spellings)',
+        'D1029\'s date is a real date, 15 March 2026, like the others',
+        'D1023 is 270000, and the log says who confirmed it',
+        'D1017 is still there, with its country marked Unknown',
+        `The changes tab logs every change, with totals before and after (${usd(FACTS.totalAfter)} after)`,
       ],
       downloads: SAMPLE_DOWNLOADS.slice(0, 1),
       sources: [SRC.sheetsCleanup, SRC.excelDuplicates, SRC.sheetsReplace, SRC.excelReplace],

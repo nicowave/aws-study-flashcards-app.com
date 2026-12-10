@@ -29,17 +29,17 @@ const course = {
   accent: '#f7a26c',
   eyebrow: 'Data course · Beginner',
   headline: 'Turn "can you pull the numbers?" into an answer your manager can act on.',
-  lede: 'Data Analytics Basics teaches the work behind a good answer: ask a question the data can answer, check the data, summarise it, chart it honestly, and check what an AI tool tells you about it. You practise here in your browser on made-up company data, then do each task for real in your own spreadsheet.',
+  lede: 'Data Analytics Basics teaches the work behind a good answer: ask a question the data can answer, check the data, summarise it, chart it honestly, and check what an AI tool tells you about it. You practise here in your browser on made-up data from the kind of work done at development banks, international organizations, UN agencies and non-profits (payments by country, a household survey, an indicator by country and year), then do each task for real in your own spreadsheet.',
   heroNote: 'Start here and Tutorial 1 are free. No code and no maths beyond percentages.',
-  heroTerminal: `sales.csv (some of its columns)
-order_id,order_date,region,revenue
-1001,2026-01-02,Online,156.00
-1002,2026-01-04,Online,306.00
+  heroTerminal: `disbursements.csv (made-up practice data)
+disbursement_id,date,country,iso3,sector,amount_usd
+D1001,2026-01-02,Côte d'Ivoire,CIV,Water,156000
+D1002,2026-01-04,Côte d'Ivoire,CIV,Health,306000
 
-Question: Was June revenue lower than May's,
-for the whole company and each region?`,
+Question: Was June's total disbursed lower than
+May's, for the whole portfolio and each country?`,
   outcomes: [
-    'Turn a vague request into a **question with one clear answer**: what is measured, when, compared with what, and for which part of the business',
+    'Turn a vague request into a **question with one clear answer**: what is measured, when, compared with what, and for which part of the portfolio',
     'Read a data file\'s columns and **say what it can and can\'t tell you**',
     '**Check an AI answer** about your data and name exactly what it got wrong',
   ],
@@ -53,13 +53,14 @@ for the whole company and each region?`,
     { q: 'Do I need to know how to code?', a: 'No. You work with questions, tables and charts, in your browser and in a spreadsheet.' },
     { q: 'Which software do I need?', a: 'A web browser, and for the Build it steps a spreadsheet: Microsoft Excel, Google Sheets or LibreOffice Calc. The steps give the menus for Excel and Google Sheets.' },
     { q: 'Does the course use a live AI?', a: 'No. The AI answers in the practice steps were written in advance, with mistakes planted on purpose, so they are free, private and the same for everyone. Some Build it steps suggest trying your own AI tool on the made-up sample data.' },
-    { q: 'Is the sample data real?', a: 'No. Sample Co. and every number in its files are made up for the course.' },
+    { q: 'Is the sample data real?', a: 'No. The Meridian Development Fund, Fundación Horizonte and every figure in their files are made up for the course. The countries are real; the numbers are invented, in a plausible range. The examples are written to feel like work at a development bank, an international organization, a UN agency or a non-profit, but the course is not affiliated with or endorsed by any of them.' },
     { q: 'Does this course need AWS?', a: 'No. It stands on its own and is not part of the AWS courses.' },
     pricingFaq(),
     { q: 'Does it award a certification?', a: 'No. The course teaches skills you can show with your own work. It is not affiliated with any certification provider.' },
   ],
   afterCourse: `**Next steps:**
-- Pick one question someone asked you at work this month and write it the way Tutorial 1 does: what is measured, when, compared with what, and for which part.`,
+- Pick one question someone asked you at work this month and write it the way Tutorial 1 does: what is measured, when, compared with what, and for which part.
+- Find a public dataset you care about (an indicator by country and year, a programme's published results) and check it with the questions from Tutorial 6 before you quote it.`,
   siblings: siblingsOf(meta.id),
   tutorials: [startHere, askAQuestion, dataYouCanTrust, cleaning, summaries, honestCharts, checkTheAi, presentIt],
 };

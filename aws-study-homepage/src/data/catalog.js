@@ -28,7 +28,7 @@ export const NEW_COURSES = [
   { id: 'security-at-work', track: 'start-here', title: 'Security at Work', mark: 'MFA', color: '#5fd3bc',
     blurb: 'Spot the scam email, protect your accounts, and know what never goes into an AI tool.' },
   { id: 'data-analytics-basics', track: 'data-analytics', title: 'Data Analytics Basics', mark: '%', color: '#f7a26c',
-    blurb: 'Turn a vague work question into a clear answer and one honest chart your manager can act on, and check the analysis AI gives you.' },
+    blurb: 'Turn a vague work question into a clear answer and one honest chart your manager can act on, and check the analysis AI gives you. Practise on the kind of data used at development banks, UN agencies and non-profits: payments by country, household surveys, indicators by year.' },
   { id: 'spreadsheets', track: 'data-analytics', title: 'Spreadsheets for Data', mark: 'fx', color: '#f7a26c',
     blurb: 'Formulas, lookups and summary tables that update themselves, and how to catch the formula AI got wrong.' },
   { id: 'sql-for-analysts', track: 'data-analytics', title: 'SQL for Analysts', mark: 'SQL', color: '#f7a26c',

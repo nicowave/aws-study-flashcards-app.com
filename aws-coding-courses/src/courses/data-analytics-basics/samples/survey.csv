@@ -1,0 +1,52 @@
+household_id,interview_date,mode,service,area,minutes_to_water,satisfied
+H501,2026-04-03,SMS,Credit,Urban,11,
+H502,2026-04-04,In person,Water,Peri-urban,40,Yes
+H503,2026-04-05,In person,Water,Peri-urban,12,No
+H504,2026-04-05,In person,Water,Peri-urban,20,Yes
+H505,2026-04-06,In person,Credit,Peri-urban,8,Yes
+H506,2026-04-06,SMS,Water,Rural,2,Yes
+H507,2026-04-08,In person,Training,Peri-urban,13,Yes
+H508,2026-04-09,In person,Water,Rural,20,Yes
+H509,2026-04-11,SMS,Credit,Peri-urban,9,Yes
+H510,2026-04-14,SMS,Sanitation,Peri-urban,7,Yes
+H511,2026-04-15,In person,Sanitation,Urban,15,Yes
+H512,2026-04-16,In person,Training,Peri-urban,12,Yes
+H513,2026-04-19,In person,Training,Peri-urban,60,Yes
+H514,2026-04-20,In person,Water,Rural,45,No
+H515,2026-04-23,In person,Training,Urban,58,Yes
+H516,2026-04-24,In person,Water,Peri-urban,50,Yes
+H517,2026-04-27,Phone,Sanitation,Urban,22,No
+H518,2026-04-28,Phone,Sanitation,Rural,22,Yes
+H519,2026-05-01,In person,Water,Rural,24,Yes
+H520,2026-05-02,SMS,Sanitation,Peri-urban,7,Yes
+H521,2026-05-04,In person,Sanitation,Peri-urban,55,No
+H522,2026-05-05,SMS,Training,Rural,3,Yes
+H523,2026-05-07,SMS,Water,Urban,7,Yes
+H524,2026-05-08,In person,Credit,Rural,28,Yes
+H525,2026-05-10,SMS,Water,Peri-urban,7,Yes
+H526,2026-05-11,SMS,Water,Rural,3,
+H527,2026-05-11,SMS,Sanitation,Rural,4,Yes
+H528,2026-05-11,In person,Water,Rural,26,Yes
+H529,2026-05-15,SMS,Water,Rural,3,Yes
+H530,2026-05-16,In person,Training,Rural,89,No
+H531,2026-05-16,In person,Training,Urban,6,Yes
+H532,2026-05-24,In person,Water,Peri-urban,26,Yes
+H533,2026-05-25,SMS,Water,Rural,11,Yes
+H534,2026-05-27,SMS,Water,Urban,9,Yes
+H535,2026-06-04,Phone,Sanitation,Rural,26,No
+H536,2026-06-04,Phone,Training,Peri-urban,7,
+H537,2026-06-05,Phone,Training,Urban,11,Yes
+H538,2026-06-05,In person,Water,Rural,35,Yes
+H539,2026-06-06,In person,Water,Peri-urban,95,Yes
+H540,2026-06-11,SMS,Water,Rural,8,Yes
+H541,2026-06-13,In person,Training,Rural,7,Yes
+H542,2026-06-15,In person,Sanitation,Peri-urban,23,
+H543,2026-06-15,In person,Sanitation,Peri-urban,22,No
+H544,2026-06-15,In person,Credit,Urban,25,No
+H545,2026-06-15,SMS,Credit,Rural,1,Yes
+H546,2026-06-23,SMS,Water,Peri-urban,8,Yes
+H547,2026-06-23,Phone,Water,Peri-urban,79,No
+H548,2026-06-24,SMS,Sanitation,Peri-urban,12,Yes
+H549,2026-06-25,In person,Credit,Peri-urban,33,No
+H550,2026-06-26,SMS,Sanitation,Peri-urban,6,Yes
+H551,2026-06-28,In person,Credit,Rural,27,No
