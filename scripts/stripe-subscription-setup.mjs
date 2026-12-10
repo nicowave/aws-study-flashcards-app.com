@@ -71,6 +71,7 @@ export const PRODUCTS = [
   { plan: 'tech-spanish', env: 'TECH_SPANISH_COURSE', name: 'Tech Spanish ↔ Tech English', aliases: [] },
   { plan: 'react-for-aws', env: 'REACT_COURSE', name: 'React for AWS', aliases: [] },
   { plan: 'understanding-gis', env: 'UNDERSTANDING_GIS_COURSE', name: 'Understanding GIS', aliases: [] },
+  { plan: 'data-analytics-basics', env: 'DATA_ANALYTICS_BASICS_COURSE', name: 'Data Analytics Basics', aliases: [] },
 ]
 export const PRO = { plan: 'all-access', env: 'ALL_ACCESS', name: 'Level Up Study Hub Pro', aliases: ['All-Access Bundle', 'All-Access', 'Pro'] }
 const DEVELOPER_PATH = { plan: 'developer-path', aliases: ['Developer Path', 'Developer Path Bundle'] }

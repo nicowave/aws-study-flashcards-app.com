@@ -152,7 +152,7 @@ test("paid Pro on the old $39 price is not sold a certificate that Pro includes"
 });
 
 test("Pro covers every coding course too (and Tech Spanish, and React)", async () => {
-  for (const plan of ["bash-for-aws", "python-for-aws", "javascript-for-aws", "typescript-for-aws", "tech-spanish", "react-for-aws", "understanding-gis"]) {
+  for (const plan of ["bash-for-aws", "python-for-aws", "javascript-for-aws", "typescript-for-aws", "tech-spanish", "react-for-aws", "understanding-gis", "data-analytics-basics"]) {
     account();
     const stripe = fakeStripe({ subs: [sub("active", "price_pro_year", "all-access", "year")] });
     const res = await createCheckoutSession({ plan, interval: "year" }, user, stripe);
@@ -548,8 +548,8 @@ test("coverageFor: says why, and prefers a yearly subscription over a monthly on
   assert.equal(coverageFor({ ...base, plan: "cloud-practitioner", subscriptions: [] }), null);
 });
 
-test("PRO_COVERS is Pro plus all eleven products", () => {
-  assert.equal(PRODUCTS.length, 11);
+test("PRO_COVERS is Pro plus all twelve products", () => {
+  assert.equal(PRODUCTS.length, 12);
   assert.deepEqual([...PRO_COVERS].sort(), ["all-access", ...PRODUCTS].sort());
 });
 

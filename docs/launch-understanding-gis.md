@@ -55,7 +55,9 @@ The plan should show:
 
 - a new product "Understanding GIS" with its $11/month and $69/year prices;
 - an update of the existing switch configuration, which becomes group 1 with 10 products;
-- a new switch configuration for group 2, holding Understanding GIS.
+- a new switch configuration for group 2, holding Understanding GIS and Data Analytics Basics (the 12th product).
+
+If the script already ran for another course's launch (React, Tech Spanish, Data Analytics Basics), these exist already and the plan says `ok` for them: the Understanding GIS lines are then in `aws-backend/.env` with a `#` in front (put there so the course didn't sell before its site existed). Remove the `#` from `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY` and `_YEARLY` before the backend deploy.
 
 Then deploy the backend from `aws-backend/`:
 
