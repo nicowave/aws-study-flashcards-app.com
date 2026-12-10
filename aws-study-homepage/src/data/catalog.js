@@ -1,8 +1,9 @@
 // The hub's Courses section (#courses), grouped by track. Plain data, so the build (vite.config.js) can also
 // read it for the page crawlers see; the cards are drawn by CodingCourses.jsx.
 //
-// Level Up is for people in any job who want enough tech skills to work with AI: the tracks a beginner starts
-// with come first, the coding courses (for people who already script or want to) come last.
+// Level Up is for people in any job who want enough tech skills to work with AI: Work with AI comes first (the
+// AI-first catalog, owner 2026-12-10), then the tracks a beginner starts with, and the coding courses (for people
+// who already script or want to) come last.
 //
 // NEW_COURSES are announced but not written yet. Rules for them (as for the GIS and Tech Spanish cards):
 // - shown as "Coming soon", with no price, no date, no lesson count and no link (no site answers yet);
@@ -11,6 +12,8 @@
 //   its id and its track here in COURSE_TRACK.
 
 export const TRACKS = [
+  // AI comes first (owner, 2026-12-10: the AI-first catalog, docs/courses-roadmap.md)
+  { id: 'work-with-ai', title: 'Work with AI', blurb: 'Use AI well and safely in the job you already have, with a person in charge of what goes out.' },
   { id: 'start-here', title: 'Start Here', blurb: 'Everyday tech, AI and security for any job. No technical background needed.' },
   { id: 'data-analytics', title: 'Data Analytics', blurb: 'From a vague work question to a clear answer and a chart people trust, with spreadsheets, SQL, statistics and Python, and the skills to check the analysis AI gives you.' },
   { id: 'work-smarter', title: 'Work Smarter', blurb: 'Hand the repetitive parts of your week to automations you build yourself.' },
@@ -21,10 +24,12 @@ export const TRACKS = [
 
 // Courses on the way, in the order their track shows them.
 export const NEW_COURSES = [
+  { id: 'working-with-ai', track: 'work-with-ai', title: 'Working with AI to Level Up Your Career', mark: 'AI', color: '#7ee0ff',
+    blurb: 'Know what your AI tool can and can\'t do, ask it for useful work, check what it gives you against your company\'s rules, and show your manager you use it safely.' },
+  { id: 'ai-security', track: 'work-with-ai', title: 'AI Security', mark: 'SEC', color: '#7ee0ff',
+    blurb: 'Keep private information out of AI tools, spot tricks hidden in documents and emails, and set safe limits for AI agents. With editions for nonprofits, finance, healthcare back offices and government.' },
   { id: 'tech-basics', track: 'start-here', title: 'Tech Basics for Everyone', mark: 'IT', color: '#5fd3bc',
     blurb: 'Understand the computer, network, files and cloud you work on every day, and fix the common problems yourself.' },
-  { id: 'ai-at-work', track: 'start-here', title: 'AI at Work', mark: 'AI', color: '#5fd3bc',
-    blurb: 'Get useful work out of AI tools, and catch their mistakes before anyone else does.' },
   { id: 'security-at-work', track: 'start-here', title: 'Security at Work', mark: 'MFA', color: '#5fd3bc',
     blurb: 'Spot the scam email, protect your accounts, and know what never goes into an AI tool.' },
   { id: 'data-analytics-basics', track: 'data-analytics', title: 'Data Analytics Basics', mark: '%', color: '#f7a26c',

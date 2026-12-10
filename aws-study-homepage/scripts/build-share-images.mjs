@@ -83,7 +83,7 @@ const page = (s) => `<!doctype html><html><head><meta charset="utf-8"><style>
 
 // The hub's own picture (public/og-image.png): the brand is the biggest thing on it, then what Level Up is for
 // (tech skills to work with AI, in any job; the hero's first slide), then the tracks. AWS is one track, not the headline.
-const TRACK_CHIPS = [['Data Analytics', '#f7a26c'], ['AI at Work', '#5fd3bc'], ['Coding', '#93a8f4'], ['AWS Certifications', '#22d3ee']];
+const TRACK_CHIPS = [['Work with AI', '#7ee0ff'], ['Data Analytics', '#f7a26c'], ['Coding', '#93a8f4'], ['AWS Certifications', '#22d3ee']];
 const hubPage = () => `<!doctype html><html><head><meta charset="utf-8"><style>
   * { margin: 0; box-sizing: border-box; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }
