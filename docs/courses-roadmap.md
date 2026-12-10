@@ -490,9 +490,62 @@ It is the fastest revenue on this list, because no content work is left.
 - [ ] **Coding and AWS courses:** kept, sold and in Pro, with no new tutorials until three data courses are live. *Recommendation: yes.*
 - [ ] **Tech Spanish:** schedule the launch steps, and optionally add Module 9 (data and AI vocabulary). *Recommendation: launch now. Module 9 after.*
 
+## AI-first catalog (owner, 2026-12-10)
+
+**Status: confirmed by the owner on 2026-12-10.** AI comes first now. The hub opens its Courses section with a new **Work with AI** track (`work-with-ai` in `aws-study-homepage/src/data/catalog.js`), ahead of Start Here. Its two courses replace the "AI at Work" card of the skills-for-work catalog: the flagship **Working with AI to Level Up Your Career**, then **AI Security**. Security at Work stays in Start Here.
+
+**The promise.** AI makes you faster; a person stays in charge. For any office worker, in any sector, who uses AI at work without having been shown how, and whose manager fears two things: a wrong answer going out, and private data going in. The learner checks AI output against the company's rules, and ends with proof for the boss that they use AI safely, without replacing anyone.
+
+**Rules for every course in the catalog** (owner, 2026-12-10):
+- Practice never calls a live AI model. Every AI answer is written in advance, and the step says so ("written in advance for this lesson").
+- Organizations, people and figures in examples are made up and labelled as such. Invented names only (no Contoso, Northwind or Acme, and no real firm). No real organization with a figure, quote or project.
+- No statistics about AI adoption or productivity unless read on the day from an official page and cited; prefer none.
+- Outside facts go in the step's `sources`, from a page actually read that day.
+- Vendor-neutral: "your AI tool", "the tool your employer approved"; no claims about fast-changing product features.
+- Never legal, medical or financial advice. Never "official training" for a certification. No earnings or job promises. AI drafts, people decide; never "AI replaces your colleague".
+- Format as Data Analytics Basics and Tech Basics: do it, check it, show it. Short read steps (one idea, about 450 words at most, every term defined on first use), quizzes, flashcards, at least one `spot` per tutorial, `rewrite` steps, a `scenario` ticket where a decision path fits, `answer` steps where numbers fit, and a final Build it in the learner's own employer-approved AI tool on made-up data only.
+- **Cross-links:** every tutorial ends with a short "Learn what the AI just did" note pointing to the Level Up course that teaches the subject (Data Analytics Basics for numbers, Tech Basics for IT, Python, JavaScript or Bash for AWS for code), as Markdown links written with the old name.
+
+### Flagship: Working with AI to Level Up Your Career (Start here + 6 tutorials)
+
+Course and plan id `working-with-ai`; folder `aws-coding-courses/src/courses/working-with-ai/`; site `work.` (old name only until work.levelupstudyhub.com exists); mark `AI`, accent `#7ee0ff`. Launch steps: `docs/launch-working-with-ai.md`.
+
+| # | Tutorial (slug) | What it teaches | State |
+|---|---|---|---|
+| 0 | Start here (`start-here`, free) | How the course works, the no-live-AI promise, three ground rules, one try of each practice kind, a note of the learner's own workplace AI rules | [x] 2026-12-10 |
+| 1 | How AI works (`how-ai-works`, free) | Next-word prediction from training patterns, inference, training cutoff, context, confident made-up answers (hallucination, NIST's "confabulation"), answers that change; check the AI's confident explanation of itself; Build it: ask twice, check one claim against its source | [x] 2026-12-10 |
+| 2 | Learn with AI (`learn-with-ai`) | Using AI as a tutor, not an answer machine: explain at my level, explain it back, quiz me, check against the official source; automation bias; an AI tutor's wrong median; a downloadable study log | [x] 2026-12-10 |
+| 3 | Ask for useful work (`ask-for-useful-work`) | Requests with the task, context, audience, examples, format and limits; giving it the source instead of trusting its memory; following up instead of starting over | [x] 2026-12-10 |
+| 4 | Read what the AI did (`read-what-the-ai-did`) | Reading the formula, SQL query or code behind an AI's figure: a range that misses a row, a WHERE that drops a filter, a division by the wrong total, each recomputed; links to Data Analytics Basics, Python for AWS and Tech Basics | [x] 2026-12-10 |
+| 5 | Human in the loop (`human-in-the-loop`) | What AI drafts and what a person decides, the employer's rules, public / internal / confidential / regulated information and what never goes in, the approved tool vs a personal account, review before anything leaves the team; the "just let the AI send the replies" ticket | [x] 2026-12-10 |
+| 6 | Make the case (`make-the-case`) | The show-it piece: a downloadable one-page AI use case (the problem, the time measured today and with the review in it, the pilot, checks, risks, who reviews, what stays human, how success is measured); an AI-drafted case with inflated claims | [x] 2026-12-10 |
+
+Core tutorials stay sector-neutral, with examples from mixed sectors. Each tutorial file is self-contained and exports `FACTS` for any figure it quotes (pinned by `course.test.js`).
+
+### AI Security (core, then sector editions)
+
+A second course in the track. Core outline (proposed): a free "what goes wrong with AI at work"; what can go into which tool; prompt injection (instructions hidden in documents, emails and web pages); AI agents and their permissions; policy and incidents. Built on the NIST AI Risk Management Framework and its Generative AI Profile (NIST AI 600-1) and the OWASP Top 10 for LLM applications, read on the day.
+
+### Sector editions
+
+Separate products that share the core tutorials and swap the examples and a sector tutorial:
+- **Working with AI:** nonprofit and development, corporate, finance, tech, data.
+- **AI Security:** nonprofit, finance, healthcare back office, government and sensitive information.
+
+### Build order
+
+1. Launch the five courses already written (each has its `docs/launch-*.md` runbook).
+2. The flagship, Working with AI (every tutorial written 2026-12-10; launch steps in `docs/launch-working-with-ai.md`).
+3. AI Security core.
+4. Editions in pairs: nonprofit first, then finance, then healthcare and government, then corporate, tech and data.
+
+**Site names:** `work.` (flagship), `work-<sector>.` (its editions), `ai-security.` and `ai-security-<sector>.`. **Pricing tiers** for editions: to be discussed with the owner later.
+
 ## Priority order
 
-**New priority from 2026-12-08: skills-for-work courses come first.** These are courses for people in any 9-to-5 job who want enough tech skill to work with AI, check what it produces and show their manager the result. The order is: the Tech Spanish launch (owner steps), then Data Analytics Basics and Tech Basics for Everyone, then AI at Work, Security at Work and the rest of the data track. See "Skills-for-work catalog" above. The coding courses (Bash, Python, JavaScript, TypeScript, React) and the AWS certification games stay live, sold and in Pro. They get fixes and fact refreshes but no new tutorials until the data track has three live courses. The GIS track keeps its confirmed plan in its own session. The table below records the coding-course work done in November and December.
+**New priority from 2026-12-10: AI comes first.** The Work with AI track (see "AI-first catalog" above) now leads the hub and the build order: launch the five written courses, then the flagship Working with AI to Level Up Your Career, then AI Security, then the sector editions. It replaces the AI at Work course of the plan below.
+
+**Earlier priority, from 2026-12-08: skills-for-work courses come first.** These are courses for people in any 9-to-5 job who want enough tech skill to work with AI, check what it produces and show their manager the result. The order is: the Tech Spanish launch (owner steps), then Data Analytics Basics and Tech Basics for Everyone, then AI at Work, Security at Work and the rest of the data track. See "Skills-for-work catalog" above. The coding courses (Bash, Python, JavaScript, TypeScript, React) and the AWS certification games stay live, sold and in Pro. They get fixes and fact refreshes but no new tutorials until the data track has three live courses. The GIS track keeps its confirmed plan in its own session. The table below records the coding-course work done in November and December.
 
 One tutorial per pull request, top to bottom. If December runs out, what is above the line reached is done and the rest carries into January. Twelve tutorials is more than four weeks will hold at three passes each (author, independent tester, fact-checking reviewer); **a realistic reach is the first six to eight.**
 
@@ -619,3 +672,5 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-10: Data Analytics Basics examples reworked as development-sector work (owner's request): a made-up development fund's disbursements by country (Côte d'Ivoire spelled three ways, an amount typed in thousands), a made-up non-profit's household survey, and electricity access by country and year with a missing year; AI mistakes now include summed rates, an unweighted average of country rates, shillings added to dollars and a missing year counted as zero. Real organizations appear only as job context, with a not-affiliated line. The site keeps the name `analytics.`.
 - 2026-12-10: Data Analytics Basics site created by the owner (CloudFront `E1GE02L9RAWHFW`, launch step 1); `deploy.sh` has its id and deploys it in `all`. The course joins every product list as the 12th product (second interval-switch group, with Understanding GIS), and the hub's share-image script has its entry.
 - 2026-12-10: Tech Basics for Everyone joins every product list as the 13th product (second interval-switch group, with Understanding GIS and Data Analytics Basics), with checkout and switch tests and its share-image entry; its runbook's steps 2 and 3 say what the owner runs. The owner chose to launch the five written courses together (React, Data Analytics Basics, Understanding GIS, Tech Spanish, Tech Basics) and approved the AI-first catalog: a flagship, *Working with AI to Level Up Your Career*, an AI Security core course, and sector editions sold as separate products that share one core.
+- 2026-12-10: the owner approved the AI-first catalog. Working with AI to Level Up Your Career scaffolded (`working-with-ai`, site `work.`, not live): Start here and the free Tutorial 1, registered in the backend's site and progress lists (not the product lists), `./deploy.sh work` (skipped by `all` until `WORK_DIST_ID` is written), the hub's new first track Work with AI (the flagship, then AI Security; the AI at Work card is gone), and `docs/launch-working-with-ai.md`.
+- 2026-12-10: Working with AI Tutorials 2 to 6 written (learn with AI, ask for useful work, read what the AI did, human in the loop, make the case with its downloadable one-page use-case template). Every planned tutorial is published; the unlock card uses the default line and `meta.json` `hours` is 10.5.

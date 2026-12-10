@@ -16,6 +16,8 @@ export const COURSE_SITES = [
   { id: 'tech-basics', title: 'Tech Basics for Everyone', url: 'https://tech.aws-study-flashcards-app.com', live: false },
   // The first data course; old name until analytics.levelupstudyhub.com exists (docs/launch-data-analytics-basics.md)
   { id: 'data-analytics-basics', title: 'Data Analytics Basics', url: 'https://analytics.aws-study-flashcards-app.com', live: false },
+  // The flagship of the AI-first catalog; old name until work.levelupstudyhub.com exists (docs/launch-working-with-ai.md)
+  { id: 'working-with-ai', title: 'Working with AI to Level Up Your Career', url: 'https://work.aws-study-flashcards-app.com', live: false },
 ];
 
 /** The other course sites, for one course's footer. */

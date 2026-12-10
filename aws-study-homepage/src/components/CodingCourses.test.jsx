@@ -215,12 +215,12 @@ describe('CodingCourses', () => {
 });
 
 describe('tracks (src/data/catalog.js)', () => {
-  it('shows the tracks in order, beginners first and code last, each with its blurb', () => {
+  it('shows the tracks in order, Work with AI first and code last, each with its blurb', () => {
     render(<CodingCourses />);
     const shown = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
       .filter((t) => TRACKS.some((tr) => tr.title === t));
     expect(shown).toEqual(TRACKS.map((t) => t.title));
-    expect(shown[0]).toBe('Start Here');
+    expect(shown[0]).toBe('Work with AI');
     expect(shown.at(-1)).toBe('Build With Code');
     for (const t of TRACKS) expect(within(trackGroup(t.title)).getByText(t.blurb)).toBeInTheDocument();
   });

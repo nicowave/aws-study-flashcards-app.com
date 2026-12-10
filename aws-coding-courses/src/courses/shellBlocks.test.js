@@ -18,8 +18,9 @@ import reactCourse from './react/index';
 import understandingGis from './understanding-gis/index';
 import techBasics from './tech-basics/index';
 import dataAnalytics from './data-analytics-basics/index';
+import workingWithAi from './working-with-ai/index';
 
-const COURSES = [bash, pythonCourse, javascriptCourse, typescriptCourse, techSpanish, reactCourse, understandingGis, techBasics, dataAnalytics];
+const COURSES = [bash, pythonCourse, javascriptCourse, typescriptCourse, techSpanish, reactCourse, understandingGis, techBasics, dataAnalytics, workingWithAi];
 
 // The fence words of code boxes run on the learner's own computer
 const OWN_TERMINAL_FENCES = ['sh', 'zsh', 'shell'];

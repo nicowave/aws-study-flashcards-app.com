@@ -13,8 +13,9 @@ describe('catalog: the Courses section by track', () => {
   it('has unique track ids and titles, beginners first and the coding courses last', () => {
     expect(new Set(trackIds).size).toBe(TRACKS.length);
     expect(new Set(TRACKS.map((t) => t.title)).size).toBe(TRACKS.length);
-    expect(trackIds[0]).toBe('start-here');
-    expect(trackIds.indexOf('data-analytics')).toBe(1);
+    expect(trackIds[0]).toBe('work-with-ai');
+    expect(trackIds[1]).toBe('start-here');
+    expect(trackIds.indexOf('data-analytics')).toBe(2);
     expect(trackIds.at(-1)).toBe('code');
     for (const t of TRACKS) expect(t.blurb.trim()).not.toBe('');
   });
@@ -43,6 +44,12 @@ describe('catalog: the Courses section by track', () => {
     const data = NEW_COURSES.filter((c) => c.track === 'data-analytics').map((c) => c.id);
     expect(data[0]).toBe('data-analytics-basics');
     expect(data).toEqual(expect.arrayContaining(['spreadsheets', 'sql-for-analysts', 'dashboards', 'statistics', 'python-for-data']));
+  });
+
+  it('opens with the Work with AI track: the flagship course, then AI Security (owner, 2026-12-10)', () => {
+    expect(NEW_COURSES.filter((c) => c.track === 'work-with-ai').map((c) => c.id)).toEqual(['working-with-ai', 'ai-security']);
+    expect(NEW_COURSES.map((c) => c.id)).not.toContain('ai-at-work');
+    expect(NEW_COURSES.find((c) => c.id === 'security-at-work').track).toBe('start-here');
   });
 
   it('links the Maps track to the hub\'s own GIS page, not to a course site', () => {

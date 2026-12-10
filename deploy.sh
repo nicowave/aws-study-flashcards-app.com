@@ -4,7 +4,7 @@
 # =============================================================================
 # Deploys the Study Hub Homepage, the certification study games, and Tutorials
 # Run from: ~/dev/sites/aws-study-flashcards.com/
-# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|tutorials|newsletter]
+# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|tutorials|newsletter]
 # =============================================================================
 
 set -e  # Exit on any error
@@ -588,6 +588,17 @@ analytics_dist_id() { dist_id_for "$ANALYTICS_DIST_ID" "analytics.aws-study-flas
 # Old name only: analytics.levelupstudyhub.com does not exist yet
 deploy_analytics() { deploy_new_course data-analytics-basics analytics "${1:-$(analytics_dist_id)}"; }
 
+# Working with AI to Level Up Your Career (COURSE=working-with-ai), the flagship of the AI-first catalog,
+# at work. (docs/launch-working-with-ai.md). No site yet: "./deploy.sh work" looks the id up by name and
+# refuses, with the command that creates the site, while there is none. "all" skips it with a note, and
+# no lookup, while WORK_DIST_ID is empty; launch step 1 writes the id here and gives "all" the same
+# block as Data Analytics Basics.
+WORK_DIST_ID=""
+work_dist_id() { dist_id_for "$WORK_DIST_ID" "work.aws-study-flashcards-app.com"; }
+
+# Old name only: work.levelupstudyhub.com does not exist yet
+deploy_work() { deploy_new_course working-with-ai work "${1:-$(work_dist_id)}"; }
+
 deploy_tutorials() {
     local site_name="Tutorials (Cognito-gated, static)"
     local site_path="${HOME}/dev/aws/tutorials-site/site"
@@ -797,6 +808,13 @@ deploy_all() {
         print_info "Skipping Data Analytics Basics: its site isn't created yet (docs/launch-data-analytics-basics.md)"
     fi
     echo ""
+    if [ -z "$WORK_DIST_ID" ]; then
+        # Not created yet: no lookup, no summary line (launch step 1 adds both, as for Data Analytics Basics)
+        print_info "Skipping Working with AI: its site isn't created yet and WORK_DIST_ID is empty (docs/launch-working-with-ai.md)"
+    else
+        run_site work deploy_work "$WORK_DIST_ID"
+    fi
+    echo ""
     run_site tutorials deploy_tutorials
 
     local end_time=$(date +%s)
@@ -826,6 +844,9 @@ deploy_all() {
     summary_line tech "🧰 Tech Basics: https://tech.aws-study-flashcards-app.com"
     summary_line maps "🗺️  GIS: https://maps.aws-study-flashcards-app.com"
     summary_line analytics "📊 Data Analytics: https://analytics.aws-study-flashcards-app.com"
+    if [ -n "$WORK_DIST_ID" ]; then
+        summary_line work "🤝 Working with AI: https://work.aws-study-flashcards-app.com"
+    fi
     summary_line tutorials "📚 Tuts:  https://tutorials.levelupstudyhub.com"
     echo ""
     print_info "CloudFront invalidations may take 1-2 minutes to propagate"
@@ -890,6 +911,9 @@ case "${1:-}" in
     analytics|data-analytics-basics)
         deploy_analytics
         ;;
+    work|working-with-ai)
+        deploy_work
+        ;;
     tutorials|tuts)
         deploy_tutorials
         ;;
@@ -900,7 +924,7 @@ case "${1:-}" in
         deploy_newsletter
         ;;
     -h|--help)
-        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|tutorials|next|newsletter]"
+        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|tutorials|next|newsletter]"
         echo ""
         echo "Options:"
         echo "  all    Deploy every site (Tech Spanish and React once their sites exist)"
@@ -918,6 +942,7 @@ case "${1:-}" in
         echo "  maps        Deploy the Understanding GIS course site only"
         echo "  tech        Deploy the Tech Basics for Everyone course site only"
         echo "  analytics   Deploy the Data Analytics Basics course site only"
+        echo "  work        Deploy the Working with AI course site only (once its site exists; skipped by all until then)"
         echo "  tutorials  Deploy Tutorials site only (static, no build)"
         echo "  next   Deploy hidden test versions of the 5 apps at /next/"
         echo "  newsletter  Upload newsletter issues and email a preview of the next one"
@@ -944,8 +969,9 @@ case "${1:-}" in
         echo "  14) maps  - Understanding GIS course"
         echo "  15) tech  - Tech Basics for Everyone course"
         echo "  16) analytics - Data Analytics Basics course"
+        echo "  17) work  - Working with AI to Level Up Your Career course"
         echo ""
-        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics]: "
+        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics/work]: "
         
         case $choice in
             1|all) deploy_all ;;
@@ -964,6 +990,7 @@ case "${1:-}" in
             14|maps|understanding-gis) deploy_maps ;;
             15|tech|tech-basics) deploy_tech ;;
             16|analytics|data-analytics-basics) deploy_analytics ;;
+            17|work|working-with-ai) deploy_work ;;
             *) print_error "Invalid choice" ;;
         esac
         ;;

@@ -91,7 +91,7 @@ function makeRoot() {
     }
   }
   write('aws-coding-courses/node_modules/.package-lock.json', '{}');
-  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics', 'data-analytics-basics']) {
+  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics', 'data-analytics-basics', 'working-with-ai']) {
     write(`aws-coding-courses/dist/${course}/index.html`);
     write(`aws-coding-courses/dist/${course}/robots.txt`);
   }
@@ -317,6 +317,41 @@ test('all: with no Data Analytics id written and no site yet, Data Analytics is 
   assert.match(r.output, /Skipping Data Analytics Basics: its site isn't created yet/);
   assert.ok(r.output.split('\n').some((l) => l.includes(ANALYTICS.url) && /\(skipped\)/.test(l)));
   assert.ok(!r.buckets.includes(ANALYTICS.bucket));
+});
+
+// Working with AI to Level Up Your Career: no site yet (WORK_DIST_ID="", docs/launch-working-with-ai.md).
+// "./deploy.sh work" looks the id up by name; "all" skips it with a note and no lookup until the id is written.
+const WORK = { bucket: `work.${OLD}`, url: `https://work.${OLD}` };
+
+test('work: WORK_DIST_ID is still empty (launch step 1 writes it, and updates these tests)', () => {
+  assert.match(readFileSync(DEPLOY, 'utf8'), /^WORK_DIST_ID=""$/m);
+});
+
+test('work: refuses, with the command that creates the site, while it has no distribution', { skip }, () => {
+  const r = deploy('work');
+  assert.notEqual(r.status, 0);
+  assert.match(r.output, /work\.aws-study-flashcards-app\.com has no CloudFront distribution yet/);
+  assert.match(r.output, /node scripts\/create-course-site\.mjs --from typescript --to work --apply/);
+  assert.equal(r.uploads, 0);
+  assert.deepEqual(r.npm, []);
+});
+
+test('work: once the site exists, tests, builds COURSE=working-with-ai and deploys on the old name', { skip }, () => {
+  const r = deploy('work', { setup: reactSite('EWORKFAKE123') });
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(r.npm, ['test', 'run build']);
+  assert.deepEqual(r.buckets, [WORK.bucket]);
+  assert.deepEqual(r.invalidations, [['EWORKFAKE123', '/*']]);
+  assert.deepEqual(r.urls, [WORK.url]);
+});
+
+test('all: skips Working with AI with a note, no lookup and no summary line, while its id is empty', { skip }, () => {
+  const r = deploy('all', { setup: reactSite('EWORKFAKE123') });
+  assert.equal(r.status, 0, r.output);
+  assert.match(r.output, /Skipping Working with AI: its site isn't created yet/);
+  assert.ok(!r.buckets.includes(WORK.bucket));
+  assert.ok(!r.output.includes(WORK.url));
+  assert.equal(r.lookups, 0);
 });
 
 test('all: every site once, the javascript. redirect never, and a summary on the new name', { skip }, () => {

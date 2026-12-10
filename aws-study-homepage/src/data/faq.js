@@ -11,7 +11,7 @@ export const FAQ = [
   },
   {
     q: 'Do I need a technical job or background?',
-    a: 'No. Level Up is for people in any role who want to do more with tech and AI in the work they already do. The Start Here and Data Analytics courses, coming soon, are being written for beginners. The coding courses and the AWS certifications suit people who already work in IT or want to move into it.',
+    a: 'No. Level Up is for people in any role who want to do more with tech and AI in the work they already do. The Work with AI, Start Here and Data Analytics courses, coming soon, are being written for beginners. The coding courses and the AWS certifications suit people who already work in IT or want to move into it.',
   },
   {
     q: 'Is Level Up Study Hub free?',

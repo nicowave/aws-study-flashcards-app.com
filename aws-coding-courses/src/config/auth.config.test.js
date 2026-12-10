@@ -75,6 +75,10 @@ describe('onThisName', () => {
     expect(onThisName('https://analytics.aws-study-flashcards-app.com', NEW)).toBe('https://analytics.aws-study-flashcards-app.com');
   });
 
+  it('leaves work. on its old name until work.levelupstudyhub.com exists', () => {
+    expect(onThisName('https://work.aws-study-flashcards-app.com', NEW)).toBe('https://work.aws-study-flashcards-app.com');
+  });
+
   it('keeps the path, the part after "?" and the part after "#"', () => {
     expect(onThisName('https://aws-study-flashcards-app.com/terms.html', NEW)).toBe('https://levelupstudyhub.com/terms.html');
     expect(onThisName('https://cloud.aws-study-flashcards-app.com/?utm_source=readiness&x=1#plan', NEW))
