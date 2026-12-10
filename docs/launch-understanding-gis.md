@@ -4,7 +4,7 @@ The first course of the GIS track (`docs/courses-roadmap.md`, "GIS track"). Its 
 
 **What the code already has:**
 
-- the course folder (`aws-coding-courses/src/courses/understanding-gis/`) with the free Tutorial 1;
+- the course folder (`aws-coding-courses/src/courses/understanding-gis/`) with all six tutorials (Tutorial 1 free), finished 2026-12-09;
 - the map practice runtime (`runtime: 'map'`);
 - `./deploy.sh maps` (also part of `./deploy.sh all`);
 - the site's addresses in the backend's sign-in and checkout-return lists, under both names, and the course id in the progress API.
@@ -54,7 +54,7 @@ npx cdk deploy
 
 ## 3. Share image
 
-Add an `understanding-gis` entry to `aws-study-homepage/scripts/build-share-images.mjs`, run it, and deploy the hub.
+Done (2026-12-10): `aws-study-homepage/public/og/understanding-gis.png`, from its entry in `aws-study-homepage/scripts/build-share-images.mjs` (green, `maps.aws-study-flashcards-app.com`, old name only like React). It was drawn with Chromium in a cloud session, whose fonts match the other pictures closely. To redraw it on your Mac: `node scripts/build-share-images.mjs --site=understanding-gis` in `aws-study-homepage/`. It goes online with the next `./deploy.sh hub`, before step 4, so the course's first shared link has its picture.
 
 ## 4. Deploy
 
