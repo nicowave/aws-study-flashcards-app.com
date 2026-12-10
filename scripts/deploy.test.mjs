@@ -268,11 +268,33 @@ test('all: with no Tech Basics id written and no site yet, Tech Basics is skippe
   assert.ok(!r.buckets.includes(TECH.bucket));
 });
 
-// Data Analytics Basics: the same as maps (no site yet, docs/launch-data-analytics-basics.md)
-const ANALYTICS = { bucket: `analytics.${OLD}`, url: `https://analytics.${OLD}` };
+// Data Analytics Basics: its id is written in deploy.sh (ANALYTICS_DIST_ID), like Tech Basics'; the
+// "no site yet" path blanks it first (noAnalyticsId) and deploy.sh then looks it up by name.
+const ANALYTICS_ID = /^ANALYTICS_DIST_ID="(E[A-Z0-9]+)"$/m.exec(readFileSync(DEPLOY, 'utf8'))?.[1];
+const ANALYTICS = { bucket: `analytics.${OLD}`, oldDist: ANALYTICS_ID, url: `https://analytics.${OLD}` };
+const noAnalyticsId = (root) => {
+  const file = join(root, 'deploy.sh');
+  const text = readFileSync(file, 'utf8');
+  const blank = text.replace(/^ANALYTICS_DIST_ID=".*"$/m, 'ANALYTICS_DIST_ID=""');
+  if (blank === text) throw new Error('deploy.sh has no ANALYTICS_DIST_ID line to blank');
+  writeFileSync(file, blank);
+};
 
-test('analytics: refuses, with the command that creates the site, while it has no distribution', { skip }, () => {
+test('analytics: deploys to the id written in deploy.sh, on the old name, with no lookup', { skip }, () => {
+  assert.ok(ANALYTICS_ID, 'ANALYTICS_DIST_ID in deploy.sh holds a CloudFront id');
+  // Not another site's id: the owner first pasted TypeScript's, which create-course-site.mjs prints as its source
+  assert.ok(![...SITES, SPANISH, REACT, TECH, MAPS].some((s) => s.oldDist === ANALYTICS_ID || s.newDist === ANALYTICS_ID), 'ANALYTICS_DIST_ID is not another site\'s distribution');
   const r = deploy('analytics');
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(r.npm, ['test', 'run build']);
+  assert.deepEqual(r.buckets, [ANALYTICS.bucket]);
+  assert.deepEqual(r.invalidations, [[ANALYTICS_ID, '/*']]);
+  assert.deepEqual(r.urls, [ANALYTICS.url]);
+  assert.equal(r.lookups, 0);
+});
+
+test('analytics: with no id written, refuses, with the command that creates the site, while it has no distribution', { skip }, () => {
+  const r = deploy('analytics', { setup: noAnalyticsId });
   assert.notEqual(r.status, 0);
   assert.match(r.output, /analytics\.aws-study-flashcards-app\.com has no CloudFront distribution yet/);
   assert.match(r.output, /node scripts\/create-course-site\.mjs --from typescript --to analytics --apply/);
@@ -280,8 +302,8 @@ test('analytics: refuses, with the command that creates the site, while it has n
   assert.deepEqual(r.npm, []);
 });
 
-test('analytics: once the site exists, tests, builds COURSE=data-analytics-basics and deploys on the old name', { skip }, () => {
-  const r = deploy('analytics', { setup: reactSite('EANALYTICS123') });
+test('analytics: with no id written, finds the site by name and deploys on the old name', { skip }, () => {
+  const r = deploy('analytics', { setup: (root) => { noAnalyticsId(root); reactSite('EANALYTICS123')(root); } });
   assert.equal(r.status, 0, r.output);
   assert.deepEqual(r.npm, ['test', 'run build']);
   assert.deepEqual(r.buckets, [ANALYTICS.bucket]);
@@ -289,8 +311,11 @@ test('analytics: once the site exists, tests, builds COURSE=data-analytics-basic
   assert.deepEqual(r.urls, [ANALYTICS.url]);
 });
 
-test('analytics: not in all until its site exists (launch step 1)', { skip }, () => {
-  const r = deploy('all');
+test('all: with no Data Analytics id written and no site yet, Data Analytics is skipped and listed as skipped', { skip }, () => {
+  const r = deploy('all', { setup: noAnalyticsId });
+  assert.equal(r.status, 0, r.output);
+  assert.match(r.output, /Skipping Data Analytics Basics: its site isn't created yet/);
+  assert.ok(r.output.split('\n').some((l) => l.includes(ANALYTICS.url) && /\(skipped\)/.test(l)));
   assert.ok(!r.buckets.includes(ANALYTICS.bucket));
 });
 
@@ -300,13 +325,13 @@ test('all: every site once, the javascript. redirect never, and a summary on the
   assert.match(r.output, /Deployment Complete!/);
   assert.match(r.output, /All sites deployed successfully/);
   assert.doesNotMatch(r.output, /NOT deployed/);
-  assert.deepEqual(r.buckets.sort(), [...SITES, SPANISH, REACT, TECH, MAPS].map((s) => s.bucket).sort());
-  const expected = [...SITES.flatMap((s) => [[s.oldDist, '/*'], [s.newDist, '/*']]), [SPANISH.oldDist, '/*'], [REACT.oldDist, '/*'], [TECH.oldDist, '/*'], [MAPS.oldDist, '/*']];
+  assert.deepEqual(r.buckets.sort(), [...SITES, SPANISH, REACT, TECH, MAPS, ANALYTICS].map((s) => s.bucket).sort());
+  const expected = [...SITES.flatMap((s) => [[s.oldDist, '/*'], [s.newDist, '/*']]), [SPANISH.oldDist, '/*'], [REACT.oldDist, '/*'], [TECH.oldDist, '/*'], [MAPS.oldDist, '/*'], [ANALYTICS.oldDist, '/*']];
   const byId = (a, b) => a[0].localeCompare(b[0]);
   assert.deepEqual([...r.invalidations].sort(byId), expected.sort(byId));
   assert.ok(!r.invalidations.some(([id]) => id === JAVASCRIPT_REDIRECT_DIST));
   const summary = r.output.slice(r.output.indexOf('Deployment Complete!')).match(/https:\/\/\S+/g);
-  assert.deepEqual(summary.sort(), [...SITES, SPANISH, REACT, TECH, MAPS].map((s) => s.url).sort());
+  assert.deepEqual(summary.sort(), [...SITES, SPANISH, REACT, TECH, MAPS, ANALYTICS].map((s) => s.url).sort());
   assert.doesNotMatch(r.output, /\(skipped\)/);
   assert.equal(r.lookups, 0);
 });
@@ -368,7 +393,7 @@ test('all: a failed invalidation counts as one failed deployment and the other s
   const r = deploy('all', { fail: site('cloud').newDist });
   assert.match(r.output, /1 deployment\(s\) failed/);
   assert.doesNotMatch(r.output, /All sites deployed successfully/);
-  assert.equal(r.invalidations.length, SITES.length * 2 + 4); // + Spanish, React, Tech Basics, GIS (one each)
+  assert.equal(r.invalidations.length, SITES.length * 2 + 5); // + Spanish, React, Tech Basics, GIS, Data Analytics (one each)
 });
 
 // Regression: the summary listed every address under "Deployment Complete!" even when sites had failed
@@ -378,7 +403,7 @@ test('all: the summary marks a failed site as not deployed, and the run exits no
   assert.notEqual(r.status, 0);
   assert.doesNotMatch(r.output, /Deployment Complete!/);
   const summary = r.output.slice(r.output.indexOf('Deployment finished with failures')).split('\n').filter((l) => l.includes('https://'));
-  assert.equal(summary.length, SITES.length + 4);
+  assert.equal(summary.length, SITES.length + 5); // + Spanish, React, Tech Basics, GIS, Data Analytics
   for (const line of summary) {
     const failed = line.includes(`${cloud.url} `);
     assert.equal(/NOT deployed/.test(line), failed, line);

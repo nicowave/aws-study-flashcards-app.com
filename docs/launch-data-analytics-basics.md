@@ -1,17 +1,19 @@
 # Launch: Data Analytics Basics (analytics.)
 
-The first course of the Data Analytics track (`docs/courses-roadmap.md`, "Skills-for-work catalog", "First course to build now: Data Analytics Basics"). Its site will answer at **analytics.aws-study-flashcards-app.com**. The name is the plan's proposal: rename it before step 1 if you want another one (see "Renaming the site" below).
+The first course of the Data Analytics track (`docs/courses-roadmap.md`, "Skills-for-work catalog", "First course to build now: Data Analytics Basics"). Its site answers at **analytics.aws-study-flashcards-app.com** (name kept by the owner on 2026-12-10; site created the same day, step 1).
 
 **What the code already has:**
 
-- the course folder (`aws-coding-courses/src/courses/data-analytics-basics/`), with its own Start here and the free Tutorial 1 (added in the pull requests after the one that wrote this runbook);
+- the course folder (`aws-coding-courses/src/courses/data-analytics-basics/`): its own Start here and all seven tutorials (Start here and Tutorial 1 free), with development-sector examples on made-up data (#188);
 - the engine pieces it needs: the `spot` and `answer` step kinds and `svgChart()`;
-- `./deploy.sh analytics`, which deploys once the site exists (it refuses, with the command that creates the site, until then);
-- the site's addresses in the backend's sign-in and checkout-return lists, under both names, and the course id in the progress API (`CERT_IDS`).
+- `./deploy.sh analytics` and `./deploy.sh all`, which deploy to CloudFront `E1GE02L9RAWHFW` (`ANALYTICS_DIST_ID`);
+- the site's addresses in the backend's sign-in and checkout-return lists, under both names, and the course id in the progress API (`CERT_IDS`);
+- the plan `data-analytics-basics` in every product list (`PRODUCTS`, `ALL_PRODUCTS`, `PRODUCT_ENV`, `PRICE_PRODUCTS`, the setup script, `access-codes.mjs`): the 12th product, in the second interval-switch group with Understanding GIS;
+- its share-image entry in `aws-study-homepage/scripts/build-share-images.mjs`.
 
 The hub shows the course as "coming soon" (`aws-study-homepage/src/data/catalog.js`, `NEW_COURSES`), with no price, date or link. Every course footer shows it as "coming soon" too.
 
-**What the code doesn't have yet: the course can't be sold.** Stripe's Customer Portal lets customers switch plans (monthly ↔ yearly) among at most 10 products per portal configuration, and the Study Hub sells 10 today. That is the same block as Understanding GIS (`docs/launch-understanding-gis.md`, step 2). The plan's answer is to split the switch portal into groups of 10 or fewer, once, for every new course. Until that lands, the course is **not** in any product list (`PRODUCTS`, `ALL_PRODUCTS`, `PRODUCT_ENV`, `PRICE_PRODUCTS`, the setup script, `access-codes.mjs`), and its unlock card says purchases open soon.
+**What is left is yours:** the share image (step 4), the Stripe prices and the backend deploy (steps 2 and 3), a first deploy (step 5), then the go-live pull request (step 6). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
 
 Run every step from the repo root on your Mac, with the **default** AWS profile.
 
@@ -28,46 +30,71 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 
 ## Renaming the site
 
-If you pick another subdomain (say `data.` or `sheets.`), ask Claude to rename it before step 1. The name is written in: `deploy.sh` (`ANALYTICS_DIST_ID`, `analytics_dist_id`, `deploy_analytics`), `scripts/deploy.test.mjs`, the course's `meta.json`, `aws-coding-courses/src/shared/courseSites.js`, `aws-coding-courses/src/config/auth.config.test.js`, `ALLOWED_ORIGINS` in `aws-backend/lambda/callables/index.js` and `SITE_ORIGINS` in `aws-backend/lib/study-hub-stack.ts` (both names in each), and this runbook. The plan keeps `data.` free for a possible multi-course data site later.
+Too late now: the site exists under `analytics.`. A rename would mean a new site (step 1 again), the name changed in `deploy.sh`, `scripts/deploy.test.mjs`, the course's `meta.json`, `courseSites.js`, `auth.config.test.js`, `ALLOWED_ORIGINS` and `SITE_ORIGINS`, and the old site taken down.
 
-## 1. Create the site (S3, CloudFront, DNS)
+## 1. Create the site (S3, CloudFront, DNS) (done 2026-12-10)
 
-Plan first; `--apply` creates:
+The owner ran `node scripts/create-course-site.mjs --from typescript --to analytics --apply`. CloudFront id: `E1GE02L9RAWHFW`, now in `ANALYTICS_DIST_ID` in `deploy.sh`; `analytics` is in `./deploy.sh all` (skipped with a note if the id is ever blanked and no site is found), with its rows in `scripts/deploy.test.mjs`. That test also fails if the id is another site's: the script prints the TypeScript site's id as its source, and that one was nearly pasted here.
 
-```bash
-node scripts/create-course-site.mjs --from typescript --to analytics
-node scripts/create-course-site.mjs --from typescript --to analytics --apply
-```
+## 2 and 3. Prices, then the backend (one `cdk deploy` for both)
 
-It prints the new CloudFront id. Then ask Claude for three code changes:
+The portal split has merged and the code now lists `data-analytics-basics` as a product, so the setup script makes its two prices and adds it to the second interval-switch configuration (with Understanding GIS).
 
-1. Put the id in `ANALYTICS_DIST_ID` in `deploy.sh`.
-2. Add `analytics` to `all` the way `react` is.
-3. Add an `analytics` row to `SITES` in `scripts/deploy.test.mjs`.
-
-## 2. Deploy the backend's site lists
-
-The site's addresses are already in the code. They reach AWS with the next backend deploy:
+Open a terminal at the repo root. The script needs the payment function's packages and the account's live secret key, kept in this one shell, never in a file:
 
 ```bash
-cd aws-backend && npx cdk deploy
+(cd aws-backend/lambda/callables && npm ci)
 ```
 
-Until then, sign-in from the new site is refused by the API's CORS rules (the page loads, but progress doesn't save).
+```bash
+read -rs "STRIPE_SECRET_KEY?Stripe live secret key: " && export STRIPE_SECRET_KEY && echo
+```
 
-## 3. Make the course sellable (after the portal split)
-
-This waits for the Stripe portal split (roadmap, "How it is sold", and `docs/launch-understanding-gis.md` step 2). Once that has merged, ask Claude for a pull request that adds `data-analytics-basics` everywhere a product is listed: `PRODUCTS` (`callables/coverage.js`), `PRODUCT_ENV` (`callables/index.js`), `ALL_PRODUCTS` (pre-token Lambda), `PRICE_PRODUCTS` (`study-hub-stack.ts`), the setup script's `PRODUCTS`, and `COURSES` in `scripts/access-codes.mjs`. Then, as for React:
+Plan first, then apply:
 
 ```bash
 node scripts/stripe-subscription-setup.mjs
-node scripts/stripe-subscription-setup.mjs --apply --write-env
-cd aws-backend && npx cdk deploy
 ```
+
+```bash
+node scripts/stripe-subscription-setup.mjs --apply --write-env
+```
+
+Check that `aws-backend/.env` now has `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_MONTHLY` and `_YEARLY`, with no `#` in front. If they start with `#` (an earlier launch held them back, as the React and Tech Spanish runbooks say), delete the `# ` at the start of both (the hash and the space after it, so each line starts with `STRIPE_PRICE_`): the script keeps a commented line commented. The end of the script's output says which courses the next `cdk deploy` sells and which are held back.
+
+The script writes every product's lines, so it may also add lines for courses that must not sell yet. Put `#` in front of each pair whose course isn't launching now, or the `cdk deploy` below opens its checkout:
+
+- `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_*`: until the course is deployed to maps. (`docs/launch-understanding-gis.md` step 4).
+- `STRIPE_PRICE_TECH_SPANISH_COURSE_*`: until Tech Spanish launches (`docs/launch-tech-spanish.md`).
+- `STRIPE_PRICE_REACT_COURSE_*`: only if React's paid tutorials aren't deployed yet (`docs/launch-react.md` step 2).
+
+A line with `#` in front stays that way on later runs of the script (it only updates the value), so a held-back course never opens by itself. Each of those courses' runbooks says to remove its `#` on its launch day.
+
+Then run `cdk diff`, ask Claude to read it, and deploy. Each command runs from the repo root (the brackets keep your terminal there):
+
+```bash
+(cd aws-backend && npx cdk diff)
+```
+
+```bash
+(cd aws-backend && npx cdk deploy)
+```
+
+The deploy also carries the site's addresses to the API's CORS rules. Until it runs, sign-in from the new site is refused (the page loads, but progress doesn't save).
 
 ## 4. Share image
 
-Add a `data-analytics-basics` entry to `aws-study-homepage/scripts/build-share-images.mjs`, run it, and deploy the hub.
+The entry is in `aws-study-homepage/scripts/build-share-images.mjs`. Draw the picture on the Mac, so its font matches the other share images, then deploy the hub:
+
+```bash
+(cd aws-study-homepage && node scripts/build-share-images.mjs --site=data-analytics-basics)
+```
+
+Commit `aws-study-homepage/public/og/data-analytics-basics.png`, then, from the repo root:
+
+```bash
+./deploy.sh hub
+```
 
 ## 5. Deploy
 
@@ -75,7 +102,7 @@ Add a `data-analytics-basics` entry to `aws-study-homepage/scripts/build-share-i
 ./deploy.sh analytics
 ```
 
-Check the bundle hash changed (`curl` the page). Open Start here, download each sample CSV and open it in a spreadsheet, then do every step of Tutorial 1. You can do this before step 3: until then, the unlock card says purchases open soon.
+Check the bundle hash changed (`curl` the page). Open Start here, download each sample CSV and open it in a spreadsheet, then do every step of Tutorial 1. You can do this before steps 2 and 3: until then, the unlock card says purchases open soon and progress doesn't save.
 
 ## 6. Go live
 

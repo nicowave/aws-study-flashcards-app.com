@@ -36,7 +36,7 @@ export const DEFAULTS = {
 }
 const ACTIVE = ['active', 'trialing', 'past_due'] // same list as the callables Lambda
 const GAMES = ['cloud-practitioner', 'ai-practitioner', 'solutions-architect-associate', 'developer-associate']
-const COURSES = ['bash-for-aws', 'python-for-aws', 'javascript-for-aws', 'typescript-for-aws', 'tech-spanish', 'react-for-aws', 'understanding-gis']
+const COURSES = ['bash-for-aws', 'python-for-aws', 'javascript-for-aws', 'typescript-for-aws', 'tech-spanish', 'react-for-aws', 'understanding-gis', 'data-analytics-basics']
 export const PRODUCTS = [...GAMES, ...COURSES]
 
 // --- DynamoDB's JSON, as the CLI speaks it ---------------------------------------------------

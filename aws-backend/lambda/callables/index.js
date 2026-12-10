@@ -93,6 +93,7 @@ const PRODUCT_ENV = {
   "tech-spanish": "TECH_SPANISH_COURSE",
   "react-for-aws": "REACT_COURSE",
   "understanding-gis": "UNDERSTANDING_GIS_COURSE",
+  "data-analytics-basics": "DATA_ANALYTICS_BASICS_COURSE",
 };
 const envPrice = (name) => process.env[name] || "";
 const INTERVALS = ["month", "year"];

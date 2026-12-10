@@ -47,6 +47,9 @@ const SITES = [
   // Old name until react.levelupstudyhub.com exists (docs/launch-react.md)
   { id: 'react', kicker: 'Coding course', title: 'React for AWS', accent: 'Build the page once, as components.', color: '#5ccfe6',
     chips: ['Runs in your browser', 'Real React 19', 'First tutorial free'], host: 'react.aws-study-flashcards-app.com', mono: '&lt;Card front="What is Amazon S3?" /&gt;' },
+  // Old name until analytics.levelupstudyhub.com exists (docs/launch-data-analytics-basics.md)
+  { id: 'data-analytics-basics', kicker: 'Data course', title: 'Data Analytics Basics', accent: 'Turn a vague question into a clear answer.', color: '#f7a26c',
+    chips: ['In your own spreadsheet', 'No code needed', 'First tutorial free'], host: 'analytics.aws-study-flashcards-app.com', mono: '=SUMIFS(amount_usd, country, "Peru")' },
   // Old name until maps.levelupstudyhub.com exists (docs/launch-understanding-gis.md)
   { id: 'understanding-gis', kicker: 'GIS course', title: 'Understanding GIS', accent: 'Read the world the way a map does.', color: '#4ade80',
     chips: ['Live maps in your browser', 'Then do it in QGIS', 'First tutorial free'], host: 'maps.aws-study-flashcards-app.com', mono: '"coordinates": [-76.484, 38.979]' },

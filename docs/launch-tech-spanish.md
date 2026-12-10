@@ -28,7 +28,17 @@ If it reports **"No Route 53 record to copy"** for a name, that domain's DNS liv
 
 Like every course, it sells as a subscription: **$11/month or $69/year**, and Pro includes it.
 
-1. The prices come from the setup script, not the Dashboard. If you already ran it for the subscription launch ([subscriptions-launch.md](subscriptions-launch.md), step 1), they exist and are in `aws-backend/.env`: skip to 3. Otherwise, with the live secret key in the shell environment (never in a file):
+Open a terminal at the repo root. The setup script and the stack need the payment function's packages, and the script needs the account's live secret key, kept in this one shell, never in a file:
+
+```bash
+(cd aws-backend/lambda/callables && npm ci)
+```
+
+```bash
+read -rs "STRIPE_SECRET_KEY?Stripe live secret key: " && export STRIPE_SECRET_KEY && echo
+```
+
+1. The prices come from the setup script, not the Dashboard. If you already ran it for the subscription launch ([subscriptions-launch.md](subscriptions-launch.md), step 1), they exist and are in `aws-backend/.env`: skip to 2. Otherwise, plan them:
    ```bash
    node scripts/stripe-subscription-setup.mjs
    ```
@@ -36,12 +46,12 @@ Like every course, it sells as a subscription: **$11/month or $69/year**, and Pr
    ```bash
    node scripts/stripe-subscription-setup.mjs --apply --write-env
    ```
-2. Check `aws-backend/.env` has both lines:
+2. Check `aws-backend/.env` has both lines, with no `#` in front. If they start with `#` (an earlier launch held Tech Spanish back, as the React and Data Analytics runbooks say), delete the `# ` at the start of both (the hash and the space after it, so each line starts with `STRIPE_PRICE_`): the script keeps a commented line commented. The end of the script's output lists which courses the next deploy sells and which are held back:
    ```
    STRIPE_PRICE_TECH_SPANISH_COURSE_MONTHLY=price_...
    STRIPE_PRICE_TECH_SPANISH_COURSE_YEARLY=price_...
    ```
-   The script works on every product, so it also creates React for AWS's product and prices if they don't exist yet, and `--write-env` writes `STRIPE_PRICE_REACT_COURSE_MONTHLY` / `_YEARLY` too. Unless React is launching now ([launch-react.md](launch-react.md)), put a `#` in front of those two lines before the deploy below, or it opens React's checkout before its paid tutorials exist. Remove the `#` in React's step 2.
+   The script works on every product, so it also creates React for AWS's product and prices if they don't exist yet, and `--write-env` writes `STRIPE_PRICE_REACT_COURSE_MONTHLY` / `_YEARLY` too. Unless React is launching now ([launch-react.md](launch-react.md)), put a `#` in front of those two lines before the deploy below, or it opens React's checkout before its paid tutorials exist. Remove the `#` in React's step 2. The same goes for `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_*` (unless the course is deployed to maps.: [launch-understanding-gis.md](launch-understanding-gis.md) step 4) and `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_*` (unless the analytics. site is deployed: [launch-data-analytics-basics.md](launch-data-analytics-basics.md)). A line with `#` in front stays commented on later runs: the script only updates its value.
 3. Deploy the backend. This also adds both spanish. names to sign-in (Cognito callback URLs), CORS and checkout's return addresses:
    ```bash
    (cd aws-backend && npx cdk deploy)

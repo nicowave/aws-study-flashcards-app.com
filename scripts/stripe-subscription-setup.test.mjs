@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  setup, mergeEnv, writeEnvFile, keyProblem, scrub, envLines, envName, parseEnv,
+  setup, mergeEnv, envState, writeEnvFile, keyProblem, scrub, envLines, envName, parseEnv,
   PRODUCTS, PRO, PRODUCT_TAX_CODE, PRODUCT_MONTHLY_CENTS, PRODUCT_YEARLY_CENTS, PRO_YEARLY_CENTS, WEBHOOK_EVENT, SWITCH_PORTAL_PURPOSE,
   PORTAL_CUSTOMER_UPDATES, SWITCH_PORTAL_EXPAND,
 } from './stripe-subscription-setup.mjs'
@@ -235,8 +235,8 @@ test('plan mode on an empty account changes nothing and lists every change', asy
   const { env, problems, changes } = await setup({ stripe, log: (l) => lines.push(l) })
   assert.deepEqual(stripe.writes(), [])
   assert.deepEqual(problems, [])
-  assert.ok(changes >= 12 + 23 + 3, `changes ${changes}`) // 12 products, 23 prices, 2 portal configurations, webhook
-  assert.equal(Object.keys(env).length, 23)
+  assert.ok(changes >= 13 + 25 + 3, `changes ${changes}`) // 13 products, 25 prices, 2 portal configurations, webhook
+  assert.equal(Object.keys(env).length, 25)
   assert.ok(Object.values(env).every((v) => v === null))
   const out = lines.join('\n')
   assert.match(out, /WOULD create product "Bash for AWS"/)
@@ -246,7 +246,7 @@ test('plan mode on an empty account changes nothing and lists every change', asy
   assert.ok(envLines(env).every((l) => l.startsWith('# STRIPE_PRICE_')))
 })
 
-test('apply on an empty account creates 11 products x 2 prices plus Pro, the portal and the webhook event; a second run changes nothing', async () => {
+test('apply on an empty account creates 12 products x 2 prices plus Pro, the portal and the webhook event; a second run changes nothing', async () => {
   const stripe = fakeStripe({ endpoints: [endpoint()] })
   const { env, problems } = await setup({ stripe, apply: true, log: quiet })
   assert.deepEqual(problems, [])
@@ -257,7 +257,7 @@ test('apply on an empty account creates 11 products x 2 prices plus Pro, the por
   assert.ok(created.every((p) => p.tax_code === PRODUCT_TAX_CODE), 'new products get the Study Hub tax code, not the account default')
 
   const prices = stripe.calls.filter((c) => c.name === 'prices.create').map((c) => c.args[0])
-  assert.equal(prices.length, 23)
+  assert.equal(prices.length, 25)
   for (const p of PRODUCTS) {
     const m = stripe.s.prices.find((x) => x.id === env[envName(p, 'month')])
     const y = stripe.s.prices.find((x) => x.id === env[envName(p, 'year')])
@@ -276,15 +276,16 @@ test('apply on an empty account creates 11 products x 2 prices plus Pro, the por
   assert.equal(su.enabled, true)
   assert.deepEqual(su.default_allowed_updates, ['price'])
   assert.equal(su.proration_behavior, 'create_prorations')
-  // Stripe allows 10 products per configuration: the 11 products are split into groups of 10 and 1
+  // Stripe allows 10 products per configuration: the 12 products are split into groups of 10 and 2
   assert.equal(su.products.length, 10)
   assert.deepEqual(stripe.s.switchPortal.metadata, { purpose: SWITCH_PORTAL_PURPOSE, group: '1', plans: PRODUCTS.slice(0, 10).map((p) => p.plan).join(',') })
   assert.equal(stripe.s.moreSwitchPortals.length, 1)
   const group2 = stripe.s.moreSwitchPortals[0]
-  assert.deepEqual(group2.metadata, { purpose: SWITCH_PORTAL_PURPOSE, group: '2', plans: 'understanding-gis' })
+  assert.deepEqual(group2.metadata, { purpose: SWITCH_PORTAL_PURPOSE, group: '2', plans: 'understanding-gis,data-analytics-basics' })
   assert.equal(group2.features.payment_method_update.enabled, true)
   assert.deepEqual(group2.features.subscription_update.products.map((p) => p.prices.sort()),
-    [[env.STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY, env.STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_YEARLY].sort()])
+    [[env.STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY, env.STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_YEARLY].sort(),
+      [env.STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_MONTHLY, env.STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_YEARLY].sort()])
   const everyProduct = [...su.products, ...group2.features.subscription_update.products]
   assert.equal(new Set(everyProduct.map((p) => p.product)).size, PRODUCTS.length, 'each product is in exactly one group')
   assert.ok(everyProduct.every((p) => p.prices.length === 2))
@@ -314,7 +315,7 @@ test('on the live-like account it reuses every product, adopts a hand-made price
   assert.deepEqual(problems, [])
 
   // Only Tech Spanish, React and Understanding GIS are new.
-  assert.deepEqual(stripe.calls.filter((c) => c.name === 'products.create').map((c) => c.args[0].metadata.plan), ['tech-spanish', 'react-for-aws', 'understanding-gis'])
+  assert.deepEqual(stripe.calls.filter((c) => c.name === 'products.create').map((c) => c.args[0].metadata.plan), ['tech-spanish', 'react-for-aws', 'understanding-gis', 'data-analytics-basics'])
   // Hand-made course products get their plan tag; Python is found through its .env price.
   const updates = stripe.calls.filter((c) => c.name === 'products.update')
   const tagged = Object.fromEntries(updates.filter((c) => c.args[1].metadata).map((c) => [c.args[0], c.args[1].metadata.plan]))
@@ -609,7 +610,7 @@ test('plan mode on a switch portal that already matches plans no portal update',
   const out = lines.join('\n')
   assert.doesNotMatch(out, /WOULD update portal/)
   assert.match(out, /ok {4}bpc_switch \(interval switch, group 1 of 2: 10 products\)/)
-  assert.match(out, /ok {4}bpc_switch2 \(interval switch, group 2 of 2: 1 products\)/)
+  assert.match(out, /ok {4}bpc_switch2 \(interval switch, group 2 of 2: 2 products\)/)
   assert.equal(changes, 0)
   assert.deepEqual(problems, [])
   assert.deepEqual(again.calls.filter((c) => c.name === 'portal.retrieve').map((c) => [c.args[0], c.args[1].expand]),
@@ -680,7 +681,7 @@ test('follows Stripe pagination', async () => {
   for (let i = 0; i < 7; i++) state.products.unshift({ id: `prod_x${i}`, name: `Other ${i}`, active: true, metadata: {} })
   const stripe = fakeStripe({ ...state, pageSize: 2 })
   const { env } = await setup({ stripe, apply: true, known: KNOWN, log: quiet })
-  assert.deepEqual(stripe.calls.filter((c) => c.name === 'products.create').map((c) => c.args[0].metadata.plan), ['tech-spanish', 'react-for-aws', 'understanding-gis'])
+  assert.deepEqual(stripe.calls.filter((c) => c.name === 'products.create').map((c) => c.args[0].metadata.plan), ['tech-spanish', 'react-for-aws', 'understanding-gis', 'data-analytics-basics'])
   assert.ok(stripe.calls.filter((c) => c.name === 'products.list').length >= 9)
   assert.equal(env.STRIPE_PRICE_CLOUD_PRACTITIONER_MONTHLY, 'price_cp_month_hand')
 })
@@ -692,7 +693,7 @@ test('prices and names stay in step with the hub', () => {
   assert.deepEqual([PRODUCT_MONTHLY_CENTS, PRODUCT_YEARLY_CENTS, PRO_YEARLY_CENTS], [1100, 6900, 19900])
   const courseTitles = [...COURSES.map((c) => [`${c.id}-for-aws`, c.title]), ...OTHER_COURSES.map((c) => [c.plan, c.title])]
   for (const [plan, title] of courseTitles) assert.equal(PRODUCTS.find((p) => p.plan === plan)?.name, title, plan)
-  assert.equal(PRODUCTS.length, 11)
+  assert.equal(PRODUCTS.length, 12)
   assert.equal(PRO.plan, 'all-access')
 })
 
@@ -732,6 +733,51 @@ test('mergeEnv replaces in place, drops duplicates, appends the rest, keeps ever
   assert.throws(() => mergeEnv('', { STRIPE_PRICE_X: '"price_q"' }), /Refusing/)
   assert.throws(() => mergeEnv('', { STRIPE_PRICE_X: 'price_a\nEVIL=1' }), /Refusing/)
   assert.throws(() => mergeEnv('', { PATH: 'price_a' }), /Refusing/)
+})
+
+test('mergeEnv keeps a held-back course commented: new value, no live copy appended', () => {
+  const values = {
+    STRIPE_PRICE_BASH_COURSE_MONTHLY: 'price_m',
+    STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY: 'price_g',
+    STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_YEARLY: 'price_gy',
+  }
+  const before = [
+    '# STRIPE_PRICE_BASH_COURSE_MONTHLY=price_older',
+    'STRIPE_PRICE_BASH_COURSE_MONTHLY=price_live',
+    '#STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY=price_g0',
+    '# STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_YEARLY=price_gy',
+    '',
+  ].join('\n')
+  const after = mergeEnv(before, values)
+  assert.equal(after, [
+    // A live line wins; an old value kept as a note stays as it was.
+    '# STRIPE_PRICE_BASH_COURSE_MONTHLY=price_older',
+    'STRIPE_PRICE_BASH_COURSE_MONTHLY=price_m',
+    // Held back: updated, still commented, nothing appended.
+    '# STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY=price_g',
+    '# STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_YEARLY=price_gy',
+    '',
+  ].join('\n'))
+  assert.equal(mergeEnv(after, values), after)
+  assert.deepEqual(parseEnv(after), { STRIPE_PRICE_BASH_COURSE_MONTHLY: 'price_m' })
+  // Launch day: the owner removes the `#`, and the next run keeps the line live, once.
+  const launched = after.replace('# STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY', 'STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY')
+  assert.equal(mergeEnv(launched, values), launched)
+})
+
+test('mergeEnv: any comment mark holds a course back; a comment without a price id does not', () => {
+  const key = 'STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY'
+  for (const mark of ['#', '##', '# #', '#-', '  #  ']) {
+    const after = mergeEnv(`A=1\n${mark} ${key}=price_old\n`, { [key]: 'price_new' })
+    assert.equal(after, `A=1\n# ${key}=price_new\n`, `mark ${JSON.stringify(mark)}`)
+    assert.deepEqual(envState(after, { [key]: 'price_new' }), { live: [], held: [key] })
+  }
+  // The plan's own placeholder (envLines before --apply) is a note, not a hold-back: the price goes live.
+  const placeholder = envLines({ [key]: '' }).find((l) => l.includes(key))
+  assert.match(placeholder, /^# .*\(created on --apply\)/)
+  const after = mergeEnv(`${placeholder}\n`, { [key]: 'price_new' })
+  assert.deepEqual(parseEnv(after), { [key]: 'price_new' })
+  assert.deepEqual(envState(after, { [key]: 'price_new' }), { live: [key], held: [] })
 })
 
 test('writeEnvFile keeps the file mode and refuses a missing file', () => {
@@ -789,7 +835,7 @@ test('Stripe Tax ready: reported, never changed, and no problem', async () => {
   assert.match(out, /ok {4}Stripe Tax is active/)
   assert.match(out, /default tax behavior: automatic \(USD prices: tax added on top\)/)
   assert.match(out, /registered to collect in US-MD, US-DC/)
-  assert.match(out, /note {2}23 of 23 prices follow the default tax behavior\./)
+  assert.match(out, /note {2}25 of 25 prices follow the default tax behavior\./)
   assert.ok(!stripe.calls.some((c) => c.name.startsWith('tax.')), 'the script never writes tax settings')
 })
 
@@ -814,7 +860,7 @@ test('prices with their own tax behavior are counted apart', async () => {
   live.prices.find((p) => p.id === 'price_cp_month_hand').tax_behavior = 'inclusive'
   const lines = []
   await setup({ stripe: fakeStripe(live), known: KNOWN, log: (l) => lines.push(l) })
-  assert.match(lines.join('\n'), /22 of 23 prices follow the default tax behavior, 1 set their own/)
+  assert.match(lines.join('\n'), /24 of 25 prices follow the default tax behavior, 1 set their own/)
 })
 
 test('a default portal that still switches plans gets switching turned off', async () => {

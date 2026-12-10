@@ -9,10 +9,10 @@ To switch the live site to subscriptions, follow [subscriptions-launch.md](subsc
 | What | Price | Plan id | Stripe price env names (`aws-backend/.env`) |
 |---|---|---|---|
 | Each certification game (4) | $11/month or $69/year | `cloud-practitioner`, `ai-practitioner`, `solutions-architect-associate`, `developer-associate` | `STRIPE_PRICE_<X>_MONTHLY`, `STRIPE_PRICE_<X>_YEARLY` |
-| Each course (7) | $11/month or $69/year | `bash-for-aws`, `python-for-aws`, `javascript-for-aws`, `typescript-for-aws`, `tech-spanish`, `react-for-aws`, `understanding-gis` | same |
+| Each course (8) | $11/month or $69/year | `bash-for-aws`, `python-for-aws`, `javascript-for-aws`, `typescript-for-aws`, `tech-spanish`, `react-for-aws`, `understanding-gis`, `data-analytics-basics` | same |
 | Pro (everything above) | $199/year, 14-day free trial for first-time Pro | `all-access` | `STRIPE_PRICE_ALL_ACCESS_YEARLY` |
 
-`<X>` is `CLOUD_PRACTITIONER`, `AI_PRACTITIONER`, `SOLUTIONS_ARCHITECT`, `DEVELOPER_ASSOCIATE`, `BASH_COURSE`, `PYTHON_COURSE`, `JAVASCRIPT_COURSE`, `TYPESCRIPT_COURSE`, `TECH_SPANISH_COURSE`, `REACT_COURSE`, `UNDERSTANDING_GIS_COURSE`. An empty or missing price shows that choice as not available (`cdk deploy` warns).
+`<X>` is `CLOUD_PRACTITIONER`, `AI_PRACTITIONER`, `SOLUTIONS_ARCHITECT`, `DEVELOPER_ASSOCIATE`, `BASH_COURSE`, `PYTHON_COURSE`, `JAVASCRIPT_COURSE`, `TYPESCRIPT_COURSE`, `TECH_SPANISH_COURSE`, `REACT_COURSE`, `UNDERSTANDING_GIS_COURSE`, `DATA_ANALYTICS_BASICS_COURSE`. An empty or missing price shows that choice as not available (`cdk deploy` warns).
 
 - **Everything is a subscription.** The buyer picks monthly or yearly on our page; checkout is always `mode: 'subscription'`. Products get no trial (their free modules are the trial). Pro's trial needs a card and is only for people who never had Pro (`buyerHistory` checks their purchases and every Stripe customer with their email; the hub asks the same through `proTrialStatus`).
 - **Legacy, recognised but never sold:** `STRIPE_PRICE_ALL_ACCESS` (the old $39/year Pro), `STRIPE_PRICE_DEVELOPER_PATH` (the old bundle) and the one-time `STRIPE_PRICE_<X>`. Keep them in `.env`: the webhook uses them to recognise old subscriptions and sessions. Buyers of one-time unlocks and the Developer Path keep access for good (`PURCHASE#<plan>` rows; `BUNDLES` expands the bundle).
