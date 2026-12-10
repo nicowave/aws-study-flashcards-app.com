@@ -172,7 +172,7 @@ describe('App', () => {
       expect(document.querySelector('#faq')).toBeInTheDocument();
     });
 
-    it('opens with the Level Up band (logo, line, gamepad), then the hero', () => {
+    it('opens with the Level Up band (line, gamepad), then the hero', () => {
       render(<App />);
       const band = screen.getByRole('region', { name: /level up your skills/i });
       const hero = document.querySelector('section.hero');

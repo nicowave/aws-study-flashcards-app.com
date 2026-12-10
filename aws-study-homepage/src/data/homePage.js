@@ -6,7 +6,8 @@ import { COURSES, OTHER_COURSES, courseSize } from './courses.js'
 import { PRODUCT_MONTHLY, PRODUCT_YEARLY, PRO_YEARLY, PRO_TRIAL_DAYS } from './prices.js'
 import { FAQ } from './faq.js'
 import { HERO_SLIDES } from './heroSlides.js'
-import { TRACKS, NEW_COURSES, GIS_CARD, trackOf } from './catalog.js'
+import { TRACKS, NEW_COURSES, GIS_CARD, GO_TO_LINE, trackOf } from './catalog.js'
+import { goToRows } from './goTo.js'
 
 export const SITE = 'https://levelupstudyhub.com'
 const live = certifications.filter((c) => c.status === 'available')
@@ -127,6 +128,8 @@ export function staticPage() {
       <ul>${items}
       </ul>` : ''
   }).join('')
+  const goTo = goToRows().map((r) => `
+        <li>${esc(r.task)}: ${r.live ? `<a href="${r.url}">${esc(r.title)}</a>` : `${esc(r.title)} (coming soon)`}</li>`).join('')
   const certItems = live.map((c) => `
         <li><a href="${c.url}"><strong>${esc(c.name)} (${c.code})</strong></a>: ${esc(c.description)}
           ${c.questions}, ${c.examLength}, pass mark ${c.passingScore}. ${PRODUCT_PRICE_TEXT}.</li>`).join('')
@@ -137,7 +140,10 @@ export function staticPage() {
     <div class="static-page">
       <h1>${esc(hero.before + hero.highlight + hero.after)}</h1>
       <p>${esc(hero.subtitle)}</p>
-      <h2>Courses for the Job You Have</h2>${tracks}
+      <h2>Courses for the Job You Have</h2>
+      <p>${esc(GO_TO_LINE.before + GO_TO_LINE.highlight + GO_TO_LINE.after)}</p>
+      <ul>${goTo}
+      </ul>${tracks}
       <h2>Plans</h2>
       <p>Start free. Each live course and each certification is ${PRODUCT_PRICE_TEXT}. Pro unlocks every course and every
         certification for ${PRO_YEARLY} a year, with a ${PRO_TRIAL_DAYS}-day free trial for first-time members. Subscriptions

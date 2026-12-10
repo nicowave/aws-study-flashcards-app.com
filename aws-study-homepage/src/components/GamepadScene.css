@@ -85,6 +85,17 @@
   position: absolute;
   inset: 0;
   perspective: 217cqi;
+  /* The 3D wrappers take no clicks or taps. In a 3D scene the browser hit-tests every plane by its depth, and the
+     slow float could tip the tilt's own (invisible) plane in front of the keys furthest from the centre: on a phone
+     half the taps on AI and Automate landed on it and did nothing. Only the real controls take presses; a mouse over
+     the rest still reaches the pad (pointerenter: hold the demo) and the scene box (the look). */
+  pointer-events: none;
+}
+
+.gamepad-stage .gamepad-btn,
+.gamepad-stage .gamepad-dpad,
+.gamepad-stage .gamepad-stick {
+  pointer-events: auto;
 }
 
 .gamepad-scene-pad[data-move] > .gamepad-stage,
@@ -278,7 +289,7 @@
   --depth: 0.83cqi;
 }
 
-/* A skill key is a tenth of the controller's width: 24 px from a 375 px phone, about 21 px on narrower ones. There an
+/* A skill key is a tenth of the controller's width: 24 px from a 350 px phone, about 21 px on narrower ones. There an
    invisible circle around it answers a finger too, 24 px across (WCAG 2.5.8), clear of the next key's circle and of
    RUN's (SKILL_KEYS, PILLS_AT) */
 .gamepad-btn--skill::after {
@@ -312,9 +323,10 @@
   }
 }
 
+/* 44% of the key: at 52% the gear and the sparkles filled it edge to edge */
 .gamepad-btn-icon {
-  width: 52%;
-  height: 52%;
+  width: 44%;
+  height: 44%;
 }
 
 .gamepad-btn--ai { --key: #7c3aed; --key-edge: #442082; color: #ffffff; }
@@ -342,12 +354,14 @@
   color: #d3d9e2;
 }
 
+/* 54% of the pill, and at least 10.5 px: its bars are two thirds of the glyph, so they stand as tall as RUN's
+   capitals (10 px letters at least) on every controller. On the narrowest one (212 px) the pill is about 11 px tall */
 .gamepad-btn--pause .gamepad-btn-icon {
   width: auto;
-  height: max(10px, 3.2cqi);
+  height: max(10.5px, 54%);
 }
 
-/* The pills are short on a phone (9 px): an invisible margin below them makes them easier to hit, 24 px tall or more
+/* The pills are short on a phone (about 11 px on the narrowest, 212 px controller): an invisible margin below them makes them easier to hit, 24 px tall or more
    (WCAG 2.5.8). Below only and no wider than the key: beside RUN is the Modernize key, under them only the body
    (the thumbsticks are further out) */
 .gamepad-btn--pill::after {
@@ -530,7 +544,8 @@
 
 /* The story's parts: each a group with room above and below, a thin line between two. The spacing is the dense
    one wherever the panel is shorter than the room it would like: under the scene (below 1280 px, where each 10 px
-   is 10 px less to scroll on a phone) and docked beside a scene less than 549 px tall (1280 to 1439 px). */
+   is 10 px less to scroll on a phone) and docked beside a scene under 560 px tall (1280 to 1439 px, and any width
+   in a window under 800 px tall, where the scene follows the window's height: LevelUpBand.css). */
 .gamepad-story-body {
   padding: 2px 16px 4px;
 }
@@ -786,7 +801,7 @@
 /* From 1280 px: docked to the scene's right edge, as tall as the scene (between its top and bottom lines), as wide
    as the room right of the controller less 32 px (its width is --pad-w, centred), 560 px at most. It wipes in from
    the edge. The header and the foot stay put; a story longer than the room would scroll in between (none does:
-   below 1440 px, where the scene is shorter, the panel is a little denser). */
+   where the scene is shorter than 560 px, the panel is a little denser). */
 @media (min-width: 1280px) {
   .gamepad-story {
     position: absolute;
@@ -828,8 +843,10 @@
   }
 }
 
-/* From 1440 px the scene is taller (549 to 560 px): the panel's full size and room */
-@media (min-width: 1440px) {
+/* From 1440 px in a window 800 px tall or more the scene is 560 px tall (100svh - 240px, LevelUpBand.css): the
+   panel's full size and room. A shorter window keeps the dense spacing (a 1536 x 864 laptop's window is about 730 px
+   tall: its scene is 500 px, and the roomy spacing cut four stories off) */
+@media (min-width: 1440px) and (min-height: 800px) {
   .gamepad-story {
     font-size: 15px;
   }

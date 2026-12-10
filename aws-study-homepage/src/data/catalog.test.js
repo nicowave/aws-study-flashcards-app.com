@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { TRACKS, NEW_COURSES, GIS_CARD, COURSE_TRACK, trackOf } from './catalog';
+import { TRACKS, NEW_COURSES, GIS_CARD, COURSE_TRACK, GO_TO, GO_TO_LINE, trackOf } from './catalog';
+import { goToRows } from './goTo';
+import { certifications } from './certifications';
+import { GIS_COURSES } from './gis';
 import { COURSES, OTHER_COURSES } from './courses';
 import { HERO_SLIDES } from './heroSlides';
 import { staticPage, structuredData } from './homePage';
@@ -45,6 +48,31 @@ describe('catalog: the Courses section by track', () => {
   it('links the Maps track to the hub\'s own GIS page, not to a course site', () => {
     expect(GIS_CARD.href).toBe('/gis/');
   });
+
+  // The owner's ask (2026-12-10): say in few words that a course makes you the one who fixes it in-house
+  it('says what the courses are for in a short line, with a go-to row per job, each naming a real course', () => {
+    const line = `${GO_TO_LINE.before}${GO_TO_LINE.highlight}${GO_TO_LINE.after}`;
+    expect(line.split(/\s+/).length).toBeLessThanOrEqual(10);
+    expect(line).not.toMatch(/\d|%|\$|consult/i); // no cost claim or statistic, and no firm named or implied
+    const names = new Map([
+      ...[...COURSES, ...OTHER_COURSES, ...NEW_COURSES, ...GIS_COURSES].map((c) => [c.id, c.title]),
+      ...certifications.map((c) => [c.id, c.name.replace('AWS Certified ', 'AWS ')]),
+    ]);
+    expect(new Set(GO_TO.map((r) => r.id)).size).toBe(GO_TO.length);
+    for (const r of GO_TO) {
+      expect(names.get(r.id), r.id).toBe(r.title);
+      expect(r.task.length, r.task).toBeLessThanOrEqual(30);
+    }
+    expect(goToRows()).toHaveLength(GO_TO.length);
+    // A course is live when its card is: never a link to a site that does not answer yet
+    for (const r of goToRows()) {
+      const other = OTHER_COURSES.find((c) => c.id === r.id);
+      const cert = certifications.find((c) => c.id === r.id);
+      const live = COURSES.some((c) => c.id === r.id) || other?.live === true || cert?.status === 'available';
+      expect(r.live, r.id).toBe(live);
+      if (live) expect(r.url).toMatch(/^https:\/\//);
+    }
+  });
 });
 
 describe('the page crawlers see (homePage.js, written into index.html by vite.config.js)', () => {
@@ -71,6 +99,14 @@ describe('the page crawlers see (homePage.js, written into index.html by vite.co
     expect(h2s.slice(0, 3)).toEqual(['Courses for the Job You Have', 'Plans', 'AWS Certifications']);
     for (const t of TRACKS) expect(page).toContain(`<h3>${t.title}</h3>`);
     for (const c of NEW_COURSES) expect(text(page)).toContain(`${c.title} (coming soon)`);
+  });
+
+  it('has the go-to line and its rows, with a link only for a live course', () => {
+    expect(page).toContain(`<p>${GO_TO_LINE.before}${GO_TO_LINE.highlight}${GO_TO_LINE.after}</p>`);
+    for (const r of goToRows()) {
+      if (r.live) expect(page).toContain(`${r.task}: <a href="${r.url}">${r.title}</a>`);
+      else expect(page).toContain(`${r.task}: ${r.title} (coming soon)`);
+    }
   });
 
   it('never links a course that is not live', () => {

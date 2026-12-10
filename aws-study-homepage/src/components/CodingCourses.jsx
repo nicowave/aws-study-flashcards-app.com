@@ -5,7 +5,8 @@
 import React from 'react';
 import { currentPromotion } from '../services/offers';
 import { COURSES, OTHER_COURSES, courseSize } from '../data/courses';
-import { TRACKS, NEW_COURSES, GIS_CARD, trackOf } from '../data/catalog';
+import { TRACKS, NEW_COURSES, GIS_CARD, GO_TO_LINE, trackOf } from '../data/catalog';
+import { goToRows } from '../data/goTo';
 import { PRO_YEARLY, PRO_TRIAL_DAYS } from '../data/prices';
 import { ProductPrice } from './Pricing';
 import { onThisName } from '../config/auth.config';
@@ -90,11 +91,26 @@ const CodingCourses = () => {
     <section id="courses" className="certifications-section courses-section">
       <div className="section-header">
         <h2 className="section-title">Courses for the Job You Have</h2>
+        {/* What the courses are for, in a line (catalog.js GO_TO_LINE), then the jobs it can mean (GO_TO) */}
+        <p className="courses-goto-line">
+          {GO_TO_LINE.before}<span className="highlight">{GO_TO_LINE.highlight}</span>{GO_TO_LINE.after}
+        </p>
         <p className="section-subtitle">
           Start with everyday tech, AI and data, then go as far as you want: automation, maps, languages and code.
           Learn enough to understand what AI does for you, check it, and do the work yourself.
         </p>
       </div>
+      <ul className="courses-goto" aria-label="Be the go-to person for">
+        {goToRows().map((r) => (
+          <li key={r.id} className="courses-goto-row">
+            <span className="courses-goto-task">{r.task}</span>
+            {/* A live course links to its site; one not live yet only says so (no link, no price) */}
+            {r.live
+              ? <a href={onThisName(r.url)} className="courses-goto-course">{r.title} →</a>
+              : <span className="courses-goto-course">{r.title} <span className="courses-goto-soon">· coming soon</span></span>}
+          </li>
+        ))}
+      </ul>
       {TRACKS.map((track) => {
         const cards = cardsFor(track.id, sale);
         if (cards.length === 0) return null;

@@ -156,12 +156,35 @@ const Header = ({ onShowLogin, onNavigateSettings, onHome, onGis = false }) => {
   useLayoutEffect(() => {
     const el = headerRef.current;
     const root = document.documentElement;
-    const publish = () => root.style.setProperty('--hub-header-height', `${el.getBoundingClientRect().height}px`);
+    // The Level Up slashes go between links on one row (homepage.css, .nav-link::before): a link that starts a new
+    // row of the wrapped nav gets none, or a slash would dangle at the row's start. Checked whenever the header's size
+    // changes (a re-wrap changes its height or follows a change of width).
+    const markRows = () => {
+      let top = null;
+      for (const link of el.querySelectorAll('.nav-link')) {
+        link.toggleAttribute('data-row-start', top !== null && Math.abs(link.offsetTop - top) > 4);
+        top = link.offsetTop;
+      }
+    };
+    const publish = () => {
+      root.style.setProperty('--hub-header-height', `${el.getBoundingClientRect().height}px`);
+      markRows();
+    };
     publish();
     if (typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(publish);
     observer.observe(el);
     return () => observer.disconnect();
+  }, []);
+
+  // Once the page has scrolled, a thin Level Up line along the header's bottom shows that it stays put while the
+  // page moves under it (homepage.css, .header[data-scrolled]). Drawn over the border, so the header keeps its height.
+  useEffect(() => {
+    const el = headerRef.current;
+    const update = () => el.toggleAttribute('data-scrolled', window.scrollY > 0);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
   }, []);
 
   // Firefox only moves the page for a newly focused control when none of it is visible, so a control half under the
@@ -1373,7 +1396,7 @@ function HomepageContent() {
             </main>
           ) : (
             <main>
-              {/* First what Level Up is (logo, line, gamepad), then the hero's message, then the courses by track
+              {/* First what Level Up is (its line and the gamepad; the logo is in the sticky header), then the hero's message, then the courses by track
                   (beginners' tracks first) and the plans. AWS is one track: its certifications, with the free
                   "Am I ready?" check, come after the plans. */}
               <LevelUpBand />
