@@ -13,6 +13,7 @@ import { LEAFLET_VERSION, LEAFLET_BANNER, usesMapRuntime } from './mapRuntime';
 import { CRS_DEFS, crsCode, project, toWgs84, WGS84 } from './projection';
 import { parseExpression, evaluate, selectByExpression } from './expression';
 import { selectionsOf, metresBetween } from './selection';
+import { classifyProblems, classifyFeatures, rangeIndex, luminance } from './classify';
 import { parseAsciiGrid, gridStats, gridCells, gridExtent, reclassify, slopeGrid, writeAsciiGrid } from './raster';
 
 const require = createRequire(import.meta.url);
@@ -442,6 +443,61 @@ describe('selections (by expression, location and distance)', () => {
     expect(mapCheckArgs(files).problems[0]).toMatch(/map\.json, p\.geojson, expression: Column "bench" not found/);
     const { window, document } = openMap(files);
     expect(document.querySelector('#notices').textContent).toMatch(/Column "bench" not found/);
+    window.close();
+  });
+});
+
+describe('graduated colours (a layer\'s "classify")', () => {
+  const square = (x, props) => polygon([[[x, 38.88], [x + 0.01, 38.88], [x + 0.01, 38.89], [x, 38.89], [x, 38.88]]], props);
+  const areas = [
+    square(-77.05, { name: 'North', homes: 400, without: 120 }),
+    square(-77.03, { name: 'East', homes: 2000, without: 300 }),
+    square(-77.01, { name: 'South', homes: 0, without: 0 }),
+    square(-76.99, { name: 'West', homes: 500, without: null }),
+  ];
+  const RANGES = [[0, 10, '#fee5d9'], [10, 20, '#fcae91'], [20, 40, '#de2d26']];
+
+  it('puts a value in the first range that holds it, both ends included, as QGIS does', () => {
+    expect(rangeIndex(RANGES, 10)).toBe(0);
+    expect(rangeIndex(RANGES, 10.5)).toBe(1);
+    expect(rangeIndex(RANGES, 40)).toBe(2);
+    expect(rangeIndex(RANGES, 41)).toBe(-1);
+    expect(rangeIndex([[0, 10, '#000'], [12, 20, '#111']], 11)).toBe(-1);
+  });
+  it('classifies by a field or an expression; NULL (also 0 / 0) gets no class', () => {
+    expect(classifyFeatures({ value: 'without', ranges: RANGES }, areas).map((c) => c.range)).toEqual([null, null, 0, null]);
+    expect(classifyFeatures({ value: '"without" / "homes" * 100', ranges: RANGES }, areas)).toEqual([
+      { value: 30, range: 2 }, { value: 15, range: 1 }, { value: null, range: null }, { value: null, range: null },
+    ]);
+  });
+  it('names what is wrong with a classify', () => {
+    const where = 'map.json, a.geojson';
+    expect(classifyProblems({ value: '"homez"', ranges: RANGES }, areas, where)[0]).toMatch(/field "homez" that no feature has/);
+    expect(classifyProblems({ value: 'homes', ranges: [[20, 10, '#fff']] }, areas, where)[0]).toMatch(/range 1: the lower value 20 is above the upper value 10/);
+    expect(classifyProblems({ value: 'homes', ranges: [[0, 10, 'red']] }, areas, where)[0]).toMatch(/colour must be written like/);
+    expect(classifyProblems({ value: 'homes' }, areas, where)[0]).toMatch(/needs "ranges"/);
+    expect(classifyProblems({ value: 'homes', ranges: RANGES }, areas, where)).toEqual([]);
+  });
+  it('measures how light a colour is', () => {
+    expect(luminance('#ffffff')).toBeCloseTo(1);
+    expect(luminance('#000')).toBe(0);
+    expect(luminance('#fee5d9')).toBeGreaterThan(luminance('#de2d26'));
+  });
+  it('gives the check every feature\'s value and class, and refuses classify on a raster', () => {
+    const files = { 'a.geojson': collection(...areas), 'map.json': JSON.stringify({ layers: [{ file: 'a.geojson', classify: { value: '"without" / "homes" * 100', ranges: RANGES } }] }) };
+    expect(mapCheckArgs(files).classes['a.geojson'].map((c) => c.range)).toEqual([2, 1, null, null]);
+    const grid = 'ncols 1\nnrows 1\nxllcorner 0\nyllcorner 0\ncellsize 1\n5\n';
+    expect(mapCheckArgs({ 'g.asc': grid, 'map.json': JSON.stringify({ layers: [{ file: 'g.asc', classify: { value: 'value', ranges: RANGES } }] }) }).problems[0]).toMatch(/"classify" is for a vector layer/);
+  });
+  it('draws each area in its range\'s colour, leaves out the rest with a notice, and lists the ranges', () => {
+    const ranges = [[0, 10, '#fee5d9'], [12, 20, '#fcae91'], [20, 40, '#de2d26']];
+    const files = { 'a.geojson': collection(...areas.slice(0, 2), square(-76.97, { name: 'Gap', homes: 100, without: 11 })), 'map.json': JSON.stringify({ layers: [{ file: 'a.geojson', name: 'Areas', classify: { value: '"without" / "homes" * 100', ranges } }] }) };
+    const { window, document, errors } = openMap(files);
+    expect(errors).toEqual([]);
+    expect(window.__practiceLayers).toEqual([{ name: 'Areas', features: 2 }]);
+    expect([...document.querySelectorAll('.leaflet-overlay-pane path')].map((p) => p.getAttribute('fill')).sort()).toEqual(['#de2d26', '#fcae91']);
+    expect(document.querySelector('#notices').textContent).toMatch(/Gap \(11\) is in no range of "classify", so it is not drawn/);
+    expect([...document.querySelectorAll('.legend-item')].map((e) => e.textContent)).toEqual(['0 – 10', '12 – 20', '20 – 40']);
     window.close();
   });
 });
