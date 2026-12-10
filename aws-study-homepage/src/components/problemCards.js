@@ -17,9 +17,9 @@ const KIND_OF_KEY = Object.fromEntries(Object.entries(CARD_KEYS).map(([kind, key
 export const KEY_NAMES = { ai: 'AI', auto: 'Automate', data: 'Data', modern: 'Modernize' };
 // Each key's colour (its --key in GamepadScene.css) and the lighter tone its words take on the dark glass
 export const KEY_TONES = {
-  ai: { key: '#a78bfa', tone: '#c4b5fd' },
-  auto: { key: '#f472b6', tone: '#f9a8d4' },
-  data: { key: '#67e8f9', tone: '#67e8f9' },
+  ai: { key: '#7c3aed', tone: '#c4b5fd' },
+  auto: { key: '#db2777', tone: '#f9a8d4' },
+  data: { key: '#06b6d4', tone: '#67e8f9' },
   modern: { key: '#fbbf24', tone: '#fcd34d' },
 };
 export const CARD_LABEL = 'PROBLEM';

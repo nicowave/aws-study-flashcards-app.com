@@ -37,6 +37,8 @@
 .levelup-band-stage {
   --pad-w: max(74%, 212px); /* a bigger controller on a phone, so its keys are easy to press; never under 212 px, so
                                the mission screen's words fit its glass on the narrowest phones (280 px) */
+  /* 5:4 on a phone (4:3 before the controller got its long grips): room above it for the attract mode's two-line card */
+  --scene-ratio: 5 / 4;
   padding: 0 24px;
 }
 
@@ -54,6 +56,7 @@
    lockup (260 px wide), so a 280 px folded phone never scrolls sideways for it */
 @media (max-width: 329px) {
   .levelup-band-stage {
+    --scene-ratio: 10 / 9; /* the controller is at its narrowest (212 px): a one-line card still fits above it */
     padding: 0 16px;
   }
 
