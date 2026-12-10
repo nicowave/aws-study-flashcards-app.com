@@ -1,5 +1,5 @@
 // The pre-token Lambda turns ENTITLEMENTS into the plan/certs claims every site reads. Pro unlocks
-// every product, so a Pro member's certs claim lists all eleven (course sites read certs).
+// every product, so a Pro member's certs claim lists all twelve (course sites read certs).
 // A free access-code pass (a GRANT#<campaign> row) gives the same claims until its end date.
 // Every date-dependent case pins the clock, so none can fail because December started or ended.
 //
@@ -58,11 +58,11 @@ test("its copy of the product list equals PRO_COVERS minus all-access (it can't 
   assert.deepEqual([...ALL_PRODUCTS].sort(), [...PRODUCTS].sort());
 });
 
-test("Pro: plan pro, and certs lists all eleven products once each", async () => {
+test("Pro: plan pro, and certs lists all twelve products once each", async () => {
   const claims = await signIn({ allAccess: true, certs: ["cloud-practitioner"] });
   assert.equal(claims.plan, "pro");
   const certs = claims.certs.split(",");
-  assert.equal(certs.length, 11);
+  assert.equal(certs.length, 12);
   assert.deepEqual([...certs].sort(), [...PRODUCTS].sort());
   assert.equal(claims.uid, "sub-1");
 });
@@ -104,7 +104,7 @@ test("the range holds ENTITLEMENTS and GRANT# rows only: every other row kind so
   assert.deepEqual(claims, { certs: "tech-spanish", uid: "sub-1" });
 });
 
-test("a pass that still runs: plan pro, all eleven products, and the pass marker with its end", async () => {
+test("a pass that still runs: plan pro, all twelve products, and the pass marker with its end", async () => {
   const claims = await signIn(null, { grants: { DEC2026: ENDS } });
   assert.equal(claims.plan, "pro");
   assert.deepEqual(claims.certs.split(",").sort(), [...PRODUCTS].sort());
@@ -113,10 +113,10 @@ test("a pass that still runs: plan pro, all eleven products, and the pass marker
   assert.equal(claims.uid, "sub-1");
 });
 
-test("a pass on top of products owned one by one: still eleven, each once", async () => {
+test("a pass on top of products owned one by one: still twelve, each once", async () => {
   const claims = await signIn({ allAccess: false, certs: ["python-for-aws"] }, { grants: { DEC2026: ENDS } });
   assert.equal(claims.plan, "pro");
-  assert.equal(claims.certs.split(",").length, 11);
+  assert.equal(claims.certs.split(",").length, 12);
 });
 
 test("the pass ends at its instant: on until the last millisecond, off from then", async () => {
@@ -166,7 +166,7 @@ test("paid Pro does not depend on the clock or on any pass row", async () => {
   for (const at of [0, DURING, Date.parse("2031-01-01T00:00:00Z")]) {
     const claims = await signIn({ allAccess: true, certs: [] }, { at, grants: { DEC2026: "not a date" } });
     assert.equal(claims.plan, "pro");
-    assert.equal(claims.certs.split(",").length, 11);
+    assert.equal(claims.certs.split(",").length, 12);
   }
 });
 

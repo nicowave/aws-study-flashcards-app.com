@@ -23,6 +23,7 @@ const PRODUCTS = [
   "tech-spanish",
   "react-for-aws",
   "understanding-gis",
+  "data-analytics-basics",
 ];
 
 // What a Pro subscription unlocks: the yearly plan itself and every product, courses included.

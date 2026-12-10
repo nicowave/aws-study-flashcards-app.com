@@ -11,7 +11,7 @@ The first course of the Data Analytics track (`docs/courses-roadmap.md`, "Skills
 
 The hub shows the course as "coming soon" (`aws-study-homepage/src/data/catalog.js`, `NEW_COURSES`), with no price, date or link. Every course footer shows it as "coming soon" too.
 
-**What the code doesn't have yet: the course can't be sold.** Stripe's Customer Portal lets customers switch plans (monthly ↔ yearly) among at most 10 products per portal configuration, and the Study Hub sells 10 today. That is the same block as Understanding GIS (`docs/launch-understanding-gis.md`, step 2). The plan's answer is to split the switch portal into groups of 10 or fewer, once, for every new course. Until that lands, the course is **not** in any product list (`PRODUCTS`, `ALL_PRODUCTS`, `PRODUCT_ENV`, `PRICE_PRODUCTS`, the setup script, `access-codes.mjs`), and its unlock card says purchases open soon.
+**Sales (2026-12-10):** the course is in every product list (the 12th product, in group 2 of the interval-switch portal), so it sells once step 3's Stripe prices exist and the backend is redeployed. Until then its unlock card says purchases open soon.
 
 Run every step from the repo root on your Mac, with the **default** AWS profile.
 
@@ -55,9 +55,9 @@ cd aws-backend && npx cdk deploy
 
 Until then, sign-in from the new site is refused by the API's CORS rules (the page loads, but progress doesn't save).
 
-## 3. Make the course sellable (after the portal split)
+## 3. Make the course sellable
 
-This waits for the Stripe portal split (roadmap, "How it is sold", and `docs/launch-understanding-gis.md` step 2). Once that has merged, ask Claude for a pull request that adds `data-analytics-basics` everywhere a product is listed: `PRODUCTS` (`callables/coverage.js`), `PRODUCT_ENV` (`callables/index.js`), `ALL_PRODUCTS` (pre-token Lambda), `PRICE_PRODUCTS` (`study-hub-stack.ts`), the setup script's `PRODUCTS`, and `COURSES` in `scripts/access-codes.mjs`. Then, as for React:
+**Code: done (2026-12-10).** The portal split had landed, so a pull request added `data-analytics-basics` everywhere a product is listed: `PRODUCTS` (`callables/coverage.js`), `PRODUCT_ENV` (`callables/index.js`), `ALL_PRODUCTS` (pre-token Lambda), `PRICE_PRODUCTS` (`study-hub-stack.ts`), the setup script's `PRODUCTS`, and `COURSES` in `scripts/access-codes.mjs`. It is the 12th product, in group 2 of the interval-switch portal with Understanding GIS. What is left is yours, as for React:
 
 ```bash
 node scripts/stripe-subscription-setup.mjs
@@ -66,6 +66,8 @@ cd aws-backend && npx cdk deploy
 ```
 
 ## 4. Share image
+
+**Image: done (2026-12-10)**, `aws-study-homepage/public/og/data-analytics-basics.png`. What is left: deploy the hub (`./deploy.sh hub`).
 
 Add a `data-analytics-basics` entry to `aws-study-homepage/scripts/build-share-images.mjs`, run it, and deploy the hub.
 
