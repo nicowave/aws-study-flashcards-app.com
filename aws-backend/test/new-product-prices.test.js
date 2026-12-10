@@ -29,6 +29,8 @@ process.env.STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY = "price_gis_month";
 process.env.STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_YEARLY = "price_gis_year";
 process.env.STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_MONTHLY = "price_analytics_month";
 process.env.STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_YEARLY = "price_analytics_year";
+process.env.STRIPE_PRICE_TECH_BASICS_COURSE_MONTHLY = "price_tech_month";
+process.env.STRIPE_PRICE_TECH_BASICS_COURSE_YEARLY = "price_tech_year";
 
 const lib = req("@aws-sdk/lib-dynamodb");
 let table = new Map();
@@ -107,6 +109,7 @@ test("the plan's env name is the same in the function, the stack and the setup s
   assert.equal(PRODUCT_ENV["react-for-aws"], "REACT_COURSE");
   assert.equal(PRODUCT_ENV["understanding-gis"], "UNDERSTANDING_GIS_COURSE");
   assert.equal(PRODUCT_ENV["data-analytics-basics"], "DATA_ANALYTICS_BASICS_COURSE");
+  assert.equal(PRODUCT_ENV["tech-basics"], "TECH_BASICS_COURSE");
 });
 
 test("with its prices set, React for AWS sells monthly and yearly with those prices", async () => {
@@ -241,4 +244,47 @@ test("Data Analytics Basics, the 12th product, switches monthly to yearly throug
   assert.equal(res.switchInterval, true);
   assert.equal(stripe.portal[0].configuration, "bpc_switch2");
   assert.deepEqual(stripe.portal[0].flow_data.subscription_update_confirm.items, [{ id: "si_analytics", price: "price_analytics_year", quantity: 1 }]);
+});
+
+test("with its prices set, Tech Basics for Everyone sells monthly and yearly, back to tech.", async () => {
+  for (const [interval, price] of [["month", "price_tech_month"], ["year", "price_tech_year"]]) {
+    fresh();
+    const stripe = fakeStripe();
+    const res = await createCheckoutSession(
+      { plan: "tech-basics", interval, returnUrl: "https://tech.aws-study-flashcards-app.com" },
+      user,
+      stripe
+    );
+    assert.equal(res.url, "https://checkout.stripe.test/session");
+    const params = stripe.sessions[0];
+    assert.deepEqual(params.line_items, [{ price, quantity: 1 }]);
+    assert.equal(params.metadata.plan, "tech-basics");
+    assert.match(params.success_url, /^https:\/\/tech\.aws-study-flashcards-app\.com\/\?checkout=success/);
+  }
+  assert.equal(planForPrice("price_tech_year"), "tech-basics");
+});
+
+test("Tech Basics, the 13th product, switches monthly to yearly through group 2's portal configuration", async () => {
+  fresh();
+  // Group 1 holds the first ten products; group 2 the 11th to 13th (Understanding GIS, Data Analytics Basics, Tech Basics)
+  const configs = [
+    { id: "bpc_switch", is_default: false, metadata: { purpose: "interval-switch", group: "1", plans: "cloud-practitioner,react-for-aws" } },
+    { id: "bpc_switch2", is_default: false, metadata: { purpose: "interval-switch", group: "2", plans: "understanding-gis,data-analytics-basics,tech-basics" } },
+  ];
+  const monthly = {
+    id: "sub_tech",
+    status: "active",
+    customer: "cus_me",
+    metadata: { plan: "tech-basics" },
+    items: { data: [{ id: "si_tech", price: { id: "price_tech_month", recurring: { interval: "month" } } }] },
+  };
+  const stripe = fakeStripe([monthly], configs);
+  const res = await createCheckoutSession(
+    { plan: "tech-basics", interval: "year", returnUrl: "https://tech.aws-study-flashcards-app.com" },
+    user,
+    stripe
+  );
+  assert.equal(res.switchInterval, true);
+  assert.equal(stripe.portal[0].configuration, "bpc_switch2");
+  assert.deepEqual(stripe.portal[0].flow_data.subscription_update_confirm.items, [{ id: "si_tech", price: "price_tech_year", quantity: 1 }]);
 });

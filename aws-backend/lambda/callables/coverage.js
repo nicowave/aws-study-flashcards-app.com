@@ -8,7 +8,7 @@
 //
 // Pure: no AWS or Stripe calls, so it is tested on its own (aws-backend/test/checkout-guard.test.js).
 
-// The twelve products sold one by one: the four exam games and the eight courses.
+// The thirteen products sold one by one: the four exam games and the nine courses.
 // lambda/pre-token/index.js keeps a copy (it is uploaded on its own and can't require this file);
 // test/pre-token.test.js checks the two lists match.
 const PRODUCTS = [
@@ -24,6 +24,7 @@ const PRODUCTS = [
   "react-for-aws",
   "understanding-gis",
   "data-analytics-basics",
+  "tech-basics",
 ];
 
 // What a Pro subscription unlocks: the yearly plan itself and every product, courses included.

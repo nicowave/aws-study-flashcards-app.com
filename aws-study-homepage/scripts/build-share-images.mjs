@@ -50,6 +50,9 @@ const SITES = [
   // Old name until analytics.levelupstudyhub.com exists (docs/launch-data-analytics-basics.md)
   { id: 'data-analytics-basics', kicker: 'Data course', title: 'Data Analytics Basics', accent: 'Turn a vague question into a clear answer.', color: '#f7a26c',
     chips: ['In your own spreadsheet', 'No code needed', 'First tutorial free'], host: 'analytics.aws-study-flashcards-app.com', mono: '=SUMIFS(amount_usd, country, "Peru")' },
+  // Old name until tech.levelupstudyhub.com exists (docs/launch-tech-basics.md)
+  { id: 'tech-basics', kicker: 'Start here', title: 'Tech Basics for Everyone', accent: 'Fix the everyday problems yourself.', color: '#5fd3bc',
+    chips: ['Troubleshooting tickets', 'No code needed', 'First tutorial free'], host: 'tech.aws-study-flashcards-app.com', mono: 'ipconfig /all' },
   // Old name until maps.levelupstudyhub.com exists (docs/launch-understanding-gis.md)
   { id: 'understanding-gis', kicker: 'GIS course', title: 'Understanding GIS', accent: 'Read the world the way a map does.', color: '#4ade80',
     chips: ['Live maps in your browser', 'Then do it in QGIS', 'First tutorial free'], host: 'maps.aws-study-flashcards-app.com', mono: '"coordinates": [-76.484, 38.979]' },

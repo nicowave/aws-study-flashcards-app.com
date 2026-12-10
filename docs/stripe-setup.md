@@ -9,7 +9,7 @@ To switch the live site to subscriptions, follow [subscriptions-launch.md](subsc
 | What | Price | Plan id | Stripe price env names (`aws-backend/.env`) |
 |---|---|---|---|
 | Each certification game (4) | $11/month or $69/year | `cloud-practitioner`, `ai-practitioner`, `solutions-architect-associate`, `developer-associate` | `STRIPE_PRICE_<X>_MONTHLY`, `STRIPE_PRICE_<X>_YEARLY` |
-| Each course (8) | $11/month or $69/year | `bash-for-aws`, `python-for-aws`, `javascript-for-aws`, `typescript-for-aws`, `tech-spanish`, `react-for-aws`, `understanding-gis`, `data-analytics-basics` | same |
+| Each course (9) | $11/month or $69/year | `bash-for-aws`, `python-for-aws`, `javascript-for-aws`, `typescript-for-aws`, `tech-spanish`, `react-for-aws`, `understanding-gis`, `data-analytics-basics`, `tech-basics` | same |
 | Pro (everything above) | $199/year, 14-day free trial for first-time Pro | `all-access` | `STRIPE_PRICE_ALL_ACCESS_YEARLY` |
 
 `<X>` is `CLOUD_PRACTITIONER`, `AI_PRACTITIONER`, `SOLUTIONS_ARCHITECT`, `DEVELOPER_ASSOCIATE`, `BASH_COURSE`, `PYTHON_COURSE`, `JAVASCRIPT_COURSE`, `TYPESCRIPT_COURSE`, `TECH_SPANISH_COURSE`, `REACT_COURSE`, `UNDERSTANDING_GIS_COURSE`, `DATA_ANALYTICS_BASICS_COURSE`. An empty or missing price shows that choice as not available (`cdk deploy` warns).

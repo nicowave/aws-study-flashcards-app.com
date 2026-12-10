@@ -4,14 +4,18 @@ The generic IT course of the **Start here** track (`docs/courses-roadmap.md`, "S
 
 **What the code already has:**
 
-- the course folder (`aws-coding-courses/src/courses/tech-basics/`) with its own Start here and the free Tutorial 1;
-- the troubleshooting ticket step (`kind: 'scenario'`);
-- `./deploy.sh tech`, which deploys once the site exists;
-- the site's addresses in the backend's sign-in and checkout-return lists, under both names, and the course id in the progress API.
+- the course folder (`aws-coding-courses/src/courses/tech-basics/`): its own Start here and all eight tutorials (Start here and Tutorial 1 free);
+- the troubleshooting ticket step (`kind: 'scenario'`) and the `spot` check-the-AI step;
+- `./deploy.sh tech` and `./deploy.sh all`, which deploy to CloudFront `E18BH31RFY2BTM` (`TECH_DIST_ID`);
+- the site's addresses in the backend's sign-in and checkout-return lists, under both names, and the course id in the progress API (`CERT_IDS`);
+- the plan `tech-basics` in every product list (`PRODUCTS`, `ALL_PRODUCTS`, `PRODUCT_ENV`, `PRICE_PRODUCTS`, the setup script, `access-codes.mjs`): the 13th product, in the second interval-switch group with Understanding GIS and Data Analytics Basics;
+- its share-image entry in `aws-study-homepage/scripts/build-share-images.mjs`.
 
 Every course footer shows the course as "coming soon", and the hub's card stays in `NEW_COURSES` (coming soon, no price, no link).
 
-**What the code doesn't have yet: the course can't be sold.** Stripe's Customer Portal lets customers switch plans (monthly ↔ yearly) among **at most 10 products** per portal configuration, and the Study Hub already sells 10. The portal split (`docs/launch-understanding-gis.md` step 2, pull request #158) has to land first. Until then, the unlock card says purchases open soon.
+**What is left is yours:** the Stripe prices and the backend deploy (step 2), the share image (step 3), a first deploy (step 4), then the go-live pull request (step 5). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
+
+**Launching several courses at once** (React, Data Analytics Basics, Understanding GIS, Tech Spanish, Tech Basics): deploy every course site first (`./deploy.sh all`, step 4), then run step 2 once with no line held back. One setup run and one `cdk deploy` switch every course on.
 
 Run every step from the repo root on your Mac, with the **default** AWS profile.
 
@@ -33,20 +37,55 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 
 The owner ran `node scripts/create-course-site.mjs --from typescript --to tech --apply`. CloudFront id: `E18BH31RFY2BTM`, now in `TECH_DIST_ID` in `deploy.sh`; `tech` is in `./deploy.sh all` (skipped with a note if the id is ever blanked and no site is found), with its rows in `scripts/deploy.test.mjs`.
 
-## 2. Make the course sellable (after the portal split)
+## 2. Prices, then the backend (one `cdk deploy`)
 
-Once the portal split has merged, a pull request lists `tech-basics` everywhere a product is listed: `PRODUCTS` (`callables/coverage.js`), `PRODUCT_ENV` (`callables/index.js`), the pre-token Lambda's `ALL_PRODUCTS`, `PRICE_PRODUCTS` (`study-hub-stack.ts`), the setup script's `PRODUCTS` and `COURSES` in `scripts/access-codes.mjs`. Then, as for React:
+The code lists `tech-basics` as a product, so the setup script makes its two prices and adds it to the second interval-switch configuration (with Understanding GIS and Data Analytics Basics). Do this once step 4 has put the course online (a buyer must find what they paid for).
+
+Open a terminal at the repo root. The script needs the payment function's packages and the account's live secret key, kept in this one shell, never in a file:
+
+```bash
+(cd aws-backend/lambda/callables && npm ci)
+```
+
+```bash
+read -rs "STRIPE_SECRET_KEY?Stripe live secret key: " && export STRIPE_SECRET_KEY && echo
+```
+
+Plan first, then apply:
 
 ```bash
 node scripts/stripe-subscription-setup.mjs
+```
+
+```bash
 node scripts/stripe-subscription-setup.mjs --apply --write-env
 ```
 
-Then `cdk deploy` in `aws-backend/`.
+Check that `aws-backend/.env` now has `STRIPE_PRICE_TECH_BASICS_COURSE_MONTHLY` and `_YEARLY`, with no `#` in front. If they start with `#` (an earlier launch held them back), delete the `# ` at the start of both (the hash and the space after it, so each line starts with `STRIPE_PRICE_`): the script keeps a commented line commented. The end of the script's output says which courses the next `cdk deploy` sells and which are held back.
+
+The script writes every product's lines. Put `#` in front of each pair whose course isn't deployed yet, or the `cdk deploy` below opens its checkout (each course's `docs/launch-*.md` says when to remove it).
+
+Then run `cdk diff`, ask Claude to read it, and deploy. Each command runs from the repo root (the brackets keep your terminal there):
+
+```bash
+(cd aws-backend && npx cdk diff)
+```
+
+```bash
+(cd aws-backend && npx cdk deploy)
+```
 
 ## 3. Share image
 
-Add a `tech-basics` entry to `aws-study-homepage/scripts/build-share-images.mjs`, run it, and deploy the hub.
+On the Mac (the script draws the picture with Playwright), then deploy the hub so the picture is online:
+
+```bash
+(cd aws-study-homepage && node scripts/build-share-images.mjs --site=tech-basics)
+```
+
+```bash
+./deploy.sh hub
+```
 
 ## 4. Deploy
 
