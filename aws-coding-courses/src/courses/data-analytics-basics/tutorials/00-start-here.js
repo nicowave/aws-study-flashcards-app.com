@@ -50,7 +50,7 @@ const startHere = {
       minutes: 4,
       body: `Someone at work asks *"can you pull the numbers on…?"* This course is about what happens next: turning that request into a clear answer your manager can act on, and **checking the answer**, including the one an AI tool gives you.
 
-The requests are the kind an analyst at the World Bank, the IDB, the IMF, IFC, a UN agency or a non-profit gets every week: money paid out, country by country; a household survey from a programme; an indicator by country and year with a year missing. The organizations and figures in the course are made up for practice, and the course is not affiliated with or endorsed by any of the organizations named here.
+The requests are like the ones analysts handle at development banks such as the World Bank, the IDB or IFC, at the IMF, at UN agencies and at non-profits: money paid out, country by country; a household survey from a programme; an indicator by country and year with a year missing. The organizations and figures in the course are made up for practice, and the course is not affiliated with or endorsed by any of the organizations named here.
 
 Every tutorial follows the same three moves:
 
@@ -78,7 +78,7 @@ Every tutorial follows the same three moves:
       body: `The course follows two made-up organizations through one season of work:
 
 - the **Meridian Development Fund**, a small fund that pays out project money in **Peru**, **Kenya** and **Côte d'Ivoire**;
-- **Fundación Horizonte**, a non-profit running a water and training programme, which surveys the households it serves.
+- **Fundación Horizonte**, a non-profit running water, sanitation, training and small-credit services, which surveys the households it serves.
 
 The countries are real; the organizations, projects and every figure are invented. Download the three files with the buttons below and keep them in one folder, for example \`data-course\`.
 

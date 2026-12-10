@@ -60,7 +60,7 @@ const no = survey.filter((r) => r.satisfied === 'No').length;
 // Access to electricity in 2023 and its change since 2019, by country (indicators.csv)
 const indicators = parseCsv(INDICATORS_CSV);
 const access = (iso3, year) => Number(indicators.find((r) => r.iso3 === iso3 && r.year === String(year)).access_electricity_pct);
-const population = (iso3) => Number(indicators.find((r) => r.iso3 === iso3).population_millions);
+const population = (iso3) => Number(indicators.find((r) => r.iso3 === iso3 && r.year === '2023').population_millions);
 const ISO3 = [['PER', 'Peru'], ['KEN', 'Kenya'], ['CIV', "Côte d'Ivoire"]];
 const pop2023 = ISO3.reduce((s, [c]) => s + population(c), 0);
 
@@ -129,7 +129,7 @@ const summaries = {
   slug: 'summaries',
   number: 4,
   title: 'Summaries: totals, averages, percentages, and what an average hides',
-  situation: 'The data is clean. Now Dana\'s question gets its answer: are disbursements down? A summary turns 64 rows into a few numbers someone can act on. Done well, it answers the question. Done carelessly (the wrong denominator, an average that hides the typical household, country rates added up as if they were money) it answers it wrong, with confidence.',
+  situation: 'The data is clean. Now Dana\'s question gets its answer: are disbursements down? A summary turns ' + CLEAN.length + ' rows into a few numbers someone can act on. Done well, it answers the question. Done carelessly (the wrong denominator, an average that hides the typical household, country rates added up as if they were money) it answers it wrong, with confidence.',
   level: 'Beginner',
   hours: 1.5,
   free: false,
@@ -353,7 +353,7 @@ ${MADE_UP}`,
       title: 'Check the AI: its summary for Dana',
       minutes: 9,
       task: `A colleague gave an AI tool the cleaned disbursements, the survey and the indicators, and asked for "a short summary for my manager". **Five lines are wrong.** Mark them and choose why. Use the tables and figures from this tutorial.`,
-      reasons: ['Wrong denominator', 'Says something the numbers contradict', 'An average that hides the typical case', 'Adds or averages rates the wrong way'],
+      reasons: ['Wrong denominator', 'Says something the numbers contradict', 'Reports the mean as the typical household', 'Adds or averages rates the wrong way'],
       lines: [
         { text: `The fund disbursed ${usd(F.june)} in June, up from ${usd(F.may)} in May.` },
         { text: `That is a rise of ${F.wrongChange}%.`, wrong: true, reason: 0, explain: `It divided by June. Compared with May, the base is May: (${usd(F.june)} − ${usd(F.may)}) ÷ ${usd(F.may)} = ${F.change}%.` },
@@ -362,7 +362,7 @@ ${MADE_UP}`,
         { text: `A typical household walks ${Math.round(F.walkMean)} minutes to safe water (the average).`, wrong: true, reason: 2, explain: `The average is pulled up by a few very long walks. The typical household, the median, walks ${F.walkMedian} minutes.` },
         { text: `${F.satisfiedOfAnswers}% of the households who answered were satisfied (${F.yes} of ${F.answered}).` },
         { text: `Across the three countries, ${F.accessPlain}% of people had electricity in 2023.`, wrong: true, reason: 3, explain: `${F.accessPlain}% is the plain average of three country rates. Of all the people in the three countries, weighting each rate by its population, ${F.accessWeighted}% had electricity: Kenya, the lowest, has the most people.` },
-        { text: `Access to electricity rose ${F.accessGainsSum} points across the region between 2019 and 2023.`, wrong: true, reason: 3, explain: `${F.accessGainsSum} is the three countries' gains added together (${ISO3.map(([c]) => F.accessGains[c]).join(' + ')}). Rates can't be added; weighted by population, the region gained ${F.accessGainWeighted} points.` },
+        { text: `Access to electricity rose ${F.accessGainsSum} points across the three countries between 2019 and 2023.`, wrong: true, reason: 3, explain: `${F.accessGainsSum} is the three countries' gains added together (${ISO3.map(([c]) => F.accessGains[c]).join(' + ')}). Rates can't be added; weighted by population, the region gained ${F.accessGainWeighted} points.` },
       ],
       success: 'The AI wasn\'t lazy with the arithmetic. It chose the wrong base, the wrong kind of average, and treated rates as if they were money, and it said something its own previous line contradicts. Every one of those lines sounded reasonable. That is why "what did you divide by, and what does this number describe?" is the first question to ask any summary.',
     },
@@ -380,12 +380,13 @@ ${MADE_UP}`,
         { any: [`${F.change}*`, `${String(F.change).replace('.', ',')}*`, `${Math.round(F.change)} %`, `${Math.round(F.change)} percent`], label: `the change from May to June (${F.change}%)` },
         { any: ['up', 'rose', 'rise*', 'grew', 'grow*', 'higher', 'increase*', 'more', 'not down', "isn't down", "aren't down"], label: 'that the total rose overall' },
         { any: ['peru'], label: 'what happened to Peru' },
-        { any: ['fell', 'fall*', 'down', 'drop*', 'lower', 'decline*', 'less'], label: 'that Peru fell' },
+        { any: ['fell', 'fall*', 'drop*', 'lower', 'decline*', 'decrease*', 'less', 'shrank', 'peru down', 'peru is down', 'peru was down', 'peru went down', 'down from', 'down to'], label: 'that Peru fell' },
       ],
       avoid: [
         { any: [`${F.wrongChange}*`], why: 'That figure divides by June. Compared with May, divide by May.' },
         { any: ['down 65*', 'down by 65*', 'fell 65*', 'fell by 65*', 'drop* 65*', 'drop* by 65*', 'decrease* 65*', 'decrease* by 65*', 'decline* 65*', 'decline* by 65*'], why: `The total rose by ${F.change}%; it was Peru and Kenya that fell.` },
-        { any: ['every country', 'all countries grew', 'all countries rose', 'all three countries rose', 'all three countries grew'], why: 'Peru and Kenya fell; only Côte d\'Ivoire rose.' },
+        { any: ['every country', 'every other country', 'all countries grew', 'all countries rose', 'all three countries rose', 'all three countries grew', 'peru rose', 'peru grew', 'peru increased', 'peru went up', 'peru is up', 'peru was up'], why: 'Peru and Kenya fell; only Côte d\'Ivoire rose.' },
+        { any: [`${F.change}% lower`, `${F.change} % lower`, `${F.change} percent lower`, `${F.change}% less`, `${F.change} percent less`], why: `The total is ${F.change}% higher than May, not lower: it was Peru and Kenya that fell.` },
       ],
       model: `No, disbursements are not down overall: the fund paid out ${usd(F.june)} in June, up ${F.change}% on May's ${usd(F.may)}. But Peru fell from ${usd(F.peruMay)} to ${usd(F.peruJune)} and Kenya also fell; the rise came from Côte d'Ivoire, so the calls should go to the Peru and Kenya teams.`,
     },

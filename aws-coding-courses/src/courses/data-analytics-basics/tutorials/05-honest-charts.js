@@ -170,7 +170,7 @@ Excel's help says to consider a pie only when there is one series of numbers, no
       questions: [
         {
           q: 'Dana asks: **how did disbursements move from January to June?** Which chart answers that?',
-          options: [PIE_MONTHS, LINE_MONTHS, 'A table of all 64 payments'],
+          options: [PIE_MONTHS, LINE_MONTHS, `A table of all ${CLEAN.length} payments`],
           answer: 1,
           explain: 'Change over time is a line\'s job: you see the climb to April, the dip in May and the rise in June at a glance. A pie shows each month\'s share of the half-year, not the movement from one month to the next. 64 rows answer nothing at a glance.',
         },

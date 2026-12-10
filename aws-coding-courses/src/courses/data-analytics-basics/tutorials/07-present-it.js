@@ -180,7 +180,7 @@ ${MADE_UP}
 ${COUNTRY_CHART}
 
 ${MADE_UP}`,
-      reasons: ['A number that is not in the data', 'Says something the numbers contradict', 'Claims a cause the data can\'t show'],
+      reasons: ['A figure the data has no column for', 'Says something the numbers contradict', 'Claims a cause the data can\'t show'],
       lines: [
         { text: 'Question: Dana needs to know whether disbursements are down before the July payment plan, and in which countries.' },
         { text: `Answer: No. The fund disbursed ${usd(F.june)} in June, up ${F.change}% on May's ${usd(F.may)}.` },
@@ -206,16 +206,17 @@ ${MADE_UP}`,
       mustUse: [
         { any: [`${F.change}*`, `${String(F.change).replace('.', ',')}*`, `${Math.round(F.change)} %`, `${Math.round(F.change)} percent`], label: `the change from May to June (${F.change}%)` },
         { any: ['peru'], label: 'what happened to Peru' },
-        { any: ['ivoire', 'civ'], label: 'where the rise came from (Côte d\'Ivoire)' },
+        { any: ['fell', 'fall*', 'drop*', 'lower', 'decline*', 'decrease*', 'less', 'shrank', 'down from', 'down to', 'down in peru', 'peru down', 'peru is down', 'peru was down', 'peru went down', "peru's disbursements are down", "peru's disbursements were down"], label: 'that Peru fell' },
+        { any: ['ivoire', 'civ', 'ivory coast'], label: 'where the rise came from (Côte d\'Ivoire)' },
         { any: ['not down', "aren't down", "isn't down", 'up', 'rose', 'grew', 'increase*', 'higher', 'went up'], label: 'the answer: disbursements rose overall' },
         { any: ['recommend*', 'suggest*', 'propose*', 'next step', 'before the july', 'before july', 'call the', 'ask the peru', 'ask the kenya', 'ask the country', 'check with', 'talk to', "don't plan", 'do not plan', 'not plan', "don't size", 'do not size'], label: 'a recommendation someone can act on' },
         { any: ['only six months', 'six months', 'one month', 'single month', 'one good month', 'one big month', 'a trend or', 'trend yet', 'too early', 'not enough', "can't tell", 'cannot tell', "can't say", 'cannot say', 'limit*', 'caveat', "doesn't show", 'does not show', 'not why', 'may not repeat', 'may not last', 'one payment', 'single payment', 'one large payment', 'one big payment', 'one road*'], label: 'one limit of the data' },
       ],
       avoid: [
         { any: [`${n(F.invented)}`, `${F.invented}`, 'beneficiar*'], why: 'Leave the beneficiary figure out entirely: it was made up (disbursements.csv records payments, not people).' },
-        { any: ['every other country grew', 'every other country received more', 'all three countries grew', 'all three countries rose'], why: 'Peru and Kenya both fell; only Côte d\'Ivoire rose.' },
-        { any: ['because cote', 'because its projects', 'all new funding', 'all funding', 'all the funding', 'move all'], why: 'The data shows where the money moved, not why; a reason or a big move needs more than this table.' },
-        { any: ['disbursements are down', 'disbursements were down', 'payments are down', 'payments were down'], why: 'Disbursements are up overall; Peru and Kenya are what fell.' },
+        { any: ['every other country grew', 'every other country received more', 'all three countries grew', 'all three countries rose', 'all countries grew', 'all countries rose', 'peru rose', 'peru grew', 'peru increased', 'peru went up', 'peru is up', 'peru was up'], why: 'Peru and Kenya both fell; only Côte d\'Ivoire rose.' },
+        { any: ['because cote', 'because its projects', 'all new funding', 'all funding', 'all the funding', 'move all', 'work best', 'works best', 'from peru to'], why: 'The data shows where the money moved, not why; a reason or a big move needs more than this table.' },
+        { any: ['total disbursements are down', 'total disbursements were down', 'overall disbursements are down', 'disbursements are down overall', 'disbursements were down overall', 'yes, disbursements are down', 'yes disbursements are down', 'the fund\'s disbursements are down'], why: 'Disbursements are up overall; Peru and Kenya are what fell.' },
         { any: ['down 65*', 'down by 65*', 'fell 65*', 'fell by 65*'], why: `The total rose ${F.change}%; Peru and Kenya are the ones that fell.` },
       ],
       model: `No, disbursements are not down overall: the fund paid out ${usd(F.june)} in June, up ${F.change}% on May. But Peru fell from ${usd(F.peruMay)} to ${usd(F.peruJune)} and Kenya fell too; Côte d'Ivoire carried the rise, with ${F.civShareJune}% of June's total. Before the July plan, I recommend calling the Peru and Kenya teams to ask what slowed their payments, and not planning July on June's total: one ${usd(F.bigPayment)} payment is ${F.bigPaymentShare}% of it, so June may not repeat.`,

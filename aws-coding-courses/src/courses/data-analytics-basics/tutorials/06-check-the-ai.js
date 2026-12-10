@@ -210,7 +210,7 @@ The field office's budget lines (Tutorial 2):
 ${BUDGET_LINES}
 
 ${MADE_UP}`,
-      reasons: ['A number that is not in the data', 'Used the wrong rows (a missing filter)', 'Claims a cause the data can\'t show', 'Counts a missing value as zero', 'Adds different currencies'],
+      reasons: ['A figure the data has no column for', 'Used the wrong rows (a missing filter)', 'Claims a cause the data can\'t show', 'Counts a missing value as zero', 'Adds different currencies'],
       lines: [
         { text: `The fund made ${F.payments} payments from January to June, worth ${usd(F.total)} in all.` },
         { text: `The average payment was ${usd(F.averagePayment)}.` },
@@ -237,14 +237,15 @@ ${MADE_UP}`,
       minWords: 20,
       mustUse: [
         { any: ['water'], label: 'the Water households' },
-        { any: [`${F.waterJune}`, 'five'], label: `June's real count (${F.waterJune})` },
+        { any: [`${F.waterJune}`, 'five water', 'five households in june', 'five in june', 'june had five', 'only five'], label: `June's real count (${F.waterJune})` },
         { any: [`${F.waterAll}`, 'three months', 'all months', 'april to june', 'whole quarter', 'all quarter'], label: `where the AI's ${F.waterAll} came from (all three months)` },
         { any: ['sms'], label: 'what about the SMS households' },
-        { any: ['not prove*', "doesn't prove*", "don't prove*", 'no proof', 'not proof', 'not cause*', 'not the cause', 'not necessarily', "can't say*", 'cannot say*', "can't tell", 'cannot tell', 'not why', 'together', 'link*', 'associat*', 'pattern', 'correlat*', 'coincid*'], label: 'that a pattern is not proof of a cause' },
+        { any: ['not prove*', "doesn't prove*", "don't prove*", 'no proof', 'not proof', 'not cause*', 'not the cause', 'not necessarily', "can't say*", 'cannot say*', "can't tell", 'cannot tell', 'not why', 'conclude', 'not show', "doesn't show", 'no evidence', 'not evidence', 'associat*', 'pattern', 'correlat*', 'coincid*'], label: 'that a pattern is not proof of a cause' },
       ],
       avoid: [
+        { any: [`${F.waterAll} households in june`, `${F.waterAll} in june`, `june with ${F.waterAll}`, `june had ${F.waterAll}`, `june: ${F.waterAll}`], why: `${F.waterAll} is Water across all three months; June alone had ${F.waterJune}.` },
         { any: [`${n(F.invented)}`, `${F.invented}`, 'beneficiar*'], why: 'Leave the beneficiary figure out entirely, even to correct it: it was made up (disbursements.csv records payments, not people).' },
-        { any: ['make households satisfied', 'makes households satisfied', 'make them satisfied', 'sms makes'], why: 'The data shows SMS households and satisfaction together, not that water points (or SMS) cause it.' },
+        { any: ['make households satisfied', 'makes households satisfied', 'make them satisfied', 'make them happy', 'makes them happy', 'sms makes', 'cause satisfaction', 'causes satisfaction', 'link is clear', 'clearly linked'], why: 'The data shows SMS households and satisfaction together, not that water points (or SMS) cause it.' },
       ],
       model: `Not quite. June had ${F.waterJune} Water households, tied with Sanitation; the AI's ${F.waterAll} is Water for all three months. Every SMS household that answered was satisfied (${F.smsYes} of ${F.smsAnswered}), but that is a pattern, not proof that closer water points cause it: households reached by SMS may differ in other ways.`,
     },

@@ -1,16 +1,16 @@
 country,iso3,year,access_electricity_pct,population_millions
-Peru,PER,2019,93.1,34.0
-Peru,PER,2020,93.8,34.0
-Peru,PER,2021,94.2,34.0
-Peru,PER,2022,94.9,34.0
+Peru,PER,2019,93.1,32.8
+Peru,PER,2020,93.8,33.1
+Peru,PER,2021,94.2,33.4
+Peru,PER,2022,94.9,33.7
 Peru,PER,2023,95.3,34.0
-Kenya,KEN,2019,49.7,55.0
-Kenya,KEN,2020,51.4,55.0
-Kenya,KEN,2021,,55.0
-Kenya,KEN,2022,55.2,55.0
+Kenya,KEN,2019,49.7,51.4
+Kenya,KEN,2020,51.4,52.3
+Kenya,KEN,2021,,53.2
+Kenya,KEN,2022,55.2,54.1
 Kenya,KEN,2023,56.5,55.0
-Côte d'Ivoire,CIV,2019,68.4,29.0
-Côte d'Ivoire,CIV,2020,69.6,29.0
-Côte d'Ivoire,CIV,2021,70.1,29.0
-Côte d'Ivoire,CIV,2022,70.9,29.0
+Côte d'Ivoire,CIV,2019,68.4,26.4
+Côte d'Ivoire,CIV,2020,69.6,27.0
+Côte d'Ivoire,CIV,2021,70.1,27.7
+Côte d'Ivoire,CIV,2022,70.9,28.3
 Côte d'Ivoire,CIV,2023,71.8,29.0

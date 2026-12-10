@@ -80,7 +80,7 @@ const cleaning = {
     {
       id: 'four-problems',
       kind: 'read',
-      title: 'Five problems, three ways to handle them',
+      title: 'Five problems, four ways to handle them',
       minutes: 8,
       body: `\`disbursements.csv\` has ${FACTS.rows} rows. A careful look finds these:
 
@@ -99,7 +99,7 @@ ${MADE_UP}
 Each problem gets one of three treatments:
 
 - **Delete** only what is certainly not real. The second copy of D1052 is the same payment twice, so one copy goes.
-- **Fix** what you can fix for sure. All three spellings carry the same code, CIV, so they are one country: write the name the way most rows do, *Côte d'Ivoire*. That is why codes matter: a name can be spelled many ways, a code one way. And 03/15/2026 can only be the 15th of March, since there is no month 15: write it 2026-03-15, like the rest. (D1029 also sits between payments from the 5th and the 24th, which is fine. Note anything odd in the log, but change only what you are sure of.)
+- **Fix** what you can fix for sure. All three spellings carry the same code, CIV, so they are one country: write the name the way most rows do, *Côte d'Ivoire*. That is why codes matter: a name can be spelled many ways, a code one way. And 03/15/2026 can only be the 15th of March, since there is no month 15: write it 2026-03-15, like the rest. (D1029 sits between payments dated the 21st and the 24th, so the 15th is out of order. Exports are not always sorted by date, so that alone is no reason to change it: note it in the log, and change only what you are sure of.)
 - **Fix after a check** what is almost certainly a slip. A $270 project payment, among payments of tens or hundreds of thousands, is almost surely 270 thousand. Confirm with the finance team before you change it (in this course, take it as confirmed: $270,000), then fix it and log who confirmed it.
 - **Flag** what you can't fix for sure. D1017 is a real payment of ${usd(FACTS.blankAmount)}. Don't delete it and don't guess a country. Find out from whoever owns the data, or mark it "Unknown" and say so in your summary.
 

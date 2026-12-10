@@ -153,6 +153,11 @@ describe('Tutorial 4: the written answer for Dana', () => {
   it('accepts more decimals than the lesson shows', () => {
     expect(checkRewrite('No, disbursements rose 65.73% from May to June overall, but Peru fell from $708,000 to $181,000, so call the country teams.', step).ok).toBe(true);
   });
+  it('wants Peru to fall and the total to rise, whatever words are used', () => {
+    expect(checkRewrite('Disbursements are not down: they rose 65.7% from May to June, and Peru rose as well, along with every country.', step).ok).toBe(false);
+    expect(checkRewrite('Disbursements are 65.7% lower in June than May; Peru fell from $708,000 to $181,000, with more cuts in Kenya.', step).ok).toBe(false);
+    expect(checkRewrite('No: disbursements rose 65.7% from May to June overall, but Peru decreased from $708,000 to $181,000, so call the Peru team before July.', step).ok).toBe(true);
+  });
 });
 
 describe('Tutorial 5: honest charts', () => {
@@ -185,6 +190,10 @@ describe('Tutorial 6: check the AI', () => {
     expect(checkRewrite('June had 5 Water households, not 21 (that is all three months). SMS households are happy because they live close to water, and we reached 38,000 beneficiaries.', step).ok).toBe(false);
     expect(checkRewrite('Water had 5 households in June versus 9 in May; the 21 was all three months. SMS is great since those households live close to water, so closer water points make households satisfied.', step).ok).toBe(false);
     expect(checkRewrite('June had 5 Water households; the 21 covers all three months. SMS households were satisfied, but we can\'t say that\'s because of the water points.', step).ok).toBe(true);
+    expect(checkRewrite('June had 5 Water households; the 21 covers all three months. SMS households were satisfied, but we cannot conclude the water points are why.', step).ok).toBe(true);
+    expect(checkRewrite('June had 5 Water households; the 21 covers all three months. SMS households were satisfied; there is no evidence the water points caused it.', step).ok).toBe(true);
+    expect(checkRewrite('June had 5 Water households; the 21 covers all three months. The link is clear for SMS: closer water points cause satisfaction.', step).ok).toBe(false);
+    expect(checkRewrite('Water was big in June with 21 households over all three months; five SMS households said yes, and SMS and satisfaction go together, which is not proof.', step).ok).toBe(false);
   });
 });
 
@@ -203,5 +212,8 @@ describe('Tutorial 7: present it', () => {
     expect(checkRewrite('Disbursements should keep improving: they rose 65.7% and the trend is clearly up. Peru fell a bit, but Côte d\'Ivoire is strong and will carry the fund through July and beyond.', step).ok).toBe(false);
     expect(checkRewrite('Not every country grew: Peru fell from $708,000 to $181,000 and Kenya fell too, while Côte d\'Ivoire carried the rise; disbursements rose 65.7% overall. I recommend calling the Peru and Kenya teams before the July plan, since June may not repeat.', step).ok).toBe(true);
     expect(checkRewrite('Disbursements rose 65.7% from May to June. Peru fell but Côte d\'Ivoire grew because its projects reach 38,000 beneficiaries. We should move all new funding there. Six months is a short time.', step).ok).toBe(false);
+    expect(checkRewrite('Disbursements rose 65.7% from May to June. Peru rose too and the rise came from Côte d\'Ivoire. I recommend calling the country teams before the July plan; one month is not a trend.', step).ok).toBe(false);
+    expect(checkRewrite('Disbursements rose 65.7% from May to June; Peru fell, so I recommend moving the July money from Peru to Côte d\'Ivoire since its projects work best there. One month is not a trend.', step).ok).toBe(false);
+    expect(checkRewrite('Total disbursements rose 65.7% from May to June. Peru\'s disbursements are down from $708,000 to $181,000; the increase came from Ivory Coast. I recommend calling the Peru team before the July plan, since one month is not a trend.', step).ok).toBe(true);
   });
 });

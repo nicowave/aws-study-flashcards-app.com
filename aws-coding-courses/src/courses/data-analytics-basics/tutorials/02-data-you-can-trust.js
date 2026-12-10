@@ -22,6 +22,9 @@ import { SURVEY_CSV, parseCsv, previewTable, SAMPLE_DOWNLOADS, MADE_UP } from '.
 
 // How many households didn't answer the satisfaction question (quoted in the quiz; computed so it can't drift)
 export const blankSatisfied = parseCsv(SURVEY_CSV).filter((r) => r.satisfied === '').length;
+// Every value of the survey's text columns, so the AI dictionary can be checked against the whole file
+const valuesOf = (col) => [...new Set(parseCsv(SURVEY_CSV).map((r) => r[col]).filter(Boolean))].sort();
+const SURVEY_VALUES = ['mode', 'service', 'area', 'satisfied'].map((c) => `- \`${c}\`: ${valuesOf(c).join(', ')}`).join('\n');
 
 const READ = '2026-12-09';
 const SRC = {
@@ -204,7 +207,7 @@ It takes ten minutes to write and saves every later question. In the next step, 
         },
         {
           q: 'A report gives totals for "East Africa" and for "Sub-Saharan Africa", and someone adds them together. What is the problem?',
-          options: ['None', 'The groups overlap: every East African country is also in Sub-Saharan Africa, so it is counted twice', 'East Africa is too small to count', 'Regions can\'t be added'],
+          options: ['None', 'The groups overlap: in the usual groupings East African countries are also in Sub-Saharan Africa, so they are counted twice', 'East Africa is too small to count', 'Regions can\'t be added'],
           answer: 1,
           explain: 'Before you total by group, check each country sits in exactly one group of the grouping you use.',
         },
@@ -225,13 +228,17 @@ It takes ten minutes to write and saves every later question. In the next step, 
 
 ${previewTable(SURVEY_CSV, 4)}
 
+The values each text column takes in the whole file (blanks left out):
+
+${SURVEY_VALUES}
+
 ${MADE_UP}`,
       reasons: ['Wrong type', 'Wrong unit', 'Changes what a value means', 'Describes a column the file doesn\'t have'],
       lines: [
         { text: '**household_id**: a number, an amount you can add up or average to compare months.', wrong: true, reason: 0, explain: '`household_id` names a household (H501, H502…); it is not an amount. Its average means nothing. It is text (an ID).' },
         { text: '**interview_date**: the day of the interview, written year-month-day (2026-04-03).' },
         { text: '**mode**: text, how the interview was done: In person, Phone or SMS.' },
-        { text: '**service**: text, the programme service the household mainly received: Water, Sanitation, Training or Credit.' },
+        { text: '**service**: text, the programme service the household received: Water, Sanitation, Training or Credit.' },
         { text: '**area**: text, one of Rural, Peri-urban or Urban.' },
         { text: '**minutes_to_water**: a number, in hours, of walking to the nearest safe water point.', wrong: true, reason: 1, explain: 'The column\'s name says minutes. Read as hours, a 40-minute walk becomes 40 hours, and every summary is off by sixty times.' },
         { text: '**satisfied**: Yes or No from the survey. A blank means No.', wrong: true, reason: 2, explain: 'A blank means the household didn\'t answer. Counting it as No changes the data. Keep blanks as "no answer".' },

@@ -3,7 +3,7 @@
 //   - disbursements.csv: the "Meridian Development Fund" (made up), a small fund that pays
 //     out project money in three countries, January to June 2026, one row per payment.
 //   - survey.csv: a household survey by "Fundación Horizonte" (made up), a non-profit
-//     running a water and training programme, April to June 2026.
+//     running water, sanitation, training and small-credit services, April to June 2026.
 //   - indicators.csv: access to electricity by country and year, 2019 to 2023, with one
 //     year missing (Kenya 2021) on purpose. Invented figures in a plausible range.
 // Real country names are used; the figures are invented, and the course says so

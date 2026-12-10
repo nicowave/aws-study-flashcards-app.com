@@ -32,9 +32,9 @@ const course = {
   lede: 'Data Analytics Basics teaches the work behind a good answer: ask a question the data can answer, check the data, summarise it, chart it honestly, and check what an AI tool tells you about it. You practise here in your browser on made-up data from the kind of work done at development banks, international organizations, UN agencies and non-profits (payments by country, a household survey, an indicator by country and year), then do each task for real in your own spreadsheet.',
   heroNote: 'Start here and Tutorial 1 are free. No code and no maths beyond percentages.',
   heroTerminal: `disbursements.csv (made-up practice data)
-disbursement_id,date,country,iso3,amount_usd
-D1001,2026-01-02,Côte d'Ivoire,CIV,156000
-D1002,2026-01-04,Côte d'Ivoire,CIV,306000
+disbursement_id,date,country,iso3,sector,amount_usd
+D1001,2026-01-02,Côte d'Ivoire,CIV,Water,156000
+D1002,2026-01-04,Côte d'Ivoire,CIV,Health,306000
 
 Question: Was June's total disbursed lower than
 May's, for the whole portfolio and each country?`,
