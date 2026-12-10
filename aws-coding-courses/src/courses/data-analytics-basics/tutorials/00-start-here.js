@@ -1,6 +1,8 @@
 // Start here (free): this course's own setup, not the shared one (that one sets up
 // an AWS account and a terminal, which this course doesn't use). How the course
-// works, the sample files, what a CSV is, and opening one in a spreadsheet.
+// works, the sample files (made up: a development fund's payments, a non-profit's
+// household survey, an indicator by country and year), what a CSV is, and opening one in
+// a spreadsheet.
 //
 // Facts read on 2026-12-08 (cited in each step's sources):
 // - Google Docs Editors Help, "Import data sets & spreadsheets": File ► Import, file
@@ -19,7 +21,7 @@
 //   "separated by commas"; an optional header line as the first line.
 // - libreoffice.org: "LibreOffice is a free office suite"; Calc is its spreadsheet.
 // Re-read them when editing this tutorial: menus move.
-import { SALES_CSV, TICKETS_CSV, SAMPLE_DOWNLOADS, previewTable } from '../data';
+import { DISBURSEMENTS_CSV, SURVEY_CSV, INDICATORS_CSV, SAMPLE_DOWNLOADS, MADE_UP, previewTable } from '../data';
 
 const READ = '2026-12-08';
 const SRC = {
@@ -48,6 +50,8 @@ const startHere = {
       minutes: 4,
       body: `Someone at work asks *"can you pull the numbers on…?"* This course is about what happens next: turning that request into a clear answer your manager can act on, and **checking the answer**, including the one an AI tool gives you.
 
+The requests are the kind an analyst at the World Bank, the IDB, the IMF, IFC, a UN agency or a non-profit gets every week: money paid out, country by country; a household survey from a programme; an indicator by country and year with a year missing. The organizations and figures in the course are made up for practice, and the course is not affiliated with or endorsed by any of the organizations named here.
+
 Every tutorial follows the same three moves:
 
 | Move | What you do | Where |
@@ -70,32 +74,40 @@ Every tutorial follows the same three moves:
       id: 'sample-files',
       kind: 'read',
       title: 'The sample files',
-      minutes: 6,
-      body: `The whole course uses the data of **Sample Co.**, a small company that sells office supplies from two stores (**North** and **South**) and a website (**Online**). Sample Co. is made up, and so is every number in its files.
+      minutes: 7,
+      body: `The course follows two made-up organizations through one season of work:
 
-Download both files now with the buttons below and keep them in one folder, for example \`data-course\`.
+- the **Meridian Development Fund**, a small fund that pays out project money in **Peru**, **Kenya** and **Côte d'Ivoire**;
+- **Fundación Horizonte**, a non-profit running a water and training programme, which surveys the households it serves.
 
-**sales.csv**: one row per order, January to June 2026.
+The countries are real; the organizations, projects and every figure are invented. Download the three files with the buttons below and keep them in one folder, for example \`data-course\`.
 
-${previewTable(SALES_CSV, 5)}
+**disbursements.csv**: one row per payment the fund made to a project, January to June 2026.
+
+${previewTable(DISBURSEMENTS_CSV, 5)}
+
+${MADE_UP}
 
 | Column | What it holds |
 |---|---|
-| \`order_id\` | The order's number |
-| \`order_date\` | The day of the order, written year-month-day |
-| \`region\` | Where it was sold: North, South or Online |
-| \`product\` | What was sold |
-| \`units\` | How many |
-| \`unit_price\` | The price of one, in dollars |
-| \`revenue\` | The money the order brought in: units × unit price |
+| \`disbursement_id\` | The payment's reference |
+| \`date\` | The day it was paid, written year-month-day |
+| \`country\` | The country of the project |
+| \`iso3\` | The country's three-letter code (PER, KEN, CIV) |
+| \`sector\` | What the project is for: education, health, water, energy or roads |
+| \`amount_usd\` | The amount paid, in US dollars |
 
-**tickets.csv**: one row per customer support ticket, April to June 2026.
+**survey.csv**: one row per household Fundación Horizonte interviewed, April to June 2026.
 
-${previewTable(TICKETS_CSV, 5)}
+${previewTable(SURVEY_CSV, 5)}
 
-A blank in \`satisfied\` means the customer didn't answer the survey.
+\`minutes_to_water\` is the household's walk to its nearest safe water point. A blank in \`satisfied\` means the household didn't answer that question.
 
-**One warning:** like most real files, \`sales.csv\` isn't perfect. A few rows have problems. Don't fix them yet: finding them is Tutorials 2 and 3.`,
+**indicators.csv**: the share of people with access to electricity, by country and year, 2019 to 2023, with each country's population.
+
+${previewTable(INDICATORS_CSV, 3)}
+
+**One warning:** like most real files, \`disbursements.csv\` isn't perfect. A few rows have problems. Don't fix them yet: finding them is Tutorials 2 and 3.`,
       downloads: SAMPLE_DOWNLOADS,
     },
     {
@@ -111,8 +123,8 @@ A blank in \`satisfied\` means the customer didn't answer the survey.
           explain: 'CSV means *comma-separated values*. The file is plain text: the CSV format\'s description (RFC 4180) says each record is on a separate line and the fields are separated by commas. Because it is plain text, a text editor can open it too.',
         },
         {
-          q: 'The first line of `sales.csv` is `order_id,order_date,region,...`. What is that line?',
-          options: ['The first order', 'The header: the names of the columns', 'A comment that spreadsheets ignore', 'A formula'],
+          q: 'The first line of `disbursements.csv` is `disbursement_id,date,country,...`. What is that line?',
+          options: ['The first payment', 'The header: the names of the columns', 'A comment that spreadsheets ignore', 'A formula'],
           answer: 1,
           explain: 'A CSV can start with a header line, in the same format as the rows, naming each column. Our files always have one.',
         },
@@ -136,33 +148,33 @@ A blank in \`satisfied\` means the customer didn't answer the survey.
       kind: 'build',
       title: 'Build it: open the files in your spreadsheet',
       minutes: 15,
-      body: `Open \`sales.csv\` in the spreadsheet you'll use for the course. Pick one.
+      body: `Open \`disbursements.csv\` in the spreadsheet you'll use for the course. Pick one.
 
 **Google Sheets**
-1. Open [Google Sheets](https://docs.google.com/spreadsheets/) and create a blank spreadsheet. Name it *Sample Co. analysis*.
-2. Click **File ► Import**, then upload \`sales.csv\`.
+1. Open [Google Sheets](https://docs.google.com/spreadsheets/) and create a blank spreadsheet. Name it *Meridian analysis*.
+2. Click **File ► Import**, then upload \`disbursements.csv\`.
 3. For the import option, choose **Replace spreadsheet**. Under *Separator character*, **Detect automatically** or **Comma** both work.
 4. Click **Import**.
 
 **Microsoft Excel**
 1. Go to **File ► Open** and find your \`data-course\` folder.
 2. If you can't see the file, choose **Text Files** in the file type list.
-3. Double-click \`sales.csv\`. Excel opens it straight away.
-4. Excel's title bar still shows \`.csv\`: the file is still a CSV, which can't keep your work. Use **File ► Save As** and, in the file type box, choose an Excel workbook (**.xlsx**). Name it *Sample Co. analysis*.
+3. Double-click \`disbursements.csv\`. Excel opens it straight away.
+4. Excel's title bar still shows \`.csv\`: the file is still a CSV, which can't keep your work. Use **File ► Save As** and, in the file type box, choose an Excel workbook (**.xlsx**). Name it *Meridian analysis*.
 
 **LibreOffice Calc** (or another spreadsheet)
-Open \`sales.csv\`, check that each value landed in its own column (the file uses commas between values), and save it as a spreadsheet file named *Sample Co. analysis*.
+Open \`disbursements.csv\`, check that each value landed in its own column (the file uses commas between values), and save it as a spreadsheet file named *Meridian analysis*.
 
 **Then, in any of them:**
 - Rename the sheet tab to **raw**. This tab stays exactly as the file came. You'll never edit it.
-- Look at the \`order_date\` column. Did your spreadsheet turn the dates into dates, or leave them as text? Write down what you see. It matters in Tutorial 3.
-- Import \`tickets.csv\` as a second tab, named **tickets** (Google Sheets: **File ► Import**, then **Insert new sheets**; Excel: open it, then copy its data into a new tab of your workbook).`,
+- Look at the \`date\` column. Did your spreadsheet turn the dates into dates, or leave them as text? And does *Côte d'Ivoire* show its ô? Write down what you see. It matters in Tutorial 3.
+- Import \`survey.csv\` as a second tab, named **survey**, and \`indicators.csv\` as a third, named **indicators** (Google Sheets: **File ► Import**, then **Insert new sheets**; Excel: open each file, then copy its data into a new tab of your workbook).`,
       checklist: [
-        'sales.csv is open in my spreadsheet, one column per field',
-        'The spreadsheet is saved as Sample Co. analysis (not as a CSV)',
-        'The sales tab is named raw',
-        'I wrote down how the order_date column looks',
-        'tickets.csv is in a second tab named tickets',
+        'disbursements.csv is open in my spreadsheet, one column per field',
+        'The spreadsheet is saved as Meridian analysis (not as a CSV)',
+        'The disbursements tab is named raw',
+        'I wrote down how the date column looks',
+        'survey.csv and indicators.csv are in tabs named survey and indicators',
       ],
       downloads: SAMPLE_DOWNLOADS,
       sources: [SRC.sheets, SRC.excel],
