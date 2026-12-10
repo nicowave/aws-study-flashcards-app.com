@@ -50,7 +50,17 @@ If it reports **"No Route 53 record to copy"** for a name, that domain's DNS liv
 
 Wait until paid tutorials exist (see "What is public, and when" above).
 
-1. With the live secret key in the shell environment (never in a file), plan the prices. Every live product should say `ok`; React for AWS is new (a product and two prices, $11/month and $69/year). The script always works on every product: **if Tech Spanish's prices were never created** ([launch-tech-spanish.md](launch-tech-spanish.md) step 2 still open), its product and two prices show up as new too, and `--write-env` writes its `STRIPE_PRICE_TECH_SPANISH_COURSE_*` lines. That's expected; but if Tech Spanish isn't launching now, put a `#` in front of those two lines in `aws-backend/.env` after `--write-env` (sub-step 2), or the `cdk deploy` below opens its checkout too. Remove the `#` on Tech Spanish's launch day. The same goes for `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_*` (until the maps. site exists) and `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_*` (unless the analytics. site is deployed: [launch-data-analytics-basics.md](launch-data-analytics-basics.md)). A line with `#` in front stays commented on later runs: the script only updates its value.
+Open a terminal at the repo root. The setup script and the stack need the payment function's packages, and the script needs the account's live secret key, kept in this one shell, never in a file:
+
+```bash
+(cd aws-backend/lambda/callables && npm ci)
+```
+
+```bash
+read -rs "STRIPE_SECRET_KEY?Stripe live secret key: " && export STRIPE_SECRET_KEY && echo
+```
+
+1. Plan the prices. Every live product should say `ok`; React for AWS is new (a product and two prices, $11/month and $69/year). The script always works on every product: **if Tech Spanish's prices were never created** ([launch-tech-spanish.md](launch-tech-spanish.md) step 2 still open), its product and two prices show up as new too, and `--write-env` writes its `STRIPE_PRICE_TECH_SPANISH_COURSE_*` lines. That's expected; but if Tech Spanish isn't launching now, put a `#` in front of those two lines in `aws-backend/.env` after `--write-env` (sub-step 2), or the `cdk deploy` below opens its checkout too. Remove the `#` on Tech Spanish's launch day. The same goes for `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_*` (until the maps. site exists) and `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_*` (unless the analytics. site is deployed: [launch-data-analytics-basics.md](launch-data-analytics-basics.md)). A line with `#` in front stays commented on later runs: the script only updates its value.
    ```bash
    node scripts/stripe-subscription-setup.mjs
    ```
@@ -58,15 +68,12 @@ Wait until paid tutorials exist (see "What is public, and when" above).
    ```bash
    node scripts/stripe-subscription-setup.mjs --apply --write-env
    ```
-2. Check `aws-backend/.env` has both lines, with no `#` in front. If they start with `#` (an earlier launch held React back, as the Tech Spanish and Data Analytics runbooks say), remove the `#` from both: the script keeps a commented line commented. Also check that the lines of every course not launching now start with `#`. The end of the script's output lists which courses the next `cdk deploy` sells and which are held back:
+2. Check `aws-backend/.env` has both lines, with no `#` in front. If they start with `#` (an earlier launch held React back, as the Tech Spanish and Data Analytics runbooks say), delete the `# ` at the start of both (the hash and the space after it, so each line starts with `STRIPE_PRICE_`): the script keeps a commented line commented. Also check that the lines of every course not launching now start with `#`. The end of the script's output lists which courses the next `cdk deploy` sells and which are held back:
    ```
    STRIPE_PRICE_REACT_COURSE_MONTHLY=price_...
    STRIPE_PRICE_REACT_COURSE_YEARLY=price_...
    ```
-3. Install the payments function's packages (the stack refuses to build without them), then look at the backend change before deploying it:
-   ```bash
-   (cd aws-backend/lambda/callables && npm ci)
-   ```
+3. Look at the backend change before deploying it:
    ```bash
    (cd aws-backend && npx cdk diff)
    ```

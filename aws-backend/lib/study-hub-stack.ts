@@ -109,7 +109,9 @@ function loadPriceEnv(): Record<string, string> {
   }
   const out: Record<string, string> = {};
   for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
-    const m = line.match(/^(STRIPE_PRICE_[A-Z_]+)=(.*)$/);
+    // Read lines as scripts/stripe-subscription-setup.mjs does (leading spaces and `export` allowed),
+    // so a line its run reports as selling is one the deploy sells. `# ` lines are held back.
+    const m = line.match(/^\s*(?:export\s+)?(STRIPE_PRICE_[A-Z_]+)\s*=(.*)$/);
     if (m) out[m[1]] = m[2].trim();
   }
   // Warn, don't throw: a missing price only shows that plan as "not available",

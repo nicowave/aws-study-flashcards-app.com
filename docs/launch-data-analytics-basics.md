@@ -60,7 +60,7 @@ node scripts/stripe-subscription-setup.mjs
 node scripts/stripe-subscription-setup.mjs --apply --write-env
 ```
 
-Check that `aws-backend/.env` now has `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_MONTHLY` and `_YEARLY`, with no `#` in front. If they start with `#` (an earlier launch held them back, as the React and Tech Spanish runbooks say), remove the `#` from both: the script keeps a commented line commented. The end of the script's output says which courses the next `cdk deploy` sells and which are held back.
+Check that `aws-backend/.env` now has `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_MONTHLY` and `_YEARLY`, with no `#` in front. If they start with `#` (an earlier launch held them back, as the React and Tech Spanish runbooks say), delete the `# ` at the start of both (the hash and the space after it, so each line starts with `STRIPE_PRICE_`): the script keeps a commented line commented. The end of the script's output says which courses the next `cdk deploy` sells and which are held back.
 
 The script writes every product's lines, so it may also add lines for courses that must not sell yet. Put `#` in front of each pair whose course isn't launching now, or the `cdk deploy` below opens its checkout:
 

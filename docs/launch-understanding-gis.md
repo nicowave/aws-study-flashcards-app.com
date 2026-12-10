@@ -71,7 +71,7 @@ The plan should show:
 - a new switch configuration for group 2, holding Understanding GIS and Data Analytics Basics (the 12th product);
 - on a first run, other courses that have no prices yet (Tech Spanish, React, Data Analytics Basics) as new products too.
 
-If the script already ran for another course's launch (React, Tech Spanish, Data Analytics Basics), these exist already and the plan says `ok` for them: the Understanding GIS lines are then in `aws-backend/.env` with a `#` in front (put there so the course didn't sell before its site existed; the script keeps such a line commented and only updates its value). Remove the `#` from `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY` and `_YEARLY` before the backend deploy.
+If the script already ran for another course's launch (React, Tech Spanish, Data Analytics Basics), these exist already and the plan says `ok` for them: the Understanding GIS lines are then in `aws-backend/.env` with a `#` in front (put there so the course didn't sell before its site existed; the script keeps such a line commented and only updates its value). Delete the `# ` (the hash and the space after it) at the start of `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY` and `_YEARLY` before the backend deploy, so each line starts with `STRIPE_PRICE_`.
 
 Either way, the script writes every product's lines. Put `#` in front of each pair whose course isn't launching now (or keep the `#` an earlier launch put there), or the deploy below opens its checkout:
 
