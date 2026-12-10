@@ -1,12 +1,12 @@
 # Launch: Understanding GIS (maps.)
 
-The first course of the GIS track (`docs/courses-roadmap.md`, "GIS track"). Its site will answer at **maps.aws-study-flashcards-app.com**.
+The first course of the GIS track (`docs/courses-roadmap.md`, "GIS track"). Its site answers at **maps.aws-study-flashcards-app.com** (created 2026-12-10).
 
 **What the code already has:**
 
 - the course folder (`aws-coding-courses/src/courses/understanding-gis/`) with the free Tutorial 1;
 - the map practice runtime (`runtime: 'map'`);
-- `./deploy.sh maps`, which deploys once the site exists;
+- `./deploy.sh maps` (also part of `./deploy.sh all`);
 - the site's addresses in the backend's sign-in and checkout-return lists, under both names, and the course id in the progress API.
 
 Every course footer shows the course as "coming soon".
@@ -21,24 +21,13 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 |---|---|---|
 | Course folder and build name | `understanding-gis` (`COURSE=understanding-gis`, `npm run dev:understanding-gis`, `./deploy.sh maps`) | The course's own name. `maps` is the site's subdomain. |
 | Plan and cert id | `understanding-gis` | No `-for-aws`: the course has no AWS in it |
-| Address | `maps.aws-study-flashcards-app.com`, old name only for now | The owner can still rename it before step 1 |
+| Address | `maps.aws-study-flashcards-app.com`, old name only for now | Created in step 1 |
 | Stripe env names (step 2) | `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY` / `_YEARLY` | Like `REACT_COURSE` |
 | Price | $11/month or $69/year, renews automatically, included in Pro | Same as every course (owner, 2026-12-08) |
 
 ## 1. Create the site (S3, CloudFront, DNS)
 
-Plan first; `--apply` creates:
-
-```bash
-node scripts/create-course-site.mjs --from typescript --to maps
-node scripts/create-course-site.mjs --from typescript --to maps --apply
-```
-
-It prints the new CloudFront id. Then make three changes in `deploy.sh`:
-
-1. Put the id in `MAPS_DIST_ID`.
-2. Add `maps` to `all` the way `react` is.
-3. Add a `maps` row to `SITES` in `scripts/deploy.test.mjs`. Ask Claude to do the code part.
+Done (2026-12-10): `node scripts/create-course-site.mjs --from typescript --to maps --apply` made the bucket, the distribution `E3U7R8K1R56MNC` and the DNS record. The id is in `MAPS_DIST_ID` in `deploy.sh`, and `maps` is part of `all`.
 
 ## 2. Prices, portal and backend (Stripe)
 

@@ -64,7 +64,7 @@ Check that `aws-backend/.env` now has `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE
 
 The script writes every product's lines, so it may also add lines for courses that must not sell yet. Put `#` in front of each pair whose course isn't launching now, or the `cdk deploy` below opens its checkout:
 
-- `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_*`: until the maps. site exists (`docs/launch-understanding-gis.md`).
+- `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_*`: until the course is deployed to maps. (`docs/launch-understanding-gis.md` step 4).
 - `STRIPE_PRICE_TECH_SPANISH_COURSE_*`: until Tech Spanish launches (`docs/launch-tech-spanish.md`).
 - `STRIPE_PRICE_REACT_COURSE_*`: only if React's paid tutorials aren't deployed yet (`docs/launch-react.md` step 2).
 

@@ -558,10 +558,10 @@ react_dist_id() { dist_id_for "$REACT_DIST_ID" "react.aws-study-flashcards-app.c
 deploy_react() { deploy_new_course react react "${1:-$(react_dist_id)}"; }
 
 # Understanding GIS (COURSE=understanding-gis), the first GIS course, at maps. (docs/launch-understanding-gis.md).
-# Its site isn't created yet: with MAPS_DIST_ID empty the id is looked up by the site's name, and the
-# deploy refuses, with the command that creates the site, while there is none. Not part of "all" until
-# the site exists (launch step 4 adds it, the way React's was added).
-MAPS_DIST_ID=""
+# Its site was made by scripts/create-course-site.mjs (launch step 1, 2026-12-10), which printed this
+# CloudFront id. With MAPS_DIST_ID empty the id is looked up by the site's name, and "all" skips the site
+# while it has none (scripts/deploy.test.mjs tests both), as for React.
+MAPS_DIST_ID="E3U7R8K1R56MNC"
 maps_dist_id() { dist_id_for "$MAPS_DIST_ID" "maps.aws-study-flashcards-app.com"; }
 
 # Old name only: maps.levelupstudyhub.com does not exist yet
@@ -771,6 +771,19 @@ deploy_all() {
         print_info "Skipping Tech Basics: its site isn't created yet (docs/launch-tech-basics.md)"
     fi
     echo ""
+    local maps_id
+    maps_id=$(maps_dist_id)
+    if [ "$maps_id" = "LOOKUP_FAILED" ]; then
+        # The same rule as React: a site that may not exist must not fail every other one.
+        site_status[maps]=skipped
+        print_error "Skipping Understanding GIS: could not look up its CloudFront distribution (the AWS CLI call failed). Check your credentials; once the site exists, write its id in MAPS_DIST_ID."
+    elif [ -n "$maps_id" ]; then
+        run_site maps deploy_maps "$maps_id"
+    else
+        site_status[maps]=skipped
+        print_info "Skipping Understanding GIS: its site isn't created yet (docs/launch-understanding-gis.md)"
+    fi
+    echo ""
     local analytics_id
     analytics_id=$(analytics_dist_id)
     if [ "$analytics_id" = "LOOKUP_FAILED" ]; then
@@ -811,6 +824,7 @@ deploy_all() {
     summary_line spanish "ñ  Tech Spanish: https://spanish.aws-study-flashcards-app.com"
     summary_line react "⚛️  React: https://react.aws-study-flashcards-app.com"
     summary_line tech "🧰 Tech Basics: https://tech.aws-study-flashcards-app.com"
+    summary_line maps "🗺️  GIS: https://maps.aws-study-flashcards-app.com"
     summary_line analytics "📊 Data Analytics: https://analytics.aws-study-flashcards-app.com"
     summary_line tutorials "📚 Tuts:  https://tutorials.levelupstudyhub.com"
     echo ""
@@ -901,7 +915,7 @@ case "${1:-}" in
         echo "  typescript  Deploy the TypeScript for AWS course site only"
         echo "  spanish     Deploy the Tech Spanish ↔ Tech English course site only"
         echo "  react       Deploy the React for AWS course site only (once its site exists)"
-        echo "  maps        Deploy the Understanding GIS course site only (once its site exists; not in all yet)"
+        echo "  maps        Deploy the Understanding GIS course site only"
         echo "  tech        Deploy the Tech Basics for Everyone course site only"
         echo "  analytics   Deploy the Data Analytics Basics course site only"
         echo "  tutorials  Deploy Tutorials site only (static, no build)"
