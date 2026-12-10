@@ -20,7 +20,7 @@
  *   --test-mode        allow a test key (sandbox rehearsal). Without it only live keys run.
  *
  * What it does, idempotently (a second run finds everything and changes nothing):
- *   1. For each of the 12 products: finds the Stripe product (metadata.plan, else the product of a price
+ *   1. For each of the 13 products: finds the Stripe product (metadata.plan, else the product of a price
  *      already in .env, else the exact name; creates it if missing), then makes sure it has an active
  *      USD price of $11/month and $69/year tagged metadata { plan, interval }.
  *   2. Pro (all-access): makes sure the existing Pro product has a $199/year price tagged
@@ -73,6 +73,7 @@ export const PRODUCTS = [
   { plan: 'react-for-aws', env: 'REACT_COURSE', name: 'React for AWS', aliases: [] },
   { plan: 'understanding-gis', env: 'UNDERSTANDING_GIS_COURSE', name: 'Understanding GIS', aliases: [] },
   { plan: 'data-analytics-basics', env: 'DATA_ANALYTICS_BASICS_COURSE', name: 'Data Analytics Basics', aliases: [] },
+  { plan: 'tech-basics', env: 'TECH_BASICS_COURSE', name: 'Tech Basics for Everyone', aliases: [] },
 ]
 export const PRO = { plan: 'all-access', env: 'ALL_ACCESS', name: 'Level Up Study Hub Pro', aliases: ['All-Access Bundle', 'All-Access', 'Pro'] }
 const DEVELOPER_PATH = { plan: 'developer-path', aliases: ['Developer Path', 'Developer Path Bundle'] }

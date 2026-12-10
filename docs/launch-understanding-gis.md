@@ -57,8 +57,8 @@ The plan should show:
 
 - a new product "Understanding GIS" with its $11/month and $69/year prices;
 - an update of the existing switch configuration, which becomes group 1 with 10 products;
-- a new switch configuration for group 2, holding Understanding GIS and Data Analytics Basics (the 12th product);
-- on a first run, other courses that have no prices yet (Tech Spanish, React, Data Analytics Basics) as new products too.
+- a new switch configuration for group 2, holding Understanding GIS, Data Analytics Basics (the 12th product) and Tech Basics for Everyone (the 13th);
+- on a first run, other courses that have no prices yet (Tech Spanish, React, Data Analytics Basics, Tech Basics) as new products too.
 
 If the script already ran for another course's launch (React, Tech Spanish, Data Analytics Basics), these exist already and the plan says `ok` for them: the Understanding GIS lines are then in `aws-backend/.env` with a `#` in front (put there so the course didn't sell before its site existed; the script keeps such a line commented and only updates its value). Delete the `# ` (the hash and the space after it) at the start of `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY` and `_YEARLY` before the backend deploy, so each line starts with `STRIPE_PRICE_`.
 
@@ -67,6 +67,7 @@ Either way, the script writes every product's lines. Put `#` in front of each pa
 - `STRIPE_PRICE_TECH_SPANISH_COURSE_*`: until Tech Spanish launches (`docs/launch-tech-spanish.md`).
 - `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_*`: until the analytics. site is deployed (`docs/launch-data-analytics-basics.md`).
 - `STRIPE_PRICE_REACT_COURSE_*`: only if React's paid tutorials aren't deployed yet (`docs/launch-react.md` step 2).
+- `STRIPE_PRICE_TECH_BASICS_COURSE_*`: until the course is deployed to tech. (`docs/launch-tech-basics.md` step 4).
 
 The end of the script's output says which courses the next `cdk deploy` sells and which are held back. Then deploy the backend (the brackets keep your terminal at the repo root):
 

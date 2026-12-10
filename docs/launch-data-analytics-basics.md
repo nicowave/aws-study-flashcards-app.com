@@ -8,7 +8,7 @@ The first course of the Data Analytics track (`docs/courses-roadmap.md`, "Skills
 - the engine pieces it needs: the `spot` and `answer` step kinds and `svgChart()`;
 - `./deploy.sh analytics` and `./deploy.sh all`, which deploy to CloudFront `E1GE02L9RAWHFW` (`ANALYTICS_DIST_ID`);
 - the site's addresses in the backend's sign-in and checkout-return lists, under both names, and the course id in the progress API (`CERT_IDS`);
-- the plan `data-analytics-basics` in every product list (`PRODUCTS`, `ALL_PRODUCTS`, `PRODUCT_ENV`, `PRICE_PRODUCTS`, the setup script, `access-codes.mjs`): the 12th product, in the second interval-switch group with Understanding GIS;
+- the plan `data-analytics-basics` in every product list (`PRODUCTS`, `ALL_PRODUCTS`, `PRODUCT_ENV`, `PRICE_PRODUCTS`, the setup script, `access-codes.mjs`): the 12th product, in the second interval-switch group with Understanding GIS (and Tech Basics, the 13th);
 - its share-image entry in `aws-study-homepage/scripts/build-share-images.mjs`.
 
 The hub shows the course as "coming soon" (`aws-study-homepage/src/data/catalog.js`, `NEW_COURSES`), with no price, date or link. Every course footer shows it as "coming soon" too.
@@ -67,6 +67,7 @@ The script writes every product's lines, so it may also add lines for courses th
 - `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_*`: until the course is deployed to maps. (`docs/launch-understanding-gis.md` step 4).
 - `STRIPE_PRICE_TECH_SPANISH_COURSE_*`: until Tech Spanish launches (`docs/launch-tech-spanish.md`).
 - `STRIPE_PRICE_REACT_COURSE_*`: only if React's paid tutorials aren't deployed yet (`docs/launch-react.md` step 2).
+- `STRIPE_PRICE_TECH_BASICS_COURSE_*`: until the course is deployed to tech. (`docs/launch-tech-basics.md` step 4).
 
 A line with `#` in front stays that way on later runs of the script (it only updates the value), so a held-back course never opens by itself. Each of those courses' runbooks says to remove its `#` on its launch day.
 
