@@ -4,7 +4,7 @@
 # =============================================================================
 # Deploys the Study Hub Homepage, the certification study games, and Tutorials
 # Run from: ~/dev/sites/aws-study-flashcards.com/
-# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|tutorials|newsletter]
+# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|tutorials|newsletter]
 # =============================================================================
 
 set -e  # Exit on any error
@@ -599,6 +599,17 @@ work_dist_id() { dist_id_for "$WORK_DIST_ID" "work.aws-study-flashcards-app.com"
 # Old name only: work.levelupstudyhub.com does not exist yet
 deploy_work() { deploy_new_course working-with-ai work "${1:-$(work_dist_id)}"; }
 
+# AI Security (COURSE=ai-security), the second course of the Work with AI track, at ai-security.
+# (docs/launch-ai-security.md). No site yet: "./deploy.sh ai-security" looks the id up by name and
+# refuses, with the command that creates the site, while there is none. "all" skips it with a note, and
+# no lookup, while AISEC_DIST_ID is empty; launch step 1 writes the id here and gives "all" the same
+# block as Data Analytics Basics. ("ai" alone is the AI Practitioner game.)
+AISEC_DIST_ID=""
+aisec_dist_id() { dist_id_for "$AISEC_DIST_ID" "ai-security.aws-study-flashcards-app.com"; }
+
+# Old name only: ai-security.levelupstudyhub.com does not exist yet
+deploy_aisec() { deploy_new_course ai-security ai-security "${1:-$(aisec_dist_id)}"; }
+
 deploy_tutorials() {
     local site_name="Tutorials (Cognito-gated, static)"
     local site_path="${HOME}/dev/aws/tutorials-site/site"
@@ -815,6 +826,13 @@ deploy_all() {
         run_site work deploy_work "$WORK_DIST_ID"
     fi
     echo ""
+    if [ -z "$AISEC_DIST_ID" ]; then
+        # Not created yet: no lookup, no summary line (launch step 1 adds both, as for Data Analytics Basics)
+        print_info "Skipping AI Security: its site isn't created yet and AISEC_DIST_ID is empty (docs/launch-ai-security.md)"
+    else
+        run_site aisec deploy_aisec "$AISEC_DIST_ID"
+    fi
+    echo ""
     run_site tutorials deploy_tutorials
 
     local end_time=$(date +%s)
@@ -846,6 +864,9 @@ deploy_all() {
     summary_line analytics "📊 Data Analytics: https://analytics.aws-study-flashcards-app.com"
     if [ -n "$WORK_DIST_ID" ]; then
         summary_line work "🤝 Working with AI: https://work.aws-study-flashcards-app.com"
+    fi
+    if [ -n "$AISEC_DIST_ID" ]; then
+        summary_line aisec "🔐 AI Security: https://ai-security.aws-study-flashcards-app.com"
     fi
     summary_line tutorials "📚 Tuts:  https://tutorials.levelupstudyhub.com"
     echo ""
@@ -914,6 +935,9 @@ case "${1:-}" in
     work|working-with-ai)
         deploy_work
         ;;
+    ai-security|aisec)
+        deploy_aisec
+        ;;
     tutorials|tuts)
         deploy_tutorials
         ;;
@@ -924,7 +948,7 @@ case "${1:-}" in
         deploy_newsletter
         ;;
     -h|--help)
-        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|tutorials|next|newsletter]"
+        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|tutorials|next|newsletter]"
         echo ""
         echo "Options:"
         echo "  all    Deploy every site (Tech Spanish and React once their sites exist)"
@@ -943,6 +967,7 @@ case "${1:-}" in
         echo "  tech        Deploy the Tech Basics for Everyone course site only"
         echo "  analytics   Deploy the Data Analytics Basics course site only"
         echo "  work        Deploy the Working with AI course site only (once its site exists; skipped by all until then)"
+        echo "  ai-security Deploy the AI Security course site only (once its site exists; skipped by all until then)"
         echo "  tutorials  Deploy Tutorials site only (static, no build)"
         echo "  next   Deploy hidden test versions of the 5 apps at /next/"
         echo "  newsletter  Upload newsletter issues and email a preview of the next one"
@@ -970,8 +995,9 @@ case "${1:-}" in
         echo "  15) tech  - Tech Basics for Everyone course"
         echo "  16) analytics - Data Analytics Basics course"
         echo "  17) work  - Working with AI to Level Up Your Career course"
+        echo "  18) ai-security - AI Security course"
         echo ""
-        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics/work]: "
+        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics/work/ai-security]: "
         
         case $choice in
             1|all) deploy_all ;;
@@ -991,6 +1017,7 @@ case "${1:-}" in
             15|tech|tech-basics) deploy_tech ;;
             16|analytics|data-analytics-basics) deploy_analytics ;;
             17|work|working-with-ai) deploy_work ;;
+            18|ai-security|aisec) deploy_aisec ;;
             *) print_error "Invalid choice" ;;
         esac
         ;;

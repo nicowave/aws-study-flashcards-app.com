@@ -22,9 +22,10 @@ import understandingGis from './understanding-gis/index';
 import techBasics from './tech-basics/index';
 import dataAnalytics from './data-analytics-basics/index';
 import workingWithAi from './working-with-ai/index';
+import aiSecurity from './ai-security/index';
 
-const COURSES = [bash, pythonCourse, javascriptCourse, typescriptCourse, techSpanish, reactCourse, understandingGis, techBasics, dataAnalytics, workingWithAi];
-const FOLDERS = new Map([[bash, 'bash'], [pythonCourse, 'python'], [javascriptCourse, 'javascript'], [typescriptCourse, 'typescript'], [techSpanish, 'tech-spanish'], [reactCourse, 'react'], [understandingGis, 'understanding-gis'], [techBasics, 'tech-basics'], [dataAnalytics, 'data-analytics-basics'], [workingWithAi, 'working-with-ai']]);
+const COURSES = [bash, pythonCourse, javascriptCourse, typescriptCourse, techSpanish, reactCourse, understandingGis, techBasics, dataAnalytics, workingWithAi, aiSecurity];
+const FOLDERS = new Map([[bash, 'bash'], [pythonCourse, 'python'], [javascriptCourse, 'javascript'], [typescriptCourse, 'typescript'], [techSpanish, 'tech-spanish'], [reactCourse, 'react'], [understandingGis, 'understanding-gis'], [techBasics, 'tech-basics'], [dataAnalytics, 'data-analytics-basics'], [workingWithAi, 'working-with-ai'], [aiSecurity, 'ai-security']]);
 
 const runCheck = (step, shell, result) => step.check({ shell, fs: shell.fs, aws: shell.aws, result, history: shell.history });
 const freshShell = (step) => new Shell(typeof step.scenario === 'function' ? step.scenario() : step.scenario);

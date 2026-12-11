@@ -91,7 +91,7 @@ function makeRoot() {
     }
   }
   write('aws-coding-courses/node_modules/.package-lock.json', '{}');
-  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics', 'data-analytics-basics', 'working-with-ai']) {
+  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics', 'data-analytics-basics', 'working-with-ai', 'ai-security']) {
     write(`aws-coding-courses/dist/${course}/index.html`);
     write(`aws-coding-courses/dist/${course}/robots.txt`);
   }
@@ -351,6 +351,42 @@ test('all: skips Working with AI with a note, no lookup and no summary line, whi
   assert.match(r.output, /Skipping Working with AI: its site isn't created yet/);
   assert.ok(!r.buckets.includes(WORK.bucket));
   assert.ok(!r.output.includes(WORK.url));
+  assert.equal(r.lookups, 0);
+});
+
+// AI Security: no site yet (AISEC_DIST_ID="", docs/launch-ai-security.md). "./deploy.sh ai-security"
+// looks the id up by name; "all" skips it with a note and no lookup until the id is written. ("ai" alone
+// is the AI Practitioner game.)
+const AISEC = { bucket: `ai-security.${OLD}`, url: `https://ai-security.${OLD}` };
+
+test('ai-security: AISEC_DIST_ID is still empty (launch step 1 writes it, and updates these tests)', () => {
+  assert.match(readFileSync(DEPLOY, 'utf8'), /^AISEC_DIST_ID=""$/m);
+});
+
+test('ai-security: refuses, with the command that creates the site, while it has no distribution', { skip }, () => {
+  const r = deploy('ai-security');
+  assert.notEqual(r.status, 0);
+  assert.match(r.output, /ai-security\.aws-study-flashcards-app\.com has no CloudFront distribution yet/);
+  assert.match(r.output, /node scripts\/create-course-site\.mjs --from typescript --to ai-security --apply/);
+  assert.equal(r.uploads, 0);
+  assert.deepEqual(r.npm, []);
+});
+
+test('ai-security: once the site exists, tests, builds COURSE=ai-security and deploys on the old name', { skip }, () => {
+  const r = deploy('ai-security', { setup: reactSite('EAISECFAKE12') });
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(r.npm, ['test', 'run build']);
+  assert.deepEqual(r.buckets, [AISEC.bucket]);
+  assert.deepEqual(r.invalidations, [['EAISECFAKE12', '/*']]);
+  assert.deepEqual(r.urls, [AISEC.url]);
+});
+
+test('all: skips AI Security with a note, no lookup and no summary line, while its id is empty', { skip }, () => {
+  const r = deploy('all', { setup: reactSite('EAISECFAKE12') });
+  assert.equal(r.status, 0, r.output);
+  assert.match(r.output, /Skipping AI Security: its site isn't created yet/);
+  assert.ok(!r.buckets.includes(AISEC.bucket));
+  assert.ok(!r.output.includes(AISEC.url));
   assert.equal(r.lookups, 0);
 });
 

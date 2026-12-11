@@ -18,6 +18,8 @@ export const COURSE_SITES = [
   { id: 'data-analytics-basics', title: 'Data Analytics Basics', url: 'https://analytics.aws-study-flashcards-app.com', live: false },
   // The flagship of the AI-first catalog; old name until work.levelupstudyhub.com exists (docs/launch-working-with-ai.md)
   { id: 'working-with-ai', title: 'Working with AI to Level Up Your Career', url: 'https://work.aws-study-flashcards-app.com', live: false },
+  // The second course of the Work with AI track; old name until ai-security.levelupstudyhub.com exists (docs/launch-ai-security.md)
+  { id: 'ai-security', title: 'AI Security', url: 'https://ai-security.aws-study-flashcards-app.com', live: false },
 ];
 
 /** The other course sites, for one course's footer. */
