@@ -4,7 +4,7 @@
 # =============================================================================
 # Deploys the Study Hub Homepage, the certification study games, and Tutorials
 # Run from: ~/dev/sites/aws-study-flashcards.com/
-# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|tutorials|newsletter]
+# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|tutorials|newsletter]
 # =============================================================================
 
 set -e  # Exit on any error
@@ -650,6 +650,26 @@ aisecfin_dist_id() { dist_id_for "$AISECFIN_DIST_ID" "ai-security-finance.aws-st
 # Old name only: ai-security-finance.levelupstudyhub.com does not exist yet
 deploy_aisecfin() { deploy_new_course ai-security-finance ai-security-finance "${1:-$(aisecfin_dist_id)}"; }
 
+# AI Security: Healthcare Back Office Edition (COURSE=ai-security-healthcare), the third sector edition
+# of AI Security, at ai-security-healthcare. (docs/launch-healthcare-government-editions.md). Same rules
+# as work-nonprofit above: looked up by name on its own, skipped by "all" with a note while
+# AISECHC_DIST_ID is empty.
+AISECHC_DIST_ID=""
+aisechc_dist_id() { dist_id_for "$AISECHC_DIST_ID" "ai-security-healthcare.aws-study-flashcards-app.com"; }
+
+# Old name only: ai-security-healthcare.levelupstudyhub.com does not exist yet
+deploy_aisechc() { deploy_new_course ai-security-healthcare ai-security-healthcare "${1:-$(aisechc_dist_id)}"; }
+
+# AI Security: Government and Public Sector Edition (COURSE=ai-security-government), the fourth sector
+# edition of AI Security, at ai-security-government. (docs/launch-healthcare-government-editions.md).
+# Same rules as work-nonprofit above: looked up by name on its own, skipped by "all" with a note while
+# AISECGOV_DIST_ID is empty.
+AISECGOV_DIST_ID=""
+aisecgov_dist_id() { dist_id_for "$AISECGOV_DIST_ID" "ai-security-government.aws-study-flashcards-app.com"; }
+
+# Old name only: ai-security-government.levelupstudyhub.com does not exist yet
+deploy_aisecgov() { deploy_new_course ai-security-government ai-security-government "${1:-$(aisecgov_dist_id)}"; }
+
 deploy_tutorials() {
     local site_name="Tutorials (Cognito-gated, static)"
     local site_path="${HOME}/dev/aws/tutorials-site/site"
@@ -901,6 +921,20 @@ deploy_all() {
         run_site aisecfin deploy_aisecfin "$AISECFIN_DIST_ID"
     fi
     echo ""
+    if [ -z "$AISECHC_DIST_ID" ]; then
+        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        print_info "Skipping AI Security: Healthcare Back Office Edition: its site isn't created yet and AISECHC_DIST_ID is empty (docs/launch-healthcare-government-editions.md)"
+    else
+        run_site aisechc deploy_aisechc "$AISECHC_DIST_ID"
+    fi
+    echo ""
+    if [ -z "$AISECGOV_DIST_ID" ]; then
+        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        print_info "Skipping AI Security: Government and Public Sector Edition: its site isn't created yet and AISECGOV_DIST_ID is empty (docs/launch-healthcare-government-editions.md)"
+    else
+        run_site aisecgov deploy_aisecgov "$AISECGOV_DIST_ID"
+    fi
+    echo ""
     run_site tutorials deploy_tutorials
 
     local end_time=$(date +%s)
@@ -947,6 +981,12 @@ deploy_all() {
     fi
     if [ -n "$AISECFIN_DIST_ID" ]; then
         summary_line aisecfin "🔏 AI Security (Finance): https://ai-security-finance.aws-study-flashcards-app.com"
+    fi
+    if [ -n "$AISECHC_DIST_ID" ]; then
+        summary_line aisechc "🩺 AI Security (Healthcare): https://ai-security-healthcare.aws-study-flashcards-app.com"
+    fi
+    if [ -n "$AISECGOV_DIST_ID" ]; then
+        summary_line aisecgov "🏛️  AI Security (Government): https://ai-security-government.aws-study-flashcards-app.com"
     fi
     summary_line tutorials "📚 Tuts:  https://tutorials.levelupstudyhub.com"
     echo ""
@@ -1030,6 +1070,12 @@ case "${1:-}" in
     ai-security-finance|aisecfin)
         deploy_aisecfin
         ;;
+    ai-security-healthcare|aisechc)
+        deploy_aisechc
+        ;;
+    ai-security-government|aisecgov)
+        deploy_aisecgov
+        ;;
     tutorials|tuts)
         deploy_tutorials
         ;;
@@ -1040,7 +1086,7 @@ case "${1:-}" in
         deploy_newsletter
         ;;
     -h|--help)
-        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|tutorials|next|newsletter]"
+        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|tutorials|next|newsletter]"
         echo ""
         echo "Options:"
         echo "  all    Deploy every site (Tech Spanish and React once their sites exist)"
@@ -1064,6 +1110,8 @@ case "${1:-}" in
         echo "  ai-security-nonprofit  Deploy AI Security: Nonprofit Edition only (once its site exists; skipped by all until then)"
         echo "  work-finance  Deploy Working with AI: Finance Edition only (once its site exists; skipped by all until then)"
         echo "  ai-security-finance  Deploy AI Security: Finance Edition only (once its site exists; skipped by all until then)"
+        echo "  ai-security-healthcare  Deploy AI Security: Healthcare Back Office Edition only (once its site exists; skipped by all until then)"
+        echo "  ai-security-government  Deploy AI Security: Government and Public Sector Edition only (once its site exists; skipped by all until then)"
         echo "  tutorials  Deploy Tutorials site only (static, no build)"
         echo "  next   Deploy hidden test versions of the 5 apps at /next/"
         echo "  newsletter  Upload newsletter issues and email a preview of the next one"
@@ -1096,8 +1144,10 @@ case "${1:-}" in
         echo "  20) ai-security-nonprofit - AI Security: Nonprofit Edition"
         echo "  21) work-finance - Working with AI: Finance Edition"
         echo "  22) ai-security-finance - AI Security: Finance Edition"
+        echo "  23) ai-security-healthcare - AI Security: Healthcare Back Office Edition"
+        echo "  24) ai-security-government - AI Security: Government and Public Sector Edition"
         echo ""
-        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics/work/ai-security/work-nonprofit/ai-security-nonprofit/work-finance/ai-security-finance]: "
+        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics/work/ai-security/work-nonprofit/ai-security-nonprofit/work-finance/ai-security-finance/ai-security-healthcare/ai-security-government]: "
         
         case $choice in
             1|all) deploy_all ;;
@@ -1122,6 +1172,8 @@ case "${1:-}" in
             20|ai-security-nonprofit|aisecnp) deploy_aisecnp ;;
             21|work-finance|workfin) deploy_workfin ;;
             22|ai-security-finance|aisecfin) deploy_aisecfin ;;
+            23|ai-security-healthcare|aisechc) deploy_aisechc ;;
+            24|ai-security-government|aisecgov) deploy_aisecgov ;;
             *) print_error "Invalid choice" ;;
         esac
         ;;

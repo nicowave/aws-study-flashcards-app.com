@@ -30,6 +30,9 @@ export const COURSE_SITES = [
   // Finance sector editions (docs/launch-finance-editions.md): old names only, not created yet
   { id: 'working-with-ai-finance', title: 'Working with AI: Finance Edition', url: 'https://work-finance.aws-study-flashcards-app.com', live: false, edition: 'working-with-ai' },
   { id: 'ai-security-finance', title: 'AI Security: Finance Edition', url: 'https://ai-security-finance.aws-study-flashcards-app.com', live: false, edition: 'ai-security' },
+  // Healthcare and government sector editions of AI Security (docs/launch-healthcare-government-editions.md): old names only, not created yet
+  { id: 'ai-security-healthcare', title: 'AI Security: Healthcare Back Office Edition', url: 'https://ai-security-healthcare.aws-study-flashcards-app.com', live: false, edition: 'ai-security' },
+  { id: 'ai-security-government', title: 'AI Security: Government and Public Sector Edition', url: 'https://ai-security-government.aws-study-flashcards-app.com', live: false, edition: 'ai-security' },
 ];
 
 /** The other course sites, for one course's footer. Sector editions are never listed. */

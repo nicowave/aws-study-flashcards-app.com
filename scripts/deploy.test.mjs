@@ -91,7 +91,7 @@ function makeRoot() {
     }
   }
   write('aws-coding-courses/node_modules/.package-lock.json', '{}');
-  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics', 'data-analytics-basics', 'working-with-ai', 'ai-security', 'working-with-ai-nonprofit', 'ai-security-nonprofit', 'working-with-ai-finance', 'ai-security-finance']) {
+  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics', 'data-analytics-basics', 'working-with-ai', 'ai-security', 'working-with-ai-nonprofit', 'ai-security-nonprofit', 'working-with-ai-finance', 'ai-security-finance', 'ai-security-healthcare', 'ai-security-government']) {
     write(`aws-coding-courses/dist/${course}/index.html`);
     write(`aws-coding-courses/dist/${course}/robots.txt`);
   }
@@ -390,15 +390,18 @@ test('all: skips AI Security with a note, no lookup and no summary line, while i
   assert.equal(r.lookups, 0);
 });
 
-// The sector editions, nonprofit (docs/launch-nonprofit-editions.md) and finance
-// (docs/launch-finance-editions.md): no sites yet (WORKNP_DIST_ID="", AISECNP_DIST_ID="",
-// WORKFIN_DIST_ID="", AISECFIN_DIST_ID=""). Each is looked up by name on its own; "all" skips each
-// with a note and no lookup until its id is written.
+// The sector editions, nonprofit (docs/launch-nonprofit-editions.md), finance
+// (docs/launch-finance-editions.md), healthcare and government
+// (docs/launch-healthcare-government-editions.md): no sites yet (WORKNP_DIST_ID="", AISECNP_DIST_ID="",
+// WORKFIN_DIST_ID="", AISECFIN_DIST_ID="", AISECHC_DIST_ID="", AISECGOV_DIST_ID=""). Each is looked up
+// by name on its own; "all" skips each with a note and no lookup until its id is written.
 const EDITIONS = [
   { target: 'work-nonprofit', course: 'working-with-ai-nonprofit', idVar: 'WORKNP_DIST_ID', name: 'Working with AI: Nonprofit and Development Edition', fake: 'EWORKNPFAKE1' },
   { target: 'ai-security-nonprofit', course: 'ai-security-nonprofit', idVar: 'AISECNP_DIST_ID', name: 'AI Security: Nonprofit Edition', fake: 'EAISECNPFAK1' },
   { target: 'work-finance', course: 'working-with-ai-finance', idVar: 'WORKFIN_DIST_ID', name: 'Working with AI: Finance Edition', fake: 'EWORKFINFAK1' },
   { target: 'ai-security-finance', course: 'ai-security-finance', idVar: 'AISECFIN_DIST_ID', name: 'AI Security: Finance Edition', fake: 'EAISECFINFA1' },
+  { target: 'ai-security-healthcare', course: 'ai-security-healthcare', idVar: 'AISECHC_DIST_ID', name: 'AI Security: Healthcare Back Office Edition', fake: 'EAISECHCFAK1' },
+  { target: 'ai-security-government', course: 'ai-security-government', idVar: 'AISECGOV_DIST_ID', name: 'AI Security: Government and Public Sector Edition', fake: 'EAISECGOVFA1' },
 ].map((e) => ({ ...e, bucket: `${e.target}.${OLD}`, url: `https://${e.target}.${OLD}` }));
 
 for (const e of EDITIONS) {

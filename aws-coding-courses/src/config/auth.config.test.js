@@ -93,6 +93,11 @@ describe('onThisName', () => {
     expect(onThisName('https://ai-security-finance.aws-study-flashcards-app.com', NEW)).toBe('https://ai-security-finance.aws-study-flashcards-app.com');
   });
 
+  it('leaves the healthcare and government editions (ai-security-healthcare., ai-security-government.) on their old names until their new names exist', () => {
+    expect(onThisName('https://ai-security-healthcare.aws-study-flashcards-app.com', NEW)).toBe('https://ai-security-healthcare.aws-study-flashcards-app.com');
+    expect(onThisName('https://ai-security-government.aws-study-flashcards-app.com', NEW)).toBe('https://ai-security-government.aws-study-flashcards-app.com');
+  });
+
   it('keeps the path, the part after "?" and the part after "#"', () => {
     expect(onThisName('https://aws-study-flashcards-app.com/terms.html', NEW)).toBe('https://levelupstudyhub.com/terms.html');
     expect(onThisName('https://cloud.aws-study-flashcards-app.com/?utm_source=readiness&x=1#plan', NEW))
