@@ -25,3 +25,18 @@ export function editionOf(core, { replace = {}, after = {}, ...fields } = {}) {
   }
   return { ...core, ...fields, steps };
 }
+
+// reworded(value, pairs) swaps fixed phrases in every string of a tutorial (or of anything inside
+// it: steps, checks' feedback, downloads), for an edition whose readers use other words for the
+// same thing. Each pair is [from, to], matched exactly, case included; nothing else changes.
+// A function (a check) is wrapped so what it returns, or what its promise gives, is reworded too.
+export function reworded(value, pairs) {
+  if (typeof value === 'string') return pairs.reduce((out, [from, to]) => out.split(from).join(to), value);
+  if (typeof value === 'function') return (...args) => reworded(value(...args), pairs);
+  if (Array.isArray(value)) return value.map((inner) => reworded(inner, pairs));
+  if (value && typeof value.then === 'function') return value.then((inner) => reworded(inner, pairs));
+  if (value && typeof value === 'object' && !(value instanceof RegExp)) {
+    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, reworded(inner, pairs)]));
+  }
+  return value;
+}

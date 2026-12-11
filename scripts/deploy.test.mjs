@@ -91,7 +91,7 @@ function makeRoot() {
     }
   }
   write('aws-coding-courses/node_modules/.package-lock.json', '{}');
-  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics', 'data-analytics-basics', 'working-with-ai', 'ai-security']) {
+  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics', 'data-analytics-basics', 'working-with-ai', 'ai-security', 'working-with-ai-nonprofit', 'ai-security-nonprofit']) {
     write(`aws-coding-courses/dist/${course}/index.html`);
     write(`aws-coding-courses/dist/${course}/robots.txt`);
   }
@@ -387,6 +387,49 @@ test('all: skips AI Security with a note, no lookup and no summary line, while i
   assert.match(r.output, /Skipping AI Security: its site isn't created yet/);
   assert.ok(!r.buckets.includes(AISEC.bucket));
   assert.ok(!r.output.includes(AISEC.url));
+  assert.equal(r.lookups, 0);
+});
+
+// The nonprofit sector editions (docs/launch-nonprofit-editions.md): no sites yet (WORKNP_DIST_ID="",
+// AISECNP_DIST_ID=""). Each is looked up by name on its own; "all" skips both with a note and no lookup
+// until their ids are written.
+const EDITIONS = [
+  { target: 'work-nonprofit', course: 'working-with-ai-nonprofit', idVar: 'WORKNP_DIST_ID', name: 'Working with AI: Nonprofit and Development Edition', fake: 'EWORKNPFAKE1' },
+  { target: 'ai-security-nonprofit', course: 'ai-security-nonprofit', idVar: 'AISECNP_DIST_ID', name: 'AI Security: Nonprofit Edition', fake: 'EAISECNPFAK1' },
+].map((e) => ({ ...e, bucket: `${e.target}.${OLD}`, url: `https://${e.target}.${OLD}` }));
+
+for (const e of EDITIONS) {
+  test(`${e.target}: ${e.idVar} is still empty (launch step 2 writes it, and updates these tests)`, () => {
+    assert.match(readFileSync(DEPLOY, 'utf8'), new RegExp(`^${e.idVar}=""$`, 'm'));
+  });
+
+  test(`${e.target}: refuses, with the command that creates the site, while it has no distribution`, { skip }, () => {
+    const r = deploy(e.target);
+    assert.notEqual(r.status, 0);
+    assert.ok(r.output.includes(`${e.target}.${OLD} has no CloudFront distribution yet`), r.output);
+    assert.ok(r.output.includes(`node scripts/create-course-site.mjs --from typescript --to ${e.target} --apply`), r.output);
+    assert.equal(r.uploads, 0);
+    assert.deepEqual(r.npm, []);
+  });
+
+  test(`${e.target}: once the site exists, tests, builds COURSE=${e.course} and deploys on the old name`, { skip }, () => {
+    const r = deploy(e.target, { setup: reactSite(e.fake) });
+    assert.equal(r.status, 0, r.output);
+    assert.deepEqual(r.npm, ['test', 'run build']);
+    assert.deepEqual(r.buckets, [e.bucket]);
+    assert.deepEqual(r.invalidations, [[e.fake, '/*']]);
+    assert.deepEqual(r.urls, [e.url]);
+  });
+}
+
+test('all: skips both nonprofit editions with a note, no lookup and no summary line, while their ids are empty', { skip }, () => {
+  const r = deploy('all', { setup: reactSite('EEDITIONFAK1') });
+  assert.equal(r.status, 0, r.output);
+  for (const e of EDITIONS) {
+    assert.ok(r.output.includes(`Skipping ${e.name}: its site isn't created yet`), e.name);
+    assert.ok(!r.buckets.includes(e.bucket));
+    assert.ok(!r.output.includes(e.url));
+  }
   assert.equal(r.lookups, 0);
 });
 

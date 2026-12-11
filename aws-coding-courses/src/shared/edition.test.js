@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { editionOf } from './edition';
+import { editionOf, reworded } from './edition';
 
 const core = {
   slug: 'core',
@@ -36,5 +36,24 @@ describe('editionOf', () => {
   it('refuses an unknown core step and a duplicate new id', () => {
     expect(() => editionOf(core, { replace: { nope: { kind: 'read' } } })).toThrow(/no core step "nope"/);
     expect(() => editionOf(core, { after: { read: [{ id: 'ticket', kind: 'read' }] } })).toThrow(/already exists/);
+  });
+});
+
+describe('reworded', () => {
+  const pairs = [['your employer', 'your organization']];
+  it('swaps phrases in nested strings and in what a check returns', () => {
+    const t = reworded({ steps: [{ body: 'Ask your employer.', check: () => 'Ask your employer first.', match: /employer/ }] }, pairs);
+    expect(t.steps[0].body).toBe('Ask your organization.');
+    expect(t.steps[0].check()).toBe('Ask your organization first.');
+    expect(t.steps[0].match).toBeInstanceOf(RegExp);
+  });
+  it('rewords what an async check resolves to', async () => {
+    const check = reworded(async () => ({ ok: false, feedback: 'Ask your employer.' }), pairs);
+    expect(await check()).toEqual({ ok: false, feedback: 'Ask your organization.' });
+  });
+  it('leaves other wording and other types alone', () => {
+    expect(reworded('Your employer and the employer', pairs)).toBe('Your employer and the employer');
+    expect(reworded(42, pairs)).toBe(42);
+    expect(reworded(null, pairs)).toBe(null);
   });
 });
