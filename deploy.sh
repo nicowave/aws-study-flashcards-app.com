@@ -4,7 +4,7 @@
 # =============================================================================
 # Deploys the Study Hub Homepage, the certification study games, and Tutorials
 # Run from: ~/dev/sites/aws-study-flashcards.com/
-# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|tutorials|newsletter]
+# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|work-corporate|work-tech|tutorials|newsletter]
 # =============================================================================
 
 set -e  # Exit on any error
@@ -670,6 +670,24 @@ aisecgov_dist_id() { dist_id_for "$AISECGOV_DIST_ID" "ai-security-government.aws
 # Old name only: ai-security-government.levelupstudyhub.com does not exist yet
 deploy_aisecgov() { deploy_new_course ai-security-government ai-security-government "${1:-$(aisecgov_dist_id)}"; }
 
+# Working with AI: Corporate Edition (COURSE=working-with-ai-corporate), a sector edition of Working
+# with AI, at work-corporate. (docs/launch-corporate-tech-editions.md). Same rules as work-nonprofit
+# above: looked up by name on its own, skipped by "all" with a note while WORKCORP_DIST_ID is empty.
+WORKCORP_DIST_ID=""
+workcorp_dist_id() { dist_id_for "$WORKCORP_DIST_ID" "work-corporate.aws-study-flashcards-app.com"; }
+
+# Old name only: work-corporate.levelupstudyhub.com does not exist yet
+deploy_workcorp() { deploy_new_course working-with-ai-corporate work-corporate "${1:-$(workcorp_dist_id)}"; }
+
+# Working with AI: Tech Edition (COURSE=working-with-ai-tech), a sector edition of Working with AI,
+# at work-tech. (docs/launch-corporate-tech-editions.md). Same rules as work-nonprofit above: looked
+# up by name on its own, skipped by "all" with a note while WORKTECH_DIST_ID is empty.
+WORKTECH_DIST_ID=""
+worktech_dist_id() { dist_id_for "$WORKTECH_DIST_ID" "work-tech.aws-study-flashcards-app.com"; }
+
+# Old name only: work-tech.levelupstudyhub.com does not exist yet
+deploy_worktech() { deploy_new_course working-with-ai-tech work-tech "${1:-$(worktech_dist_id)}"; }
+
 deploy_tutorials() {
     local site_name="Tutorials (Cognito-gated, static)"
     local site_path="${HOME}/dev/aws/tutorials-site/site"
@@ -935,6 +953,20 @@ deploy_all() {
         run_site aisecgov deploy_aisecgov "$AISECGOV_DIST_ID"
     fi
     echo ""
+    if [ -z "$WORKCORP_DIST_ID" ]; then
+        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        print_info "Skipping Working with AI: Corporate Edition: its site isn't created yet and WORKCORP_DIST_ID is empty (docs/launch-corporate-tech-editions.md)"
+    else
+        run_site workcorp deploy_workcorp "$WORKCORP_DIST_ID"
+    fi
+    echo ""
+    if [ -z "$WORKTECH_DIST_ID" ]; then
+        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        print_info "Skipping Working with AI: Tech Edition: its site isn't created yet and WORKTECH_DIST_ID is empty (docs/launch-corporate-tech-editions.md)"
+    else
+        run_site worktech deploy_worktech "$WORKTECH_DIST_ID"
+    fi
+    echo ""
     run_site tutorials deploy_tutorials
 
     local end_time=$(date +%s)
@@ -987,6 +1019,12 @@ deploy_all() {
     fi
     if [ -n "$AISECGOV_DIST_ID" ]; then
         summary_line aisecgov "🏛️  AI Security (Government): https://ai-security-government.aws-study-flashcards-app.com"
+    fi
+    if [ -n "$WORKCORP_DIST_ID" ]; then
+        summary_line workcorp "🏢 Working with AI (Corporate): https://work-corporate.aws-study-flashcards-app.com"
+    fi
+    if [ -n "$WORKTECH_DIST_ID" ]; then
+        summary_line worktech "🛠️  Working with AI (Tech): https://work-tech.aws-study-flashcards-app.com"
     fi
     summary_line tutorials "📚 Tuts:  https://tutorials.levelupstudyhub.com"
     echo ""
@@ -1076,6 +1114,12 @@ case "${1:-}" in
     ai-security-government|aisecgov)
         deploy_aisecgov
         ;;
+    work-corporate|workcorp)
+        deploy_workcorp
+        ;;
+    work-tech|worktech)
+        deploy_worktech
+        ;;
     tutorials|tuts)
         deploy_tutorials
         ;;
@@ -1086,7 +1130,7 @@ case "${1:-}" in
         deploy_newsletter
         ;;
     -h|--help)
-        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|tutorials|next|newsletter]"
+        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|work-corporate|work-tech|tutorials|next|newsletter]"
         echo ""
         echo "Options:"
         echo "  all    Deploy every site (Tech Spanish and React once their sites exist)"
@@ -1112,6 +1156,8 @@ case "${1:-}" in
         echo "  ai-security-finance  Deploy AI Security: Finance Edition only (once its site exists; skipped by all until then)"
         echo "  ai-security-healthcare  Deploy AI Security: Healthcare Back Office Edition only (once its site exists; skipped by all until then)"
         echo "  ai-security-government  Deploy AI Security: Government and Public Sector Edition only (once its site exists; skipped by all until then)"
+        echo "  work-corporate  Deploy Working with AI: Corporate Edition only (once its site exists; skipped by all until then)"
+        echo "  work-tech  Deploy Working with AI: Tech Edition only (once its site exists; skipped by all until then)"
         echo "  tutorials  Deploy Tutorials site only (static, no build)"
         echo "  next   Deploy hidden test versions of the 5 apps at /next/"
         echo "  newsletter  Upload newsletter issues and email a preview of the next one"
@@ -1146,8 +1192,10 @@ case "${1:-}" in
         echo "  22) ai-security-finance - AI Security: Finance Edition"
         echo "  23) ai-security-healthcare - AI Security: Healthcare Back Office Edition"
         echo "  24) ai-security-government - AI Security: Government and Public Sector Edition"
+        echo "  25) work-corporate - Working with AI: Corporate Edition"
+        echo "  26) work-tech - Working with AI: Tech Edition"
         echo ""
-        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics/work/ai-security/work-nonprofit/ai-security-nonprofit/work-finance/ai-security-finance/ai-security-healthcare/ai-security-government]: "
+        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics/work/ai-security/work-nonprofit/ai-security-nonprofit/work-finance/ai-security-finance/ai-security-healthcare/ai-security-government/work-corporate/work-tech]: "
         
         case $choice in
             1|all) deploy_all ;;
@@ -1174,6 +1222,8 @@ case "${1:-}" in
             22|ai-security-finance|aisecfin) deploy_aisecfin ;;
             23|ai-security-healthcare|aisechc) deploy_aisechc ;;
             24|ai-security-government|aisecgov) deploy_aisecgov ;;
+            25|work-corporate|workcorp) deploy_workcorp ;;
+            26|work-tech|worktech) deploy_worktech ;;
             *) print_error "Invalid choice" ;;
         esac
         ;;

@@ -29,9 +29,11 @@ import workingWithAiFinance from './working-with-ai-finance/index';
 import aiSecurityFinance from './ai-security-finance/index';
 import aiSecurityHealthcare from './ai-security-healthcare/index';
 import aiSecurityGovernment from './ai-security-government/index';
+import workingWithAiCorporate from './working-with-ai-corporate/index';
+import workingWithAiTech from './working-with-ai-tech/index';
 
-const COURSES = [bash, pythonCourse, javascriptCourse, typescriptCourse, techSpanish, reactCourse, understandingGis, techBasics, dataAnalytics, workingWithAi, aiSecurity, workingWithAiNonprofit, aiSecurityNonprofit, workingWithAiFinance, aiSecurityFinance, aiSecurityHealthcare, aiSecurityGovernment];
-const FOLDERS = new Map([[bash, 'bash'], [pythonCourse, 'python'], [javascriptCourse, 'javascript'], [typescriptCourse, 'typescript'], [techSpanish, 'tech-spanish'], [reactCourse, 'react'], [understandingGis, 'understanding-gis'], [techBasics, 'tech-basics'], [dataAnalytics, 'data-analytics-basics'], [workingWithAi, 'working-with-ai'], [aiSecurity, 'ai-security'], [workingWithAiNonprofit, 'working-with-ai-nonprofit'], [aiSecurityNonprofit, 'ai-security-nonprofit'], [workingWithAiFinance, 'working-with-ai-finance'], [aiSecurityFinance, 'ai-security-finance'], [aiSecurityHealthcare, 'ai-security-healthcare'], [aiSecurityGovernment, 'ai-security-government']]);
+const COURSES = [bash, pythonCourse, javascriptCourse, typescriptCourse, techSpanish, reactCourse, understandingGis, techBasics, dataAnalytics, workingWithAi, aiSecurity, workingWithAiNonprofit, aiSecurityNonprofit, workingWithAiFinance, aiSecurityFinance, aiSecurityHealthcare, aiSecurityGovernment, workingWithAiCorporate, workingWithAiTech];
+const FOLDERS = new Map([[bash, 'bash'], [pythonCourse, 'python'], [javascriptCourse, 'javascript'], [typescriptCourse, 'typescript'], [techSpanish, 'tech-spanish'], [reactCourse, 'react'], [understandingGis, 'understanding-gis'], [techBasics, 'tech-basics'], [dataAnalytics, 'data-analytics-basics'], [workingWithAi, 'working-with-ai'], [aiSecurity, 'ai-security'], [workingWithAiNonprofit, 'working-with-ai-nonprofit'], [aiSecurityNonprofit, 'ai-security-nonprofit'], [workingWithAiFinance, 'working-with-ai-finance'], [aiSecurityFinance, 'ai-security-finance'], [aiSecurityHealthcare, 'ai-security-healthcare'], [aiSecurityGovernment, 'ai-security-government'], [workingWithAiCorporate, 'working-with-ai-corporate'], [workingWithAiTech, 'working-with-ai-tech']]);
 
 const runCheck = (step, shell, result) => step.check({ shell, fs: shell.fs, aws: shell.aws, result, history: shell.history });
 const freshShell = (step) => new Shell(typeof step.scenario === 'function' ? step.scenario() : step.scenario);
@@ -197,13 +199,14 @@ describe('course footers', () => {
     const editions = COURSE_SITES.filter((s) => s.edition);
     expect(editions.map((s) => [s.id, s.edition])).toEqual([['working-with-ai-nonprofit', 'working-with-ai'], ['ai-security-nonprofit', 'ai-security'],
       ['working-with-ai-finance', 'working-with-ai'], ['ai-security-finance', 'ai-security'],
-      ['ai-security-healthcare', 'ai-security'], ['ai-security-government', 'ai-security']]);
+      ['ai-security-healthcare', 'ai-security'], ['ai-security-government', 'ai-security'],
+      ['working-with-ai-corporate', 'working-with-ai'], ['working-with-ai-tech', 'working-with-ai']]);
     for (const e of editions) {
       expect(COURSE_SITES.some((s) => s.id === e.edition && !s.edition)).toBe(true);
       for (const c of COURSES) expect([c.id, c.siblings.some((s) => s.id === e.id)]).toEqual([c.id, false]);
     }
     // An edition's footer still lists the core courses, its own core included
-    for (const id of ['working-with-ai-nonprofit', 'ai-security-nonprofit', 'working-with-ai-finance', 'ai-security-finance', 'ai-security-healthcare', 'ai-security-government']) {
+    for (const id of ['working-with-ai-nonprofit', 'ai-security-nonprofit', 'working-with-ai-finance', 'ai-security-finance', 'ai-security-healthcare', 'ai-security-government', 'working-with-ai-corporate', 'working-with-ai-tech']) {
       const edition = COURSES.find((c) => c.id === id);
       expect([id, edition.siblings.map((s) => s.id)]).toEqual([id, expect.arrayContaining(['working-with-ai', 'ai-security'])]);
     }

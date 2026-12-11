@@ -166,8 +166,8 @@ test('with --apply it copies the bucket, the distribution and the DNS records', 
 });
 
 // The sector editions' names (docs/launch-nonprofit-editions.md, docs/launch-finance-editions.md,
-// docs/launch-healthcare-government-editions.md)
-for (const to of ['work-nonprofit', 'ai-security-nonprofit', 'work-finance', 'ai-security-finance', 'ai-security-healthcare', 'ai-security-government']) test(`a longer hyphenated name (the sector edition ${to}.) gets its own bucket, distribution and records under both names`, () => {
+// docs/launch-healthcare-government-editions.md, docs/launch-corporate-tech-editions.md)
+for (const to of ['work-nonprofit', 'ai-security-nonprofit', 'work-finance', 'ai-security-finance', 'ai-security-healthcare', 'ai-security-government', 'work-corporate', 'work-tech']) test(`a longer hyphenated name (the sector edition ${to}.) gets its own bucket, distribution and records under both names`, () => {
   const t = setup(baseState(), to);
   const r = t.run('--apply');
   assert.equal(r.code, 0, r.stderr);
