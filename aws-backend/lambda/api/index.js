@@ -55,6 +55,8 @@ const CERT_IDS = new Set([
   'ai-security-finance',
   'ai-security-healthcare',
   'ai-security-government',
+  'working-with-ai-corporate',
+  'working-with-ai-tech',
 ]);
 const MAX_PROGRESS_BYTES = 16 * 1024;
 const MAX_PROFILE_BYTES = 256 * 1024; // avatar images are small JPEG data URLs
