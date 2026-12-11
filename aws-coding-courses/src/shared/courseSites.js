@@ -27,6 +27,9 @@ export const COURSE_SITES = [
   // Sector editions (docs/launch-nonprofit-editions.md): old names only, not created yet
   { id: 'working-with-ai-nonprofit', title: 'Working with AI: Nonprofit and Development Edition', url: 'https://work-nonprofit.aws-study-flashcards-app.com', live: false, edition: 'working-with-ai' },
   { id: 'ai-security-nonprofit', title: 'AI Security: Nonprofit Edition', url: 'https://ai-security-nonprofit.aws-study-flashcards-app.com', live: false, edition: 'ai-security' },
+  // Finance sector editions (docs/launch-finance-editions.md): old names only, not created yet
+  { id: 'working-with-ai-finance', title: 'Working with AI: Finance Edition', url: 'https://work-finance.aws-study-flashcards-app.com', live: false, edition: 'working-with-ai' },
+  { id: 'ai-security-finance', title: 'AI Security: Finance Edition', url: 'https://ai-security-finance.aws-study-flashcards-app.com', live: false, edition: 'ai-security' },
 ];
 
 /** The other course sites, for one course's footer. Sector editions are never listed. */

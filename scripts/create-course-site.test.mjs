@@ -165,8 +165,8 @@ test('with --apply it copies the bucket, the distribution and the DNS records', 
   assert.match(r.stdout, new RegExp(`CloudFront id: ${created.Id}`));
 });
 
-test('a longer hyphenated name (a sector edition) gets its own bucket, distribution and records under both names', () => {
-  const to = 'ai-security-nonprofit';
+// The sector editions' names (docs/launch-nonprofit-editions.md, docs/launch-finance-editions.md)
+for (const to of ['work-nonprofit', 'ai-security-nonprofit', 'work-finance', 'ai-security-finance']) test(`a longer hyphenated name (the sector edition ${to}.) gets its own bucket, distribution and records under both names`, () => {
   const t = setup(baseState(), to);
   const r = t.run('--apply');
   assert.equal(r.code, 0, r.stderr);

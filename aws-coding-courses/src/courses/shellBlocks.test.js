@@ -22,8 +22,10 @@ import workingWithAi from './working-with-ai/index';
 import aiSecurity from './ai-security/index';
 import workingWithAiNonprofit from './working-with-ai-nonprofit/index';
 import aiSecurityNonprofit from './ai-security-nonprofit/index';
+import workingWithAiFinance from './working-with-ai-finance/index';
+import aiSecurityFinance from './ai-security-finance/index';
 
-const COURSES = [bash, pythonCourse, javascriptCourse, typescriptCourse, techSpanish, reactCourse, understandingGis, techBasics, dataAnalytics, workingWithAi, aiSecurity, workingWithAiNonprofit, aiSecurityNonprofit];
+const COURSES = [bash, pythonCourse, javascriptCourse, typescriptCourse, techSpanish, reactCourse, understandingGis, techBasics, dataAnalytics, workingWithAi, aiSecurity, workingWithAiNonprofit, aiSecurityNonprofit, workingWithAiFinance, aiSecurityFinance];
 
 // The fence words of code boxes run on the learner's own computer
 const OWN_TERMINAL_FENCES = ['sh', 'zsh', 'shell'];
