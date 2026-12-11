@@ -4,7 +4,7 @@
 # =============================================================================
 # Deploys the Study Hub Homepage, the certification study games, and Tutorials
 # Run from: ~/dev/sites/aws-study-flashcards.com/
-# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|tutorials|newsletter]
+# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|tutorials|newsletter]
 # =============================================================================
 
 set -e  # Exit on any error
@@ -610,6 +610,27 @@ aisec_dist_id() { dist_id_for "$AISEC_DIST_ID" "ai-security.aws-study-flashcards
 # Old name only: ai-security.levelupstudyhub.com does not exist yet
 deploy_aisec() { deploy_new_course ai-security ai-security "${1:-$(aisec_dist_id)}"; }
 
+# Working with AI: Nonprofit and Development Edition (COURSE=working-with-ai-nonprofit), the first
+# sector edition of the flagship, at work-nonprofit. (docs/launch-nonprofit-editions.md). A separate
+# product that shares the flagship's lessons. No site yet: "./deploy.sh work-nonprofit" looks the id up
+# by name and refuses, with the command that creates the site, while there is none. "all" skips it with
+# a note, and no lookup, while WORKNP_DIST_ID is empty; launch step 2 writes the id here and gives "all"
+# the same block as Data Analytics Basics.
+WORKNP_DIST_ID=""
+worknp_dist_id() { dist_id_for "$WORKNP_DIST_ID" "work-nonprofit.aws-study-flashcards-app.com"; }
+
+# Old name only: work-nonprofit.levelupstudyhub.com does not exist yet
+deploy_worknp() { deploy_new_course working-with-ai-nonprofit work-nonprofit "${1:-$(worknp_dist_id)}"; }
+
+# AI Security: Nonprofit Edition (COURSE=ai-security-nonprofit), the first sector edition of AI Security,
+# at ai-security-nonprofit. (docs/launch-nonprofit-editions.md). Same rules as work-nonprofit above:
+# looked up by name on its own, skipped by "all" with a note while AISECNP_DIST_ID is empty.
+AISECNP_DIST_ID=""
+aisecnp_dist_id() { dist_id_for "$AISECNP_DIST_ID" "ai-security-nonprofit.aws-study-flashcards-app.com"; }
+
+# Old name only: ai-security-nonprofit.levelupstudyhub.com does not exist yet
+deploy_aisecnp() { deploy_new_course ai-security-nonprofit ai-security-nonprofit "${1:-$(aisecnp_dist_id)}"; }
+
 deploy_tutorials() {
     local site_name="Tutorials (Cognito-gated, static)"
     local site_path="${HOME}/dev/aws/tutorials-site/site"
@@ -833,6 +854,20 @@ deploy_all() {
         run_site aisec deploy_aisec "$AISEC_DIST_ID"
     fi
     echo ""
+    if [ -z "$WORKNP_DIST_ID" ]; then
+        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        print_info "Skipping Working with AI: Nonprofit and Development Edition: its site isn't created yet and WORKNP_DIST_ID is empty (docs/launch-nonprofit-editions.md)"
+    else
+        run_site worknp deploy_worknp "$WORKNP_DIST_ID"
+    fi
+    echo ""
+    if [ -z "$AISECNP_DIST_ID" ]; then
+        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        print_info "Skipping AI Security: Nonprofit Edition: its site isn't created yet and AISECNP_DIST_ID is empty (docs/launch-nonprofit-editions.md)"
+    else
+        run_site aisecnp deploy_aisecnp "$AISECNP_DIST_ID"
+    fi
+    echo ""
     run_site tutorials deploy_tutorials
 
     local end_time=$(date +%s)
@@ -867,6 +902,12 @@ deploy_all() {
     fi
     if [ -n "$AISEC_DIST_ID" ]; then
         summary_line aisec "🔐 AI Security: https://ai-security.aws-study-flashcards-app.com"
+    fi
+    if [ -n "$WORKNP_DIST_ID" ]; then
+        summary_line worknp "🌱 Working with AI (Nonprofit): https://work-nonprofit.aws-study-flashcards-app.com"
+    fi
+    if [ -n "$AISECNP_DIST_ID" ]; then
+        summary_line aisecnp "🛡️  AI Security (Nonprofit): https://ai-security-nonprofit.aws-study-flashcards-app.com"
     fi
     summary_line tutorials "📚 Tuts:  https://tutorials.levelupstudyhub.com"
     echo ""
@@ -938,6 +979,12 @@ case "${1:-}" in
     ai-security|aisec)
         deploy_aisec
         ;;
+    work-nonprofit|worknp)
+        deploy_worknp
+        ;;
+    ai-security-nonprofit|aisecnp)
+        deploy_aisecnp
+        ;;
     tutorials|tuts)
         deploy_tutorials
         ;;
@@ -948,7 +995,7 @@ case "${1:-}" in
         deploy_newsletter
         ;;
     -h|--help)
-        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|tutorials|next|newsletter]"
+        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|tutorials|next|newsletter]"
         echo ""
         echo "Options:"
         echo "  all    Deploy every site (Tech Spanish and React once their sites exist)"
@@ -968,6 +1015,8 @@ case "${1:-}" in
         echo "  analytics   Deploy the Data Analytics Basics course site only"
         echo "  work        Deploy the Working with AI course site only (once its site exists; skipped by all until then)"
         echo "  ai-security Deploy the AI Security course site only (once its site exists; skipped by all until then)"
+        echo "  work-nonprofit  Deploy Working with AI: Nonprofit and Development Edition only (once its site exists; skipped by all until then)"
+        echo "  ai-security-nonprofit  Deploy AI Security: Nonprofit Edition only (once its site exists; skipped by all until then)"
         echo "  tutorials  Deploy Tutorials site only (static, no build)"
         echo "  next   Deploy hidden test versions of the 5 apps at /next/"
         echo "  newsletter  Upload newsletter issues and email a preview of the next one"
@@ -996,8 +1045,10 @@ case "${1:-}" in
         echo "  16) analytics - Data Analytics Basics course"
         echo "  17) work  - Working with AI to Level Up Your Career course"
         echo "  18) ai-security - AI Security course"
+        echo "  19) work-nonprofit - Working with AI: Nonprofit and Development Edition"
+        echo "  20) ai-security-nonprofit - AI Security: Nonprofit Edition"
         echo ""
-        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics/work/ai-security]: "
+        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics/work/ai-security/work-nonprofit/ai-security-nonprofit]: "
         
         case $choice in
             1|all) deploy_all ;;
@@ -1018,6 +1069,8 @@ case "${1:-}" in
             16|analytics|data-analytics-basics) deploy_analytics ;;
             17|work|working-with-ai) deploy_work ;;
             18|ai-security|aisec) deploy_aisec ;;
+            19|work-nonprofit|worknp) deploy_worknp ;;
+            20|ai-security-nonprofit|aisecnp) deploy_aisecnp ;;
             *) print_error "Invalid choice" ;;
         esac
         ;;

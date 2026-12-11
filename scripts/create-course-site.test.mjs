@@ -106,7 +106,7 @@ const baseState = (overrides = {}) => ({
   ...overrides,
 });
 
-const setup = (state) => {
+const setup = (state, to = 'spanish') => {
   const dir = mkdtempSync(join(tmpdir(), 'fake-aws-'));
   writeFileSync(join(dir, 'aws'), FAKE_AWS);
   chmodSync(join(dir, 'aws'), 0o755);
@@ -114,7 +114,7 @@ const setup = (state) => {
   writeFileSync(join(dir, 'log'), '');
   const run = (...extra) => {
     try {
-      const stdout = execFileSync('node', [SCRIPT, '--from', 'typescript', '--to', 'spanish', ...extra], {
+      const stdout = execFileSync('node', [SCRIPT, '--from', 'typescript', '--to', to, ...extra], {
         encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
         env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE_AWS_STATE: join(dir, 'state.json'), FAKE_AWS_LOG: join(dir, 'log') },
       });
@@ -163,6 +163,20 @@ test('with --apply it copies the bucket, the distribution and the DNS records', 
   assert.equal(alias('ZNEW', `spanish.${NEW}.`, 'A').AliasTarget.DNSName, created.DomainName);
   assert.equal(alias('ZNEW', `spanish.${NEW}.`, 'AAAA'), undefined); // the source had no AAAA there
   assert.match(r.stdout, new RegExp(`CloudFront id: ${created.Id}`));
+});
+
+test('a longer hyphenated name (a sector edition) gets its own bucket, distribution and records under both names', () => {
+  const to = 'ai-security-nonprofit';
+  const t = setup(baseState(), to);
+  const r = t.run('--apply');
+  assert.equal(r.code, 0, r.stderr);
+  const s = t.state();
+  assert.ok(s.buckets[`${to}.${OLD}`]);
+  assert.ok(`${to}.${OLD}`.length <= 63); // S3's limit on a bucket name
+  const created = s.distributions.find((d) => d.Id !== 'E2HBJJFM265RJL');
+  assert.deepEqual(created.Config.Aliases, { Quantity: 2, Items: [`${to}.${OLD}`, `${to}.${NEW}`] });
+  assert.ok(s.records.ZOLD.some((x) => x.Name === `${to}.${OLD}.` && x.Type === 'A'));
+  assert.ok(s.records.ZNEW.some((x) => x.Name === `${to}.${NEW}.` && x.Type === 'A'));
 });
 
 test('running it again reuses what exists instead of creating a second distribution', () => {

@@ -543,6 +543,45 @@ Separate products that share the core tutorials and swap the examples and a sect
 - **Working with AI:** nonprofit and development, corporate, finance, tech, data.
 - **AI Security:** nonprofit, finance, healthcare back office, government and sensitive information.
 
+**How an edition is built (2026-12-11).** An edition is its own course folder, site and (later) product, with one core behind it:
+- **Its own Start here**, written for the sector (free), with the core's practice kinds, promise and download, adapted.
+- **One wrapper file per core tutorial**, with the core's file name, that returns `editionOf(core, { replace, after, ...fields })` (`aws-coding-courses/src/shared/edition.js`): the core tutorial with some steps swapped for sector examples. A swapped step keeps the core step's id; an unknown id throws. Each wrapper swaps the core's check-the-AI and ticket steps and every step that tells or depends on their example, and exports `FACTS` for any figure a swapped step quotes.
+- **One sector tutorial** of its own, placed right before the core's show-it piece, which is renumbered with a field override (`number`).
+- **The core files are never edited for an edition.** Renaming a core step id breaks the edition that swaps it, on purpose: run the editions' tests after editing a core.
+- **Separate products**: each edition gets its own plan id and Stripe prices at launch; the pricing tier is the owner's decision. Until then an edition is in the backend's site and progress lists only.
+- **Footers leave editions out** (`edition: '<core id>'` in `courseSites.js`; `siblingsOf` skips them): a dozen sector editions would swamp every course's footer. An edition's own footer lists the core courses.
+
+Launch steps for the first two: `docs/launch-nonprofit-editions.md`. Both are written (2026-12-11): every tutorial of A and B below is published, and each edition's `course.test.js` checks the sharing (core slugs and step ids kept, at least one step swapped, every ticket and, where the core example isn't already a nonprofit one, every check-the-AI step swapped, the core untouched), the owner's rules and every `FACTS` figure.
+
+#### A. Working with AI: Nonprofit and Development Edition (Start here + 7, 12 hours)
+
+Course and plan id `working-with-ai-nonprofit`; folder `aws-coding-courses/src/courses/working-with-ai-nonprofit/`; site `work-nonprofit.` (old name only); core `working-with-ai`. For staff and volunteers at nonprofits, charities, foundations, community organizations and development organizations.
+
+| # | Tutorial (slug) | From | State |
+|---|---|---|---|
+| 0 | Start here (`start-here`, free) | Its own: the three ground rules for mission-driven work, one try of each practice kind, a downloadable note of the organization's AI rules (own devices, funders' and partners' rules on AI) | [x] 2026-12-11 |
+| 1 | How AI works (`how-ai-works`, free) | Core, sector examples swapped in | [x] 2026-12-11 |
+| 2 | Learn with AI (`learn-with-ai`) | Core, sector examples swapped in | [x] 2026-12-11 |
+| 3 | Ask for useful work (`ask-for-useful-work`) | Core, sector examples swapped in | [x] 2026-12-11 |
+| 4 | Read what the AI did (`read-what-the-ai-did`) | Core, sector examples swapped in | [x] 2026-12-11 |
+| 5 | Human in the loop (`human-in-the-loop`) | Core, sector examples swapped in | [x] 2026-12-11 |
+| 6 | AI for grants, donors and reports (`grants-donors-and-reports`) | Sector tutorial: proposals and funder reports from the organization's own records, donor letters with dignity and consent, monitoring and evaluation summaries (unique people vs visits), translation checked by a fluent person, board and partner summaries | [x] 2026-12-11 |
+| 7 | Make the case (`make-the-case`) | Core show-it piece, renumbered | [x] 2026-12-11 |
+
+#### B. AI Security: Nonprofit Edition (Start here + 6, 10 hours)
+
+Course and plan id `ai-security-nonprofit`; folder `aws-coding-courses/src/courses/ai-security-nonprofit/`; site `ai-security-nonprofit.` (old name only); core `ai-security`. Defence and habits only, as in the core.
+
+| # | Tutorial (slug) | From | State |
+|---|---|---|---|
+| 0 | Start here (`start-here`, free) | Its own: the four habits in mission-driven work, one try of each practice kind, a downloadable checklist (volunteers' own devices, who to tell) | [x] 2026-12-11 |
+| 1 | What goes wrong (`what-goes-wrong`, free) | Core, sector examples swapped in | [x] 2026-12-11 |
+| 2 | What goes where (`what-goes-where`) | Core, sector examples swapped in | [x] 2026-12-11 |
+| 3 | Prompt injection (`prompt-injection`) | Core, sector examples swapped in | [x] 2026-12-11 |
+| 4 | Agents and permissions (`agents-and-permissions`) | Core, sector examples swapped in | [x] 2026-12-11 |
+| 5 | Protecting the people you serve (`protecting-the-people-you-serve`) | Sector tutorial: what nonprofits hold about the people they serve, donors and volunteers, why a leak hurts people already at risk, volunteers on personal phones and free apps, sharing with partners and funders only what agreements and consent allow, a downloadable volunteer AI rules card | [x] 2026-12-11 |
+| 6 | Policy and incidents (`policy-and-incidents`) | Core show-it piece, renumbered | [x] 2026-12-11 |
+
 ### Build order
 
 1. Launch the five courses already written (each has its `docs/launch-*.md` runbook).
@@ -687,3 +726,5 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-10: Working with AI Tutorials 2 to 6 written (learn with AI, ask for useful work, read what the AI did, human in the loop, make the case with its downloadable one-page use-case template). Every planned tutorial is published; the unlock card uses the default line and `meta.json` `hours` is 10.5.
 - 2026-12-10: AI Security scaffolded (`ai-security`, site `ai-security.`, not live): Start here and the free Tutorial 1 (what goes wrong with AI at work), sources NIST AI 600-1, NIST AI 100-1 and the OWASP Top 10 for LLM Applications 2025, read that day; registered in the backend's site and progress lists (not the product lists), `./deploy.sh ai-security` (skipped by `all` until `AISEC_DIST_ID` is written), and `docs/launch-ai-security.md`. Tutorials 2 to 5 in progress.
 - 2026-12-10: AI Security Tutorials 2 to 5 written (what goes where, prompt injection, agents and permissions, policy and incidents with its downloadable one-page team AI rules sheet), and `course.test.js` for the owner's rules. Every planned tutorial is published; the unlock card uses the default line and `meta.json` `hours` is 8.5. Tutorials 2 and 3 were reviewed without a fresh fetch of their sources, and Tutorial 4 read OWASP in its GitHub source (see `docs/launch-ai-security.md`, "Not checked yet").
+- 2026-12-11: the first two sector editions scaffolded, nonprofit and development first: *Working with AI: Nonprofit and Development Edition* (`working-with-ai-nonprofit`, site `work-nonprofit.`) and *AI Security: Nonprofit Edition* (`ai-security-nonprofit`, site `ai-security-nonprofit.`), neither live nor a product yet. Each has its own Start here and a wrapper per core tutorial through `editionOf` (`src/shared/edition.js`); footers leave editions out (`edition` in `courseSites.js`). Registered in the backend's site and progress lists (not the product lists), `./deploy.sh work-nonprofit` and `./deploy.sh ai-security-nonprofit` (skipped by `all` until `WORKNP_DIST_ID` / `AISECNP_DIST_ID` are written), and `docs/launch-nonprofit-editions.md`. Sector swaps and the two sector tutorials in progress.
+- 2026-12-11: both nonprofit editions written. Every core tutorial's work ticket and (where the core example wasn't already a nonprofit one) check-the-AI step swapped for nonprofit and development examples, with every step that told or depended on them; the AI Security edition's kept core steps say "organization" where the core says "employer". The sector tutorials *AI for grants, donors and reports* (Working with AI edition, Tutorial 6; the core's make-the-case becomes 7) and *Protecting the people you serve* (AI Security edition, Tutorial 5; policy-and-incidents becomes 6) are registered; `meta.json` `hours` 12 and 10. Each edition's `course.test.js` checks the sharing, the owner's rules and every `FACTS` figure. No new outside facts: the editions cite only sources the cores already cite.

@@ -2,6 +2,10 @@
 // (or a course going live) is one change here instead of one per course.
 // `id` is each course's meta.json id; `live: false` shows "(coming soon)"
 // with no link until the site answers (switch it on launch day).
+// `edition: '<core id>'` marks a sector edition (docs/courses-roadmap.md, "Sector
+// editions"): a separate course that shares a core course's lessons. Editions are
+// listed here so every site is in one list, but no footer shows them: a dozen sector
+// editions would swamp it. An edition's own footer lists the other courses as usual.
 export const COURSE_SITES = [
   { id: 'bash-for-aws', title: 'Bash for AWS', url: 'https://bash.levelupstudyhub.com', live: true },
   { id: 'python-for-aws', title: 'Python for AWS', url: 'https://python.levelupstudyhub.com', live: true },
@@ -20,7 +24,10 @@ export const COURSE_SITES = [
   { id: 'working-with-ai', title: 'Working with AI to Level Up Your Career', url: 'https://work.aws-study-flashcards-app.com', live: false },
   // The second course of the Work with AI track; old name until ai-security.levelupstudyhub.com exists (docs/launch-ai-security.md)
   { id: 'ai-security', title: 'AI Security', url: 'https://ai-security.aws-study-flashcards-app.com', live: false },
+  // Sector editions (docs/launch-nonprofit-editions.md): old names only, not created yet
+  { id: 'working-with-ai-nonprofit', title: 'Working with AI: Nonprofit and Development Edition', url: 'https://work-nonprofit.aws-study-flashcards-app.com', live: false, edition: 'working-with-ai' },
+  { id: 'ai-security-nonprofit', title: 'AI Security: Nonprofit Edition', url: 'https://ai-security-nonprofit.aws-study-flashcards-app.com', live: false, edition: 'ai-security' },
 ];
 
-/** The other course sites, for one course's footer. */
-export const siblingsOf = (courseId) => COURSE_SITES.filter((s) => s.id !== courseId);
+/** The other course sites, for one course's footer. Sector editions are never listed. */
+export const siblingsOf = (courseId) => COURSE_SITES.filter((s) => s.id !== courseId && !s.edition);
