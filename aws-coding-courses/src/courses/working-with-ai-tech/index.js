@@ -1,5 +1,5 @@
-// Working with AI: Tech Edition: work-tech.aws-study-flashcards-app.com
-// (work-tech.levelupstudyhub.com once that name exists; see docs/launch-corporate-tech-editions.md).
+// Working with AI: Tech Edition: work-tech.levelupstudyhub.com
+// (new name only, owner 2026-12-12; see docs/launch-corporate-tech-editions.md).
 // A sector edition of the flagship (docs/courses-roadmap.md, "AI-first catalog", "Sector editions"):
 // a separate product that shares one core, Working with AI to Level Up Your Career
 // (src/courses/working-with-ai/). For people at software and tech companies, and on IT teams

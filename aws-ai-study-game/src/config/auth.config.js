@@ -42,10 +42,38 @@ export const cookieDomainFor = (hostname) => {
 };
 
 // Study Hub sites that answer under both names. Only links to these follow the
-// page's name. The sign-in address (auth.) and any site not listed keep the
-// name they were written with, so a link can never point at a door that does
-// not exist. A new site joins this list once it has a door under both names.
+// page's name. The sign-in address (auth.) and any site not listed here or in
+// NEW_NAME_SUBDOMAINS keep the name they were written with, so a link can never
+// point at a door that does not exist. New course sites go in
+// NEW_NAME_SUBDOMAINS, not here.
 export const SITE_SUBDOMAINS = ['', 'cloud', 'ai', 'architect', 'developer', 'bash', 'python', 'js', 'typescript', 'tutorials'];
+
+// Course sites that live on levelupstudyhub.com only (owner, 2026-12-12: every
+// new course goes on the new name; hardly anyone uses the old one). Most of
+// them never get a door under aws-study-flashcards-app.com, and the few old-name
+// doors made before that decision are on their way out, so a link to any of
+// these, written with either name, always goes to <sub>.levelupstudyhub.com,
+// whatever address the page itself was opened on (old name, new name,
+// localhost, previews). Their S3 buckets keep the old name: that is internal.
+export const NEW_NAME_SUBDOMAINS = [
+  'spanish',
+  'react',
+  'maps',
+  'tech',
+  'analytics',
+  'work',
+  'ai-security',
+  'work-nonprofit',
+  'ai-security-nonprofit',
+  'work-finance',
+  'ai-security-finance',
+  'ai-security-healthcare',
+  'ai-security-government',
+  'work-corporate',
+  'work-tech',
+  'work-data',
+];
+const NEW_NAME = 'levelupstudyhub.com';
 
 const SITE_LINK = new RegExp(
   `^https://(?:([a-z0-9-]+)\\.)?(?:${ROOT_DOMAINS.map((d) => d.replace(/\./g, '\\.')).join('|')})(?=[/?#]|$)`,
@@ -56,15 +84,20 @@ const SITE_LINK = new RegExp(
  * A link to another Study Hub site, moved onto the name this page was opened
  * on. Each name keeps its own sign-in, so a link written with the old name must
  * not carry a visitor from levelupstudyhub.com back to the old name, signed out.
- * Path, query and fragment are kept. On any other host (localhost, previews)
- * and for any other address the link is returned as written.
+ * Path, query and fragment are kept. A site in NEW_NAME_SUBDOMAINS always goes
+ * to its levelupstudyhub.com address, on any host. Otherwise, on any other host
+ * (localhost, previews) and for any other address the link is returned as written.
  */
 export const onThisName = (url, hostname = typeof window === 'undefined' ? '' : window.location.hostname) => {
+  const match = typeof url === 'string' ? SITE_LINK.exec(url) : null;
+  if (!match) return url;
+  const name = (match[1] || '').toLowerCase();
+  const rest = url.slice(match[0].length);
+  if (NEW_NAME_SUBDOMAINS.includes(name)) return `https://${name}.${NEW_NAME}${rest}`;
   const here = cookieDomainFor(hostname);
-  const match = here && typeof url === 'string' ? SITE_LINK.exec(url) : null;
-  if (!match || !SITE_SUBDOMAINS.includes((match[1] || '').toLowerCase())) return url;
-  const sub = match[1] ? `${match[1].toLowerCase()}.` : '';
-  return `https://${sub}${here.slice(1)}${url.slice(match[0].length)}`;
+  if (!here || !SITE_SUBDOMAINS.includes(name)) return url;
+  const sub = name ? `${name}.` : '';
+  return `https://${sub}${here.slice(1)}${rest}`;
 };
 
 /** True for an address on either Study Hub name, e.g. a referrer from our own pages. */

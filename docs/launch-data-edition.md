@@ -4,7 +4,7 @@ The last **sector edition** of Working with AI in the AI-first catalog (`docs/co
 
 | Edition | Course and plan id | Core | Site |
 |---|---|---|---|
-| Working with AI: Data Edition | `working-with-ai-data` | `working-with-ai` | **work-data.aws-study-flashcards-app.com** |
+| Working with AI: Data Edition | `working-with-ai-data` | `working-with-ai` | **work-data.levelupstudyhub.com** |
 
 - **Who it is for:** people whose job runs on numbers and reports but who are not data engineers or statisticians. Reporting and business analysts, operations and sales analysts, finance-adjacent reporting staff, researchers and survey teams, monitoring and evaluation (M&E) officers at programs, HR and people-analytics staff, and the spreadsheet power user every team has. Their worries: AI-written formulas, SQL and chart code that look right and are not; numbers that go out under their name; a chart or summary that claims a cause from one comparison; personal data in a file pasted into a tool; small groups that identify people; dashboards and reports published without a person checking them.
 - **How it differs from Data Analytics Basics** (`analytics.`, `data-analytics-basics`): that course teaches the analysis itself in a spreadsheet; this edition teaches working *with* AI in a data job: what to hand the AI, how to check what comes back, and who signs off. The lessons link to Data Analytics Basics for the fundamentals, and the edition reuses none of its made-up organizations, data or text.
@@ -25,7 +25,7 @@ Course footers never list editions (`siblingsOf` leaves them out), so nothing li
 
 **What the code doesn't have yet:**
 
-- **The edition can't be sold.** It is in none of the product lists, and its price tier is not decided (step 0). Until step 3, the unlock card says purchases open soon.
+- **The edition can't be sold.** It is in none of the product lists, and its price tier is decided (step 0) but not built in. Until step 3, the unlock card says purchases open soon.
 
 Run every step from the repo root on your Mac, with the **default** AWS profile.
 
@@ -35,7 +35,7 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 |---|---|---|
 | Course folder and build name | `working-with-ai-data` (`COURSE=working-with-ai-data`, `npm run dev:working-with-ai-data`) | The core's id plus the sector |
 | Plan and cert id | `working-with-ai-data` | One product per edition |
-| Address | `work-data.aws-study-flashcards-app.com`, old name only for now | `<core subdomain>-<sector>.`, as for the other editions |
+| Address | `work-data.levelupstudyhub.com`, new name only (bucket `work-data.aws-study-flashcards-app.com`); in `NEW_NAME_SUBDOMAINS` | `<core subdomain>-<sector>.`, as for the other editions; the new name: owner, 2026-12-12 |
 | `deploy.sh` names | `work-data` / `workdata`; id in `WORKDATA_DIST_ID` | Like `work-tech` / `worktech` |
 | Mark and colour | `AI` (the core's), `#7ee0ff`; the eyebrow names the edition | Same subject as the core |
 | Stripe env names (step 3) | `STRIPE_PRICE_WORKING_WITH_AI_DATA_COURSE_MONTHLY` / `_YEARLY` (proposed) | Like `TECH_BASICS_COURSE` |
@@ -43,11 +43,11 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 | Wording | Keeps the core's "employer"; no `reworded()` pairs | Data staff have employers |
 | Sector tutorial | *AI with formulas, queries and dashboards* (`06-formulas-queries-and-dashboards.js`, slug `formulas-queries-and-dashboards`), Tutorial 6, and `make-the-case` is Tutorial 7 | The other Working with AI editions' layout |
 
-## 0. Owner: decide the edition's price tier
+## 0. The edition' price tier (decided)
 
-Every course today is $11/month or $69/year and included in Pro. Sector editions are separate products, and their tier is not decided: the same as a course, a different price (a team or an analytics group often buys for several people), whether Pro includes them, and whether someone who owns the core, or Data Analytics Basics, gets anything off this edition. The nonprofit, finance, healthcare, government, corporate and tech editions wait on the same decision; one answer can cover all nine. Write the decision here, in the other launch docs if it covers them too, and in `docs/courses-roadmap.md` ("Sector editions"). Steps 1, 2 and 5 don't wait on it; step 3 does.
+Decided by the owner on 2026-12-12 for every sector edition: **the same price as every course, $11/month or $69/year (renews automatically), and included in Pro.** Nothing was decided about a discount for someone who owns the core: none is built.
 
-What the code assumes until then: the edition's `pricingLede` (in `index.js`) says "Pay monthly or yearly" and "Also included in Pro", and `hasCourseAccess` (`src/services/billing.js`) already opens every course, editions included, to `plan: 'pro'`. If the decision is a different price or no Pro, change that sentence in `index.js`, and for no Pro also `hasCourseAccess` and the pre-token Lambda's `ALL_PRODUCTS` (step 3).
+The code already matches: the edition's `pricingLede` (in `index.js`) already says "Pay monthly or yearly" and "Also included in Pro", and `hasCourseAccess` (`src/services/billing.js`) opens every course, editions included, to `plan: 'pro'`. Step 3 adds the id to the product lists, the pre-token Lambda's `ALL_PRODUCTS` included, so Pro's `certs` list it too.
 
 ## 1. Finish the content
 
@@ -66,7 +66,9 @@ node scripts/create-course-site.mjs --from typescript --to work-data
 node scripts/create-course-site.mjs --from typescript --to work-data --apply
 ```
 
-The script accepts this hyphenated name (`scripts/create-course-site.test.mjs` runs each sector edition's). The source certificate must cover the new name (a wildcard does); if it doesn't, the script stops before changing anything and prints the request command. Then ask Claude for a pull request that writes the new CloudFront id into `WORKDATA_DIST_ID` in `deploy.sh`, lets `./deploy.sh all` deploy it with its summary line (as `TECH_DIST_ID` does), and updates its row in `scripts/deploy.test.mjs`. Add the id to the Apps table in `CLAUDE.md`.
+The script accepts this hyphenated name (`scripts/create-course-site.test.mjs` runs each sector edition's). The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name; if a certificate ever doesn't, the script stops before changing anything and prints the request command. The script copies the live `typescript.levelupstudyhub.com` distribution (certificate, cache policy, error pages), its bucket settings and its Route 53 records, under `work-data.levelupstudyhub.com` only: there is no old-name door (owner, 2026-12-12). The bucket keeps an old-style name (`<sub>.aws-study-flashcards-app.com`, internal). If it reports "No Route 53 record to copy", the levelupstudyhub.com zone lives somewhere else (not known yet): point the name at the CloudFront domain it prints, there.
+
+Then ask Claude for a pull request that writes the CloudFront id it prints into `WORKDATA_DIST_ID` in `deploy.sh`, updates the `work-data` rows of `scripts/deploy.test.mjs` (one checks each id is still empty) and fills in the CLAUDE.md Apps row. `deploy.sh` needs nothing else: once the id is written, `./deploy.sh all` deploys it with its summary line.
 
 ## 3. Make the edition sellable (after step 0)
 
@@ -81,7 +83,13 @@ Then `cdk deploy` in `aws-backend/`.
 
 ## 4. Share image
 
-Add a `working-with-ai-data` entry to `aws-study-homepage/scripts/build-share-images.mjs`, run it, and deploy the hub.
+Add a `working-with-ai-data` entry to `aws-study-homepage/scripts/build-share-images.mjs` (with `host: 'work-data.levelupstudyhub.com'`), then draw it on the Mac:
+
+```bash
+(cd aws-study-homepage && node scripts/build-share-images.mjs --site=working-with-ai-data)
+```
+
+Commit `public/og/working-with-ai-data.png` in `aws-study-homepage/`, then deploy the hub (`./deploy.sh hub`).
 
 ## 5. Deploy
 
@@ -93,7 +101,7 @@ Check the bundle hash changed (`curl` the page), open Start here and every tutor
 
 ## 6. Go live
 
-Ask Claude for the launch pull request. It sets `live: true` on the edition in `aws-coding-courses/src/shared/courseSites.js` (it still stays out of footers) and decides with the owner where the hub shows editions (for example, a "for your sector" line on the core's card). Deploy the hub and the edition after it merges.
+Ask Claude for the launch pull request. It sets `live: true` on the edition in `aws-coding-courses/src/shared/courseSites.js` (it still stays out of footers) and adds the hub placement the owner decided on 2026-12-12: no card of its own, one "For your sector" line under the core course's card (Working with AI) that links its editions. Deploy the hub and the edition after it merges.
 
 ## Not checked yet
 

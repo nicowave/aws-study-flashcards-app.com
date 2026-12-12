@@ -53,7 +53,7 @@ describe('the edition', () => {
     ]);
     expect(course.id).toBe('working-with-ai-tech');
     expect([course.mark, course.accent]).toEqual(['AI', '#7ee0ff']);
-    expect(course.url).toBe('https://work-tech.aws-study-flashcards-app.com');
+    expect(course.url).toBe('https://work-tech.levelupstudyhub.com');
     expect(course.title).toBe('Working with AI: Tech Edition');
   });
 
@@ -230,7 +230,8 @@ describe('lesson text', () => {
   });
 
   it('writes links between our sites with the old name, so onThisName() can keep the visitor on theirs', () => {
-    const { siblings, ...own } = course;
+    // The course's own address (meta.json url) is on levelupstudyhub.com only (owner, 2026-12-12): not lesson text
+    const { siblings, url: ownAddress, ...own } = course;
     const text = JSON.stringify(own);
     const links = [...text.matchAll(/\]\((https:[^)]+)\)/g)].map((m) => m[1]);
     expect(links.length).toBeGreaterThan(0);

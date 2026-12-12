@@ -4,8 +4,8 @@ The third pair of **sector editions** of the AI-first catalog (`docs/courses-roa
 
 | Edition | Course and plan id | Core | Site |
 |---|---|---|---|
-| AI Security: Healthcare Back Office Edition | `ai-security-healthcare` | `ai-security` | **ai-security-healthcare.aws-study-flashcards-app.com** |
-| AI Security: Government and Public Sector Edition | `ai-security-government` | `ai-security` | **ai-security-government.aws-study-flashcards-app.com** |
+| AI Security: Healthcare Back Office Edition | `ai-security-healthcare` | `ai-security` | **ai-security-healthcare.levelupstudyhub.com** |
+| AI Security: Government and Public Sector Edition | `ai-security-government` | `ai-security` | **ai-security-government.levelupstudyhub.com** |
 
 - **Healthcare back office:** non-clinical staff in healthcare who are not engineers. Front desk and scheduling, patient call centers, billing and coding, claims and prior-authorization teams (at providers and at health plans), medical records and release-of-information offices, practice managers and home-care agency coordinators. Not clinicians, and nothing clinical.
 - **Government and public sector:** public servants and contractors who handle sensitive information and are not engineers. City, county, state, tribal and federal offices (permits and licensing, benefits and casework, tax and revenue, court clerk offices, procurement, human resources, public call centers) and their contractors.
@@ -28,7 +28,7 @@ Course footers never list editions (`siblingsOf` leaves them out), so nothing li
 
 **What the code doesn't have yet:**
 
-- **The editions can't be sold.** They are in none of the product lists, and their price tier is not decided (step 0). Until step 3, the unlock card says purchases open soon.
+- **The editions can't be sold.** They are in none of the product lists, and their price tier is decided (step 0) but not built in. Until step 3, the unlock card says purchases open soon.
 
 Run every step from the repo root on your Mac, with the **default** AWS profile.
 
@@ -38,18 +38,18 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 |---|---|---|
 | Course folders and build names | `ai-security-healthcare`, `ai-security-government` (`COURSE=<id>`, `npm run dev:<id>`) | The core's id plus the sector |
 | Plan and cert ids | `ai-security-healthcare`, `ai-security-government` | One product per edition |
-| Addresses | `ai-security-healthcare.` and `ai-security-government.aws-study-flashcards-app.com`, old name only for now | `<core subdomain>-<sector>.`, as for the other pairs |
+| Addresses | `ai-security-healthcare.` and `ai-security-government.levelupstudyhub.com`, new name only (buckets `<sub>.aws-study-flashcards-app.com`); both in `NEW_NAME_SUBDOMAINS` | `<core subdomain>-<sector>.`, as for the other pairs; the new name: owner, 2026-12-12 |
 | `deploy.sh` names | `ai-security-healthcare` / `aisechc`, `ai-security-government` / `aisecgov`; ids in `AISECHC_DIST_ID`, `AISECGOV_DIST_ID` | Like `ai-security-finance` / `aisecfin` |
 | Mark and colour | `SEC` (the core's), `#7ee0ff`; the eyebrow names the edition | Same subject as the core |
 | Stripe env names (step 3) | `STRIPE_PRICE_AI_SECURITY_HEALTHCARE_COURSE_MONTHLY` / `_YEARLY` and `STRIPE_PRICE_AI_SECURITY_GOVERNMENT_COURSE_MONTHLY` / `_YEARLY` (proposed) | Like `TECH_BASICS_COURSE` |
 | Footers | Editions are left out of every course's footer | A dozen sector editions would swamp it |
 | Wording | Healthcare keeps the core's "employer" (staff have employers); government says "agency" (`agencyWorded`) | Public servants and contractors work for or with a public office |
 
-## 0. Owner: decide the editions' price tier
+## 0. The editions' price tier (decided)
 
-Every course today is $11/month or $69/year and included in Pro. Sector editions are separate products, and their tier is not decided: the same as a course, a different price (a clinic, a health plan's back office or a public office often buys for a whole team), whether Pro includes them, and whether someone who owns the core gets anything off its edition. Public offices may also buy through a purchase order or an invoice rather than a card: say whether that is offered. The nonprofit and finance pairs wait on the same decision; one answer can cover all six. Write the decision here, in the other two launch docs if it covers them too, and in `docs/courses-roadmap.md` ("Sector editions"). Steps 1, 2 and 5 don't wait on it; step 3 does.
+Decided by the owner on 2026-12-12 for every sector edition: **the same price as every course, $11/month or $69/year (renews automatically), and included in Pro.** Nothing was decided about a discount for someone who owns the core: none is built. Still open: whether public offices can buy through a purchase order or an invoice; today every sale goes through Stripe Checkout.
 
-What the code assumes until then: both editions' `pricingLede` (in each `index.js`) says "Pay monthly or yearly" and "Also included in Pro", and `hasCourseAccess` (`src/services/billing.js`) already opens every course, editions included, to `plan: 'pro'`. If the decision is a different price or no Pro, change that sentence in both `index.js` files, and for no Pro also `hasCourseAccess` and the pre-token Lambda's `ALL_PRODUCTS` (step 3).
+The code already matches: both editions' `pricingLede` (in each `index.js`) already says "Pay monthly or yearly" and "Also included in Pro", and `hasCourseAccess` (`src/services/billing.js`) opens every course, editions included, to `plan: 'pro'`. Step 3 adds the ids to the product lists, the pre-token Lambda's `ALL_PRODUCTS` included, so Pro's `certs` list them too.
 
 ## 1. Finish the content
 
@@ -70,7 +70,9 @@ node scripts/create-course-site.mjs --from typescript --to ai-security-governmen
 node scripts/create-course-site.mjs --from typescript --to ai-security-government --apply
 ```
 
-The script accepts these hyphenated names (`scripts/create-course-site.test.mjs` runs each sector edition's; each bucket name is 51 characters, under S3's 63). The source certificate must cover both new names (a wildcard does); if it doesn't, the script stops before changing anything and prints the request command. Then ask Claude for a pull request that writes the new CloudFront ids into `AISECHC_DIST_ID` and `AISECGOV_DIST_ID` in `deploy.sh`, lets `./deploy.sh all` deploy both with their summary lines (as `TECH_DIST_ID` does), and updates the rows in `scripts/deploy.test.mjs`. Add the ids to the Apps table in `CLAUDE.md`.
+The script accepts these hyphenated names (`scripts/create-course-site.test.mjs` runs each sector edition's; each bucket name is 51 characters, under S3's 63). The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers both names; if a certificate ever doesn't, the script stops before changing anything and prints the request command. The script copies the live `typescript.levelupstudyhub.com` distribution (certificate, cache policy, error pages), its bucket settings and its Route 53 records, under `ai-security-healthcare.levelupstudyhub.com` and `ai-security-government.levelupstudyhub.com` only: there is no old-name door (owner, 2026-12-12). The buckets keep old-style names (`<sub>.aws-study-flashcards-app.com`, internal). If it reports "No Route 53 record to copy", the levelupstudyhub.com zone lives somewhere else (not known yet): point the name at the CloudFront domain it prints, there.
+
+Then ask Claude for a pull request that writes the CloudFront ids it prints into `AISECHC_DIST_ID` and `AISECGOV_DIST_ID` in `deploy.sh`, updates the `ai-security-healthcare` and `ai-security-government` rows of `scripts/deploy.test.mjs` (one checks each id is still empty) and fills in the CLAUDE.md Apps rows. `deploy.sh` needs nothing else: once an id is written, `./deploy.sh all` deploys that site with its summary line.
 
 ## 3. Make the editions sellable (after step 0)
 
@@ -85,7 +87,17 @@ Then `cdk deploy` in `aws-backend/`.
 
 ## 4. Share images
 
-Add `ai-security-healthcare` and `ai-security-government` entries to `aws-study-homepage/scripts/build-share-images.mjs`, run it, and deploy the hub.
+Add `ai-security-healthcare` and `ai-security-government` entries to `aws-study-homepage/scripts/build-share-images.mjs` (with `host: 'ai-security-healthcare.levelupstudyhub.com'` and `host: 'ai-security-government.levelupstudyhub.com'`), then draw each on the Mac:
+
+```bash
+(cd aws-study-homepage && node scripts/build-share-images.mjs --site=ai-security-healthcare)
+```
+
+```bash
+(cd aws-study-homepage && node scripts/build-share-images.mjs --site=ai-security-government)
+```
+
+Commit `public/og/ai-security-healthcare.png` and `public/og/ai-security-government.png` in `aws-study-homepage/`, then deploy the hub (`./deploy.sh hub`).
 
 ## 5. Deploy
 
@@ -98,7 +110,7 @@ Check each bundle hash changed (`curl` the page), open Start here and every tuto
 
 ## 6. Go live
 
-Ask Claude for the launch pull request. It sets `live: true` on both editions in `aws-coding-courses/src/shared/courseSites.js` (they still stay out of footers) and decides with the owner where the hub shows editions (for example, a "for your sector" line on the core's card). Deploy the hub and both editions after it merges.
+Ask Claude for the launch pull request. It sets `live: true` on both editions in `aws-coding-courses/src/shared/courseSites.js` (they still stay out of footers) and adds the hub placement the owner decided on 2026-12-12: no card of its own, one "For your sector" line under the core course's card (AI Security) that links its editions. Deploy the hub and both editions after it merges.
 
 ## Not checked yet
 

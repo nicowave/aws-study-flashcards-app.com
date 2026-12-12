@@ -1,5 +1,5 @@
-// Working with AI: Finance Edition: work-finance.aws-study-flashcards-app.com
-// (work-finance.levelupstudyhub.com once that name exists; see docs/launch-finance-editions.md).
+// Working with AI: Finance Edition: work-finance.levelupstudyhub.com
+// (new name only, owner 2026-12-12; see docs/launch-finance-editions.md).
 // The second sector edition of the flagship (docs/courses-roadmap.md, "AI-first catalog",
 // "Sector editions"): a separate product that shares one core, Working with AI to Level Up Your
 // Career (src/courses/working-with-ai/). For people in finance work who are not engineers: staff

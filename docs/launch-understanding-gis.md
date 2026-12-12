@@ -1,13 +1,14 @@
 # Launch: Understanding GIS (maps.)
 
-The first course of the GIS track (`docs/courses-roadmap.md`, "GIS track"). Its site answers at **maps.aws-study-flashcards-app.com** (created 2026-12-10).
+The first course of the GIS track (`docs/courses-roadmap.md`, "GIS track"). Its address is **maps.levelupstudyhub.com** (owner, 2026-12-12: every course site lives on levelupstudyhub.com). Its first site, on the old name (`maps.aws-study-flashcards-app.com`, CloudFront `E3U7R8K1R56MNC`), was created on 2026-12-10 and stays until the domain switch redirects old hosts; the levelupstudyhub.com twin is step 1.
 
 **What the code already has:**
 
 - the course folder (`aws-coding-courses/src/courses/understanding-gis/`) with all six tutorials (Tutorial 1 free), finished 2026-12-09;
 - the map practice runtime (`runtime: 'map'`);
 - `./deploy.sh maps` (also part of `./deploy.sh all`);
-- the site's addresses in the backend's sign-in and checkout-return lists, under both names, and the course id in the progress API.
+- the site's addresses in the backend's sign-in and checkout-return lists, under both names, and the course id in the progress API;
+- `maps` in `NEW_NAME_SUBDOMAINS` (`auth.config.js`): every link to the course goes to maps.levelupstudyhub.com.
 
 Every course footer shows the course as "coming soon".
 
@@ -21,13 +22,24 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 |---|---|---|
 | Course folder and build name | `understanding-gis` (`COURSE=understanding-gis`, `npm run dev:understanding-gis`, `./deploy.sh maps`) | The course's own name. `maps` is the site's subdomain. |
 | Plan and cert id | `understanding-gis` | No `-for-aws`: the course has no AWS in it |
-| Address | `maps.aws-study-flashcards-app.com`, old name only for now | Created in step 1 |
+| Address | `maps.levelupstudyhub.com` (bucket `maps.aws-study-flashcards-app.com`) | Owner, 2026-12-12: every course site on levelupstudyhub.com. The old-name distribution stays until the domain switch |
 | Stripe env names (step 2) | `STRIPE_PRICE_UNDERSTANDING_GIS_COURSE_MONTHLY` / `_YEARLY` | Like `REACT_COURSE` |
 | Price | $11/month or $69/year, renews automatically, included in Pro | Same as every course (owner, 2026-12-08) |
 
 ## 1. Create the site (S3, CloudFront, DNS)
 
-Done (2026-12-10): `node scripts/create-course-site.mjs --from typescript --to maps --apply` made the bucket, the distribution `E3U7R8K1R56MNC` and the DNS record. The id is in `MAPS_DIST_ID` in `deploy.sh`, and `maps` is part of `all`.
+- [x] **Old-name site** (2026-12-10): `create-course-site.mjs --from typescript --to maps --apply`, as the script then worked, made the bucket, the distribution `E3U7R8K1R56MNC` (`maps.aws-study-flashcards-app.com`) and the DNS record. The id is in `MAPS_DIST_ID` in `deploy.sh`, and `maps` is part of `all`.
+- [ ] **The levelupstudyhub.com twin**, on the same bucket. The script now copies the live `typescript.levelupstudyhub.com` distribution under `maps.levelupstudyhub.com` only, reuses the bucket (its policy only gains the new distribution) and leaves the old one alone. The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. Read the plan, then create:
+
+  ```bash
+  node scripts/create-course-site.mjs --from typescript --to maps
+  ```
+
+  ```bash
+  node scripts/create-course-site.mjs --from typescript --to maps --apply
+  ```
+
+  Write the id it prints in `deploy.sh` as `MAPS_NEW_DIST_ID="E…"` and in the CLAUDE.md Apps row. Until then `./deploy.sh maps` deploys to the old-name distribution alone and says how to make the twin; afterwards every deploy clears both. If the script reports "No Route 53 record to copy", the levelupstudyhub.com zone lives somewhere else (not known yet): point `maps.levelupstudyhub.com` at the CloudFront domain it prints, there.
 
 ## 2. Prices, portal and backend (Stripe)
 
@@ -77,7 +89,13 @@ The end of the script's output says which courses the next `cdk deploy` sells an
 
 ## 3. Share image
 
-Done (2026-12-10): `aws-study-homepage/public/og/understanding-gis.png`, from its entry in `aws-study-homepage/scripts/build-share-images.mjs` (green, `maps.aws-study-flashcards-app.com`, old name only like React). It was drawn with Chromium in a cloud session, whose fonts match the other pictures closely. To redraw it on your Mac: `node scripts/build-share-images.mjs --site=understanding-gis` in `aws-study-homepage/`. It goes online with the next `./deploy.sh hub`, before step 4, so the course's first shared link has its picture.
+Drawn 2026-12-10: `aws-study-homepage/public/og/understanding-gis.png`, from its entry in `aws-study-homepage/scripts/build-share-images.mjs` (green). It was drawn with Chromium in a cloud session, whose fonts match the other pictures closely, and it prints the old address (`maps.aws-study-flashcards-app.com`). The entry now says `maps.levelupstudyhub.com`: redraw it on your Mac and commit the PNG:
+
+```bash
+(cd aws-study-homepage && node scripts/build-share-images.mjs --site=understanding-gis)
+```
+
+It goes online with the next `./deploy.sh hub`, before step 4, so the course's first shared link has its picture.
 
 ## 4. Deploy
 
@@ -92,7 +110,9 @@ Check the bundle hash changed (`curl` the page), open Tutorial 1, and do both ma
 Ask Claude for the launch pull request. It does these things:
 
 - sets `live: true` in `aws-coding-courses/src/shared/courseSites.js`;
-- links the course from the hub's GIS page (`aws-study-homepage/src/data/gis.js`);
+- adds the course to `OTHER_COURSES` in `aws-study-homepage/src/data/courses.js` (plan, url, `tutorials: 6`, `hours` from `meta.json`, `live: true`): the Courses section's "Answers on a map" row (`GO_TO` in `catalog.js`) stays "coming soon" until then, because `goTo.js` reads only `COURSES`, `OTHER_COURSES` and the certifications, never `gis.js`;
+- links the course from the hub's GIS page (`aws-study-homepage/src/data/gis.js`) and rewrites its FAQ (`GIS_FAQ`), whose first answer says no GIS course can be taken yet;
+- updates the hub's `gis` hero slide (`heroSlides.js`, `soon: true`, "New track: GIS courses coming soon") to say the first course is live;
 - switches on the gamepad's Map key, with stories "Built with skills from Understanding GIS".
 
 Deploy the hub and every course after it merges.

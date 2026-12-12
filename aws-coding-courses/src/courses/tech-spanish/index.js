@@ -1,4 +1,4 @@
-// Tech Spanish ↔ Tech English: spanish.aws-study-flashcards-app.com
+// Tech Spanish ↔ Tech English: spanish.levelupstudyhub.com
 // The one bilingual course: the interface switches between Spanish and English
 // (course.languages), and every text written with both(en, es) follows it.
 // Terms come from glossary.json (content/tech-spanish), never retyped here.

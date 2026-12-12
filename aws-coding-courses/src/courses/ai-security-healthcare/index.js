@@ -1,5 +1,5 @@
-// AI Security: Healthcare Back Office Edition: ai-security-healthcare.aws-study-flashcards-app.com
-// (ai-security-healthcare.levelupstudyhub.com once that name exists; see
+// AI Security: Healthcare Back Office Edition: ai-security-healthcare.levelupstudyhub.com
+// (new name only, owner 2026-12-12; see
 // docs/launch-healthcare-government-editions.md). The third sector edition of AI Security
 // (docs/courses-roadmap.md, "AI-first catalog", "Sector editions"): a separate product that shares
 // one core, AI Security (src/courses/ai-security/). For non-clinical staff in healthcare who are

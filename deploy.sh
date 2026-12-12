@@ -101,6 +101,8 @@ deploy_hub() {
         print_error "Directory not found: $site_path"
         return 1
     fi
+
+    check_live_links || return 1  # its cards and crawler copy link every live course
     
     cd "$site_path"
     print_info "Working in: $site_path"
@@ -455,6 +457,7 @@ deploy_course() {
     local site_path="${SCRIPT_DIR}/aws-coding-courses"
 
     print_header "Deploying: ${course} course"
+    check_live_links || return 1  # its footer links every live course
     cd "$site_path"
 
     print_step "Checking dependencies..."
@@ -521,181 +524,231 @@ dist_id_for() {
     return 0
 }
 
-# deploy_new_course <course> <subdomain> <dist id>: a course site made by scripts/create-course-site.mjs
-# that answers to its old name only (its levelupstudyhub.com twin doesn't exist yet), so one
-# distribution and the old-name address
+# deploy_new_course <course> <subdomain> <new-name dist id> [old-name dist id]: a course site made by
+# scripts/create-course-site.mjs. Every such site lives on levelupstudyhub.com (owner, 2026-12-12): its
+# levelupstudyhub.com distribution is the one that counts, and the address printed is
+# https://<subdomain>.levelupstudyhub.com. Five of them (spanish, react, maps, tech, analytics) were made
+# on the old name first and keep that distribution too, on the same bucket, until the domain switch
+# redirects the old hosts: a deploy clears both. The bucket keeps its old name
+# (<subdomain>.aws-study-flashcards-app.com): buckets are internal. With an old-name distribution and no
+# twin yet, the deploy goes to the old one alone, prints the old-name address (the only one that answers)
+# and says how to make the twin; a failed lookup of either fails the deploy.
 deploy_new_course() {
-    local course="$1" host="$2.aws-study-flashcards-app.com" dist_id="$3"
-    if [ "$dist_id" = "LOOKUP_FAILED" ]; then
-        print_error "Could not look up the $2. CloudFront distribution (the AWS CLI call failed). Check your credentials, or write its id in deploy.sh."
+    local course="$1" sub="$2" new_id="$3" old_id="${4:-}"
+    local bucket="${sub}.aws-study-flashcards-app.com" new_host="${sub}.levelupstudyhub.com"
+    if [ "$new_id" = "LOOKUP_FAILED" ]; then
+        print_error "Could not look up the ${new_host} CloudFront distribution (the AWS CLI call failed). Check your credentials, or write its id in deploy.sh."
         return 1
     fi
-    if [ -z "$dist_id" ]; then
-        print_error "${host} has no CloudFront distribution yet."
-        print_info "Create it first: node scripts/create-course-site.mjs --from typescript --to $2 --apply"
+    if [ "$old_id" = "LOOKUP_FAILED" ]; then
+        print_error "Could not look up the ${bucket} CloudFront distribution (the AWS CLI call failed). Check your credentials, or write its id in deploy.sh."
         return 1
     fi
-    deploy_course "$course" "$host" "$dist_id" "$host"
+    if [ -z "$new_id" ] && [ -z "$old_id" ]; then
+        print_error "${new_host} has no CloudFront distribution yet."
+        print_info "Create it first: node scripts/create-course-site.mjs --from typescript --to ${sub} --apply"
+        return 1
+    fi
+    local public_host="$new_host"
+    if [ -z "$new_id" ]; then
+        # Not a failure: the old-name site still serves the course while its twin is being made
+        print_info "${new_host} has no CloudFront distribution yet: deploying to the old-name one (${old_id}) only."
+        print_info "Create the levelupstudyhub.com twin: node scripts/create-course-site.mjs --from typescript --to ${sub} --apply, then write its id in ${(U)sub}_NEW_DIST_ID."
+        public_host="$bucket"
+    fi
+    deploy_course "$course" "$bucket" "$old_id" "$public_host" "$new_id"
 }
 
-# Tech Spanish ↔ Tech English (COURSE=tech-spanish). Its site is made by
-# scripts/create-course-site.mjs, which prints the CloudFront id: write it in
-# SPANISH_DIST_ID. Until then the id is looked up by the site's name.
+# The five course sites made on the old name first: <X>_DIST_ID is the old-name distribution (written by
+# their launch step 1), <X>_NEW_DIST_ID its levelupstudyhub.com twin on the same bucket. An empty id is
+# looked up by name (the old one by the old name, the twin by the new one), so a twin made by
+# scripts/create-course-site.mjs is found before its id is written here. Each deploy_<x> takes
+# [new-name id] [old-name id]; "all" passes the ids it already looked up (either may be empty), so each
+# lookup runs once. scripts/deploy.test.mjs tests the lookups, the missing twin and both invalidations.
+
+# Tech Spanish ↔ Tech English (COURSE=tech-spanish), at spanish. (docs/launch-tech-spanish.md)
 SPANISH_DIST_ID="ED5TOS0C03S4Z"
+SPANISH_NEW_DIST_ID=""
 spanish_dist_id() { dist_id_for "$SPANISH_DIST_ID" "spanish.aws-study-flashcards-app.com"; }
+spanish_new_dist_id() { dist_id_for "$SPANISH_NEW_DIST_ID" "spanish.levelupstudyhub.com"; }
+deploy_spanish() { (( $# )) || set -- "$(spanish_new_dist_id)" "$(spanish_dist_id)"; deploy_new_course tech-spanish spanish "$1" "$2"; }
 
-# Old name only: spanish.levelupstudyhub.com does not exist yet (docs/launch-tech-spanish.md)
-deploy_spanish() { deploy_new_course tech-spanish spanish "$(spanish_dist_id)"; }
-
-# React for AWS (COURSE=react). Its site was made by scripts/create-course-site.mjs (docs/launch-react.md
-# step 1), which printed this CloudFront id. With REACT_DIST_ID empty the id is looked up by the
-# site's name, and "all" skips the site while it has none (scripts/deploy.test.mjs tests both).
+# React for AWS (COURSE=react), at react. (docs/launch-react.md)
 REACT_DIST_ID="E1K1K0IH4R6SRT"
+REACT_NEW_DIST_ID=""
 react_dist_id() { dist_id_for "$REACT_DIST_ID" "react.aws-study-flashcards-app.com"; }
+react_new_dist_id() { dist_id_for "$REACT_NEW_DIST_ID" "react.levelupstudyhub.com"; }
+deploy_react() { (( $# )) || set -- "$(react_new_dist_id)" "$(react_dist_id)"; deploy_new_course react react "$1" "$2"; }
 
-# Old name only: react.levelupstudyhub.com does not exist yet (docs/launch-react.md).
-# "all" passes the id it already looked up, so the lookup runs once.
-deploy_react() { deploy_new_course react react "${1:-$(react_dist_id)}"; }
-
-# Understanding GIS (COURSE=understanding-gis), the first GIS course, at maps. (docs/launch-understanding-gis.md).
-# Its site was made by scripts/create-course-site.mjs (launch step 1, 2026-12-10), which printed this
-# CloudFront id. With MAPS_DIST_ID empty the id is looked up by the site's name, and "all" skips the site
-# while it has none (scripts/deploy.test.mjs tests both), as for React.
+# Understanding GIS (COURSE=understanding-gis), the first GIS course, at maps. (docs/launch-understanding-gis.md)
 MAPS_DIST_ID="E3U7R8K1R56MNC"
+MAPS_NEW_DIST_ID=""
 maps_dist_id() { dist_id_for "$MAPS_DIST_ID" "maps.aws-study-flashcards-app.com"; }
+maps_new_dist_id() { dist_id_for "$MAPS_NEW_DIST_ID" "maps.levelupstudyhub.com"; }
+deploy_maps() { (( $# )) || set -- "$(maps_new_dist_id)" "$(maps_dist_id)"; deploy_new_course understanding-gis maps "$1" "$2"; }
 
-# Old name only: maps.levelupstudyhub.com does not exist yet
-deploy_maps() { deploy_new_course understanding-gis maps "${1:-$(maps_dist_id)}"; }
-
-# Tech Basics for Everyone (COURSE=tech-basics), the generic IT course, at tech. (docs/launch-tech-basics.md).
-# Its site was made by scripts/create-course-site.mjs (launch step 1, 2026-12-09), which printed this
-# CloudFront id. With TECH_DIST_ID empty the id is looked up by the site's name, and "all" skips the site
-# while it has none (scripts/deploy.test.mjs tests both), as for React.
+# Tech Basics for Everyone (COURSE=tech-basics), the generic IT course, at tech. (docs/launch-tech-basics.md)
 TECH_DIST_ID="E18BH31RFY2BTM"
+TECH_NEW_DIST_ID=""
 tech_dist_id() { dist_id_for "$TECH_DIST_ID" "tech.aws-study-flashcards-app.com"; }
-
-# Old name only: tech.levelupstudyhub.com does not exist yet
-deploy_tech() { deploy_new_course tech-basics tech "${1:-$(tech_dist_id)}"; }
+tech_new_dist_id() { dist_id_for "$TECH_NEW_DIST_ID" "tech.levelupstudyhub.com"; }
+deploy_tech() { (( $# )) || set -- "$(tech_new_dist_id)" "$(tech_dist_id)"; deploy_new_course tech-basics tech "$1" "$2"; }
 
 # Data Analytics Basics (COURSE=data-analytics-basics), the first data course, at analytics.
-# (docs/launch-data-analytics-basics.md). Its site was made by scripts/create-course-site.mjs (launch
-# step 1, 2026-12-10), which printed this CloudFront id. With ANALYTICS_DIST_ID empty the id is looked up
-# by the site's name, and "all" skips the site while it has none (scripts/deploy.test.mjs tests both),
-# as for React and Tech Basics.
+# (docs/launch-data-analytics-basics.md)
 ANALYTICS_DIST_ID="E1GE02L9RAWHFW"
+ANALYTICS_NEW_DIST_ID=""
 analytics_dist_id() { dist_id_for "$ANALYTICS_DIST_ID" "analytics.aws-study-flashcards-app.com"; }
+analytics_new_dist_id() { dist_id_for "$ANALYTICS_NEW_DIST_ID" "analytics.levelupstudyhub.com"; }
+deploy_analytics() { (( $# )) || set -- "$(analytics_new_dist_id)" "$(analytics_dist_id)"; deploy_new_course data-analytics-basics analytics "$1" "$2"; }
 
-# Old name only: analytics.levelupstudyhub.com does not exist yet
-deploy_analytics() { deploy_new_course data-analytics-basics analytics "${1:-$(analytics_dist_id)}"; }
+# The eleven course sites made on levelupstudyhub.com only (no old-name door): <X>_DIST_ID is their one
+# distribution, the levelupstudyhub.com one, written by the launch step that creates the site. No site
+# yet for any of them: "./deploy.sh <site>" looks the id up by the new name and refuses, with the command
+# that creates the site, while there is none; "all" skips each with a note, and no lookup, while its id
+# is empty. Each deploy_<x> takes [id]; "all" passes the written one.
 
 # Working with AI to Level Up Your Career (COURSE=working-with-ai), the flagship of the AI-first catalog,
-# at work. (docs/launch-working-with-ai.md). No site yet: "./deploy.sh work" looks the id up by name and
-# refuses, with the command that creates the site, while there is none. "all" skips it with a note, and
-# no lookup, while WORK_DIST_ID is empty; launch step 1 writes the id here and gives "all" the same
-# block as Data Analytics Basics.
+# at work. (docs/launch-working-with-ai.md)
 WORK_DIST_ID=""
-work_dist_id() { dist_id_for "$WORK_DIST_ID" "work.aws-study-flashcards-app.com"; }
-
-# Old name only: work.levelupstudyhub.com does not exist yet
-deploy_work() { deploy_new_course working-with-ai work "${1:-$(work_dist_id)}"; }
+work_dist_id() { dist_id_for "$WORK_DIST_ID" "work.levelupstudyhub.com"; }
+deploy_work() { (( $# )) || set -- "$(work_dist_id)"; deploy_new_course working-with-ai work "$1"; }
 
 # AI Security (COURSE=ai-security), the second course of the Work with AI track, at ai-security.
-# (docs/launch-ai-security.md). No site yet: "./deploy.sh ai-security" looks the id up by name and
-# refuses, with the command that creates the site, while there is none. "all" skips it with a note, and
-# no lookup, while AISEC_DIST_ID is empty; launch step 1 writes the id here and gives "all" the same
-# block as Data Analytics Basics. ("ai" alone is the AI Practitioner game.)
+# (docs/launch-ai-security.md). ("ai" alone is the AI Practitioner game.)
 AISEC_DIST_ID=""
-aisec_dist_id() { dist_id_for "$AISEC_DIST_ID" "ai-security.aws-study-flashcards-app.com"; }
+aisec_dist_id() { dist_id_for "$AISEC_DIST_ID" "ai-security.levelupstudyhub.com"; }
+deploy_aisec() { (( $# )) || set -- "$(aisec_dist_id)"; deploy_new_course ai-security ai-security "$1"; }
 
-# Old name only: ai-security.levelupstudyhub.com does not exist yet
-deploy_aisec() { deploy_new_course ai-security ai-security "${1:-$(aisec_dist_id)}"; }
-
-# Working with AI: Nonprofit and Development Edition (COURSE=working-with-ai-nonprofit), the first
-# sector edition of the flagship, at work-nonprofit. (docs/launch-nonprofit-editions.md). A separate
-# product that shares the flagship's lessons. No site yet: "./deploy.sh work-nonprofit" looks the id up
-# by name and refuses, with the command that creates the site, while there is none. "all" skips it with
-# a note, and no lookup, while WORKNP_DIST_ID is empty; launch step 2 writes the id here and gives "all"
-# the same block as Data Analytics Basics.
+# Working with AI: Nonprofit and Development Edition (COURSE=working-with-ai-nonprofit), a sector edition
+# of the flagship, at work-nonprofit. (docs/launch-nonprofit-editions.md)
 WORKNP_DIST_ID=""
-worknp_dist_id() { dist_id_for "$WORKNP_DIST_ID" "work-nonprofit.aws-study-flashcards-app.com"; }
+worknp_dist_id() { dist_id_for "$WORKNP_DIST_ID" "work-nonprofit.levelupstudyhub.com"; }
+deploy_worknp() { (( $# )) || set -- "$(worknp_dist_id)"; deploy_new_course working-with-ai-nonprofit work-nonprofit "$1"; }
 
-# Old name only: work-nonprofit.levelupstudyhub.com does not exist yet
-deploy_worknp() { deploy_new_course working-with-ai-nonprofit work-nonprofit "${1:-$(worknp_dist_id)}"; }
-
-# AI Security: Nonprofit Edition (COURSE=ai-security-nonprofit), the first sector edition of AI Security,
-# at ai-security-nonprofit. (docs/launch-nonprofit-editions.md). Same rules as work-nonprofit above:
-# looked up by name on its own, skipped by "all" with a note while AISECNP_DIST_ID is empty.
+# AI Security: Nonprofit Edition (COURSE=ai-security-nonprofit), at ai-security-nonprofit.
+# (docs/launch-nonprofit-editions.md)
 AISECNP_DIST_ID=""
-aisecnp_dist_id() { dist_id_for "$AISECNP_DIST_ID" "ai-security-nonprofit.aws-study-flashcards-app.com"; }
+aisecnp_dist_id() { dist_id_for "$AISECNP_DIST_ID" "ai-security-nonprofit.levelupstudyhub.com"; }
+deploy_aisecnp() { (( $# )) || set -- "$(aisecnp_dist_id)"; deploy_new_course ai-security-nonprofit ai-security-nonprofit "$1"; }
 
-# Old name only: ai-security-nonprofit.levelupstudyhub.com does not exist yet
-deploy_aisecnp() { deploy_new_course ai-security-nonprofit ai-security-nonprofit "${1:-$(aisecnp_dist_id)}"; }
-
-# Working with AI: Finance Edition (COURSE=working-with-ai-finance), the second sector edition of the
-# flagship, at work-finance. (docs/launch-finance-editions.md). Same rules as work-nonprofit above:
-# looked up by name on its own, skipped by "all" with a note while WORKFIN_DIST_ID is empty; launch
-# step 2 writes the id here and gives "all" the same block as Data Analytics Basics.
+# Working with AI: Finance Edition (COURSE=working-with-ai-finance), at work-finance.
+# (docs/launch-finance-editions.md)
 WORKFIN_DIST_ID=""
-workfin_dist_id() { dist_id_for "$WORKFIN_DIST_ID" "work-finance.aws-study-flashcards-app.com"; }
+workfin_dist_id() { dist_id_for "$WORKFIN_DIST_ID" "work-finance.levelupstudyhub.com"; }
+deploy_workfin() { (( $# )) || set -- "$(workfin_dist_id)"; deploy_new_course working-with-ai-finance work-finance "$1"; }
 
-# Old name only: work-finance.levelupstudyhub.com does not exist yet
-deploy_workfin() { deploy_new_course working-with-ai-finance work-finance "${1:-$(workfin_dist_id)}"; }
-
-# AI Security: Finance Edition (COURSE=ai-security-finance), the second sector edition of AI Security,
-# at ai-security-finance. (docs/launch-finance-editions.md). Same rules as work-nonprofit above:
-# looked up by name on its own, skipped by "all" with a note while AISECFIN_DIST_ID is empty.
+# AI Security: Finance Edition (COURSE=ai-security-finance), at ai-security-finance.
+# (docs/launch-finance-editions.md)
 AISECFIN_DIST_ID=""
-aisecfin_dist_id() { dist_id_for "$AISECFIN_DIST_ID" "ai-security-finance.aws-study-flashcards-app.com"; }
+aisecfin_dist_id() { dist_id_for "$AISECFIN_DIST_ID" "ai-security-finance.levelupstudyhub.com"; }
+deploy_aisecfin() { (( $# )) || set -- "$(aisecfin_dist_id)"; deploy_new_course ai-security-finance ai-security-finance "$1"; }
 
-# Old name only: ai-security-finance.levelupstudyhub.com does not exist yet
-deploy_aisecfin() { deploy_new_course ai-security-finance ai-security-finance "${1:-$(aisecfin_dist_id)}"; }
-
-# AI Security: Healthcare Back Office Edition (COURSE=ai-security-healthcare), the third sector edition
-# of AI Security, at ai-security-healthcare. (docs/launch-healthcare-government-editions.md). Same rules
-# as work-nonprofit above: looked up by name on its own, skipped by "all" with a note while
-# AISECHC_DIST_ID is empty.
+# AI Security: Healthcare Back Office Edition (COURSE=ai-security-healthcare), at ai-security-healthcare.
+# (docs/launch-healthcare-government-editions.md)
 AISECHC_DIST_ID=""
-aisechc_dist_id() { dist_id_for "$AISECHC_DIST_ID" "ai-security-healthcare.aws-study-flashcards-app.com"; }
+aisechc_dist_id() { dist_id_for "$AISECHC_DIST_ID" "ai-security-healthcare.levelupstudyhub.com"; }
+deploy_aisechc() { (( $# )) || set -- "$(aisechc_dist_id)"; deploy_new_course ai-security-healthcare ai-security-healthcare "$1"; }
 
-# Old name only: ai-security-healthcare.levelupstudyhub.com does not exist yet
-deploy_aisechc() { deploy_new_course ai-security-healthcare ai-security-healthcare "${1:-$(aisechc_dist_id)}"; }
-
-# AI Security: Government and Public Sector Edition (COURSE=ai-security-government), the fourth sector
-# edition of AI Security, at ai-security-government. (docs/launch-healthcare-government-editions.md).
-# Same rules as work-nonprofit above: looked up by name on its own, skipped by "all" with a note while
-# AISECGOV_DIST_ID is empty.
+# AI Security: Government and Public Sector Edition (COURSE=ai-security-government), at ai-security-government.
+# (docs/launch-healthcare-government-editions.md)
 AISECGOV_DIST_ID=""
-aisecgov_dist_id() { dist_id_for "$AISECGOV_DIST_ID" "ai-security-government.aws-study-flashcards-app.com"; }
+aisecgov_dist_id() { dist_id_for "$AISECGOV_DIST_ID" "ai-security-government.levelupstudyhub.com"; }
+deploy_aisecgov() { (( $# )) || set -- "$(aisecgov_dist_id)"; deploy_new_course ai-security-government ai-security-government "$1"; }
 
-# Old name only: ai-security-government.levelupstudyhub.com does not exist yet
-deploy_aisecgov() { deploy_new_course ai-security-government ai-security-government "${1:-$(aisecgov_dist_id)}"; }
-
-# Working with AI: Corporate Edition (COURSE=working-with-ai-corporate), a sector edition of Working
-# with AI, at work-corporate. (docs/launch-corporate-tech-editions.md). Same rules as work-nonprofit
-# above: looked up by name on its own, skipped by "all" with a note while WORKCORP_DIST_ID is empty.
+# Working with AI: Corporate Edition (COURSE=working-with-ai-corporate), at work-corporate.
+# (docs/launch-corporate-tech-editions.md)
 WORKCORP_DIST_ID=""
-workcorp_dist_id() { dist_id_for "$WORKCORP_DIST_ID" "work-corporate.aws-study-flashcards-app.com"; }
+workcorp_dist_id() { dist_id_for "$WORKCORP_DIST_ID" "work-corporate.levelupstudyhub.com"; }
+deploy_workcorp() { (( $# )) || set -- "$(workcorp_dist_id)"; deploy_new_course working-with-ai-corporate work-corporate "$1"; }
 
-# Old name only: work-corporate.levelupstudyhub.com does not exist yet
-deploy_workcorp() { deploy_new_course working-with-ai-corporate work-corporate "${1:-$(workcorp_dist_id)}"; }
-
-# Working with AI: Tech Edition (COURSE=working-with-ai-tech), a sector edition of Working with AI,
-# at work-tech. (docs/launch-corporate-tech-editions.md). Same rules as work-nonprofit above: looked
-# up by name on its own, skipped by "all" with a note while WORKTECH_DIST_ID is empty.
+# Working with AI: Tech Edition (COURSE=working-with-ai-tech), at work-tech.
+# (docs/launch-corporate-tech-editions.md)
 WORKTECH_DIST_ID=""
-worktech_dist_id() { dist_id_for "$WORKTECH_DIST_ID" "work-tech.aws-study-flashcards-app.com"; }
+worktech_dist_id() { dist_id_for "$WORKTECH_DIST_ID" "work-tech.levelupstudyhub.com"; }
+deploy_worktech() { (( $# )) || set -- "$(worktech_dist_id)"; deploy_new_course working-with-ai-tech work-tech "$1"; }
 
-# Old name only: work-tech.levelupstudyhub.com does not exist yet
-deploy_worktech() { deploy_new_course working-with-ai-tech work-tech "${1:-$(worktech_dist_id)}"; }
-
-# Working with AI: Data Edition (COURSE=working-with-ai-data), a sector edition of Working with AI,
-# at work-data. (docs/launch-data-edition.md). Same rules as work-nonprofit above: looked up by name
-# on its own, skipped by "all" with a note while WORKDATA_DIST_ID is empty.
+# Working with AI: Data Edition (COURSE=working-with-ai-data), at work-data. (docs/launch-data-edition.md)
 WORKDATA_DIST_ID=""
-workdata_dist_id() { dist_id_for "$WORKDATA_DIST_ID" "work-data.aws-study-flashcards-app.com"; }
+workdata_dist_id() { dist_id_for "$WORKDATA_DIST_ID" "work-data.levelupstudyhub.com"; }
+deploy_workdata() { (( $# )) || set -- "$(workdata_dist_id)"; deploy_new_course working-with-ai-data work-data "$1"; }
 
-# Old name only: work-data.levelupstudyhub.com does not exist yet
-deploy_workdata() { deploy_new_course working-with-ai-data work-data "${1:-$(workdata_dist_id)}"; }
+# Links to a live course site that lives on levelupstudyhub.com only. The hub's cards and crawler copy and
+# every course's "More courses" footer link a live course at https://<sub>.levelupstudyhub.com, and
+# onThisName() sends every visitor there whatever name the page is on, so that name must answer before
+# anything that links to it is published. check_live_links refuses the hub and every course deploy while
+# a course marked live (COURSE_SITES in aws-coding-courses/src/shared/courseSites.js, OTHER_COURSES in
+# aws-study-homepage/src/data/courses.js) has no levelupstudyhub.com distribution, written or found by
+# name. The games, the tutorials and the /next/ test builds link to no course site and are not checked.
+# NEW_NAME_DIST_FN: each such site's levelupstudyhub.com id (the twin for the five made on the old name).
+typeset -A NEW_NAME_DIST_FN
+NEW_NAME_DIST_FN=(
+    spanish spanish_new_dist_id
+    react react_new_dist_id
+    maps maps_new_dist_id
+    tech tech_new_dist_id
+    analytics analytics_new_dist_id
+    work work_dist_id
+    ai-security aisec_dist_id
+    work-nonprofit worknp_dist_id
+    ai-security-nonprofit aisecnp_dist_id
+    work-finance workfin_dist_id
+    ai-security-finance aisecfin_dist_id
+    ai-security-healthcare aisechc_dist_id
+    ai-security-government aisecgov_dist_id
+    work-corporate workcorp_dist_id
+    work-tech worktech_dist_id
+    work-data workdata_dist_id
+)
+
+# live_new_name_sites: the subdomain of every course marked live whose address is on levelupstudyhub.com,
+# one per line (a failure to read either list fails it)
+live_new_name_sites() {
+    node --input-type=module -e '
+        import { pathToFileURL } from "node:url";
+        const root = process.argv[1];
+        const subs = new Set();
+        for (const [file, name] of [["aws-coding-courses/src/shared/courseSites.js", "COURSE_SITES"], ["aws-study-homepage/src/data/courses.js", "OTHER_COURSES"]]) {
+            const list = (await import(pathToFileURL(`${root}/${file}`).href))[name];
+            if (!Array.isArray(list)) throw new Error(`${file} has no ${name} list`);
+            for (const c of list) {
+                if (c.live !== true) continue;
+                const host = new URL(c.url).hostname;
+                if (host.endsWith(".levelupstudyhub.com")) subs.add(host.slice(0, -".levelupstudyhub.com".length));
+            }
+        }
+        if (subs.size) console.log([...subs].join("\n"));
+    ' "$SCRIPT_DIR"
+}
+
+# check_live_links: 0 when every live levelupstudyhub.com-only course site has its distribution there.
+# Checked once per run (the answer is kept for "all").
+LIVE_LINKS_CHECKED=""
+check_live_links() {
+    [ "$LIVE_LINKS_CHECKED" = ok ] && return 0
+    if [ "$LIVE_LINKS_CHECKED" = failed ]; then
+        print_error "Not deploying: a live course site has no levelupstudyhub.com distribution (see above)."
+        return 1
+    fi
+    LIVE_LINKS_CHECKED=failed
+    local subs sub fn id missing=0
+    subs=$(live_new_name_sites) || { print_error "Not deploying: could not read which course sites are live (courseSites.js, courses.js)."; return 1; }
+    for sub in ${(f)subs}; do
+        fn="${NEW_NAME_DIST_FN[$sub]}"
+        [ -n "$fn" ] || continue  # bash., python., js., typescript.: their distributions are written above
+        id=$($fn)
+        if [ "$id" = "LOOKUP_FAILED" ]; then
+            print_error "Not deploying: could not look up the ${sub}.levelupstudyhub.com CloudFront distribution (the AWS CLI call failed), and that course is live. Check your credentials, or write its id in deploy.sh."
+            missing=$((missing + 1))
+        elif [ -z "$id" ]; then
+            print_error "Not deploying: ${sub}. is live, so the hub and every course link to https://${sub}.levelupstudyhub.com, but that name has no CloudFront distribution yet: every link to it would be broken."
+            print_info "Create it first: node scripts/create-course-site.mjs --from typescript --to ${sub} --apply, then write its id in ${(U)${fn%_dist_id}}_DIST_ID in deploy.sh."
+            missing=$((missing + 1))
+        fi
+    done
+    [ $missing -eq 0 ] || return 1
+    LIVE_LINKS_CHECKED=ok
+}
 
 deploy_tutorials() {
     local site_name="Tutorials (Cognito-gated, static)"
@@ -819,6 +872,24 @@ summary_line() {
     esac
 }
 
+# all_course_site <key> <name> <launch doc> <old-name id variable> <deploy function> <old-name id> <new-name id>:
+# "all" for one of the five sites made on the old name first. A failed lookup of the old name, or no
+# distribution under either name, skips it: a site that may not exist must not fail every other one
+# (once its id is written there is no old-name lookup). A failed lookup of the levelupstudyhub.com twin
+# fails that site, as it does for "./deploy.sh <site>"; a twin that isn't made yet fails nothing.
+all_course_site() {
+    local key="$1" name="$2" doc="$3" id_var="$4" fn="$5" old_id="$6" new_id="$7"
+    if [ "$old_id" = "LOOKUP_FAILED" ]; then
+        site_status[$key]=skipped
+        print_error "Skipping ${name}: could not look up its CloudFront distribution (the AWS CLI call failed). Check your credentials; once the site exists, write its id in ${id_var}."
+    elif [ -n "$old_id" ] || [ -n "$new_id" ]; then
+        run_site "$key" "$fn" "$new_id" "$old_id"
+    else
+        site_status[$key]=skipped
+        print_info "Skipping ${name}: its site isn't created yet (${doc})"
+    fi
+}
+
 deploy_all() {
     print_header "Deploying ALL Sites"
     
@@ -844,140 +915,94 @@ deploy_all() {
     echo ""
     run_site typescript deploy_typescript
     echo ""
-    local spanish_id
-    spanish_id=$(spanish_dist_id)
-    if [ -n "$spanish_id" ]; then
-        run_site spanish deploy_spanish
-    else
-        site_status[spanish]=skipped
-        print_info "Skipping Tech Spanish: its site isn't created yet (scripts/create-course-site.mjs)"
-    fi
+    local spanish_id spanish_new_id react_id react_new_id tech_id tech_new_id maps_id maps_new_id analytics_id analytics_new_id
+    spanish_id=$(spanish_dist_id); spanish_new_id=$(spanish_new_dist_id)
+    all_course_site spanish "Tech Spanish" docs/launch-tech-spanish.md SPANISH_DIST_ID deploy_spanish "$spanish_id" "$spanish_new_id"
     echo ""
-    local react_id
-    react_id=$(react_dist_id)
-    if [ "$react_id" = "LOOKUP_FAILED" ]; then
-        # Not created yet as far as "all" can tell: a site that may not exist must not fail every other one.
-        # Once REACT_DIST_ID is written in this file there is no lookup, and a failure counts as usual.
-        site_status[react]=skipped
-        print_error "Skipping React for AWS: could not look up its CloudFront distribution (the AWS CLI call failed). Check your credentials; once the site exists, write its id in REACT_DIST_ID."
-    elif [ -n "$react_id" ]; then
-        run_site react deploy_react "$react_id"
-    else
-        site_status[react]=skipped
-        print_info "Skipping React for AWS: its site isn't created yet (docs/launch-react.md)"
-    fi
+    react_id=$(react_dist_id); react_new_id=$(react_new_dist_id)
+    all_course_site react "React for AWS" docs/launch-react.md REACT_DIST_ID deploy_react "$react_id" "$react_new_id"
     echo ""
-    local tech_id
-    tech_id=$(tech_dist_id)
-    if [ "$tech_id" = "LOOKUP_FAILED" ]; then
-        # The same rule as React: a site that may not exist must not fail every other one.
-        site_status[tech]=skipped
-        print_error "Skipping Tech Basics: could not look up its CloudFront distribution (the AWS CLI call failed). Check your credentials; once the site exists, write its id in TECH_DIST_ID."
-    elif [ -n "$tech_id" ]; then
-        run_site tech deploy_tech "$tech_id"
-    else
-        site_status[tech]=skipped
-        print_info "Skipping Tech Basics: its site isn't created yet (docs/launch-tech-basics.md)"
-    fi
+    tech_id=$(tech_dist_id); tech_new_id=$(tech_new_dist_id)
+    all_course_site tech "Tech Basics" docs/launch-tech-basics.md TECH_DIST_ID deploy_tech "$tech_id" "$tech_new_id"
     echo ""
-    local maps_id
-    maps_id=$(maps_dist_id)
-    if [ "$maps_id" = "LOOKUP_FAILED" ]; then
-        # The same rule as React: a site that may not exist must not fail every other one.
-        site_status[maps]=skipped
-        print_error "Skipping Understanding GIS: could not look up its CloudFront distribution (the AWS CLI call failed). Check your credentials; once the site exists, write its id in MAPS_DIST_ID."
-    elif [ -n "$maps_id" ]; then
-        run_site maps deploy_maps "$maps_id"
-    else
-        site_status[maps]=skipped
-        print_info "Skipping Understanding GIS: its site isn't created yet (docs/launch-understanding-gis.md)"
-    fi
+    maps_id=$(maps_dist_id); maps_new_id=$(maps_new_dist_id)
+    all_course_site maps "Understanding GIS" docs/launch-understanding-gis.md MAPS_DIST_ID deploy_maps "$maps_id" "$maps_new_id"
     echo ""
-    local analytics_id
-    analytics_id=$(analytics_dist_id)
-    if [ "$analytics_id" = "LOOKUP_FAILED" ]; then
-        # The same rule as React: a site that may not exist must not fail every other one.
-        site_status[analytics]=skipped
-        print_error "Skipping Data Analytics Basics: could not look up its CloudFront distribution (the AWS CLI call failed). Check your credentials; once the site exists, write its id in ANALYTICS_DIST_ID."
-    elif [ -n "$analytics_id" ]; then
-        run_site analytics deploy_analytics "$analytics_id"
-    else
-        site_status[analytics]=skipped
-        print_info "Skipping Data Analytics Basics: its site isn't created yet (docs/launch-data-analytics-basics.md)"
-    fi
+    analytics_id=$(analytics_dist_id); analytics_new_id=$(analytics_new_dist_id)
+    all_course_site analytics "Data Analytics Basics" docs/launch-data-analytics-basics.md ANALYTICS_DIST_ID deploy_analytics "$analytics_id" "$analytics_new_id"
     echo ""
     if [ -z "$WORK_DIST_ID" ]; then
-        # Not created yet: no lookup, no summary line (launch step 1 adds both, as for Data Analytics Basics)
+        # Not created yet: no lookup and no summary line until its levelupstudyhub.com id is written
         print_info "Skipping Working with AI: its site isn't created yet and WORK_DIST_ID is empty (docs/launch-working-with-ai.md)"
     else
         run_site work deploy_work "$WORK_DIST_ID"
     fi
     echo ""
     if [ -z "$AISEC_DIST_ID" ]; then
-        # Not created yet: no lookup, no summary line (launch step 1 adds both, as for Data Analytics Basics)
+        # Not created yet: no lookup and no summary line until its levelupstudyhub.com id is written
         print_info "Skipping AI Security: its site isn't created yet and AISEC_DIST_ID is empty (docs/launch-ai-security.md)"
     else
         run_site aisec deploy_aisec "$AISEC_DIST_ID"
     fi
     echo ""
     if [ -z "$WORKNP_DIST_ID" ]; then
-        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        # Not created yet: no lookup and no summary line until its levelupstudyhub.com id is written
         print_info "Skipping Working with AI: Nonprofit and Development Edition: its site isn't created yet and WORKNP_DIST_ID is empty (docs/launch-nonprofit-editions.md)"
     else
         run_site worknp deploy_worknp "$WORKNP_DIST_ID"
     fi
     echo ""
     if [ -z "$AISECNP_DIST_ID" ]; then
-        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        # Not created yet: no lookup and no summary line until its levelupstudyhub.com id is written
         print_info "Skipping AI Security: Nonprofit Edition: its site isn't created yet and AISECNP_DIST_ID is empty (docs/launch-nonprofit-editions.md)"
     else
         run_site aisecnp deploy_aisecnp "$AISECNP_DIST_ID"
     fi
     echo ""
     if [ -z "$WORKFIN_DIST_ID" ]; then
-        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        # Not created yet: no lookup and no summary line until its levelupstudyhub.com id is written
         print_info "Skipping Working with AI: Finance Edition: its site isn't created yet and WORKFIN_DIST_ID is empty (docs/launch-finance-editions.md)"
     else
         run_site workfin deploy_workfin "$WORKFIN_DIST_ID"
     fi
     echo ""
     if [ -z "$AISECFIN_DIST_ID" ]; then
-        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        # Not created yet: no lookup and no summary line until its levelupstudyhub.com id is written
         print_info "Skipping AI Security: Finance Edition: its site isn't created yet and AISECFIN_DIST_ID is empty (docs/launch-finance-editions.md)"
     else
         run_site aisecfin deploy_aisecfin "$AISECFIN_DIST_ID"
     fi
     echo ""
     if [ -z "$AISECHC_DIST_ID" ]; then
-        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        # Not created yet: no lookup and no summary line until its levelupstudyhub.com id is written
         print_info "Skipping AI Security: Healthcare Back Office Edition: its site isn't created yet and AISECHC_DIST_ID is empty (docs/launch-healthcare-government-editions.md)"
     else
         run_site aisechc deploy_aisechc "$AISECHC_DIST_ID"
     fi
     echo ""
     if [ -z "$AISECGOV_DIST_ID" ]; then
-        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        # Not created yet: no lookup and no summary line until its levelupstudyhub.com id is written
         print_info "Skipping AI Security: Government and Public Sector Edition: its site isn't created yet and AISECGOV_DIST_ID is empty (docs/launch-healthcare-government-editions.md)"
     else
         run_site aisecgov deploy_aisecgov "$AISECGOV_DIST_ID"
     fi
     echo ""
     if [ -z "$WORKCORP_DIST_ID" ]; then
-        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        # Not created yet: no lookup and no summary line until its levelupstudyhub.com id is written
         print_info "Skipping Working with AI: Corporate Edition: its site isn't created yet and WORKCORP_DIST_ID is empty (docs/launch-corporate-tech-editions.md)"
     else
         run_site workcorp deploy_workcorp "$WORKCORP_DIST_ID"
     fi
     echo ""
     if [ -z "$WORKTECH_DIST_ID" ]; then
-        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        # Not created yet: no lookup and no summary line until its levelupstudyhub.com id is written
         print_info "Skipping Working with AI: Tech Edition: its site isn't created yet and WORKTECH_DIST_ID is empty (docs/launch-corporate-tech-editions.md)"
     else
         run_site worktech deploy_worktech "$WORKTECH_DIST_ID"
     fi
     echo ""
     if [ -z "$WORKDATA_DIST_ID" ]; then
-        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        # Not created yet: no lookup and no summary line until its levelupstudyhub.com id is written
         print_info "Skipping Working with AI: Data Edition: its site isn't created yet and WORKDATA_DIST_ID is empty (docs/launch-data-edition.md)"
     else
         run_site workdata deploy_workdata "$WORKDATA_DIST_ID"
@@ -1007,43 +1032,43 @@ deploy_all() {
     summary_line python "🐍 Python: https://python.levelupstudyhub.com"
     summary_line js "🟨 JavaScript: https://js.levelupstudyhub.com"
     summary_line typescript "🔷 TypeScript: https://typescript.levelupstudyhub.com"
-    summary_line spanish "ñ  Tech Spanish: https://spanish.aws-study-flashcards-app.com"
-    summary_line react "⚛️  React: https://react.aws-study-flashcards-app.com"
-    summary_line tech "🧰 Tech Basics: https://tech.aws-study-flashcards-app.com"
-    summary_line maps "🗺️  GIS: https://maps.aws-study-flashcards-app.com"
-    summary_line analytics "📊 Data Analytics: https://analytics.aws-study-flashcards-app.com"
+    summary_line spanish "ñ  Tech Spanish: https://spanish.levelupstudyhub.com"
+    summary_line react "⚛️  React: https://react.levelupstudyhub.com"
+    summary_line tech "🧰 Tech Basics: https://tech.levelupstudyhub.com"
+    summary_line maps "🗺️  GIS: https://maps.levelupstudyhub.com"
+    summary_line analytics "📊 Data Analytics: https://analytics.levelupstudyhub.com"
     if [ -n "$WORK_DIST_ID" ]; then
-        summary_line work "🤝 Working with AI: https://work.aws-study-flashcards-app.com"
+        summary_line work "🤝 Working with AI: https://work.levelupstudyhub.com"
     fi
     if [ -n "$AISEC_DIST_ID" ]; then
-        summary_line aisec "🔐 AI Security: https://ai-security.aws-study-flashcards-app.com"
+        summary_line aisec "🔐 AI Security: https://ai-security.levelupstudyhub.com"
     fi
     if [ -n "$WORKNP_DIST_ID" ]; then
-        summary_line worknp "🌱 Working with AI (Nonprofit): https://work-nonprofit.aws-study-flashcards-app.com"
+        summary_line worknp "🌱 Working with AI (Nonprofit): https://work-nonprofit.levelupstudyhub.com"
     fi
     if [ -n "$AISECNP_DIST_ID" ]; then
-        summary_line aisecnp "🛡️  AI Security (Nonprofit): https://ai-security-nonprofit.aws-study-flashcards-app.com"
+        summary_line aisecnp "🛡️  AI Security (Nonprofit): https://ai-security-nonprofit.levelupstudyhub.com"
     fi
     if [ -n "$WORKFIN_DIST_ID" ]; then
-        summary_line workfin "📈 Working with AI (Finance): https://work-finance.aws-study-flashcards-app.com"
+        summary_line workfin "📈 Working with AI (Finance): https://work-finance.levelupstudyhub.com"
     fi
     if [ -n "$AISECFIN_DIST_ID" ]; then
-        summary_line aisecfin "🔏 AI Security (Finance): https://ai-security-finance.aws-study-flashcards-app.com"
+        summary_line aisecfin "🔏 AI Security (Finance): https://ai-security-finance.levelupstudyhub.com"
     fi
     if [ -n "$AISECHC_DIST_ID" ]; then
-        summary_line aisechc "🩺 AI Security (Healthcare): https://ai-security-healthcare.aws-study-flashcards-app.com"
+        summary_line aisechc "🩺 AI Security (Healthcare): https://ai-security-healthcare.levelupstudyhub.com"
     fi
     if [ -n "$AISECGOV_DIST_ID" ]; then
-        summary_line aisecgov "🏛️  AI Security (Government): https://ai-security-government.aws-study-flashcards-app.com"
+        summary_line aisecgov "🏛️  AI Security (Government): https://ai-security-government.levelupstudyhub.com"
     fi
     if [ -n "$WORKCORP_DIST_ID" ]; then
-        summary_line workcorp "🏢 Working with AI (Corporate): https://work-corporate.aws-study-flashcards-app.com"
+        summary_line workcorp "🏢 Working with AI (Corporate): https://work-corporate.levelupstudyhub.com"
     fi
     if [ -n "$WORKTECH_DIST_ID" ]; then
-        summary_line worktech "🛠️  Working with AI (Tech): https://work-tech.aws-study-flashcards-app.com"
+        summary_line worktech "🛠️  Working with AI (Tech): https://work-tech.levelupstudyhub.com"
     fi
     if [ -n "$WORKDATA_DIST_ID" ]; then
-        summary_line workdata "🧮 Working with AI (Data): https://work-data.aws-study-flashcards-app.com"
+        summary_line workdata "🧮 Working with AI (Data): https://work-data.levelupstudyhub.com"
     fi
     summary_line tutorials "📚 Tuts:  https://tutorials.levelupstudyhub.com"
     echo ""
@@ -1155,7 +1180,7 @@ case "${1:-}" in
         echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|work-corporate|work-tech|work-data|tutorials|next|newsletter]"
         echo ""
         echo "Options:"
-        echo "  all    Deploy every site (Tech Spanish and React once their sites exist)"
+        echo "  all    Deploy every site (a new course site once its id is written or it is found by name)"
         echo "  hub    Deploy Study Hub Homepage only"
         echo "  cloud  Deploy Cloud Practitioner Game only"
         echo "  ai     Deploy AI Study Game only"

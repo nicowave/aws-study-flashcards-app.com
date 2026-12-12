@@ -6,7 +6,7 @@ import { TRACKS, NEW_COURSES, GIS_CARD, GO_TO, GO_TO_LINE, trackOf } from '../da
 import { goToRows } from '../data/goTo';
 import { PRODUCT_MONTHLY, PRODUCT_YEARLY, PRO_YEARLY } from '../data/prices';
 import { PROMOTIONS } from '../services/offers';
-import { SITE_SUBDOMAINS } from '../config/auth.config';
+import { SITE_SUBDOMAINS, NEW_NAME_SUBDOMAINS } from '../config/auth.config';
 
 // Pretend the page was opened on a third name, so a link written with either name shows it went through onThisName.
 vi.mock('../config/auth.config', async (importOriginal) => ({
@@ -83,12 +83,13 @@ describe('CodingCourses', () => {
       }
     });
 
-    // A site outside SITE_SUBDOMAINS has no door on the new name yet, and onThisName leaves its link as written.
-    it('writes a course on the new name only once its site answers there', () => {
+    // Every course is written with the public name: a site on both names (SITE_SUBDOMAINS) follows the page
+    // through onThisName, and every newer course lives on levelupstudyhub.com only (NEW_NAME_SUBDOMAINS).
+    it('writes every course with the new name, each a site on both names or on the new name only', () => {
       for (const c of [...COURSES, ...OTHER_COURSES]) {
         const [sub, ...root] = new URL(c.url).hostname.split('.');
-        if (SITE_SUBDOMAINS.includes(sub)) expect(root.join('.')).toBe('levelupstudyhub.com');
-        else expect(root.join('.')).toBe('aws-study-flashcards-app.com');
+        expect([c.id, root.join('.')]).toEqual([c.id, 'levelupstudyhub.com']);
+        expect([c.id, SITE_SUBDOMAINS.includes(sub) || NEW_NAME_SUBDOMAINS.includes(sub)]).toEqual([c.id, true]);
       }
     });
 

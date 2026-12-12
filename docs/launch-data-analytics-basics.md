@@ -1,19 +1,20 @@
 # Launch: Data Analytics Basics (analytics.)
 
-The first course of the Data Analytics track (`docs/courses-roadmap.md`, "Skills-for-work catalog", "First course to build now: Data Analytics Basics"). Its site answers at **analytics.aws-study-flashcards-app.com** (name kept by the owner on 2026-12-10; site created the same day, step 1).
+The first course of the Data Analytics track (`docs/courses-roadmap.md`, "Skills-for-work catalog", "First course to build now: Data Analytics Basics"). Its address is **analytics.levelupstudyhub.com** (name kept by the owner on 2026-12-10; owner, 2026-12-12: every course site lives on levelupstudyhub.com). Its first site, on the old name (`analytics.aws-study-flashcards-app.com`), was created on 2026-12-10 and stays until the domain switch redirects old hosts; the levelupstudyhub.com twin is step 1.
 
 **What the code already has:**
 
 - the course folder (`aws-coding-courses/src/courses/data-analytics-basics/`): its own Start here and all seven tutorials (Start here and Tutorial 1 free), with development-sector examples on made-up data (#188);
 - the engine pieces it needs: the `spot` and `answer` step kinds and `svgChart()`;
-- `./deploy.sh analytics` and `./deploy.sh all`, which deploy to CloudFront `E1GE02L9RAWHFW` (`ANALYTICS_DIST_ID`);
+- `./deploy.sh analytics` and `./deploy.sh all`, which deploy to the old-name CloudFront `E1GE02L9RAWHFW` (`ANALYTICS_DIST_ID`) and, once it exists, the levelupstudyhub.com twin (`ANALYTICS_NEW_DIST_ID`), printing the new address;
+- `analytics` in `NEW_NAME_SUBDOMAINS` (`auth.config.js`): every link to the course goes to analytics.levelupstudyhub.com;
 - the site's addresses in the backend's sign-in and checkout-return lists, under both names, and the course id in the progress API (`CERT_IDS`);
 - the plan `data-analytics-basics` in every product list (`PRODUCTS`, `ALL_PRODUCTS`, `PRODUCT_ENV`, `PRICE_PRODUCTS`, the setup script, `access-codes.mjs`): the 12th product, in the second interval-switch group with Understanding GIS (and Tech Basics, the 13th);
 - its share-image entry in `aws-study-homepage/scripts/build-share-images.mjs`.
 
 The hub shows the course as "coming soon" (`aws-study-homepage/src/data/catalog.js`, `NEW_COURSES`), with no price, date or link. Every course footer shows it as "coming soon" too.
 
-**What is left is yours:** the share image (step 4), the Stripe prices and the backend deploy (steps 2 and 3), a first deploy (step 5), then the go-live pull request (step 6). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
+**What is left is yours:** the levelupstudyhub.com twin (step 1), the share image (step 4), the Stripe prices and the backend deploy (steps 2 and 3), a first deploy (step 5), then the go-live pull request (step 6). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
 
 Run every step from the repo root on your Mac, with the **default** AWS profile.
 
@@ -23,18 +24,29 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 |---|---|---|
 | Course folder and build name | `data-analytics-basics` (`COURSE=data-analytics-basics`, `npm run dev:data-analytics-basics`, `./deploy.sh analytics`) | The course's own name. `analytics` is the site's subdomain. |
 | Plan and cert id | `data-analytics-basics` | Plain id, no `-for-aws`: the course has no AWS in it (roadmap, "How it is sold") |
-| Address | `analytics.aws-study-flashcards-app.com`, old name only for now | Same as Understanding GIS. The plan prefers new sites on levelupstudyhub.com from day one; that needs `create-course-site.mjs` to learn the new name first (roadmap, "Site names"). |
+| Address | `analytics.levelupstudyhub.com` (bucket `analytics.aws-study-flashcards-app.com`) | Owner, 2026-12-12: every course site on levelupstudyhub.com (roadmap, "Site names"). The old-name distribution stays until the domain switch |
 | Stripe env names (step 3) | `STRIPE_PRICE_DATA_ANALYTICS_BASICS_COURSE_MONTHLY` / `_YEARLY` | Like `REACT_COURSE` and `UNDERSTANDING_GIS_COURSE` |
 | Price | $11/month or $69/year, renews automatically, included in Pro | Same as every course (owner, 2026-12-08) |
 | Practice AI answers | Written in advance, never a live model | Free, private and testable (roadmap, "The courses, briefly") |
 
 ## Renaming the site
 
-Too late now: the site exists under `analytics.`. A rename would mean a new site (step 1 again), the name changed in `deploy.sh`, `scripts/deploy.test.mjs`, the course's `meta.json`, `courseSites.js`, `auth.config.test.js`, `ALLOWED_ORIGINS` and `SITE_ORIGINS`, and the old site taken down.
+Too late now: the site exists under `analytics.`. A rename would mean a new site (step 1 again), the name changed in `deploy.sh`, `scripts/deploy.test.mjs`, `scripts/create-course-site.mjs`, the course's `meta.json`, `courseSites.js`, `NEW_NAME_SUBDOMAINS` in all seven `auth.config.js` copies, `auth.config.test.js`, `ALLOWED_ORIGINS` and `SITE_ORIGINS`, and the old site taken down.
 
-## 1. Create the site (S3, CloudFront, DNS) (done 2026-12-10)
+## 1. Create the site (S3, CloudFront, DNS)
 
-The owner ran `node scripts/create-course-site.mjs --from typescript --to analytics --apply`. CloudFront id: `E1GE02L9RAWHFW`, now in `ANALYTICS_DIST_ID` in `deploy.sh`; `analytics` is in `./deploy.sh all` (skipped with a note if the id is ever blanked and no site is found), with its rows in `scripts/deploy.test.mjs`. That test also fails if the id is another site's: the script prints the TypeScript site's id as its source, and that one was nearly pasted here.
+- [x] **Old-name site** (2026-12-10): the owner ran `node scripts/create-course-site.mjs --from typescript --to analytics --apply`, as the script then worked. CloudFront id: `E1GE02L9RAWHFW` (`analytics.aws-study-flashcards-app.com`), now in `ANALYTICS_DIST_ID` in `deploy.sh`; `analytics` is in `./deploy.sh all` (skipped with a note if the id is ever blanked and no site is found), with its rows in `scripts/deploy.test.mjs`. That test also fails if the id is another site's: the script prints the TypeScript site's id as its source, and that one was nearly pasted here.
+- [ ] **The levelupstudyhub.com twin**, on the same bucket. The script now copies the live `typescript.levelupstudyhub.com` distribution under `analytics.levelupstudyhub.com` only, reuses the bucket (its policy only gains the new distribution) and leaves the old one alone. The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. Read the plan, then create:
+
+  ```bash
+  node scripts/create-course-site.mjs --from typescript --to analytics
+  ```
+
+  ```bash
+  node scripts/create-course-site.mjs --from typescript --to analytics --apply
+  ```
+
+  Write the id it prints in `deploy.sh` as `ANALYTICS_NEW_DIST_ID="E…"` (the new id, not the TypeScript source it also prints) and in the CLAUDE.md Apps row. Until then `./deploy.sh analytics` deploys to the old-name distribution alone and says how to make the twin; afterwards every deploy clears both. If the script reports "No Route 53 record to copy", the levelupstudyhub.com zone lives somewhere else (not known yet): point `analytics.levelupstudyhub.com` at the CloudFront domain it prints, there.
 
 ## 2 and 3. Prices, then the backend (one `cdk deploy` for both)
 
@@ -85,7 +97,7 @@ The deploy also carries the site's addresses to the API's CORS rules. Until it r
 
 ## 4. Share image
 
-The entry is in `aws-study-homepage/scripts/build-share-images.mjs`. Draw the picture on the Mac, so its font matches the other share images, then deploy the hub:
+The entry is in `aws-study-homepage/scripts/build-share-images.mjs` (it prints `analytics.levelupstudyhub.com`). Draw the picture on the Mac, so its font matches the other share images, then deploy the hub:
 
 ```bash
 (cd aws-study-homepage && node scripts/build-share-images.mjs --site=data-analytics-basics)
@@ -111,7 +123,7 @@ Ask Claude for the launch pull request. It:
 
 - sets `live: true` in `aws-coding-courses/src/shared/courseSites.js`;
 - moves the course from `NEW_COURSES` (`aws-study-homepage/src/data/catalog.js`) to `OTHER_COURSES` in `aws-study-homepage/src/data/courses.js`, with its plan, url, counts and `live`;
-- updates the hub's first hero slide if this is the first live skills-for-work course (`catalog.test.js` checks its subtitle).
+- updates the hub's first hero slide (`every-job` in `heroSlides.js`) if this is the first live skills-for-work course (`catalog.test.js` checks its subtitle); the Courses section's "Answers from your data" row then links to the course.
 
 Deploy the hub and every course after it merges.
 

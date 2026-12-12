@@ -100,10 +100,11 @@ All 8 modules and Start here are written. What is left is the launch, in `docs/l
   - **Flashcard chips:** the glossary group's name and the direction ("Inglés → español"), in the interface language. Other courses' tags show as before.
   - Also: Spanish percentages written one way (12%, not 12 %); three "Change this:" terms shown to learners without their accents (*se cayó*, *depósito*, *cuenta raíz*).
   - Still open, not blocking: "AWS's Spanish docs say…" has no links (`sources.mjs` has them); scenario dates are written for 2026; "~0.5 h" uses a decimal point in Spanish too; the glossary's `pending` source checks (Fundéu, DLE, docs.github.com/es); a native reader from each region.
-- [ ] **Owner:** create the site (`create-course-site.mjs --from typescript --to spanish --apply`)
+- [x] **Owner:** create the site: done 2026-11-26 on the old name (CloudFront `ED5TOS0C03S4Z`, `SPANISH_DIST_ID`)
+- [ ] **Owner:** its levelupstudyhub.com twin (`create-course-site.mjs --from typescript --to spanish --apply`, id in `SPANISH_NEW_DIST_ID`; owner decision 2026-12-12: every course site on the new name)
 - [ ] **Owner:** Stripe prices in `aws-backend/.env`, then `cdk deploy`
-- [ ] **Owner:** share image, `./deploy.sh hub`, `./deploy.sh spanish`
-- [ ] **Code, after the owner's steps:** flip `live: true` (hub `courses.js`, `courseSites.js`, `llms.txt`), as step 5 of the launch doc says
+- [ ] **Owner:** redraw the share image with the new address, `./deploy.sh hub`, `./deploy.sh spanish`
+- [ ] **Code, after the owner's steps:** flip `live: true` (hub `courses.js`, `courseSites.js` and its footer test in `courses.test.js`, `llms.txt`, where its "Coming soon" line goes), as step 5 of the launch doc says
 
 ### React for AWS — a new course, 2027 or earlier
 
@@ -432,7 +433,7 @@ Set by engine cost and by what the owner named. Calendar time is not estimated. 
 - **Proposed subdomains** (the owner picks): `analytics.` (Data Analytics Basics), `tech.` (Tech Basics), `work.` (AI at Work), `security.`, `sheets.`, `sql.`, `dashboards.`, `automate.`, `stats.`, `pydata.`.
   - `ai.` is the AI Practitioner game.
   - Keep `data.` free for a possible multi-course data site later. That site is real engine work: a course picker, the course in the address, progress per course. Revisit it once four data courses are live.
-- **New sites should start on levelupstudyhub.com.** Today `--from typescript` copies a site that answers only to the old name, as Spanish and React do. A non-AWS course under `*.aws-study-flashcards-app.com` sends the wrong message. Teach the script to create the new name too (small to medium, a scripts change plus tests) before the first launch.
+- [x] **New sites start on levelupstudyhub.com.** Decided by the owner on 2026-12-12, for every course site ("hardly any users" on the old name). `create-course-site.mjs` now copies `typescript.levelupstudyhub.com` and makes `<sub>.levelupstudyhub.com` only (`--old-name` keeps the old behaviour). The five sites made on the old name first (spanish., react., maps., tech., analytics.) get a levelupstudyhub.com twin on the same bucket (`<X>_NEW_DIST_ID`); the eleven without a site (work., ai-security. and the nine editions) get only the new name. `NEW_NAME_SUBDOMAINS` in `auth.config.js` sends every link to them to the new name. Details: `docs/domain-switch.md`, "New course sites: levelupstudyhub.com only".
 
 ### Tech Spanish: what "finish it" means now
 
@@ -481,14 +482,14 @@ It is the fastest revenue on this list, because no content work is left.
 - [ ] **First two courses: Data Analytics Basics, then Tech Basics for Everyone,** the two the owner named. AI at Work comes third and reuses their engine piece. *Recommendation: yes.* If you want AI at Work first, it costs about the same and has the strongest demand signal.
 - [ ] **The do it / check it / show it format,** with a "check the AI" tutorial in every new course and practice AI answers written in advance (never a live model). *Recommendation: yes.*
 - [ ] **The two outlines above** (Data Analytics Basics 0–7, Tech Basics 0–8). *Recommendation: approve as written. Each tutorial reads its facts on the day.*
-- [ ] **The Stripe portal split** as the first code change, before GIS or any new course is sold. *Recommendation: yes.*
+- [x] **The Stripe portal split** as the first code change, before GIS or any new course is sold. *Recommendation: yes.* Decided 2026-12-08 (log: "Owner chose to split Stripe's interval-switch portal into groups of 10 products"); merged 2026-12-09 (#158).
 - [ ] **Per-course pricing plus Pro, with no track subscription yet.** *Recommendation: yes.*
 - [ ] **A product registry file,** so each course is one edit. *Recommendation: yes, in its own small pull request.*
-- [ ] **New sites on levelupstudyhub.com from day one,** by teaching `create-course-site.mjs` the new name. *Recommendation: yes, before the first launch.*
-- [ ] **Subdomains:** `analytics.` and `tech.` for the first two (`tech.` confirmed by the owner 2026-12-09). *Recommendation: these, or your own, before `--apply`.*
+- [x] **New sites on levelupstudyhub.com from day one,** by teaching `create-course-site.mjs` the new name. *Recommendation: yes, before the first launch.* Decided 2026-12-12 for every course site, the five made on the old name included (see "Site names").
+- [x] **Subdomains:** `analytics.` and `tech.` for the first two (`tech.` confirmed by the owner 2026-12-09). *Recommendation: these, or your own, before `--apply`.* Decided: log 2026-12-09 ("the owner confirmed `tech.`") and 2026-12-10 ("The site keeps the name `analytics.`"); both sites created.
 - [ ] **Homepage reorder now,** with coming-soon cards, before the first new course is live. *Recommendation: yes. The owner asked to stop opening with AWS.*
 - [ ] **Coding and AWS courses:** kept, sold and in Pro, with no new tutorials until three data courses are live. *Recommendation: yes.*
-- [ ] **Tech Spanish:** schedule the launch steps, and optionally add Module 9 (data and AI vocabulary). *Recommendation: launch now. Module 9 after.*
+- [x] **Tech Spanish:** schedule the launch steps, and optionally add Module 9 (data and AI vocabulary). *Recommendation: launch now. Module 9 after.* Decided 2026-12-10 (log: "The owner chose to launch the five written courses together (React, Data Analytics Basics, Understanding GIS, Tech Spanish, Tech Basics)"). Module 9 not scheduled.
 
 ## AI-first catalog (owner, 2026-12-10)
 
@@ -508,7 +509,7 @@ It is the fastest revenue on this list, because no content work is left.
 
 ### Flagship: Working with AI to Level Up Your Career (Start here + 6 tutorials)
 
-Course and plan id `working-with-ai`; folder `aws-coding-courses/src/courses/working-with-ai/`; site `work.` (old name only until work.levelupstudyhub.com exists); mark `AI`, accent `#7ee0ff`. Launch steps: `docs/launch-working-with-ai.md`.
+Course and plan id `working-with-ai`; folder `aws-coding-courses/src/courses/working-with-ai/`; site `work.levelupstudyhub.com` (new name only, owner 2026-12-12); mark `AI`, accent `#7ee0ff`. Launch steps: `docs/launch-working-with-ai.md`.
 
 | # | Tutorial (slug) | What it teaches | State |
 |---|---|---|---|
@@ -524,7 +525,7 @@ Core tutorials stay sector-neutral, with examples from mixed sectors. Each tutor
 
 ### AI Security (core, then sector editions)
 
-A second course in the track, for any office worker whose team uses AI: defence and habits only (no attack recipes, no ways around an employer's controls, Build it steps never test or attack a real system). Course and plan id `ai-security`; folder `aws-coding-courses/src/courses/ai-security/`; site `ai-security.` (old name only until ai-security.levelupstudyhub.com exists); mark `SEC`, accent `#7ee0ff`. Launch steps: `docs/launch-ai-security.md`. Built on the NIST AI Risk Management Framework (NIST AI 100-1), its Generative AI Profile (NIST AI 600-1) and the OWASP Top 10 for LLM Applications 2025, read on the day.
+A second course in the track, for any office worker whose team uses AI: defence and habits only (no attack recipes, no ways around an employer's controls, Build it steps never test or attack a real system). Course and plan id `ai-security`; folder `aws-coding-courses/src/courses/ai-security/`; site `ai-security.levelupstudyhub.com` (new name only, owner 2026-12-12); mark `SEC`, accent `#7ee0ff`. Launch steps: `docs/launch-ai-security.md`. Built on the NIST AI Risk Management Framework (NIST AI 100-1), its Generative AI Profile (NIST AI 600-1) and the OWASP Top 10 for LLM Applications 2025, read on the day.
 
 | # | Tutorial (slug) | What it teaches | State |
 |---|---|---|---|
@@ -548,14 +549,15 @@ Separate products that share the core tutorials and swap the examples and a sect
 - **One wrapper file per core tutorial**, with the core's file name, that returns `editionOf(core, { replace, after, ...fields })` (`aws-coding-courses/src/shared/edition.js`): the core tutorial with some steps swapped for sector examples. A swapped step keeps the core step's id; an unknown id throws. Each wrapper swaps the core's check-the-AI and ticket steps and every step that tells or depends on their example, and exports `FACTS` for any figure a swapped step quotes.
 - **One sector tutorial** of its own, placed right before the core's show-it piece, which is renumbered with a field override (`number`).
 - **The core files are never edited for an edition.** Renaming a core step id breaks the edition that swaps it, on purpose: run the editions' tests after editing a core.
-- **Separate products**: each edition gets its own plan id and Stripe prices at launch; the pricing tier is the owner's decision. Until then an edition is in the backend's site and progress lists only.
+- **Separate products**: each edition gets its own plan id and Stripe prices at launch. **Price tier decided by the owner on 2026-12-12:** the same $11 a month or $69 a year as every course, and included in Pro. Until its launch an edition is in the backend's site and progress lists only.
+- **On the hub (owner, 2026-12-12):** no card of their own. One "For your sector" line under each core course's card links its editions.
 - **Footers leave editions out** (`edition: '<core id>'` in `courseSites.js`; `siblingsOf` skips them): a dozen sector editions would swamp every course's footer. An edition's own footer lists the core courses.
 
 Launch steps for the first two: `docs/launch-nonprofit-editions.md`. Both are written (2026-12-11): every tutorial of A and B below is published, and each edition's `course.test.js` checks the sharing (core slugs and step ids kept, at least one step swapped, every ticket and, where the core example isn't already a nonprofit one, every check-the-AI step swapped, the core untouched), the owner's rules and every `FACTS` figure.
 
 #### A. Working with AI: Nonprofit and Development Edition (Start here + 7, 12 hours)
 
-Course and plan id `working-with-ai-nonprofit`; folder `aws-coding-courses/src/courses/working-with-ai-nonprofit/`; site `work-nonprofit.` (old name only); core `working-with-ai`. For staff and volunteers at nonprofits, charities, foundations, community organizations and development organizations.
+Course and plan id `working-with-ai-nonprofit`; folder `aws-coding-courses/src/courses/working-with-ai-nonprofit/`; site `work-nonprofit.` (levelupstudyhub.com only); core `working-with-ai`. For staff and volunteers at nonprofits, charities, foundations, community organizations and development organizations.
 
 | # | Tutorial (slug) | From | State |
 |---|---|---|---|
@@ -570,7 +572,7 @@ Course and plan id `working-with-ai-nonprofit`; folder `aws-coding-courses/src/c
 
 #### B. AI Security: Nonprofit Edition (Start here + 6, 10 hours)
 
-Course and plan id `ai-security-nonprofit`; folder `aws-coding-courses/src/courses/ai-security-nonprofit/`; site `ai-security-nonprofit.` (old name only); core `ai-security`. Defence and habits only, as in the core.
+Course and plan id `ai-security-nonprofit`; folder `aws-coding-courses/src/courses/ai-security-nonprofit/`; site `ai-security-nonprofit.` (levelupstudyhub.com only); core `ai-security`. Defence and habits only, as in the core.
 
 | # | Tutorial (slug) | From | State |
 |---|---|---|---|
@@ -586,7 +588,7 @@ Course and plan id `ai-security-nonprofit`; folder `aws-coding-courses/src/cours
 
 #### C. Working with AI: Finance Edition (Start here + 7, 12 hours)
 
-Course and plan id `working-with-ai-finance`; folder `aws-coding-courses/src/courses/working-with-ai-finance/`; site `work-finance.` (old name only); core `working-with-ai`.
+Course and plan id `working-with-ai-finance`; folder `aws-coding-courses/src/courses/working-with-ai-finance/`; site `work-finance.` (levelupstudyhub.com only); core `working-with-ai`.
 
 | # | Tutorial (slug) | From | State |
 |---|---|---|---|
@@ -601,7 +603,7 @@ Course and plan id `working-with-ai-finance`; folder `aws-coding-courses/src/cou
 
 #### D. AI Security: Finance Edition (Start here + 6, 10 hours)
 
-Course and plan id `ai-security-finance`; folder `aws-coding-courses/src/courses/ai-security-finance/`; site `ai-security-finance.` (old name only); core `ai-security`. Defence and habits only, as in the core.
+Course and plan id `ai-security-finance`; folder `aws-coding-courses/src/courses/ai-security-finance/`; site `ai-security-finance.` (levelupstudyhub.com only); core `ai-security`. Defence and habits only, as in the core.
 
 | # | Tutorial (slug) | From | State |
 |---|---|---|---|
@@ -621,7 +623,7 @@ Launch steps: `docs/launch-healthcare-government-editions.md`. Written (2026-12-
 
 #### E. AI Security: Healthcare Back Office Edition (Start here + 6, 10 hours)
 
-Course and plan id `ai-security-healthcare`; folder `aws-coding-courses/src/courses/ai-security-healthcare/`; site `ai-security-healthcare.` (old name only); core `ai-security`. Defence and habits only, as in the core.
+Course and plan id `ai-security-healthcare`; folder `aws-coding-courses/src/courses/ai-security-healthcare/`; site `ai-security-healthcare.` (levelupstudyhub.com only); core `ai-security`. Defence and habits only, as in the core.
 
 | # | Tutorial (slug) | From | State |
 |---|---|---|---|
@@ -635,7 +637,7 @@ Course and plan id `ai-security-healthcare`; folder `aws-coding-courses/src/cour
 
 #### F. AI Security: Government and Public Sector Edition (Start here + 6, 10 hours)
 
-Course and plan id `ai-security-government`; folder `aws-coding-courses/src/courses/ai-security-government/`; site `ai-security-government.` (old name only); core `ai-security`. Defence and habits only, as in the core; "agency" where the core says "employer".
+Course and plan id `ai-security-government`; folder `aws-coding-courses/src/courses/ai-security-government/`; site `ai-security-government.` (levelupstudyhub.com only); core `ai-security`. Defence and habits only, as in the core; "agency" where the core says "employer".
 
 | # | Tutorial (slug) | From | State |
 |---|---|---|---|
@@ -655,7 +657,7 @@ Launch steps: `docs/launch-corporate-tech-editions.md`. Written (2026-12-11): bo
 
 #### G. Working with AI: Corporate Edition (Start here + 7)
 
-Course and plan id `working-with-ai-corporate`; folder `aws-coding-courses/src/courses/working-with-ai-corporate/`; site `work-corporate.` (old name only); core `working-with-ai`.
+Course and plan id `working-with-ai-corporate`; folder `aws-coding-courses/src/courses/working-with-ai-corporate/`; site `work-corporate.` (levelupstudyhub.com only); core `working-with-ai`.
 
 | # | Tutorial (slug) | From | State |
 |---|---|---|---|
@@ -670,7 +672,7 @@ Course and plan id `working-with-ai-corporate`; folder `aws-coding-courses/src/c
 
 #### H. Working with AI: Tech Edition (Start here + 7)
 
-Course and plan id `working-with-ai-tech`; folder `aws-coding-courses/src/courses/working-with-ai-tech/`; site `work-tech.` (old name only); core `working-with-ai`.
+Course and plan id `working-with-ai-tech`; folder `aws-coding-courses/src/courses/working-with-ai-tech/`; site `work-tech.` (levelupstudyhub.com only); core `working-with-ai`.
 
 | # | Tutorial (slug) | From | State |
 |---|---|---|---|
@@ -689,7 +691,7 @@ Launch steps: `docs/launch-data-edition.md`. Written (2026-12-11): the folder wi
 
 #### I. Working with AI: Data Edition (Start here + 7)
 
-Course and plan id `working-with-ai-data`; folder `aws-coding-courses/src/courses/working-with-ai-data/`; site `work-data.` (old name only); core `working-with-ai`.
+Course and plan id `working-with-ai-data`; folder `aws-coding-courses/src/courses/working-with-ai-data/`; site `work-data.` (levelupstudyhub.com only); core `working-with-ai`.
 
 | # | Tutorial (slug) | From | State |
 |---|---|---|---|
@@ -709,7 +711,7 @@ Course and plan id `working-with-ai-data`; folder `aws-coding-courses/src/course
 3. AI Security core.
 4. Editions in pairs: nonprofit first, then finance, then healthcare and government, then corporate and tech (written 2026-12-11), then data, a single edition (written 2026-12-11).
 
-**Site names:** `work.` (flagship), `work-<sector>.` (its editions), `ai-security.` and `ai-security-<sector>.`. **Pricing tiers** for editions: to be discussed with the owner later.
+**Site names:** `work.` (flagship), `work-<sector>.` (its editions), `ai-security.` and `ai-security-<sector>.`. **Pricing tiers** for editions: decided 2026-12-12, the same as every course ($11 a month or $69 a year, included in Pro). Every site is on levelupstudyhub.com only (owner, 2026-12-12).
 
 ## Priority order
 
@@ -758,7 +760,7 @@ Each tutorial's pull request also carries, or says why not:
 - [ ] **Priorities:** change the order above if it is wrong.
 - [x] **React:** yes, as its own course, 2027 or earlier (2026-11-28).
 - [x] **TypeScript at six tutorials:** yes (2026-11-30). "Never trust input" is not written; TypeScript 4 covers it.
-- [x] **GIS track:** every recommendation confirmed (2026-12-08). Still open: the first site's name (`maps.` proposed).
+- [x] **GIS track:** every recommendation confirmed (2026-12-08). The first site's name is `maps.` (site created 2026-12-10).
 - [x] **React, where in the order:** stays at 14 and starts in January (2026-11-30, option A): finish the courses already on sale first. The trial prototype is kept on the branch `claude/react-trial-prototype` (not for merging: its `public/practice/` would ship in every course build).
 
 ## Found along the way, not fixed
@@ -856,3 +858,4 @@ From CLAUDE.md, "Open work". Both belong to the certification games and come aft
 - 2026-12-11: both corporate and tech editions written. Every core tutorial's work ticket and check-the-AI step swapped for sector examples (G: a manufacturer's purchase card policy, a retailer's hiring, an insurer's executive assistants, a consulting firm's marketing team, a logistics firm's procurement office, a manufacturer's stoppages, a valve maker's customer, a home-appliance maker's support team; H: a software company's support team, an app maker's release process, a QA team, a solutions engineering team, a reporting software company's support queue, a hospital supplier's service desk; all made up), with every step that told or depended on them (both also swap Tutorial 4's code check); both keep the core's "employer" wording. The sector tutorials *AI for meetings, reports and decisions about people* (G) and *AI with tickets, specs and code you don't write* (H) are registered as Tutorial 6; make-the-case becomes 7; `meta.json` `hours` 12 each. Each edition's `course.test.js` checks the sharing, the owner's rules (made-up companies in `ORGS` named in no other course folder, no office-suite, chat, CRM, HR, ticketing or code-hosting brands; G: no employment law named, an AI never deciding about a person; H: no secret in any example beyond a masked placeholder, an AI never running code or changing production) and every `FACTS` figure. No new outside facts: the editions cite only sources the core already cites.
 - 2026-12-11: the data edition of Working with AI scaffolded, the last Working with AI edition and a single one: *Working with AI: Data Edition* (`working-with-ai-data`, site `work-data.`), not live and not a product yet. Its own Start here (free, written in full, with a downloadable note of the employer's AI rules for data work) and a wrapper per core tutorial through `editionOf`, still the core lesson unchanged, with the show-it piece renumbered 7; it keeps the core's "employer" wording; footers leave it out. Registered in the backend's site and progress lists (not the product lists), `./deploy.sh work-data` (menu entry 27, skipped by `all` until `WORKDATA_DIST_ID` is written), and `docs/launch-data-edition.md`. Sector swaps, the sector tutorial (*AI with formulas, queries and dashboards*) and its `course.test.js` in progress. No new outside facts: the Start here steps cite only the core's sources.
 - 2026-12-11: the data edition written. Every core tutorial's work ticket and check-the-AI step swapped for data-work examples (a regional grocery chain's sales reporting team, a city transit agency's ridership analysts, a university's survey office, a community health program's M&E officer, a warehouse operator's shipping figures, a subscription software company's churn report; all made up), with every step that told or depended on them, Tutorial 4's three pieces of work (formula, query, code) included; it keeps the core's "employer" wording. The sector tutorial *AI with formulas, queries and dashboards* is registered as Tutorial 6 (a sales summary with a wrong base, a dropped region, a claimed cause and a customer's name; a join that drops a new route; a chart caption rewritten to claim no cause; the "send the AI's weekly churn summary to every manager" ticket; a made-up orders table and a formula and query check to download); make-the-case becomes 7; `meta.json` `hours` 12. Its `course.test.js` checks the sharing, the owner's rules (made-up organizations in `ORGS` named in no other course folder, Data Analytics Basics included; no AI, spreadsheet, database, dashboard, chat or office-suite brands; no privacy law named; no personal data in any example table beyond made-up codes; an AI never publishing or emailing a report, changing source data or deciding about a person) and every `FACTS` figure. No new outside facts: the edition cites only sources the core already cites.
+- 2026-12-12: owner decisions. Every course site lives on levelupstudyhub.com, not on the old name (hardly anyone uses it): the five sites made on the old name first (spanish., react., maps., tech., analytics.) get a levelupstudyhub.com twin on the same bucket (`<X>_NEW_DIST_ID`), the eleven without a site get only the new name, `create-course-site.mjs` makes the new name by default (`--old-name` for the old behaviour), and `NEW_NAME_SUBDOMAINS` in `auth.config.js` sends every link to them to the new name (`docs/domain-switch.md`). Sector editions: the same $11 a month or $69 a year as every course, included in Pro, and on the hub one "For your sector" line under each core course's card (no new cards). Decisions list brought up to date from this log (portal split, `tech.` and `analytics.`, the five launched together).

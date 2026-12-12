@@ -1,4 +1,4 @@
-// Data Analytics Basics: analytics.aws-study-flashcards-app.com (the name is the plan's
+// Data Analytics Basics: analytics.levelupstudyhub.com (the name is the plan's
 // proposal; see docs/launch-data-analytics-basics.md). The first course of the Data
 // Analytics track (docs/courses-roadmap.md, "Skills-for-work catalog"). Not live yet:
 // every course footer and the hub show it as coming soon.

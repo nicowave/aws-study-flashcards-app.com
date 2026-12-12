@@ -1,5 +1,5 @@
-// AI Security: Government and Public Sector Edition: ai-security-government.aws-study-flashcards-app.com
-// (ai-security-government.levelupstudyhub.com once that name exists; see
+// AI Security: Government and Public Sector Edition: ai-security-government.levelupstudyhub.com
+// (new name only, owner 2026-12-12; see
 // docs/launch-healthcare-government-editions.md). The fourth sector edition of AI Security
 // (docs/courses-roadmap.md, "AI-first catalog", "Sector editions"): a separate product that shares
 // one core, AI Security (src/courses/ai-security/). For public servants and contractors who handle
