@@ -739,6 +739,61 @@ Rules behind the order: the biggest gap against comparable courses first (testin
 | 13 | JavaScript 8: The weekly digest | JavaScript | practice clock (`scenario.clock`), `invoke.schedule` (EventBridge Scheduler's event), SES mailbox simulator | [x] 2026-11-30 (#125) |
 | 14 | React for AWS: trial of the `react` practice runtime, then the outline for the owner | React (new) | JSX + React in the web runtime | [ ] moves up if the owner wants React before the tutorials above |
 
+## Extra lessons from the owner's private lesson set (proposed 2026-12-12)
+
+**Status: proposal, not built.** On 2026-12-12 the owner asked for nine lessons from his private lesson set (lessons 58 to 66, not in this repo) to be placed in the plan of the Level Up course each one fits. Each lesson is a short read with a diagram and a quiz. Six of them (58, 59, 61, 64, 65, 66) are set at a made-up business on `example-studio.com`; 60, 62 and 63 follow an AI tool's own steps and name no business. None of them is written into a course yet. Each row says where it would go and what has to change first. Nothing here goes live without the owner's yes.
+
+**How the places were chosen.** One reader per lesson read the lesson and the target tutorials on `main` (2026-12-12, commit `a3166fe`) and named the step the lesson deepens. A first fit map had put lessons 59, 61 and 65 in Security at Work; after reading, none of the three fits that course's promise, so they sit in Tech Basics and Bash for AWS below (see "Security at Work" at the end of this section).
+
+**Rules for turning a lesson into course content**, on top of the AI-first catalog rules above:
+- **An extra reading by default:** optional, placed after the step named, one idea in about 450 words, every term defined on first use, and a link back to the tutorial that already defines the basics (DNS, paths, sharing links) instead of defining them again.
+- **Vendor-neutral:** product names, menus, messages and day counts (Google's sign-up and hold messages, Route 53) are examples only, cited from a page read on the day, or cut.
+- **Every example made up and labelled, on a reserved name:** the IANA `example.com` that Tech Basics Tutorial 3 uses, or a `.example` name. The private lessons' `example-studio.com` is not a reserved name, so course versions rename it. No real site, client, rate or story from the owner's own setup: lessons 60 to 66 tell stories from real setups, and 59, 65 and 66 name other real or unreserved domains. Rewrite those parts first.
+- **A person sends:** where a lesson has an AI tool send or publish by itself (60, 62, 63), the course version has a person approve it first, as Working with AI Tutorial 5 requires for anything that leaves the team.
+- **No live AI:** each lesson's "ask your AI" check becomes questions for the learner's employer-approved tool in a Build it step.
+
+### Tech Basics for Everyone
+
+| Lesson | Where | Form | What it adds | State |
+|---|---|---|---|---|
+| 58 How a TXT record proves you own a domain | Tutorial 3 (`networks`), after "Build it: read your own network settings" | extra reading | DNS also holds short public notes (TXT records). Anyone can read a domain's DNS, but only someone who controls it can write to it, so a token there proves control without sharing a password. Points back to the DNS row in "From your laptop to a website: the chain". | [ ] |
+| 65 HTTPS only: the café Wi-Fi part | Tutorial 3 (`networks`), extending "From your laptop to a website: the chain" | extra reading | http travels as readable text, and on café Wi-Fi someone in the middle can read it. https seals it. Once the browser has seen one header (strict-transport-security), it switches to https before anything leaves the laptop on every later visit; only the browsers' preload list covers the very first visit. | [ ] |
+| 60 Attachments by reference: the checksum part | Tutorial 2 (`files-and-folders`), after "Names, types and versions" | extra reading | A checksum is a short fingerprint of every byte of a file: change one byte and it changes completely, and it cannot be turned back into the file. Paired with the file's path, it names one exact version of a file without containing it. | [ ] |
+| 61 Unlisted is not locked | Tutorial 5 (`cloud-and-saas`), after "Roles and sharing links" | extra reading | Extends its "Anyone" link as a key under the doormat: an unlisted site is live for anyone with the link, noindex and robots.txt are signs and not locks, and a real lock is a sign-in or password check on the server. | [ ] |
+| 59 Why a domain is locked for days after an unfinished sign-up | Tutorial 8 (`troubleshoot-like-it`), linked from "The method: four moves, in order" (move 1, the exact message) | extra reading | Two different refusal messages need opposite fixes: one is a safety hold that lifts by itself, the other means another account still holds the domain and someone has to act. Copy the message word for word first. All of it is Google's wording and timings, and Tutorial 8 keeps product messages out of its tickets, so it stays an optional reading with a read-on date, or is dropped when the wording changes. | [ ] |
+
+Practice: the practice shell has no `dig`, and Tech Basics serves Windows and Mac, so lesson 58's lookup stays a look-only step with the Mac command and the Windows one, both read from the vendors' pages on the day.
+
+### Working with AI to Level Up Your Career
+
+| Lesson | Where | Form | What it adds | State |
+|---|---|---|---|---|
+| 60 and 63, as one reading: which exact file left | Tutorial 5 (`human-in-the-loop`), after "The approved tool, not your personal account", before "Check yourself" | extra reading | A tool can pass a short, checkable name (the file's path and its hash) instead of copying the file through the conversation. Ask which exact file was sent, and whether editing it now changes what goes out; a hash that no longer matches lets the tool refuse the send, so ask whether yours does. A person approves the send. | [ ] |
+| 62 One address, many versions | Tutorial 5 (`human-in-the-loop`), same place, after the reading above | extra reading, simplified | Each update to a shared page names the version it started from, so a late writer gets a conflict instead of erasing newer work. After a conflict: re-read, merge, publish again, never force. | [ ] |
+| 66 Settings, not code | Tutorial 4 (`read-what-the-ai-did`), after "Why you need to know the subject the AI works in", for learners whose AI built them a site or a tool | extra reading | Ask the AI which behaviours are settings and which are code, and where each setting lives, so the owner can change prices, switches and links without a developer. Ask what a missing or mistyped setting does: a well-built switch stays on the safe side. A closer fit is *Working with AI: Tech Edition* Tutorial 6 (`tickets-specs-and-code`); the owner picks one. | [ ] |
+
+### Bash for AWS (live)
+
+| Lesson | Where | Form | What it adds | State |
+|---|---|---|---|---|
+| 64 Reading a site's headers with `curl -sI` | Tutorial 1 (`server-health-check`), after "Is the website up? curl and loops", before "Put it together: health-check.sh" | extra reading | The rest of curl's answer: `-I` asks for the headers only, `-L` follows a 301, and headers carry rules visitors never see (caching, noindex, https only). | [ ] |
+| 64, second use | Tutorial 4 (`one-command-deploy`), in "Build it for real", after item 5 (Deploy) | step in Build it | Read back what the deploy set: `curl -sI` on the CloudFront address, piped to `grep -i cache-control`. | [ ] |
+| 63 the `shasum` part | Tutorial 3 (`nightly-backup-to-s3`), a new try step after "Pack a folder with tar", before "Keep only the newest 7, safely" | step | `shasum -a 256` gives the archive a 64-character fingerprint; the same hash after the copy proves it arrived byte for byte. Fits the line "Upload, then verify" that ends the tutorial's "Your first upload" step. | [ ] |
+| 65 and 61, the header parts, as one reading | Tutorial 4 (`one-command-deploy`), after "Cache rules: a year for assets, none for index.html" | extra reading | HSTS `max-age` is how long the browser remembers https-only, not caching. `x-robots-tag` and `/robots.txt` ask search engines to look away and lock nothing. The two headers are checked with `curl -sI` and `grep -i`; `/robots.txt` is a file, read with `curl -s`. `includeSubDomains` makes any subdomain without https unreachable for the whole `max-age`, and browsers that saw the rule keep it. | [ ] |
+
+Engine work, read in `aws-coding-courses/src/engine/shell/commands.js` on 2026-12-12: the practice shell has no `shasum` or `sha256sum`, so the Tutorial 3 step needs one (small). Its `curl` already prints the scenario's headers with `-I`, and accepts `-L` without following redirects, so a graded check on a 301 then a 200 needs redirects added; until then the redirect part stays in the reading.
+
+### Security at Work (no outline yet)
+
+The first fit map put lessons 59, 61 and 65 here. None of them fits the promise on the hub's card (`aws-study-homepage/src/data/catalog.js`: "Spot the scam email, protect your accounts, and know what never goes into an AI tool"): 59 is an administrator's sign-up problem, not an attack on an account, and 61 and 65 are about how a site is published and served. When this course's outline is written, two parts can carry over: 65's café Wi-Fi story for a "protect your accounts" step (what a public network can see, and why https matters), and 61's "unlisted is not locked" for a sharing step. Until then they live in Tech Basics above.
+
+### Decisions for the owner
+
+- [ ] **The places above,** course by course. *Recommendation: yes. No tutorial count changes. The extra readings are optional; the two Bash steps (Tutorial 3's `shasum` step and Tutorial 4's Build it read-back) add a few minutes each, so those tutorials' `hours` and `meta.json` are re-checked when they are written.*
+- [ ] **Security at Work:** leave 59, 61 and 65 out of it as above, or keep them there for its outline.
+- [ ] **Lesson 66:** the flagship's Tutorial 4, or *Working with AI: Tech Edition* Tutorial 6.
+- [ ] **When:** after the AI-first launches in "Priority order". *Recommendation: nothing here moves ahead of them.*
+
 ## With every tutorial
 
 Each tutorial's pull request also carries, or says why not:
