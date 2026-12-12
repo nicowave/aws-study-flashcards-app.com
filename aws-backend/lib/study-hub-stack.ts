@@ -45,6 +45,7 @@ const SITE_ORIGINS = [
   'https://ai-security-government.aws-study-flashcards-app.com',
   'https://work-corporate.aws-study-flashcards-app.com',
   'https://work-tech.aws-study-flashcards-app.com',
+  'https://work-data.aws-study-flashcards-app.com',
   // Moving to levelupstudyhub.com: the new names sign in and call the API
   // too, while the old names above keep working during the move.
   'https://levelupstudyhub.com',
@@ -71,6 +72,7 @@ const SITE_ORIGINS = [
   'https://ai-security-government.levelupstudyhub.com',
   'https://work-corporate.levelupstudyhub.com',
   'https://work-tech.levelupstudyhub.com',
+  'https://work-data.levelupstudyhub.com',
   'http://localhost:5173',
   'http://localhost:5174',
   'http://localhost:5175',

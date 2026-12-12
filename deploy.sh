@@ -4,7 +4,7 @@
 # =============================================================================
 # Deploys the Study Hub Homepage, the certification study games, and Tutorials
 # Run from: ~/dev/sites/aws-study-flashcards.com/
-# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|work-corporate|work-tech|tutorials|newsletter]
+# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|work-corporate|work-tech|work-data|tutorials|newsletter]
 # =============================================================================
 
 set -e  # Exit on any error
@@ -688,6 +688,15 @@ worktech_dist_id() { dist_id_for "$WORKTECH_DIST_ID" "work-tech.aws-study-flashc
 # Old name only: work-tech.levelupstudyhub.com does not exist yet
 deploy_worktech() { deploy_new_course working-with-ai-tech work-tech "${1:-$(worktech_dist_id)}"; }
 
+# Working with AI: Data Edition (COURSE=working-with-ai-data), a sector edition of Working with AI,
+# at work-data. (docs/launch-data-edition.md). Same rules as work-nonprofit above: looked up by name
+# on its own, skipped by "all" with a note while WORKDATA_DIST_ID is empty.
+WORKDATA_DIST_ID=""
+workdata_dist_id() { dist_id_for "$WORKDATA_DIST_ID" "work-data.aws-study-flashcards-app.com"; }
+
+# Old name only: work-data.levelupstudyhub.com does not exist yet
+deploy_workdata() { deploy_new_course working-with-ai-data work-data "${1:-$(workdata_dist_id)}"; }
+
 deploy_tutorials() {
     local site_name="Tutorials (Cognito-gated, static)"
     local site_path="${HOME}/dev/aws/tutorials-site/site"
@@ -967,6 +976,13 @@ deploy_all() {
         run_site worktech deploy_worktech "$WORKTECH_DIST_ID"
     fi
     echo ""
+    if [ -z "$WORKDATA_DIST_ID" ]; then
+        # Not created yet: no lookup, no summary line (launch step 2 adds both, as for Data Analytics Basics)
+        print_info "Skipping Working with AI: Data Edition: its site isn't created yet and WORKDATA_DIST_ID is empty (docs/launch-data-edition.md)"
+    else
+        run_site workdata deploy_workdata "$WORKDATA_DIST_ID"
+    fi
+    echo ""
     run_site tutorials deploy_tutorials
 
     local end_time=$(date +%s)
@@ -1025,6 +1041,9 @@ deploy_all() {
     fi
     if [ -n "$WORKTECH_DIST_ID" ]; then
         summary_line worktech "🛠️  Working with AI (Tech): https://work-tech.aws-study-flashcards-app.com"
+    fi
+    if [ -n "$WORKDATA_DIST_ID" ]; then
+        summary_line workdata "🧮 Working with AI (Data): https://work-data.aws-study-flashcards-app.com"
     fi
     summary_line tutorials "📚 Tuts:  https://tutorials.levelupstudyhub.com"
     echo ""
@@ -1120,6 +1139,9 @@ case "${1:-}" in
     work-tech|worktech)
         deploy_worktech
         ;;
+    work-data|workdata)
+        deploy_workdata
+        ;;
     tutorials|tuts)
         deploy_tutorials
         ;;
@@ -1130,7 +1152,7 @@ case "${1:-}" in
         deploy_newsletter
         ;;
     -h|--help)
-        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|work-corporate|work-tech|tutorials|next|newsletter]"
+        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|work-corporate|work-tech|work-data|tutorials|next|newsletter]"
         echo ""
         echo "Options:"
         echo "  all    Deploy every site (Tech Spanish and React once their sites exist)"
@@ -1158,6 +1180,7 @@ case "${1:-}" in
         echo "  ai-security-government  Deploy AI Security: Government and Public Sector Edition only (once its site exists; skipped by all until then)"
         echo "  work-corporate  Deploy Working with AI: Corporate Edition only (once its site exists; skipped by all until then)"
         echo "  work-tech  Deploy Working with AI: Tech Edition only (once its site exists; skipped by all until then)"
+        echo "  work-data  Deploy Working with AI: Data Edition only (once its site exists; skipped by all until then)"
         echo "  tutorials  Deploy Tutorials site only (static, no build)"
         echo "  next   Deploy hidden test versions of the 5 apps at /next/"
         echo "  newsletter  Upload newsletter issues and email a preview of the next one"
@@ -1194,8 +1217,9 @@ case "${1:-}" in
         echo "  24) ai-security-government - AI Security: Government and Public Sector Edition"
         echo "  25) work-corporate - Working with AI: Corporate Edition"
         echo "  26) work-tech - Working with AI: Tech Edition"
+        echo "  27) work-data - Working with AI: Data Edition"
         echo ""
-        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics/work/ai-security/work-nonprofit/ai-security-nonprofit/work-finance/ai-security-finance/ai-security-healthcare/ai-security-government/work-corporate/work-tech]: "
+        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics/work/ai-security/work-nonprofit/ai-security-nonprofit/work-finance/ai-security-finance/ai-security-healthcare/ai-security-government/work-corporate/work-tech/work-data]: "
         
         case $choice in
             1|all) deploy_all ;;
@@ -1224,6 +1248,7 @@ case "${1:-}" in
             24|ai-security-government|aisecgov) deploy_aisecgov ;;
             25|work-corporate|workcorp) deploy_workcorp ;;
             26|work-tech|worktech) deploy_worktech ;;
+            27|work-data|workdata) deploy_workdata ;;
             *) print_error "Invalid choice" ;;
         esac
         ;;
