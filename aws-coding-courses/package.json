@@ -1,7 +1,7 @@
 {
   "name": "aws-coding-courses",
   "version": "1.0.0",
-  "description": "Coding courses for Level Up Study Hub: one tutorial engine, built once per course site (bash., python., js., typescript., spanish., react., maps., tech., analytics., work., ai-security., work-nonprofit., ai-security-nonprofit., work-finance., ai-security-finance., ai-security-healthcare., ai-security-government., work-corporate., work-tech.)",
+  "description": "Coding courses for Level Up Study Hub: one tutorial engine, built once per course site (bash., python., js., typescript., spanish., react., maps., tech., analytics., work., ai-security., work-nonprofit., ai-security-nonprofit., work-finance., ai-security-finance., ai-security-healthcare., ai-security-government., work-corporate., work-tech., work-data.)",
   "private": true,
   "type": "module",
   "scripts": {
@@ -24,6 +24,7 @@
     "dev:ai-security-government": "COURSE=ai-security-government vite",
     "dev:working-with-ai-corporate": "COURSE=working-with-ai-corporate vite",
     "dev:working-with-ai-tech": "COURSE=working-with-ai-tech vite",
+    "dev:working-with-ai-data": "COURSE=working-with-ai-data vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run"

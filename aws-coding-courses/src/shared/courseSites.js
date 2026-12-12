@@ -36,6 +36,8 @@ export const COURSE_SITES = [
   // Corporate and tech sector editions of Working with AI (docs/launch-corporate-tech-editions.md): old names only, not created yet
   { id: 'working-with-ai-corporate', title: 'Working with AI: Corporate Edition', url: 'https://work-corporate.aws-study-flashcards-app.com', live: false, edition: 'working-with-ai' },
   { id: 'working-with-ai-tech', title: 'Working with AI: Tech Edition', url: 'https://work-tech.aws-study-flashcards-app.com', live: false, edition: 'working-with-ai' },
+  // Data sector edition of Working with AI (docs/launch-data-edition.md): old name only, not created yet
+  { id: 'working-with-ai-data', title: 'Working with AI: Data Edition', url: 'https://work-data.aws-study-flashcards-app.com', live: false, edition: 'working-with-ai' },
 ];
 
 /** The other course sites, for one course's footer. Sector editions are never listed. */
