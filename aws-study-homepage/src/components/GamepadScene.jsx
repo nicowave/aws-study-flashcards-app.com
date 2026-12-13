@@ -44,6 +44,9 @@ import './GamepadScene.css';
 // - The card is drawn last, then the messages under it, and code (and a burst's squares) passing behind either fades as
 //   much as it can be read (a message by its size and how far it has faded in), smoothly by distance, so nothing
 //   crosses readable letters (in the still picture too). One readable text at a time while a card is on show.
+// - Code never jumbles with code: each new line (and each 0 or 1) takes the clearest of a few paths (lanes), and a line
+//   that still crosses one already there fades the same way, the older one staying; a 0 or 1 gives way to any code it
+//   crosses. Every line heads for the same light, so in a phone's narrow box they crossed several times a second.
 // - Starts only when a fifth of the box is on screen, and stops while less is or the tab is hidden; devicePixelRatio
 //   capped at 2 and followed when it changes (a window moved to another screen); every listener, observer and frame
 //   is removed on unmount.
@@ -110,6 +113,22 @@ const ON_SCREEN = 0.2; // the share of the box that must be on screen for it to 
 const VEIL_FROM = 0.15; // code behind a message starts to fade once the message is this share of its full size...
 const VEIL_FULL = 0.35; // ...and fades all the way from this share (where its letters are about 10 px)
 const VEILED = 0.12; // how faint code gets behind a readable message
+// Code crossing code fades too (draw): once the first line's letters are this many pixels tall...
+const CODE_VEIL_FROM_PX = 3;
+const CODE_VEIL_FULL_PX = 5; // ...all the way from this size; smaller, a line is texture, not words
+const CODE_FALLOFF = 1.5; // over how many of the first line's letter heights the newcomer fades (gently, never a jump)
+// A line hides a newcomer fully once it is this share of its full brightness (it hides less while fainter), so of two
+// lines that cross, the fainter is never more than about a quarter of full brightness, even where a third line has
+// dimmed the first
+const CODE_SEEN = 0.25;
+// Lanes (spawn): a new line of code, or a 0 or 1, tries this many paths and takes the one that stays clearest of the
+// code already rising, judged where each will be over the next few seconds (ms ahead); this gap (px) is clear enough
+const LANE_TRIES = 6;
+const LANE_GAP = 6;
+const LOOK_AHEAD = [0, 300, 600, 1000, 1500, 2200, 3000, 4000];
+// Lanes judge a letter of code as this share of its size wide, the width of a letter in IBM Plex Mono and the usual
+// monospace fallbacks (0.55 to 0.6), not measured: so the lane taken never depends on which font has loaded
+const MONO_EM = 0.6;
 const REDUCE = '(prefers-reduced-motion: reduce)';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -341,14 +360,81 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
       text = (rand() < 0.5 ? '0' : '1') + (rand() < 0.4 ? (rand() < 0.5 ? '0' : '1') : '');
       colour = rand() < 0.5 ? '#38bdf8' : '#8b5cf6';
     }
-    parts.push({
-      kind, text, sub, colour, p,
+    const path = () => ({
       // Messages leave from above the pad; code and bits fan out wider in a wide box
       x0: 0.5 + (rand() * 2 - 1) * (kind === 'msg' ? 0.24 / wide : 0.24 * (1 + (wide - 1) * 0.5)), rise: rand() * 0.04,
       x1: 0.5 + (rand() * 2 - 1) * 0.03, y1: 0.17 + rand() * 0.03,
       sway: (rand() * 2 - 1) * 0.06, phase: rand() * 6.28,
       life: kind === 'msg' ? 9000 : 6500 + rand() * 3500,
     });
+    let part = { kind, text, sub, colour, p, ...path() };
+    if (kind !== 'msg') {
+      // Lanes: of a few paths, the one that keeps clearest of the code already rising, so a new line does not appear
+      // on top of one (a newcomer crossing a line still fades in draw, for what no lane avoids). Every path is drawn
+      // first, whichever is taken, so the seeded rand gives the same picture on every visit
+      const tries = Array.from({ length: LANE_TRIES - 1 }, () => path());
+      const unit = unitNow();
+      const rising = codeAhead(unit);
+      let best = clearance(part, rising, unit);
+      for (const other of tries) {
+        if (best >= LANE_GAP) break;
+        const next = { ...part, ...other };
+        const gap = clearance(next, rising, unit);
+        if (gap > best) {
+          best = gap;
+          part = next;
+        }
+      }
+    }
+    parts.push(part);
+  };
+
+  // A part's place at p (0 to 1 of its life), in box pixels, before it is kept inside the box. A message first holds
+  // above the pad (a payoff where its card was), whole and readable, then rises; code rises at once. Quick off the pad,
+  // slow into the distance.
+  const pathAt = (q, p) => {
+    const hold = q.hold ?? MSG_HOLD;
+    const go = q.kind === 'msg' ? Math.max(0, (p - hold) / (1 - hold)) : p;
+    const e = 1 - (1 - go) ** 2.2;
+    const y0 = q.kind === 'msg' ? (q.y0 ?? padEdge - 0.04) : padTop + q.rise;
+    return {
+      x: (q.x0 + (q.x1 - q.x0) * e + Math.sin(q.phase + p * 5) * q.sway * (1 - e)) * w,
+      y: (y0 + (q.y1 - y0) * e) * h,
+      scale: 1 - 0.86 * e,
+    };
+  };
+  const unitNow = () => clamp(w / 900, 0.62, 1.25) * m.size; // the size of code and bits, from the box's width
+  // Where a line of code or a 0 or 1 will be at each moment ahead (LOOK_AHEAD, until its life ends): its letters' box
+  // (no margin), kept inside the box as draw keeps it
+  const ahead = (q, unit) => {
+    const w1 = q.text.length * MONO_EM; // its width per pixel of size
+    const boxes = [];
+    for (const ms of LOOK_AHEAD) {
+      const p = q.p + ms / q.life;
+      if (p >= 1) break;
+      const at = pathAt(q, p);
+      const px = (q.kind === 'code' ? 15 : 14) * unit * at.scale;
+      const hw = (w1 * px) / 2;
+      boxes.push({ x: clamp(at.x, hw + 4, w - hw - 4), y: at.y, px, hw, hh: px * 0.45 });
+    }
+    return boxes;
+  };
+  // Every line of code already rising, over the next few seconds: worked out once per new part, whatever paths it tries
+  const codeAhead = (unit) => parts.filter((q) => q.kind === 'code').map((q) => ahead(q, unit));
+  // The least gap (px) between a new part's letters and any line of code's at the same moments, while both are large
+  // enough to read; negative where they would cross
+  const clearance = (c, lines, unit) => {
+    const mine = ahead(c, unit);
+    let gap = Infinity;
+    for (const boxes of lines) {
+      for (let i = 0; i < Math.min(mine.length, boxes.length); i++) {
+        const a = mine[i];
+        const b = boxes[i];
+        if (a.px < CODE_VEIL_FROM_PX || b.px < CODE_VEIL_FROM_PX) continue;
+        gap = Math.min(gap, Math.max(Math.abs(a.x - b.x) - (a.hw + b.hw), Math.abs(a.y - b.y) - (a.hh + b.hh)));
+      }
+    }
+    return gap;
   };
 
   // A full scene at once: the first frame, and the still picture for reduced motion. With a card on show, no messages:
@@ -449,7 +535,7 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     drawLight(t);
-    const unit = clamp(w / 900, 0.62, 1.25) * m.size;
+    const unit = unitNow();
     const msgUnit = Math.max(unit, 0.6); // in a small box the messages stay readable as they leave the pad
     const maxHalf = w / 2 - 8; // half the widest a text may be: the box less 8 px on each side
     // The attract mode's card, if one is on show (measured before the texts set their fonts)
@@ -478,15 +564,7 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     const items = [];
     for (const q of parts) {
       if (q.kind === 'poof') continue;
-      // A message first holds above the pad (a payoff where its card was), whole and readable, then rises; code rises
-      // at once. Quick off the pad, slow into the distance.
-      const hold = q.hold ?? MSG_HOLD;
-      const go = q.kind === 'msg' ? Math.max(0, (q.p - hold) / (1 - hold)) : q.p;
-      const e = 1 - (1 - go) ** 2.2;
-      const y0 = q.kind === 'msg' ? (q.y0 ?? padEdge - 0.04) : padTop + q.rise;
-      const x = (q.x0 + (q.x1 - q.x0) * e + Math.sin(q.phase + q.p * 5) * q.sway * (1 - e)) * w;
-      const y = (y0 + (q.y1 - y0) * e) * h;
-      const scale = 1 - 0.86 * e;
+      const { x, y, scale } = pathAt(q, q.p);
       const alpha = Math.min(1, q.p * 10) * (1 - q.p) ** 0.7 * m.dim * (q.fade ?? 1);
       // A payoff is never smaller than the card it came from
       let px = (q.kind === 'msg' ? Math.max(27 * msgUnit, 1.15 * (q.cardPx || 0)) : (q.kind === 'code' ? 15 : 14) * unit) * scale;
@@ -532,9 +610,9 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
       });
     }
     // Faded by distance from each one's box, across or up and down (no hard edge)
-    const veil = (x, y, hw, hh) => {
+    const fadeBy = (list, x, y, hw, hh) => {
       let f = 1;
-      for (const o of occluders) {
+      for (const o of list) {
         const across = Math.abs(x - o.x) - (o.hw + hw);
         const updown = Math.abs(y - o.y) - (o.hh + hh);
         const near = clamp(VEILED + Math.max(across, updown) / o.falloff, VEILED, 1);
@@ -542,13 +620,36 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
       }
       return f;
     };
+    const veil = (x, y, hw, hh) => fadeBy(occluders, x, y, hw, hh);
+    // A line of code crossing another fades the same way, so two lines never jumble where lanes (spawn) could not keep
+    // them apart. The line that was there first stays and the newcomer fades, as much as the first can be read: by the
+    // size of its letters and how far it has faded in (not how a message dims it: beside a message both stay faint).
+    // Never "the nearer one stays": a line overtaking another is the same size as it at the crossing, so which one
+    // stayed would flip from one drawing to the next. Oldest first, by age (p x life: ms on its way, which grows the
+    // same for every line, so the order never flips; the first picture's lines too), and a line already faded behind
+    // an older one hides less. Boxes are the letters alone: two lines side by side with a little room are not crossing.
+    const lines = [];
+    const code = items.filter((it) => it.q.kind === 'code').sort((a, b) => b.q.p * b.q.life - a.q.p * a.q.life);
+    for (const it of code) {
+      const hw = it.half - 4;
+      const hh = it.px * 0.45;
+      const byCode = fadeBy(lines, it.x, it.y, hw, hh);
+      it.shown = it.alpha * 0.8 * Math.min(veil(it.x, it.y, it.half, it.px * 0.5), byCode);
+      const k = clamp((it.alpha * byCode) / m.dim / CODE_SEEN, 0, 1) * smooth((it.px - CODE_VEIL_FROM_PX) / (CODE_VEIL_FULL_PX - CODE_VEIL_FROM_PX));
+      if (k > 0) lines.push({ x: it.x, y: it.y, hw, hh, falloff: it.px * CODE_FALLOFF, k });
+    }
+    // A 0 or 1 gives way to any line of code it crosses, in front of it or behind
+    for (const it of items) {
+      if (it.q.kind !== 'bit') continue;
+      it.shown = it.alpha * 0.8 * Math.min(veil(it.x, it.y, it.half, it.px * 0.5), fadeBy(lines, it.x, it.y, it.half - 4, it.px * 0.45));
+    }
     // Code and bits first
     ctx.shadowOffsetY = 0;
     for (const it of items) {
       const { q } = it;
       if (q.kind === 'msg') continue;
       setFont(FONTS[q.kind]);
-      ctx.globalAlpha = it.alpha * 0.8 * veil(it.x, it.y, it.half, it.px * 0.5);
+      ctx.globalAlpha = it.shown;
       ctx.fillStyle = q.colour;
       const s = it.px / BASE_PX;
       ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * it.x, dpr * it.y);

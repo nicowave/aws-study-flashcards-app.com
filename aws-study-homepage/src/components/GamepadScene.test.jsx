@@ -255,6 +255,46 @@ describe('GamepadScene', () => {
     expect(still.container.querySelector('canvas.gamepad-scene-light').style.transform).toBe('');
   });
 
+  // Every line of code heads for the same light, so in a phone's narrow box lines crossed several times a second and
+  // their letters jumbled. Letter boxes: measured width x scale, 0.45 of the size above and below the middle; texts at
+  // least 5 px tall count (smaller, they are texture, not words). A 0 or 1 is one or two letters; every line is longer
+  const codeBoxes = (drawn) => drawn.filter((d) => !d.font.includes('Plex Sans')).map((d) => {
+    const s = d.t[0];
+    const px = s * 32;
+    const half = (d.text.length * 18 * s) / 2;
+    return { text: d.text, bit: d.text.length <= 2, a: d.alpha, px, x: d.t[4], y: d.t[5], l: d.t[4] - half, r: d.t[4] + half, t: d.t[5] - 0.45 * px, b: d.t[5] + 0.45 * px };
+  });
+  // Each pair of crossing texts (two 0s and 1s may meet: neither is words)
+  const crossings = (drawn) => {
+    const texts = codeBoxes(drawn).filter((c) => c.px >= 5);
+    const found = [];
+    for (let i = 0; i < texts.length; i++) {
+      for (let j = i + 1; j < texts.length; j++) {
+        const [one, two] = [texts[i], texts[j]];
+        if (one.bit && two.bit) continue;
+        if (one.r > two.l && one.l < two.r && one.b > two.t && one.t < two.b) found.push([one, two]);
+      }
+    }
+    return found;
+  };
+  // How far each text's brightness moves from one drawing to the next, following it by its text and place (within
+  // 4 px, and only where that finds one text)
+  const worstJump = (frameTexts, keep) => {
+    let followed = 0;
+    let worst = 0;
+    for (let i = 1; i < frameTexts.length; i++) {
+      const before = codeBoxes(frameTexts[i - 1]).filter(keep);
+      for (const now of codeBoxes(frameTexts[i]).filter(keep)) {
+        const same = before.filter((b) => b.text === now.text && Math.hypot(b.x - now.x, b.y - now.y) < 4);
+        // Past its first drawing (about 0.02): a 0 or 1 just made where another was a moment ago is not that one
+        if (same.length !== 1 || Math.min(same[0].a, now.a) < 0.03) continue;
+        followed += 1;
+        worst = Math.max(worst, Math.abs(same[0].a - now.a));
+      }
+    }
+    return { followed, worst };
+  };
+
   it('draws the messages last, and code behind a message that can be read so faint it never crosses the letters', () => {
     // A wide box, the busiest case: twice the code, fanned out wider, and the long lines
     HTMLElement.prototype.getBoundingClientRect.mockReturnValue(box(1440, 549));
@@ -291,21 +331,11 @@ describe('GamepadScene', () => {
     const frameTexts = [];
     let current = null;
     ctx.clearRect.mockImplementation(() => { current = []; frameTexts.push(current); });
-    ctx.fillText.mockImplementation((text) => { current?.push({ text, font: ctx.font, alpha: ctx.globalAlpha, x: ctx.transform[4], y: ctx.transform[5] }); });
+    ctx.fillText.mockImplementation((text) => { current?.push({ text, font: ctx.font, alpha: ctx.globalAlpha, t: [...ctx.transform] }); });
     render(<GamepadScene attract={false} />);
     for (let t = 0; t < 20000; t += 34) runFrame(t);
-    // Follow each line of code (longer than 3 letters, so it is told apart) from one drawing to the next
-    let followed = 0;
-    let worst = 0;
-    for (let i = 1; i < frameTexts.length; i++) {
-      const before = frameTexts[i - 1].filter((d) => !d.font.includes('Plex Sans') && d.text.length > 3);
-      for (const now of frameTexts[i].filter((d) => !d.font.includes('Plex Sans') && d.text.length > 3)) {
-        const same = before.filter((b) => b.text === now.text && Math.hypot(b.x - now.x, b.y - now.y) < 4);
-        if (same.length !== 1) continue;
-        followed += 1;
-        worst = Math.max(worst, Math.abs(same[0].alpha - now.alpha));
-      }
-    }
+    // Each line of code (longer than 3 letters, so it is told apart), from one drawing to the next
+    const { followed, worst } = worstJump(frameTexts, (c) => c.text.length > 3);
     expect(followed).toBeGreaterThan(1000);
     expect(worst).toBeLessThan(0.08);
   });
@@ -324,6 +354,61 @@ describe('GamepadScene', () => {
     for (const code of drawn.filter((d) => !d.font.includes('Plex Sans'))) {
       const c = boxOf(code);
       if (messages.some((m) => c.r > m.l && c.l < m.r && c.b > m.t && c.t < m.b)) expect(code.alpha).toBeLessThanOrEqual(0.15);
+    }
+  });
+
+  // Measured over these three minutes on 2026-12-10, before the fix -> now: readable lines a drawing 2.05 -> 2.05 (390),
+  // 2.02 -> 2.14 (280), 5.83 -> 6.66 (wide); lines crossing lines at any brightness 850 -> 355, 1,095 -> 589, 1,959 -> 31
+  it.each([
+    ['a 390 px phone', {}, 1.85, 500],
+    ['a 280 px phone', { scene: rect(0, 0, 248, 248), pad: rect(18, 120, 212, 101) }, 1.85, 900],
+    ['a wide box', { scene: rect(0, 0, 1408, 560), pad: rect(550, 260, 310, 200) }, 6, 300],
+  ])('never jumbles code with code on %s: few lines cross, where they do the fainter is barely there, smoothly, and the code still shows', (_, layout, visible, crossed) => {
+    layoutRects(layout);
+    ctx.measureText.mockImplementation((text) => ({ width: text.length * 18 }));
+    const frameTexts = [];
+    let current = null;
+    ctx.clearRect.mockImplementation(() => { current = []; frameTexts.push(current); });
+    ctx.fillText.mockImplementation((text) => { current?.push({ text, font: ctx.font, alpha: ctx.globalAlpha, t: [...ctx.transform] }); });
+    render(<GamepadScene attract={false} />);
+    for (let t = 0; t < 180000; t += 34) runFrame(t); // three minutes
+
+    // Where a line, or a 0 or 1, crosses a line, the fainter is at most a quarter of a line's full brightness (the
+    // brightest any line was drawn); before, about 1,600 such pairs on a 390 px phone
+    const full = Math.max(...frameTexts.flatMap((drawn) => codeBoxes(drawn).filter((c) => !c.bit).map((c) => c.a)));
+    const jumbled = frameTexts.flatMap(crossings).filter(([one, two]) => Math.min(one.a, two.a) > full / 4 + 1e-9);
+    expect(jumbled.map(([one, two]) => `${one.text} (${one.a.toFixed(3)}) and ${two.text} (${two.a.toFixed(3)})`).slice(0, 3)).toEqual([]);
+    // The lanes: lines rarely cross at all (the fade alone would pass the check above)
+    expect(frameTexts.flatMap(crossings).filter(([one, two]) => !one.bit && !two.bit).length).toBeLessThan(crossed);
+    // Not by hiding the code: as many readable lines on show as before
+    const shown = frameTexts.reduce((n, drawn) => n + codeBoxes(drawn).filter((c) => !c.bit && c.a >= 0.15).length, 0);
+    expect(shown / frameTexts.length).toBeGreaterThan(visible);
+    // And smoothly: no line, and no 0 or 1, jumps in brightness from one drawing to the next
+    const lines = worstJump(frameTexts, (c) => !c.bit);
+    const bits = worstJump(frameTexts, (c) => c.bit);
+    expect(lines.followed).toBeGreaterThan(20000);
+    expect(bits.followed).toBeGreaterThan(40000);
+    expect(lines.worst).toBeLessThan(0.08);
+    expect(bits.worst).toBeLessThan(0.08);
+  });
+
+  // The page's fonts load with display=optional, so the first visit can draw the code in a fallback monospace font and
+  // the next in IBM Plex Mono: the seeded picture must not change with it (the lanes estimate widths, never measure)
+  it('draws the same still picture whichever monospace font has loaded, on a phone or in a wide box', () => {
+    window.matchMedia.mockRestore();
+    mediaQueries(true);
+    const pictureWith = (em) => {
+      ctx.measureText.mockImplementation((text) => ({ width: text.length * 32 * (ctx.font.includes('Mono') ? em : 0.6) }));
+      ctx.drawn = [];
+      const { unmount } = render(<GamepadScene />);
+      unmount();
+      return ctx.drawn.filter((d) => !d.font.includes('Plex Sans')).map((d) => `${d.text} at ${d.transform[5].toFixed(1)}`);
+    };
+    for (const layout of [{}, { scene: rect(0, 0, 248, 248), pad: rect(18, 120, 212, 101) }, { scene: rect(0, 0, 1408, 560), pad: rect(550, 260, 310, 200) }]) {
+      layoutRects(layout);
+      const plex = pictureWith(0.6);
+      expect(plex.length).toBeGreaterThan(10);
+      expect(pictureWith(0.55)).toEqual(plex); // a Consolas-like fallback
     }
   });
 
