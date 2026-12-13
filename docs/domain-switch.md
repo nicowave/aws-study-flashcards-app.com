@@ -86,7 +86,7 @@ Sixteen course sites (subdomain, course id): `spanish` (tech-spanish), `react`, 
   | Site | Old-name distribution (`<X>_DIST_ID`) | New-name distribution (`<X>_NEW_DIST_ID`) |
   |---|---|---|
   | Tech Spanish | `ED5TOS0C03S4Z` | [ ] to be created |
-  | React for AWS | `E1K1K0IH4R6SRT` | [ ] to be created |
+  | React for AWS | `E1K1K0IH4R6SRT` | [x] `E3RLGHI2LWIFFK` (2026-12-13) |
   | Understanding GIS | `E3U7R8K1R56MNC` | [ ] to be created |
   | Tech Basics | `E18BH31RFY2BTM` | [ ] to be created |
   | Data Analytics Basics | `E1GE02L9RAWHFW` | [ ] to be created |
@@ -97,7 +97,7 @@ Sixteen course sites (subdomain, course id): `spanish` (tech-spanish), `react`, 
 - **Certificate:** the one ACM certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` (`…/57ec786c…`) covers all sixteen names (each is one level deep).
 - **DNS: not known yet** whether the levelupstudyhub.com zone is in Route 53. If the script reports "No Route 53 record to copy", point the name at the CloudFront domain it prints wherever that zone lives.
 - **Backend:** nothing to change. `SITE_ORIGINS` and `ALLOWED_ORIGINS` already list all sixteen under both names.
-- **Links:** `NEW_NAME_SUBDOMAINS` in `auth.config.js` (identical in the seven apps) lists the sixteen. `onThisName()` sends a link to any of them, written with either name, to `https://<sub>.levelupstudyhub.com` (path, query and fragment kept) on any host, old name, new name, localhost or previews, because most of them have no old-name door. `SITE_SUBDOMAINS` (the both-name sites that follow the page) is unchanged. React for AWS is linked as live, so its twin must exist before the hub or a course site is deployed with this rule (`docs/launch-react.md` step 1).
+- **Links:** `NEW_NAME_SUBDOMAINS` in `auth.config.js` (identical in the seven apps) lists the sixteen. `onThisName()` sends a link to any of them, written with either name, to `https://<sub>.levelupstudyhub.com` (path, query and fragment kept) on any host, old name, new name, localhost or previews, because most of them have no old-name door. `SITE_SUBDOMAINS` (the both-name sites that follow the page) is unchanged. React for AWS is linked as live, so its twin had to exist before the hub or a course site was deployed with this rule: it does since 2026-12-13 (`E3RLGHI2LWIFFK`, `docs/launch-react.md` step 1).
 - **Search and share:** `meta.json` urls and `courseSites.js` use the new name for all sixteen. The share images drawn so far for spanish., react. and maps. print the old address and are redrawn at each launch.
 
 ## Already known
