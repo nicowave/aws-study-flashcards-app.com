@@ -37,6 +37,36 @@ const escapeScript = (code) => code
 function pageShim(config, inspect, makeFakeFetch, installLoopGuard, makePresigner, unguardColumn) {
   installLoopGuard(window, config.loopLimit);
   if (config.ranges) window.__practiceRanges = config.ranges; // a React page's files, known before it runs
+  // A React page gets a minimal React DevTools hook before React loads (or wraps the extension's own),
+  // so it knows which roots have committed but not yet run their effects: React runs them in a task
+  // of their own, which leaves no mark on the root ('ready' below waits for them). No checkDCE: with
+  // it React would print "Download the React DevTools" in a top-level page (jsdom's).
+  const effectsDue = new Set();
+  if (config.react) {
+    let hook = window.__REACT_DEVTOOLS_GLOBAL_HOOK__;
+    if (!hook) {
+      const renderers = new Map();
+      hook = {
+        supportsFiber: true,
+        renderers,
+        inject(internals) { renderers.set(renderers.size + 1, internals); return renderers.size; },
+        onCommitFiberRoot() {},
+        onPostCommitFiberRoot() {},
+        onCommitFiberUnmount() {},
+      };
+      Object.defineProperty(window, '__REACT_DEVTOOLS_GLOBAL_HOOK__', { value: hook, configurable: true, writable: true, enumerable: false });
+    }
+    const onCommit = hook.onCommitFiberRoot;
+    const onPostCommit = hook.onPostCommitFiberRoot;
+    hook.onCommitFiberRoot = function onCommitFiberRoot(id, root, ...rest) {
+      effectsDue.add(root);
+      return typeof onCommit === 'function' ? onCommit.call(this, id, root, ...rest) : undefined;
+    };
+    hook.onPostCommitFiberRoot = function onPostCommitFiberRoot(id, root, ...rest) {
+      effectsDue.delete(root);
+      return typeof onPostCommit === 'function' ? onPostCommit.call(this, id, root, ...rest) : undefined;
+    };
+  }
   // console.log('%s of %d', a, b) fills in the blanks as a browser's console does (React's warnings rely on it)
   const formatArgs = (input) => {
     let args = input;
@@ -503,11 +533,12 @@ function pageShim(config, inspect, makeFakeFetch, installLoopGuard, makePresigne
   };
   window.__practiceHandle = handle;
   window.addEventListener('message', (e) => { if (e.data && e.data.__practiceParent) handle(e.data); });
-  // 'ready' starts the check's probe, so it waits for React's first render: createRoot().render() only
-  // schedules it, and on a busy computer the scheduler's task can come after the load event. A root is
-  // busy while React has work scheduled or lanes still pending (a setState in an effect included);
-  // after 2 s (an endless chain of updates) the probe starts anyway.
-  const reactBusy = () => (window.__practiceRoots || []).some((root) => {
+  // 'ready' starts the check's probe, so it waits for React's first render and its effects:
+  // createRoot().render() only schedules the render, the commit schedules the effects, each in a task
+  // of its own, and on a busy computer those tasks can come after the load event. React is busy while
+  // a root has work scheduled or lanes pending (also an update an effect made), or a commit whose
+  // effects haven't run (effectsDue); after 2 s (an endless chain of updates) the probe starts anyway.
+  const reactBusy = () => effectsDue.size > 0 || (window.__practiceRoots || []).some((root) => {
     const fiberRoot = root._internalRoot;
     return !!fiberRoot && (fiberRoot.callbackNode !== null || (fiberRoot.pendingLanes & ~fiberRoot.suspendedLanes) !== 0);
   });
@@ -746,7 +777,7 @@ export const buildPage = ({ files, compiled = {}, lineMaps = {}, columnMaps = {}
 
   const config = {
     storage, web, runId, role, persist: role === 'view', loopLimit: LOOP_LIMIT_MS, tips: tips.map(([re, tip]) => [re.source, tip]), ranges: reactRanges, modulesScript: MODULES_SCRIPT,
-    address: react ? url || DEFAULT_ADDRESS : null,
+    address: react ? url || DEFAULT_ADDRESS : null, react,
   };
   const shim = `<script>(${pageShim})(${JSON.stringify(config).replace(/<\//g, '<\\/').replace(/<(s)(cript[\s/>])/gi, (m, s1, rest) => `<\\u00${s1.charCodeAt(0).toString(16)}${rest}`)}, ${inspect}, ${makeFakeFetch}, ${installLoopGuard}, ${makePresigner}, ${unguardColumn});</script>`;
   html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => `${m}\n${shim}`) : `${shim}\n${html}`;

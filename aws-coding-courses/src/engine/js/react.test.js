@@ -382,6 +382,30 @@ export default function App() {
     expect(res.probe).toBe(true);
   });
 
+  // The commit's effects run in a task of their own, which leaves no mark on the root: a form drawn
+  // by an effect's setState was missing from the probe's page until 'ready' waited for them too
+  it('start the probe only once the first render\'s effects have run, however late the scheduler runs', async () => {
+    const slow = HTML('jsx').replace('</head>', `<script>
+  const later = window.setTimeout;
+  window.setTimeout = (fn, ms, ...args) => later(fn, ms ? ms : 80, ...args);
+</script>
+</head>`);
+    const app = "import { useEffect, useState } from 'react';\nexport default function App() {\n  const [ok, setOk] = useState(false);\n  useEffect(() => { setOk(true); }, []);\n  return ok ? <form><input id=\"email\" /></form> : <p>wait</p>;\n}\n";
+    const res = await runWebPage({ react: true, files: { ...page(app), 'index.html': slow }, probe: "return practice.exists('#email')" });
+    expect(res.result.errors).toEqual([]);
+    expect(res.probe).toBe(true);
+  });
+
+  it('give React a DevTools hook that prints nothing and is no global the page lists', async () => {
+    const res = await runWebPage({
+      react: true,
+      files: page('export default function App() {\n  return <p id="n">1</p>;\n}\n'),
+      probe: "return [typeof window.__REACT_DEVTOOLS_GLOBAL_HOOK__.renderers.get(1), Object.keys(window).includes('__REACT_DEVTOOLS_GLOBAL_HOOK__'), practice.text('#n')]",
+    });
+    expect(res.probe).toEqual(['object', false, '1']);
+    expect(res.result.console).toEqual([]);
+  });
+
   it('let a probe wait until React has finished rendering', async () => {
     const res = await runWebPage({
       react: true,
