@@ -33,7 +33,9 @@ const SITES = [
 // name; the address printed is the new one.
 // Five were made on the old name first (TWO_NAME): <X>_DIST_ID is the old-name distribution, written in
 // deploy.sh and read from it here; <X>_NEW_DIST_ID is the levelupstudyhub.com twin, empty and looked up by
-// the new name until it is written. Both are invalidated once the twin exists.
+// the new name until it is written (React's since 2026-12-13). Both are invalidated once the twin exists.
+// Every run starts from a copy of deploy.sh with the twins blanked (makeRoot), so the lookup, the missing
+// twin and the live-link guard are tested for all five; the ids written so far get their own tests.
 const DEPLOY_TEXT = readFileSync(DEPLOY, 'utf8');
 const writtenId = (idVar) => new RegExp(`^${idVar}="(E[A-Z0-9]+)"$`, 'm').exec(DEPLOY_TEXT)?.[1];
 const TWO_NAME = [
@@ -46,6 +48,7 @@ const TWO_NAME = [
   ...s,
   newVar: s.idVar.replace('_DIST_ID', '_NEW_DIST_ID'),
   oldDist: writtenId(s.idVar),
+  newDist: writtenId(s.idVar.replace('_DIST_ID', '_NEW_DIST_ID')),
   twin: `ETWIN${s.sub.toUpperCase().slice(0, 7)}`,
   bucket: `${s.sub}.${OLD}`,
   oldHost: `${s.sub}.${OLD}`,
@@ -130,6 +133,7 @@ function makeRoot() {
     writeFileSync(join(root, path), text);
   };
   copyFileSync(DEPLOY, join(root, 'deploy.sh'));
+  for (const s of TWO_NAME) blank(s.newVar)(root); // start with no twin written (see TWO_NAME)
   for (const [name, body] of [['aws', FAKE_AWS], ['npm', FAKE('npm')], ['npx', FAKE('npx')]]) {
     write(`bin/${name}`, body);
     chmodSync(join(root, 'bin', name), 0o755);
@@ -196,13 +200,36 @@ for (const { target, bucket, oldDist, newDist, url } of SITES) {
 
 // The five sites made on the old name first
 for (const s of TWO_NAME) {
-  test(`${s.target}: ${s.idVar} holds the old-name distribution and ${s.newVar} is still empty (written once the twin is made)`, () => {
+  test(`${s.target}: ${s.idVar} holds the old-name distribution and ${s.newVar} is empty or the twin's own id`, () => {
     assert.ok(s.oldDist, `${s.idVar} in deploy.sh holds a CloudFront id`);
-    assert.match(DEPLOY_TEXT, new RegExp(`^${s.newVar}=""$`, 'm'));
+    if (!s.newDist) assert.match(DEPLOY_TEXT, new RegExp(`^${s.newVar}=""$`, 'm'));
     // Not another site's id: the owner once pasted TypeScript's, which create-course-site.mjs prints as its source
-    const others = [...SITES.flatMap((o) => [o.oldDist, o.newDist]), ...TWO_NAME.filter((o) => o !== s).map((o) => o.oldDist)];
+    const others = [
+      ...SITES.flatMap((o) => [o.oldDist, o.newDist]), 'EYRAVLUIZ7XC4',
+      ...TWO_NAME.filter((o) => o !== s).flatMap((o) => [o.oldDist, o.newDist]).filter(Boolean),
+    ];
     assert.ok(!others.includes(s.oldDist), `${s.idVar} is not another site's distribution`);
+    if (s.newDist) {
+      assert.notEqual(s.newDist, s.oldDist, `${s.newVar} is not the old-name distribution`);
+      assert.ok(!others.includes(s.newDist), `${s.newVar} is not another site's distribution`);
+    }
   });
+
+  if (s.newDist) {
+    test(`${s.target}: as written in deploy.sh, both distributions invalidated with no lookup, new-name address printed`, { skip }, () => {
+      const r = deploy(s.target, { setup: writeId(s.newVar, s.newDist) });
+      assert.equal(r.status, 0, r.output);
+      assert.deepEqual(r.invalidations, [[s.oldDist, '/*'], [s.newDist, '/*']]);
+      assert.deepEqual(r.urls, [s.url]);
+      assert.equal(r.lookups, 0);
+    });
+
+    test(`hub: deploys with ${s.sub}. live as written in deploy.sh, with no lookup`, { skip }, () => {
+      const r = deploy('hub', { setup: all(liveCourses(s.sub), writeId(s.newVar, s.newDist)) });
+      assert.equal(r.status, 0, r.output);
+      assert.equal(r.lookups, 0);
+    });
+  }
 
   test(`${s.target}: tests, builds COURSE=${s.course}, invalidates the old-name distribution and the twin found by ${s.newHost}, prints the new-name address`, { skip }, () => {
     const r = deploy(s.target, { setup: cloudfront({ [s.newHost]: s.twin }) });

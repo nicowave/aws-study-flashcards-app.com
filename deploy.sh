@@ -575,7 +575,7 @@ deploy_spanish() { (( $# )) || set -- "$(spanish_new_dist_id)" "$(spanish_dist_i
 
 # React for AWS (COURSE=react), at react. (docs/launch-react.md)
 REACT_DIST_ID="E1K1K0IH4R6SRT"
-REACT_NEW_DIST_ID=""
+REACT_NEW_DIST_ID="E3RLGHI2LWIFFK"
 react_dist_id() { dist_id_for "$REACT_DIST_ID" "react.aws-study-flashcards-app.com"; }
 react_new_dist_id() { dist_id_for "$REACT_NEW_DIST_ID" "react.levelupstudyhub.com"; }
 deploy_react() { (( $# )) || set -- "$(react_new_dist_id)" "$(react_dist_id)"; deploy_new_course react react "$1" "$2"; }
