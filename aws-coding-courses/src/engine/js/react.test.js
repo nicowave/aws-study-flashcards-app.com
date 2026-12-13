@@ -363,6 +363,25 @@ export default function App() {
     expect(plain.diagnostics.map((d) => d.code)).toEqual([2307]);
   });
 
+  // React's scheduler renders in a task of its own after createRoot().render(). On a busy computer
+  // (a full test run, a slow laptop) that task can come after the page's load event and the 20 ms the
+  // shim waits before 'ready': the probe then read a page React hadn't drawn yet ("The form needs an
+  // input..."). Here every 0 ms timer is 80 ms late, as a starved scheduler's would be.
+  it('start the probe only once React has drawn the first render, however late the scheduler runs', async () => {
+    const slow = HTML('jsx').replace('</head>', `<script>
+  const later = window.setTimeout;
+  window.setTimeout = (fn, ms, ...args) => later(fn, ms ? ms : 80, ...args);
+</script>
+</head>`);
+    const res = await runWebPage({
+      react: true,
+      files: { ...page('export default function App() {\n  return <form><input id="email" /></form>;\n}\n'), 'index.html': slow },
+      probe: "return practice.exists('#email')",
+    });
+    expect(res.result.errors).toEqual([]);
+    expect(res.probe).toBe(true);
+  });
+
   it('let a probe wait until React has finished rendering', async () => {
     const res = await runWebPage({
       react: true,

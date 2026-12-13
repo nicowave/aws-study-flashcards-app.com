@@ -503,7 +503,22 @@ function pageShim(config, inspect, makeFakeFetch, installLoopGuard, makePresigne
   };
   window.__practiceHandle = handle;
   window.addEventListener('message', (e) => { if (e.data && e.data.__practiceParent) handle(e.data); });
-  window.addEventListener('load', () => setTimeout(() => send({ type: 'ready', runId: config.runId, role: config.role, loaded: !window.__practiceNotLoaded }), 20));
+  // 'ready' starts the check's probe, so it waits for React's first render: createRoot().render() only
+  // schedules it, and on a busy computer the scheduler's task can come after the load event. A root is
+  // busy while React has work scheduled or lanes still pending (a setState in an effect included);
+  // after 2 s (an endless chain of updates) the probe starts anyway.
+  const reactBusy = () => (window.__practiceRoots || []).some((root) => {
+    const fiberRoot = root._internalRoot;
+    return !!fiberRoot && (fiberRoot.callbackNode !== null || (fiberRoot.pendingLanes & ~fiberRoot.suspendedLanes) !== 0);
+  });
+  window.addEventListener('load', () => {
+    const until = Date.now() + 2000;
+    const whenDrawn = () => {
+      if (reactBusy() && Date.now() < until) { setTimeout(whenDrawn, 10); return; }
+      setTimeout(() => send({ type: 'ready', runId: config.runId, role: config.role, loaded: !window.__practiceNotLoaded }), 20);
+    };
+    whenDrawn();
+  });
 }
 
 // Runs inside a React page, as a classic script, after the React runtime.
@@ -569,11 +584,13 @@ function moduleLoader(paths, css, entry, imports) {
     var copy = {};
     Object.keys(client).forEach(function (k) { copy[k] = client[k]; });
     var report = function (error, info) { window.__practiceReport(error, info && info.componentStack); };
+    // Every root is noted, so the page says 'ready' only once React has drawn it (pageShim)
+    var noted = function (root) { (window.__practiceRoots = window.__practiceRoots || []).push(root); return root; };
     copy.createRoot = function (container, options) {
-      return client.createRoot(container, Object.assign({ onUncaughtError: report }, options));
+      return noted(client.createRoot(container, Object.assign({ onUncaughtError: report }, options)));
     };
     copy.hydrateRoot = function (container, children, options) {
-      return client.hydrateRoot(container, children, Object.assign({ onUncaughtError: report }, options));
+      return noted(client.hydrateRoot(container, children, Object.assign({ onUncaughtError: report }, options)));
     };
     return copy;
   };
