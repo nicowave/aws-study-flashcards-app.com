@@ -1,5 +1,5 @@
-// Tech Basics for Everyone: tech.aws-study-flashcards-app.com (tech.levelupstudyhub.com once
-// that name exists; see docs/launch-tech-basics.md). The generic IT course of the "Start here"
+// Tech Basics for Everyone: tech.levelupstudyhub.com (new name only, owner 2026-12-12;
+// see docs/launch-tech-basics.md). The generic IT course of the "Start here"
 // track (docs/courses-roadmap.md, "Skills-for-work catalog"): for any office worker who wants
 // to understand the computer, network, files and cloud they work on, not a help-desk career.
 // Not live yet: every course footer shows it as coming soon (live: false), and the hub lists it

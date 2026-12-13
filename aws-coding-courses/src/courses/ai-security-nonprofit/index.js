@@ -1,5 +1,5 @@
-// AI Security: Nonprofit Edition: ai-security-nonprofit.aws-study-flashcards-app.com
-// (ai-security-nonprofit.levelupstudyhub.com once that name exists; see
+// AI Security: Nonprofit Edition: ai-security-nonprofit.levelupstudyhub.com
+// (new name only, owner 2026-12-12; see
 // docs/launch-nonprofit-editions.md). The first sector edition of AI Security (owner-approved;
 // docs/courses-roadmap.md, "AI-first catalog", "Sector editions"): a separate product that shares
 // one core, AI Security (src/courses/ai-security/). For staff and volunteers at nonprofits,

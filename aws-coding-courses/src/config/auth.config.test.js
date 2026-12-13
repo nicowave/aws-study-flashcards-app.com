@@ -1,8 +1,8 @@
 // The session cookie's domain follows the address the page was opened on, so
 // one build serves both aws-study-flashcards-app.com and levelupstudyhub.com.
-// auth.config.js is the same file in all six apps; this test covers the copy here.
+// auth.config.js is the same file in all seven apps; this test covers the copy here.
 import { describe, expect, it } from 'vitest';
-import { cookieDomainFor, onThisName, isStudyHubAddress } from './auth.config';
+import { cookieDomainFor, onThisName, isStudyHubAddress, NEW_NAME_SUBDOMAINS, SITE_SUBDOMAINS } from './auth.config';
 
 describe('cookieDomainFor', () => {
   it('uses the new name for the new name and its subdomains', () => {
@@ -55,56 +55,55 @@ describe('onThisName', () => {
     }
   });
 
-  it('leaves spanish. on its old name until spanish.levelupstudyhub.com exists', () => {
-    expect(onThisName('https://spanish.aws-study-flashcards-app.com', NEW)).toBe('https://spanish.aws-study-flashcards-app.com');
+  it('sends every new-name-only course site to levelupstudyhub.com from a new-name page', () => {
+    for (const sub of NEW_NAME_SUBDOMAINS) {
+      expect(onThisName(`https://${sub}.aws-study-flashcards-app.com`, NEW)).toBe(`https://${sub}.levelupstudyhub.com`);
+      expect(onThisName(`https://${sub}.levelupstudyhub.com`, NEW)).toBe(`https://${sub}.levelupstudyhub.com`);
+    }
   });
 
-  it('leaves react. on its old name until react.levelupstudyhub.com exists', () => {
-    expect(onThisName('https://react.aws-study-flashcards-app.com', NEW)).toBe('https://react.aws-study-flashcards-app.com');
+  it('sends them to levelupstudyhub.com from an old-name page too (most have no old-name door)', () => {
+    for (const sub of NEW_NAME_SUBDOMAINS) {
+      expect(onThisName(`https://${sub}.aws-study-flashcards-app.com`, OLD)).toBe(`https://${sub}.levelupstudyhub.com`);
+      expect(onThisName(`https://${sub}.aws-study-flashcards-app.com`, 'aws-study-flashcards-app.com')).toBe(`https://${sub}.levelupstudyhub.com`);
+    }
   });
 
-  it('leaves maps. on its old name until maps.levelupstudyhub.com exists', () => {
-    expect(onThisName('https://maps.aws-study-flashcards-app.com', NEW)).toBe('https://maps.aws-study-flashcards-app.com');
+  it('sends them to levelupstudyhub.com on any other host (localhost, previews, no page address)', () => {
+    for (const host of ['localhost', '127.0.0.1', 'd111111abcdef8.cloudfront.net', 'levelupstudyhub.com.', '', undefined]) {
+      expect(onThisName('https://work.aws-study-flashcards-app.com', host)).toBe('https://work.levelupstudyhub.com');
+      expect(onThisName('https://maps.levelupstudyhub.com', host)).toBe('https://maps.levelupstudyhub.com');
+    }
+    expect(onThisName('https://react.aws-study-flashcards-app.com')).toBe('https://react.levelupstudyhub.com');
   });
 
-  it('leaves tech. on its old name until tech.levelupstudyhub.com exists', () => {
-    expect(onThisName('https://tech.aws-study-flashcards-app.com', NEW)).toBe('https://tech.aws-study-flashcards-app.com');
+  it('keeps the path, query and fragment of a new-name-only site link', () => {
+    expect(onThisName('https://ai-security.aws-study-flashcards-app.com/tutorial/prompt-injection?step=2&x=1#check', OLD))
+      .toBe('https://ai-security.levelupstudyhub.com/tutorial/prompt-injection?step=2&x=1#check');
+    expect(onThisName('https://Work-Data.AWS-Study-Flashcards-App.com/Path?Q=1#Top', 'localhost'))
+      .toBe('https://work-data.levelupstudyhub.com/Path?Q=1#Top');
+    expect(onThisName('https://spanish.aws-study-flashcards-app.com#vocab', NEW)).toBe('https://spanish.levelupstudyhub.com#vocab');
   });
 
-  it('leaves analytics. on its old name until analytics.levelupstudyhub.com exists', () => {
-    expect(onThisName('https://analytics.aws-study-flashcards-app.com', NEW)).toBe('https://analytics.aws-study-flashcards-app.com');
+  it('lists the sixteen new-name-only sites, none of them also a both-name site', () => {
+    expect(NEW_NAME_SUBDOMAINS).toHaveLength(16);
+    expect(new Set(NEW_NAME_SUBDOMAINS).size).toBe(16);
+    for (const sub of NEW_NAME_SUBDOMAINS) expect(SITE_SUBDOMAINS).not.toContain(sub);
   });
 
-  it('leaves work. on its old name until work.levelupstudyhub.com exists', () => {
-    expect(onThisName('https://work.aws-study-flashcards-app.com', NEW)).toBe('https://work.aws-study-flashcards-app.com');
-  });
-
-  it('leaves ai-security. on its old name until ai-security.levelupstudyhub.com exists', () => {
-    expect(onThisName('https://ai-security.aws-study-flashcards-app.com', NEW)).toBe('https://ai-security.aws-study-flashcards-app.com');
-  });
-
-  it('leaves the nonprofit editions (work-nonprofit., ai-security-nonprofit.) on their old names until their new names exist', () => {
-    expect(onThisName('https://work-nonprofit.aws-study-flashcards-app.com', NEW)).toBe('https://work-nonprofit.aws-study-flashcards-app.com');
-    expect(onThisName('https://ai-security-nonprofit.aws-study-flashcards-app.com', NEW)).toBe('https://ai-security-nonprofit.aws-study-flashcards-app.com');
-  });
-
-  it('leaves the finance editions (work-finance., ai-security-finance.) on their old names until their new names exist', () => {
-    expect(onThisName('https://work-finance.aws-study-flashcards-app.com', NEW)).toBe('https://work-finance.aws-study-flashcards-app.com');
-    expect(onThisName('https://ai-security-finance.aws-study-flashcards-app.com', NEW)).toBe('https://ai-security-finance.aws-study-flashcards-app.com');
-  });
-
-  it('leaves the healthcare and government editions (ai-security-healthcare., ai-security-government.) on their old names until their new names exist', () => {
-    expect(onThisName('https://ai-security-healthcare.aws-study-flashcards-app.com', NEW)).toBe('https://ai-security-healthcare.aws-study-flashcards-app.com');
-    expect(onThisName('https://ai-security-government.aws-study-flashcards-app.com', NEW)).toBe('https://ai-security-government.aws-study-flashcards-app.com');
-  });
-
-  it('leaves the corporate and tech editions (work-corporate., work-tech.) on their old names until their new names exist', () => {
-    expect(onThisName('https://work-corporate.aws-study-flashcards-app.com', NEW)).toBe('https://work-corporate.aws-study-flashcards-app.com');
-    expect(onThisName('https://work-tech.aws-study-flashcards-app.com', NEW)).toBe('https://work-tech.aws-study-flashcards-app.com');
-  });
-
-  it('leaves the data edition (work-data.) on its old name until its new name exists', () => {
-    expect(onThisName('https://work-data.aws-study-flashcards-app.com', NEW)).toBe('https://work-data.aws-study-flashcards-app.com');
+  it('leaves look-alike addresses of the new-name-only sites alone', () => {
+    for (const url of [
+      'https://work.levelupstudyhub.com.evil.com/',
+      'https://work.aws-study-flashcards-app.com.evil.com/',
+      'https://work.evil-levelupstudyhub.com',
+      'https://worknot.levelupstudyhub.com',
+      'https://a.work.levelupstudyhub.com',
+      'https://work.aws-study-flashcards-app.com@evil.com/',
+      'https://work.aws-study-flashcards-app.com:8443/',
+      'http://work.aws-study-flashcards-app.com',
+    ]) {
+      for (const host of [NEW, OLD, 'localhost']) expect(onThisName(url, host)).toBe(url);
+    }
   });
 
   it('keeps the path, the part after "?" and the part after "#"', () => {
@@ -114,7 +113,7 @@ describe('onThisName', () => {
     expect(onThisName('https://aws-study-flashcards-app.com#pricing', NEW)).toBe('https://levelupstudyhub.com#pricing');
   });
 
-  it('leaves every link exactly as written on the old name', () => {
+  it('leaves every both-name site link exactly as written on the old name', () => {
     for (const url of [
       'https://aws-study-flashcards-app.com',
       'https://cloud.aws-study-flashcards-app.com',
@@ -126,7 +125,7 @@ describe('onThisName', () => {
     }
   });
 
-  it('leaves links alone on any other host (local copies, previews)', () => {
+  it('leaves both-name site links alone on any other host (local copies, previews)', () => {
     for (const host of ['localhost', '127.0.0.1', 'd111111abcdef8.cloudfront.net', 'levelupstudyhub.com.', '', undefined]) {
       expect(onThisName('https://cloud.aws-study-flashcards-app.com', host)).toBe('https://cloud.aws-study-flashcards-app.com');
     }

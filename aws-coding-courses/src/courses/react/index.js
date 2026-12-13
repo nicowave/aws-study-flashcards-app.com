@@ -1,5 +1,5 @@
-// React for AWS: react.aws-study-flashcards-app.com (react.levelupstudyhub.com
-// once that name exists; see docs/launch-react.md). Not live yet: the hub and
+// React for AWS: react.levelupstudyhub.com (new name only, owner 2026-12-12;
+// see docs/launch-react.md). Not live yet: the hub and
 // every course footer show it as coming soon (live: false).
 //
 // Start here, the free Tutorial 1 (a first component), Tutorial 2 (the

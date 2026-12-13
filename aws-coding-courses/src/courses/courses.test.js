@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { localize } from '../engine/i18n';
 import { tutorialProblems, missingTranslations, parityProblems } from './validate';
 import { COURSE_SITES } from '../shared/courseSites';
-import { onThisName } from '../config/auth.config';
+import { onThisName, SITE_SUBDOMAINS, NEW_NAME_SUBDOMAINS } from '../config/auth.config';
 import { Shell } from '../engine/shell/shell';
 import { nodePython } from '../engine/python/nodePython';
 import { jsAttempt, mapAttempt, JS_RUNTIMES, starterOf } from '../engine/js/stepAttempt';
@@ -217,32 +217,38 @@ describe('course footers', () => {
   const liveSites = COURSE_SITES.filter((s) => s.live);
   const spanish = COURSE_SITES.find((s) => s.id === 'tech-spanish');
   const react = COURSE_SITES.find((s) => s.id === 'react-for-aws');
+  // Sites on both names follow the page; every other course lives on levelupstudyhub.com only (owner, 2026-12-12).
+  const bothNames = (s) => SITE_SUBDOMAINS.includes(new URL(s.url).hostname.split('.')[0]);
 
-  it('are written with the public name, except Tech Spanish and React, which only have the old one', () => {
+  it('are written with the public name', () => {
     expect(liveSites.map((s) => s.id)).toEqual(['bash-for-aws', 'python-for-aws', 'javascript-for-aws', 'typescript-for-aws', 'react-for-aws']);
     expect(liveSites.map((s) => s.url)).toEqual([
       'https://bash.levelupstudyhub.com',
       'https://python.levelupstudyhub.com',
       'https://js.levelupstudyhub.com',
       'https://typescript.levelupstudyhub.com',
-      'https://react.aws-study-flashcards-app.com',
+      'https://react.levelupstudyhub.com',
     ]);
-    expect(spanish.url).toBe('https://spanish.aws-study-flashcards-app.com');
-    expect(react.url).toBe('https://react.aws-study-flashcards-app.com');
+    for (const s of COURSE_SITES) expect([s.id, new URL(s.url).hostname.endsWith('.levelupstudyhub.com')]).toEqual([s.id, true]);
+    expect(spanish.url).toBe('https://spanish.levelupstudyhub.com');
+    expect(react.url).toBe('https://react.levelupstudyhub.com');
   });
 
-  it('keep a visitor on the name they opened', () => {
-    for (const s of liveSites) {
+  it('keep a visitor on the name they opened, for a site on both names', () => {
+    for (const s of COURSE_SITES.filter(bothNames)) {
       const sub = new URL(s.url).hostname.split('.')[0];
       expect(onThisName(s.url, 'bash.aws-study-flashcards-app.com')).toBe(`https://${sub}.aws-study-flashcards-app.com`);
       expect(onThisName(s.url, 'bash.levelupstudyhub.com')).toBe(s.url);
     }
   });
 
-  it('leave the Tech Spanish and React links as written on both names', () => {
-    for (const s of [spanish, react]) {
+  it('send every other course, React and Tech Spanish included, to its levelupstudyhub.com address on both names', () => {
+    const newNameOnly = COURSE_SITES.filter((s) => !bothNames(s));
+    expect(newNameOnly.map((s) => new URL(s.url).hostname.split('.')[0]).sort()).toEqual([...NEW_NAME_SUBDOMAINS].sort());
+    for (const s of newNameOnly) {
       expect(onThisName(s.url, 'bash.aws-study-flashcards-app.com')).toBe(s.url);
       expect(onThisName(s.url, 'bash.levelupstudyhub.com')).toBe(s.url);
+      expect(onThisName(s.url.replace('levelupstudyhub.com', 'aws-study-flashcards-app.com'), 'bash.aws-study-flashcards-app.com')).toBe(s.url);
     }
   });
 

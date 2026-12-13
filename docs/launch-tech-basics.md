@@ -1,21 +1,22 @@
 # Launch: Tech Basics for Everyone (tech.)
 
-The generic IT course of the **Start here** track (`docs/courses-roadmap.md`, "Skills-for-work catalog"). For any office worker who wants to understand the computer, network, files and cloud they work on. Its site will answer at **tech.aws-study-flashcards-app.com** (name confirmed by the owner on 2026-12-09).
+The generic IT course of the **Start here** track (`docs/courses-roadmap.md`, "Skills-for-work catalog"). For any office worker who wants to understand the computer, network, files and cloud they work on. Its address is **tech.levelupstudyhub.com** (name confirmed by the owner on 2026-12-09; owner, 2026-12-12: every course site lives on levelupstudyhub.com). Its first site, on the old name (`tech.aws-study-flashcards-app.com`), was created on 2026-12-09 and stays until the domain switch redirects old hosts; the levelupstudyhub.com twin is step 1.
 
 **What the code already has:**
 
 - the course folder (`aws-coding-courses/src/courses/tech-basics/`): its own Start here and all eight tutorials (Start here and Tutorial 1 free);
 - the troubleshooting ticket step (`kind: 'scenario'`) and the `spot` check-the-AI step;
-- `./deploy.sh tech` and `./deploy.sh all`, which deploy to CloudFront `E18BH31RFY2BTM` (`TECH_DIST_ID`);
+- `./deploy.sh tech` and `./deploy.sh all`, which deploy to the old-name CloudFront `E18BH31RFY2BTM` (`TECH_DIST_ID`) and, once it exists, the levelupstudyhub.com twin (`TECH_NEW_DIST_ID`), printing the new address;
+- `tech` in `NEW_NAME_SUBDOMAINS` (`auth.config.js`): every link to the course goes to tech.levelupstudyhub.com;
 - the site's addresses in the backend's sign-in and checkout-return lists, under both names, and the course id in the progress API (`CERT_IDS`);
 - the plan `tech-basics` in every product list (`PRODUCTS`, `ALL_PRODUCTS`, `PRODUCT_ENV`, `PRICE_PRODUCTS`, the setup script, `access-codes.mjs`): the 13th product, in the second interval-switch group with Understanding GIS and Data Analytics Basics;
 - its share-image entry in `aws-study-homepage/scripts/build-share-images.mjs`.
 
 Every course footer shows the course as "coming soon", and the hub's card stays in `NEW_COURSES` (coming soon, no price, no link).
 
-**What is left is yours:** the Stripe prices and the backend deploy (step 2), the share image (step 3), a first deploy (step 4), then the go-live pull request (step 5). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
+**What is left is yours:** the levelupstudyhub.com twin (step 1), the Stripe prices and the backend deploy (step 2), the share image (step 3), a first deploy (step 4), then the go-live pull request (step 5). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
 
-**Launching several courses at once** (React, Data Analytics Basics, Understanding GIS, Tech Spanish, Tech Basics): deploy every course site first (`./deploy.sh all`, step 4), then run step 2 once with no line held back. One setup run and one `cdk deploy` switch every course on.
+**Launching several courses at once** (React, Data Analytics Basics, Understanding GIS, Tech Spanish, Tech Basics): make each one's levelupstudyhub.com twin first (step 1 of each runbook: five `create-course-site.mjs --apply` runs, five `<X>_NEW_DIST_ID` lines), deploy every course site (`./deploy.sh all`, step 4), then run step 2 once with no line held back. One setup run and one `cdk deploy` switch every course on.
 
 Run every step from the repo root on your Mac, with the **default** AWS profile.
 
@@ -25,7 +26,7 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 |---|---|---|
 | Course folder and build name | `tech-basics` (`COURSE=tech-basics`, `npm run dev:tech-basics`, `./deploy.sh tech`) | The course's own name. `tech` is the site's subdomain. |
 | Plan and cert id | `tech-basics` | Plain ids for the skills-for-work catalog, no `-for-aws` |
-| Address | `tech.aws-study-flashcards-app.com`, old name only for now | Confirmed by the owner, 2026-12-09 |
+| Address | `tech.levelupstudyhub.com` (bucket `tech.aws-study-flashcards-app.com`) | `tech.` confirmed by the owner, 2026-12-09; the new name, 2026-12-12 |
 | Stripe env names (step 2) | `STRIPE_PRICE_TECH_BASICS_COURSE_MONTHLY` / `_YEARLY` | Like `REACT_COURSE` |
 | Price | $11/month or $69/year, renews automatically, included in Pro | Same as every course (owner, 2026-12-08) |
 
@@ -33,9 +34,20 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 
 `tech.` was confirmed by the owner on 2026-12-09. Nothing to do: go to step 1.
 
-## 1. Create the site (S3, CloudFront, DNS) (done 2026-12-09)
+## 1. Create the site (S3, CloudFront, DNS)
 
-The owner ran `node scripts/create-course-site.mjs --from typescript --to tech --apply`. CloudFront id: `E18BH31RFY2BTM`, now in `TECH_DIST_ID` in `deploy.sh`; `tech` is in `./deploy.sh all` (skipped with a note if the id is ever blanked and no site is found), with its rows in `scripts/deploy.test.mjs`.
+- [x] **Old-name site** (2026-12-09): the owner ran `node scripts/create-course-site.mjs --from typescript --to tech --apply`, as the script then worked. CloudFront id: `E18BH31RFY2BTM` (`tech.aws-study-flashcards-app.com`), now in `TECH_DIST_ID` in `deploy.sh`; `tech` is in `./deploy.sh all` (skipped with a note if the id is ever blanked and no site is found), with its rows in `scripts/deploy.test.mjs`.
+- [ ] **The levelupstudyhub.com twin**, on the same bucket. The script now copies the live `typescript.levelupstudyhub.com` distribution under `tech.levelupstudyhub.com` only, reuses the bucket (its policy only gains the new distribution) and leaves the old one alone. The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. Read the plan, then create:
+
+  ```bash
+  node scripts/create-course-site.mjs --from typescript --to tech
+  ```
+
+  ```bash
+  node scripts/create-course-site.mjs --from typescript --to tech --apply
+  ```
+
+  Write the id it prints in `deploy.sh` as `TECH_NEW_DIST_ID="E…"` and in the CLAUDE.md Apps row. Until then `./deploy.sh tech` deploys to the old-name distribution alone and says how to make the twin; afterwards every deploy clears both. If the script reports "No Route 53 record to copy", the levelupstudyhub.com zone lives somewhere else (not known yet): point `tech.levelupstudyhub.com` at the CloudFront domain it prints, there.
 
 ## 2. Prices, then the backend (one `cdk deploy`)
 
@@ -83,6 +95,8 @@ On the Mac (the script draws the picture with Playwright), then deploy the hub s
 (cd aws-study-homepage && node scripts/build-share-images.mjs --site=tech-basics)
 ```
 
+Commit `aws-study-homepage/public/og/tech-basics.png` (its entry prints `tech.levelupstudyhub.com`), then, from the repo root:
+
 ```bash
 ./deploy.sh hub
 ```
@@ -100,7 +114,8 @@ Check the bundle hash changed (`curl` the page), open Start here and Tutorial 1,
 Ask Claude for the launch pull request. It:
 
 - sets `live: true` in `aws-coding-courses/src/shared/courseSites.js`;
-- moves the hub's card from `NEW_COURSES` (`aws-study-homepage/src/data/catalog.js`) to `OTHER_COURSES` in `courses.js`, with its plan, url, counts and `live`, keeping its track (`start-here`) in `COURSE_TRACK`.
+- moves the hub's card from `NEW_COURSES` (`aws-study-homepage/src/data/catalog.js`) to `OTHER_COURSES` in `courses.js`, with its plan, url, counts and `live`, keeping its track (`start-here`) in `COURSE_TRACK` (the Courses section's "Laptop and Wi-Fi fixes" row then links to it);
+- updates the hub's first hero slide (`every-job` in `heroSlides.js`, `soon: true`) if this is the first live skills-for-work course: `catalog.test.js` wants its subtitle to say the courses are on the way only while none of them is live.
 
 Deploy the hub and every course after it merges.
 

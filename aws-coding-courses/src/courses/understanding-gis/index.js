@@ -1,5 +1,5 @@
-// Understanding GIS: maps.aws-study-flashcards-app.com (maps.levelupstudyhub.com once
-// that name exists; see docs/launch-understanding-gis.md). The first course of the GIS
+// Understanding GIS: maps.levelupstudyhub.com (new name only, owner 2026-12-12;
+// see docs/launch-understanding-gis.md). The first course of the GIS
 // track (docs/courses-roadmap.md, "GIS track"). Not live yet: every course footer shows
 // it as coming soon (live: false), and the hub's /gis/ page lists it as coming soon.
 //

@@ -1,5 +1,5 @@
-// Working with AI: Data Edition: work-data.aws-study-flashcards-app.com
-// (work-data.levelupstudyhub.com once that name exists; see docs/launch-data-edition.md).
+// Working with AI: Data Edition: work-data.levelupstudyhub.com
+// (new name only, owner 2026-12-12; see docs/launch-data-edition.md).
 // A sector edition of the flagship (docs/courses-roadmap.md, "AI-first catalog", "Sector editions"):
 // a separate product that shares one core, Working with AI to Level Up Your Career
 // (src/courses/working-with-ai/). For people whose job runs on numbers and reports but who are not

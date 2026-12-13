@@ -11,6 +11,8 @@ Legend: `[ ]` to do · `[x]` done · **Code** = a pull request in this repo · *
 
 On purpose. One build is served under both names during the move (see CLAUDE.md, "Session cookie" and "Links between the sites"). Each name keeps its own sign-in. Nothing redirects the old hosts yet, and the URL that `deploy.sh` prints at the end is fixed text, not a check (since step 2 it prints the new names).
 
+This holds for the hub, the four games, the four live coding courses and tutorials. **Course sites are different since 2026-12-12** (see "New course sites: levelupstudyhub.com only" below): they live on the new name only.
+
 ## Three rules behind the order
 
 1. **Add the new name before removing the old one.** Cognito callbacks, API CORS, Stripe return URLs and email links must accept the new name before anything redirects.
@@ -31,7 +33,7 @@ On purpose. One build is served under both names during the move (see CLAUDE.md,
 | 8 | Old-host CloudFront Function, as a 302 | Code (source) + Owner (publish) | [ ] |
 | 9 | Switch the function to 301 | Owner | [ ] |
 | 10 | Search Console sitemaps + Change of Address | Owner | [ ] |
-| 11 | Docs, privacy/terms text, stale config files | Code | [ ] |
+| 11 | Docs, privacy/terms text, stale config files | Code | [ ] (new course sites on the new name only: done 2026-12-12) |
 | 12 | After 30+ days: trim old origins from `SITE_ORIGINS` / `ALLOWED_ORIGINS` | Code + Owner | [ ] |
 | 13 | Separate project: move sign-in to `auth.levelupstudyhub.com` | Code + Owner | [ ] |
 
@@ -70,9 +72,33 @@ These block step 8. Each has the read-only check that answers it; run them on th
 
 ## Owner decisions
 
+- [x] **New course sites: levelupstudyhub.com only.** Decided 2026-12-12: every course site lives on levelupstudyhub.com, not on the old name ("there are hardly any users on aws-study-flashcards-app anyway"). Details in the next section.
 - [ ] **Sessions across the move.** Plain 301 plus a "we moved, sign in again" banner (recommended: simple, nothing new to secure), or a one-time handoff page that carries the session and local-only data (needs new backend code). A plain 301 can't carry localStorage: guest progress, local flashcard/exam history, course editor code and the analytics opt-out stay on the old origin.
 - [ ] **When to move `auth.`** Recommended: later, in its own short window (step 13). A user pool has one custom domain, so Google sign-in pauses while it is replaced.
 - [ ] **Email sender.** Keep `nico@nico-tek.com`, or move to a `levelupstudyhub.com` address (needs SES domain verification). Not required for the switch.
+
+## New course sites: levelupstudyhub.com only (owner, 2026-12-12)
+
+Sixteen course sites (subdomain, course id): `spanish` (tech-spanish), `react`, `maps` (understanding-gis), `tech` (tech-basics), `analytics` (data-analytics-basics), `work` (working-with-ai), `ai-security`, `work-nonprofit`, `ai-security-nonprofit`, `work-finance`, `ai-security-finance`, `ai-security-healthcare`, `ai-security-government`, `work-corporate`, `work-tech`, `work-data` (the editions' course ids are `working-with-ai-<sector>` / `ai-security-<sector>`).
+
+- **The five made on the old name first** keep their old-name distribution (harmless) until step 8 redirects old hosts, and each gets a **new levelupstudyhub.com distribution on the same S3 bucket**, made by the owner with `node scripts/create-course-site.mjs --from typescript --to <sub> --apply`; its id goes in `<X>_NEW_DIST_ID` in `deploy.sh`. Deploys then invalidate both.
+
+  | Site | Old-name distribution (`<X>_DIST_ID`) | New-name distribution (`<X>_NEW_DIST_ID`) |
+  |---|---|---|
+  | Tech Spanish | `ED5TOS0C03S4Z` | [ ] to be created |
+  | React for AWS | `E1K1K0IH4R6SRT` | [ ] to be created |
+  | Understanding GIS | `E3U7R8K1R56MNC` | [ ] to be created |
+  | Tech Basics | `E18BH31RFY2BTM` | [ ] to be created |
+  | Data Analytics Basics | `E1GE02L9RAWHFW` | [ ] to be created |
+
+- **The other eleven** have no site yet and get **only a levelupstudyhub.com distribution**, no old-name door. Its id goes in `<X>_DIST_ID` (`WORK_DIST_ID`, `AISEC_DIST_ID`, `WORKNP_DIST_ID`, `AISECNP_DIST_ID`, `WORKFIN_DIST_ID`, `AISECFIN_DIST_ID`, `AISECHC_DIST_ID`, `AISECGOV_DIST_ID`, `WORKCORP_DIST_ID`, `WORKTECH_DIST_ID`, `WORKDATA_DIST_ID`).
+- **`create-course-site.mjs` makes the new name by default:** it copies the distribution that answers to `typescript.levelupstudyhub.com` (`EYRAVLUIZ7XC4`, on the bucket `typescript.aws-study-flashcards-app.com` with the old-name `E2HBJJFM265RJL`) under `<sub>.levelupstudyhub.com` only, and prints which variable to write. `--old-name` keeps the previous behaviour (copy the old-name distribution under every name it answers to); nothing needs it now.
+- **Buckets keep their names** (`<sub>.aws-study-flashcards-app.com`): they are internal, and `deploy.sh` already names them. An existing bucket is reused, its settings kept, and its policy only gains the new distribution.
+- **Certificate:** the one ACM certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` (`…/57ec786c…`) covers all sixteen names (each is one level deep).
+- **DNS: not known yet** whether the levelupstudyhub.com zone is in Route 53. If the script reports "No Route 53 record to copy", point the name at the CloudFront domain it prints wherever that zone lives.
+- **Backend:** nothing to change. `SITE_ORIGINS` and `ALLOWED_ORIGINS` already list all sixteen under both names.
+- **Links:** `NEW_NAME_SUBDOMAINS` in `auth.config.js` (identical in the seven apps) lists the sixteen. `onThisName()` sends a link to any of them, written with either name, to `https://<sub>.levelupstudyhub.com` (path, query and fragment kept) on any host, old name, new name, localhost or previews, because most of them have no old-name door. `SITE_SUBDOMAINS` (the both-name sites that follow the page) is unchanged. React for AWS is linked as live, so its twin must exist before the hub or a course site is deployed with this rule (`docs/launch-react.md` step 1).
+- **Search and share:** `meta.json` urls and `courseSites.js` use the new name for all sixteen. The share images drawn so far for spanish., react. and maps. print the old address and are redrawn at each launch.
 
 ## Already known
 
@@ -87,10 +113,10 @@ These block step 8. Each has the read-only check that answers it; run them on th
 Answer every item under "What is missing" above. **Done when** there is a host → distribution → certificate table here, every new host returns 200, and the Cognito client and API CORS list the new names.
 
 ### 2. `deploy.sh` prints the new names and invalidates both (Code) — done 2026-11-27
-- `invalidate_cloudfront` clears the old-name and the new-name distribution of the site being deployed, reports a failure per distribution and fails that site's deploy (also inside `all` and `next`). The exceptions have one distribution: Tech Spanish (old name only until `spanish.levelupstudyhub.com` exists), React for AWS once created (old name only until `react.levelupstudyhub.com` exists; `docs/launch-react.md`), Tech Basics (`E18BH31RFY2BTM`, old name only until `tech.levelupstudyhub.com` exists), Data Analytics Basics (`E1GE02L9RAWHFW`, old name only until `analytics.levelupstudyhub.com` exists) and the `javascript.` redirect.
+- `invalidate_cloudfront` clears the old-name and the new-name distribution of the site being deployed, reports a failure per distribution and fails that site's deploy (also inside `all` and `next`). The exceptions: the `javascript.` redirect has one distribution; the sixteen course sites of "New course sites: levelupstudyhub.com only" live on the new name (since 2026-12-12). Five of them (Tech Spanish `ED5TOS0C03S4Z`, React for AWS `E1K1K0IH4R6SRT`, Understanding GIS `E3U7R8K1R56MNC`, Tech Basics `E18BH31RFY2BTM`, Data Analytics Basics `E1GE02L9RAWHFW`) have an old-name distribution and get a levelupstudyhub.com twin (`<X>_NEW_DIST_ID`): both are cleared once the twin exists, the old one alone before. The other eleven have one distribution, the levelupstudyhub.com one (`<X>_DIST_ID`).
 - The addresses printed after a deploy and in the `all` summary are the `levelupstudyhub.com` ones. `deploy_course` takes `<course> <bucket> <distribution id> <public host> [new-name distribution id]`. `deploy_next` also clears `/next/*` on the new-name distributions, and now exits 1 whenever it prints "N failed".
 - Bucket names and the old distribution IDs are unchanged. Test: `node --test scripts/deploy.test.mjs` (a pretend `aws`/`npm`; needs zsh, skips without it). CI runs it.
-- First real deploy: if the `aws-cli` IAM user's policy lists distributions by ARN, it needs `cloudfront:CreateInvalidation` on the ten new-name distributions; the deploy says "CloudFront invalidation failed for <id>" if not.
+- First real deploy: if the `aws-cli` IAM user's policy lists distributions by ARN, it needs `cloudfront:CreateInvalidation` on the ten new-name distributions, and on each new course distribution as it is made; the deploy says "CloudFront invalidation failed for <id>" if not.
 - Still to add once the redirect is live: `curl -sI` checks (new host 200, old host 301).
 
 ### 3. Backend (Code + Owner `cdk deploy`) — code done 2026-11-27
@@ -111,7 +137,8 @@ Answer every item under "What is missing" above. **Done when** there is a host �
   - Hub: `index.html` and `gis/index.html` tags, `vite.config.js` `SITE` (JSON-LD), `robots.txt`, `sitemap.xml` (now with `/gis/`, and agreeing with terms/privacy), `llms.txt`, the data in `certifications.js`, `courses.js` and `heroSlides.js`, the readiness share URL, the billing-portal return address.
   - Four games: `index.html` tags, `robots.txt`, `sitemap.xml`, `ShareScore.jsx`, the billing-portal return address. Shared tests `src/test/publicName.test.js` and `src/services/billing.test.js` pin them.
   - Four live courses: `meta.json` url (canonical, og, robots, sitemap), the shared `index.html` share image, `courseSites.js`, the Bash tutorial's example address.
-- Left on the old name on purpose: Tech Spanish and React for AWS (their new-name sites don't exist yet), link targets that are only `onThisName()` arguments (`HUB_URL`, footers, Markdown links in course text), `ROOT_DOMAINS`.
+- Since 2026-12-12 the sixteen new course sites (Tech Spanish, React for AWS, Understanding GIS, Tech Basics, Data Analytics Basics, Working with AI, AI Security and the nine sector editions) are written with the new name too (`meta.json`, `courseSites.js`).
+- Left on the old name on purpose: link targets that are only `onThisName()` arguments (`HUB_URL`, footers, Markdown links in course text), `ROOT_DOMAINS`.
 - [ ] Owner: deploy every site (`./deploy.sh all`, or one by one). After it, `curl -s https://levelupstudyhub.com/ | grep canonical` and the same on the old name both show `https://levelupstudyhub.com/`.
 - [ ] Owner, share images: the nine pictures still print the old addresses at the bottom, and they are drawn with Mac fonts. On the Mac: `cd aws-study-homepage && node scripts/build-share-images.mjs` (needs Google Chrome; the script already has the new hosts), commit the PNGs, then bump `?v=6` to `?v=7` on every `og:image`/`twitter:image` tag (hub, `gis/`, four games, courses) and deploy again. Until then previews show the right link with the old address drawn on the picture. (`?v=6` is the pixel logo of 2026-11-30, patched into the nine pictures in place; the script draws it by itself from now on, with `lockupAt()` from `scripts/build-brand.mjs`.)
 
@@ -122,7 +149,7 @@ Banner on the new name only: "We moved to levelupstudyhub.com. Sign in again; yo
 Point it straight at `https://js.levelupstudyhub.com`, then invalidate its distribution. One hop, path and query kept.
 
 ### 8. Old-host function, 302 (Code drafts, Owner publishes)
-CloudFront Function, viewer-request: if the host ends in `aws-study-flashcards-app.com`, redirect to the mapped new host with the same URI and query (apex → apex, `www.` → apex, `saa.` → `architect.`, `dva.` → `developer.`, `javascript.` → `js.`, other site subdomains → same name); pass every other host through. Attach it only to old-name distributions from step 1, on every cache behavior. Never touch `auth.`. Tutorials: add the same check at the top of its Lambda@Edge auth function. The source gets committed to this repo.
+CloudFront Function, viewer-request: if the host ends in `aws-study-flashcards-app.com`, redirect to the mapped new host with the same URI and query (apex → apex, `www.` → apex, `saa.` → `architect.`, `dva.` → `developer.`, `javascript.` → `js.`, other site subdomains → same name); pass every other host through. Attach it only to old-name distributions from step 1, on every cache behavior, and to the five old-name course distributions (Tech Spanish, React, Understanding GIS, Tech Basics, Data Analytics Basics) once their levelupstudyhub.com twins exist. Never touch `auth.`. Tutorials: add the same check at the top of its Lambda@Edge auth function. The source gets committed to this repo.
 **Done when** every old host returns 302 to the right new host with path and query kept (test an unsubscribe link and `?checkout=success`), new hosts still return 200, and Google sign-in works on the new name.
 
 ### 9. 301 (Owner)
@@ -132,7 +159,8 @@ After a short soak with no loops, change the status to 301 and publish. Keep the
 Submit the new sitemaps, then run Change of Address from the old property to the new one. Same in Bing if used.
 
 ### 11. Docs and leftovers (Code)
-CLAUDE.md Apps table and the "Links between the sites" note, privacy and terms text, READMEs, `docs/marketing.md`, newsletter README and example issue, the legacy per-app `deploy.sh` files, stale `cf-config.json` / `cf-update.json` in the Cloud Practitioner app (applying `cf-update.json` would remove the new alias), `scripts/stripe-go-live.mjs`. New sites launch on the new name only.
+CLAUDE.md Apps table and the "Links between the sites" note, privacy and terms text, READMEs, `docs/marketing.md`, newsletter README and example issue, the legacy per-app `deploy.sh` files, stale `cf-config.json` / `cf-update.json` in the Cloud Practitioner app (applying `cf-update.json` would remove the new alias), `scripts/stripe-go-live.mjs`.
+- [x] **New sites launch on the new name only** (owner, 2026-12-12): `create-course-site.mjs` makes `<sub>.levelupstudyhub.com` only by default (`--old-name` for the previous behaviour), `deploy.sh` prints and invalidates the new name, and `NEW_NAME_SUBDOMAINS` in `auth.config.js` sends every link to it. See "New course sites: levelupstudyhub.com only".
 
 ### 12. Trim allowlists (after 30+ days)
 Remove the old entries from `SITE_ORIGINS` and `ALLOWED_ORIGINS` and their tests, then `cdk deploy`. Keep `ROOT_DOMAINS` and everything about `auth.`.

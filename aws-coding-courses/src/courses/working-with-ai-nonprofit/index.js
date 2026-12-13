@@ -1,5 +1,5 @@
-// Working with AI: Nonprofit and Development Edition: work-nonprofit.aws-study-flashcards-app.com
-// (work-nonprofit.levelupstudyhub.com once that name exists; see docs/launch-nonprofit-editions.md).
+// Working with AI: Nonprofit and Development Edition: work-nonprofit.levelupstudyhub.com
+// (new name only, owner 2026-12-12; see docs/launch-nonprofit-editions.md).
 // The first sector edition of the AI-first catalog (owner-approved; docs/courses-roadmap.md,
 // "AI-first catalog", "Sector editions"): a separate product that shares one core, Working with AI
 // to Level Up Your Career (src/courses/working-with-ai/). For staff and volunteers at nonprofits,

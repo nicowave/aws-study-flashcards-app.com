@@ -1,11 +1,12 @@
 # Launch: AI Security (ai-security.)
 
-The second course of the hub's **Work with AI** track (`docs/courses-roadmap.md`, "AI-first catalog", approved by the owner on 2026-12-10), after the flagship Working with AI to Level Up Your Career. For any office worker whose team uses AI tools: what goes wrong, what can go into which tool, instructions hidden in content, AI agents and their permissions, and what to do when something goes wrong. Defence and habits only: no attack recipes, nothing about getting around an employer's controls, and no Build it step tests or attacks a real system. Its site will answer at **ai-security.aws-study-flashcards-app.com**.
+The second course of the hub's **Work with AI** track (`docs/courses-roadmap.md`, "AI-first catalog", approved by the owner on 2026-12-10), after the flagship Working with AI to Level Up Your Career. For any office worker whose team uses AI tools: what goes wrong, what can go into which tool, instructions hidden in content, AI agents and their permissions, and what to do when something goes wrong. Defence and habits only: no attack recipes, nothing about getting around an employer's controls, and no Build it step tests or attacks a real system. Its site will answer at **ai-security.levelupstudyhub.com**, the new name only (owner, 2026-12-12: every course site lives on levelupstudyhub.com; no old-name door).
 
 **What the code already has:**
 
 - the course folder (`aws-coding-courses/src/courses/ai-security/`) with its own Start here (free, with a downloadable personal AI security checklist), Tutorial 1 (`what-goes-wrong`, free) and Tutorials 2 to 5 (`what-goes-where`, `prompt-injection`, `agents-and-permissions`, `policy-and-incidents`, the last with the downloadable one-page team AI rules sheet), checked by `course.test.js`;
-- `./deploy.sh ai-security` (also `./deploy.sh aisec`), which deploys once the site exists (`all` skips it with a note while `AISEC_DIST_ID` is empty, with no lookup and no summary line);
+- `./deploy.sh ai-security` (also `./deploy.sh aisec`), which deploys once the site exists (it looks the id up by `ai-security.levelupstudyhub.com` while `AISEC_DIST_ID` is empty; `all` skips it with a note, with no lookup and no summary line, until the id is written, then deploys it with its summary line);
+- `ai-security` in `NEW_NAME_SUBDOMAINS` (`auth.config.js`): every link to the course, written with either name, goes to ai-security.levelupstudyhub.com;
 - the site's addresses in the backend's sign-in and checkout-return lists (`ALLOWED_ORIGINS`, `SITE_ORIGINS`), under both names, and the course id in the progress API (`CERT_IDS`).
 
 Every course footer shows the course as "coming soon" (`live: false` in `aws-coding-courses/src/shared/courseSites.js`), and the hub's card stays in `NEW_COURSES` (coming soon, no price, no link) as the second card of the Work with AI track. The flagship's closing note already links to it.
@@ -22,10 +23,10 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 |---|---|---|
 | Course folder and build name | `ai-security` (`COURSE=ai-security`, `npm run dev:ai-security`, `./deploy.sh ai-security`) | The course's own name, also its subdomain |
 | Plan and cert id | `ai-security` | Plain ids for the skills-for-work catalog, no `-for-aws` |
-| Address | `ai-security.aws-study-flashcards-app.com`, old name only for now | The roadmap's site names; `ai-security-<sector>.` is kept for the editions |
+| Address | `ai-security.levelupstudyhub.com`, new name only (bucket `ai-security.aws-study-flashcards-app.com`) | The roadmap's site names, `ai-security-<sector>.` kept for the editions; the new name: owner, 2026-12-12 |
 | Mark and colour | `SEC`, `#7ee0ff` | The hub's card in `catalog.js` |
 | Stripe env names (step 2) | `STRIPE_PRICE_AI_SECURITY_COURSE_MONTHLY` / `_YEARLY` (proposed) | Like `TECH_BASICS_COURSE` |
-| Price | $11/month or $69/year, renews automatically, included in Pro | Same as every course. Edition pricing is still to be discussed. |
+| Price | $11/month or $69/year, renews automatically, included in Pro | Same as every course. Its sector editions too (owner, 2026-12-12). |
 
 ## 1. Create the site (S3, CloudFront, DNS)
 
@@ -36,7 +37,9 @@ node scripts/create-course-site.mjs --from typescript --to ai-security
 node scripts/create-course-site.mjs --from typescript --to ai-security --apply
 ```
 
-The script accepts a hyphen in the name (`--to` must match `^[a-z0-9-]+$`). Then ask Claude for a pull request that writes the new CloudFront id into `AISEC_DIST_ID` in `deploy.sh`, lets `./deploy.sh all` deploy `ai-security` with its summary line (as `TECH_DIST_ID` does), and updates the rows in `scripts/deploy.test.mjs`. Add the id to the Apps table in `CLAUDE.md`.
+The script accepts a hyphen in the name (`--to` must match `^[a-z0-9-]+$`). The script copies the live `typescript.levelupstudyhub.com` distribution (certificate, cache policy, error pages), its bucket settings and its Route 53 records, under `ai-security.levelupstudyhub.com` only: there is no old-name door (owner, 2026-12-12). The bucket keeps an old-style name (`<sub>.aws-study-flashcards-app.com`, internal). The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. If it reports "No Route 53 record to copy", the levelupstudyhub.com zone lives somewhere else (not known yet): point the name at the CloudFront domain it prints, there.
+
+Then ask Claude for a pull request that writes the CloudFront id it prints into `AISEC_DIST_ID` in `deploy.sh`, updates the `ai-security` rows of `scripts/deploy.test.mjs` (one checks the id is still empty) and fills in the CLAUDE.md Apps row. `deploy.sh` needs nothing else: once the id is written, `./deploy.sh all` deploys `ai-security` with its summary line.
 
 ## 2. Make the course sellable
 
@@ -51,7 +54,11 @@ Then `cdk deploy` in `aws-backend/`.
 
 ## 3. Share image
 
-Add an `ai-security` entry to `aws-study-homepage/scripts/build-share-images.mjs`, run it, and deploy the hub.
+Add an `ai-security` entry to `aws-study-homepage/scripts/build-share-images.mjs` (with `host: 'ai-security.levelupstudyhub.com'`), draw it on the Mac, commit `aws-study-homepage/public/og/ai-security.png`, and deploy the hub:
+
+```bash
+(cd aws-study-homepage && node scripts/build-share-images.mjs --site=ai-security)
+```
 
 ## 4. Deploy
 

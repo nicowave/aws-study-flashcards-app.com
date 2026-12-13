@@ -1,5 +1,5 @@
-// AI Security: Finance Edition: ai-security-finance.aws-study-flashcards-app.com
-// (ai-security-finance.levelupstudyhub.com once that name exists; see
+// AI Security: Finance Edition: ai-security-finance.levelupstudyhub.com
+// (new name only, owner 2026-12-12; see
 // docs/launch-finance-editions.md). The second sector edition of AI Security
 // (docs/courses-roadmap.md, "AI-first catalog", "Sector editions"): a separate product that shares
 // one core, AI Security (src/courses/ai-security/). For people in finance work who are not

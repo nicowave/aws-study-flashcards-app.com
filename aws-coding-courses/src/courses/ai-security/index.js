@@ -1,5 +1,5 @@
-// AI Security: ai-security.aws-study-flashcards-app.com (ai-security.levelupstudyhub.com once
-// that name exists; see docs/launch-ai-security.md). The second course of the hub's Work with
+// AI Security: ai-security.levelupstudyhub.com (new name only, owner 2026-12-12;
+// see docs/launch-ai-security.md). The second course of the hub's Work with
 // AI track (owner, 2026-12-10; docs/courses-roadmap.md, "AI-first catalog", "AI Security
 // (core, then sector editions)"): for anyone who uses AI tools at work, and the team lead
 // who has to keep that safe. Not for security engineers: no code, and every term explained.

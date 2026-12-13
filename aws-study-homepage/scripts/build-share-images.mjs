@@ -41,21 +41,21 @@ const SITES = [
     chips: ['Runs in your browser', 'Nothing to install', 'First tutorial free'], host: 'js.levelupstudyhub.com', mono: 'await fetch("/api/status")' },
   { id: 'typescript', kicker: 'Coding course', title: 'TypeScript for AWS', accent: 'Catch the bug before it ships.', color: '#60a5fa',
     chips: ['Runs in your browser', 'Nothing to install', 'First tutorial free'], host: 'typescript.levelupstudyhub.com', mono: 'app.ts(16,30): error TS2551' },
-  // Old name until spanish.levelupstudyhub.com exists (docs/launch-tech-spanish.md)
+  // levelupstudyhub.com only (owner, 2026-12-12; docs/launch-tech-spanish.md)
   { id: 'tech-spanish', kicker: 'Course · Curso', title: 'Tech Spanish ↔<br>Tech English', accent: 'Talk tech in both languages.', color: '#f2a845',
-    chips: ['Spanish and English', 'Flashcards both ways', 'First module free'], host: 'spanish.aws-study-flashcards-app.com', mono: '¿Ya mergeaste la PR? · LGTM' },
-  // Old name until react.levelupstudyhub.com exists (docs/launch-react.md)
+    chips: ['Spanish and English', 'Flashcards both ways', 'First module free'], host: 'spanish.levelupstudyhub.com', mono: '¿Ya mergeaste la PR? · LGTM' },
+  // levelupstudyhub.com only (owner, 2026-12-12; docs/launch-react.md)
   { id: 'react', kicker: 'Coding course', title: 'React for AWS', accent: 'Build the page once, as components.', color: '#5ccfe6',
-    chips: ['Runs in your browser', 'Real React 19', 'First tutorial free'], host: 'react.aws-study-flashcards-app.com', mono: '&lt;Card front="What is Amazon S3?" /&gt;' },
-  // Old name until analytics.levelupstudyhub.com exists (docs/launch-data-analytics-basics.md)
+    chips: ['Runs in your browser', 'Real React 19', 'First tutorial free'], host: 'react.levelupstudyhub.com', mono: '&lt;Card front="What is Amazon S3?" /&gt;' },
+  // levelupstudyhub.com only (owner, 2026-12-12; docs/launch-data-analytics-basics.md)
   { id: 'data-analytics-basics', kicker: 'Data course', title: 'Data Analytics Basics', accent: 'Turn a vague question into a clear answer.', color: '#f7a26c',
-    chips: ['In your own spreadsheet', 'No code needed', 'First tutorial free'], host: 'analytics.aws-study-flashcards-app.com', mono: '=SUMIFS(amount_usd, country, "Peru")' },
-  // Old name until tech.levelupstudyhub.com exists (docs/launch-tech-basics.md)
+    chips: ['In your own spreadsheet', 'No code needed', 'First tutorial free'], host: 'analytics.levelupstudyhub.com', mono: '=SUMIFS(amount_usd, country, "Peru")' },
+  // levelupstudyhub.com only (owner, 2026-12-12; docs/launch-tech-basics.md)
   { id: 'tech-basics', kicker: 'Start here', title: 'Tech Basics for Everyone', accent: 'Fix the everyday problems yourself.', color: '#5fd3bc',
-    chips: ['Troubleshooting tickets', 'No code needed', 'First tutorial free'], host: 'tech.aws-study-flashcards-app.com', mono: 'ipconfig /all' },
-  // Old name until maps.levelupstudyhub.com exists (docs/launch-understanding-gis.md)
+    chips: ['Troubleshooting tickets', 'No code needed', 'First tutorial free'], host: 'tech.levelupstudyhub.com', mono: 'ipconfig /all' },
+  // levelupstudyhub.com only (owner, 2026-12-12; docs/launch-understanding-gis.md)
   { id: 'understanding-gis', kicker: 'GIS course', title: 'Understanding GIS', accent: 'Read the world the way a map does.', color: '#4ade80',
-    chips: ['Live maps in your browser', 'Then do it in QGIS', 'First tutorial free'], host: 'maps.aws-study-flashcards-app.com', mono: '"coordinates": [-76.484, 38.979]' },
+    chips: ['Live maps in your browser', 'Then do it in QGIS', 'First tutorial free'], host: 'maps.levelupstudyhub.com', mono: '"coordinates": [-76.484, 38.979]' },
 ];
 
 const page = (s) => `<!doctype html><html><head><meta charset="utf-8"><style>

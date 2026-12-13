@@ -1,5 +1,5 @@
-// Working with AI to Level Up Your Career: work.aws-study-flashcards-app.com (work.levelupstudyhub.com
-// once that name exists; see docs/launch-working-with-ai.md). The flagship of the AI-first catalog
+// Working with AI to Level Up Your Career: work.levelupstudyhub.com (new name only, owner 2026-12-12;
+// see docs/launch-working-with-ai.md). The flagship of the AI-first catalog
 // (owner, 2026-12-10; docs/courses-roadmap.md, "AI-first catalog"): for any office worker, in any
 // sector, who uses an AI tool at work without having been shown how. AI makes you faster; a person
 // stays in charge. Not live yet: every course footer shows it as coming soon (live: false), and
