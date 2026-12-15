@@ -101,7 +101,7 @@ All 8 modules and Start here are written. What is left is the launch, in `docs/l
   - Also: Spanish percentages written one way (12%, not 12 %); three "Change this:" terms shown to learners without their accents (*se cayó*, *depósito*, *cuenta raíz*).
   - Still open, not blocking: "AWS's Spanish docs say…" has no links (`sources.mjs` has them); scenario dates are written for 2026; "~0.5 h" uses a decimal point in Spanish too; the glossary's `pending` source checks (Fundéu, DLE, docs.github.com/es); a native reader from each region.
 - [x] **Owner:** create the site: done 2026-11-26 on the old name (CloudFront `ED5TOS0C03S4Z`, `SPANISH_DIST_ID`)
-- [ ] **Owner:** its levelupstudyhub.com twin (`create-course-site.mjs --from typescript --to spanish --apply`, id in `SPANISH_NEW_DIST_ID`; owner decision 2026-12-12: every course site on the new name)
+- [x] **Owner:** its levelupstudyhub.com twin (`create-course-site.mjs --from typescript --to spanish --apply`, `E3SCMI1YVMVE7Z` in `SPANISH_NEW_DIST_ID`, 2026-12-15; owner decision 2026-12-12: every course site on the new name)
 - [ ] **Owner:** Stripe prices in `aws-backend/.env`, then `cdk deploy`
 - [ ] **Owner:** redraw the share image with the new address, `./deploy.sh hub`, `./deploy.sh spanish`
 - [ ] **Code, after the owner's steps:** flip `live: true` (hub `courses.js`, `courseSites.js` and its footer test in `courses.test.js`, `llms.txt`, where its "Coming soon" line goes), as step 5 of the launch doc says

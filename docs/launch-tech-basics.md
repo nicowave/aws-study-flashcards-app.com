@@ -14,9 +14,9 @@ The generic IT course of the **Start here** track (`docs/courses-roadmap.md`, "S
 
 Every course footer shows the course as "coming soon", and the hub's card stays in `NEW_COURSES` (coming soon, no price, no link).
 
-**What is left is yours:** the levelupstudyhub.com twin (step 1), the Stripe prices and the backend deploy (step 2), the share image (step 3), a first deploy (step 4), then the go-live pull request (step 5). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
+**What is left is yours** (the levelupstudyhub.com twin, step 1, is done since 2026-12-15): the Stripe prices and the backend deploy (step 2), the share image (step 3), a first deploy (step 4), then the go-live pull request (step 5). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
 
-**Launching several courses at once** (React, Data Analytics Basics, Understanding GIS, Tech Spanish, Tech Basics): make each one's levelupstudyhub.com twin first (step 1 of each runbook: five `create-course-site.mjs --apply` runs, five `<X>_NEW_DIST_ID` lines), deploy every course site (`./deploy.sh all`, step 4), then run step 2 once with no line held back. One setup run and one `cdk deploy` switch every course on.
+**Launching several courses at once** (React, Data Analytics Basics, Understanding GIS, Tech Spanish, Tech Basics): each one's levelupstudyhub.com twin comes first (step 1 of each runbook; all five done and written as `<X>_NEW_DIST_ID`, React 2026-12-13, the other four 2026-12-15), deploy every course site (`./deploy.sh all`, step 4), then run step 2 once with no line held back. One setup run and one `cdk deploy` switch every course on.
 
 Run every step from the repo root on your Mac, with the **default** AWS profile.
 
@@ -37,7 +37,7 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 ## 1. Create the site (S3, CloudFront, DNS)
 
 - [x] **Old-name site** (2026-12-09): the owner ran `node scripts/create-course-site.mjs --from typescript --to tech --apply`, as the script then worked. CloudFront id: `E18BH31RFY2BTM` (`tech.aws-study-flashcards-app.com`), now in `TECH_DIST_ID` in `deploy.sh`; `tech` is in `./deploy.sh all` (skipped with a note if the id is ever blanked and no site is found), with its rows in `scripts/deploy.test.mjs`.
-- [ ] **The levelupstudyhub.com twin**, on the same bucket. The script now copies the live `typescript.levelupstudyhub.com` distribution under `tech.levelupstudyhub.com` only, reuses the bucket (its policy only gains the new distribution) and leaves the old one alone. The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. Read the plan, then create:
+- [x] **The levelupstudyhub.com twin** (2026-12-15): `ETC946J3QD6VC` (`tech.levelupstudyhub.com`), now in `TECH_NEW_DIST_ID` in `deploy.sh`, so every deploy clears both distributions with no lookup. How it was made, on the same bucket: The script now copies the live `typescript.levelupstudyhub.com` distribution under `tech.levelupstudyhub.com` only, reuses the bucket (its policy only gains the new distribution) and leaves the old one alone. The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. Read the plan, then create:
 
   ```bash
   node scripts/create-course-site.mjs --from typescript --to tech

@@ -14,7 +14,7 @@ The first course of the Data Analytics track (`docs/courses-roadmap.md`, "Skills
 
 The hub shows the course as "coming soon" (`aws-study-homepage/src/data/catalog.js`, `NEW_COURSES`), with no price, date or link. Every course footer shows it as "coming soon" too.
 
-**What is left is yours:** the levelupstudyhub.com twin (step 1), the share image (step 4), the Stripe prices and the backend deploy (steps 2 and 3), a first deploy (step 5), then the go-live pull request (step 6). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
+**What is left is yours** (the levelupstudyhub.com twin, step 1, is done since 2026-12-15): the share image (step 4), the Stripe prices and the backend deploy (steps 2 and 3), a first deploy (step 5), then the go-live pull request (step 6). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
 
 Run every step from the repo root on your Mac, with the **default** AWS profile.
 
@@ -36,7 +36,7 @@ Too late now: the site exists under `analytics.`. A rename would mean a new site
 ## 1. Create the site (S3, CloudFront, DNS)
 
 - [x] **Old-name site** (2026-12-10): the owner ran `node scripts/create-course-site.mjs --from typescript --to analytics --apply`, as the script then worked. CloudFront id: `E1GE02L9RAWHFW` (`analytics.aws-study-flashcards-app.com`), now in `ANALYTICS_DIST_ID` in `deploy.sh`; `analytics` is in `./deploy.sh all` (skipped with a note if the id is ever blanked and no site is found), with its rows in `scripts/deploy.test.mjs`. That test also fails if the id is another site's: the script prints the TypeScript site's id as its source, and that one was nearly pasted here.
-- [ ] **The levelupstudyhub.com twin**, on the same bucket. The script now copies the live `typescript.levelupstudyhub.com` distribution under `analytics.levelupstudyhub.com` only, reuses the bucket (its policy only gains the new distribution) and leaves the old one alone. The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. Read the plan, then create:
+- [x] **The levelupstudyhub.com twin** (2026-12-15): `E1HZ9FC4SPUMJO` (`analytics.levelupstudyhub.com`), now in `ANALYTICS_NEW_DIST_ID` in `deploy.sh`, so every deploy clears both distributions with no lookup. How it was made, on the same bucket: The script now copies the live `typescript.levelupstudyhub.com` distribution under `analytics.levelupstudyhub.com` only, reuses the bucket (its policy only gains the new distribution) and leaves the old one alone. The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. Read the plan, then create:
 
   ```bash
   node scripts/create-course-site.mjs --from typescript --to analytics

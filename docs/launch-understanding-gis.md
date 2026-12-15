@@ -29,7 +29,7 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 ## 1. Create the site (S3, CloudFront, DNS)
 
 - [x] **Old-name site** (2026-12-10): `create-course-site.mjs --from typescript --to maps --apply`, as the script then worked, made the bucket, the distribution `E3U7R8K1R56MNC` (`maps.aws-study-flashcards-app.com`) and the DNS record. The id is in `MAPS_DIST_ID` in `deploy.sh`, and `maps` is part of `all`.
-- [ ] **The levelupstudyhub.com twin**, on the same bucket. The script now copies the live `typescript.levelupstudyhub.com` distribution under `maps.levelupstudyhub.com` only, reuses the bucket (its policy only gains the new distribution) and leaves the old one alone. The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. Read the plan, then create:
+- [x] **The levelupstudyhub.com twin** (2026-12-15): `E2GSU2KX4GSLD6` (`maps.levelupstudyhub.com`), now in `MAPS_NEW_DIST_ID` in `deploy.sh`, so every deploy clears both distributions with no lookup. How it was made, on the same bucket: The script now copies the live `typescript.levelupstudyhub.com` distribution under `maps.levelupstudyhub.com` only, reuses the bucket (its policy only gains the new distribution) and leaves the old one alone. The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. Read the plan, then create:
 
   ```bash
   node scripts/create-course-site.mjs --from typescript --to maps
