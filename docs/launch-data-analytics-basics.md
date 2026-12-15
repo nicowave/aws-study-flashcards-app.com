@@ -1,12 +1,12 @@
 # Launch: Data Analytics Basics (analytics.)
 
-The first course of the Data Analytics track (`docs/courses-roadmap.md`, "Skills-for-work catalog", "First course to build now: Data Analytics Basics"). Its address is **analytics.levelupstudyhub.com** (name kept by the owner on 2026-12-10; owner, 2026-12-12: every course site lives on levelupstudyhub.com). Its first site, on the old name (`analytics.aws-study-flashcards-app.com`), was created on 2026-12-10 and stays until the domain switch redirects old hosts; the levelupstudyhub.com twin is step 1.
+The first course of the Data Analytics track (`docs/courses-roadmap.md`, "Skills-for-work catalog", "First course to build now: Data Analytics Basics"). Its address is **analytics.levelupstudyhub.com** (name kept by the owner on 2026-12-10; owner, 2026-12-12: every course site lives on levelupstudyhub.com). Its first site, on the old name (`analytics.aws-study-flashcards-app.com`), was created on 2026-12-10 and stays until the domain switch redirects old hosts; the levelupstudyhub.com twin (step 1, `E1HZ9FC4SPUMJO`) was made on 2026-12-15.
 
 **What the code already has:**
 
 - the course folder (`aws-coding-courses/src/courses/data-analytics-basics/`): its own Start here and all seven tutorials (Start here and Tutorial 1 free), with development-sector examples on made-up data (#188);
 - the engine pieces it needs: the `spot` and `answer` step kinds and `svgChart()`;
-- `./deploy.sh analytics` and `./deploy.sh all`, which deploy to the old-name CloudFront `E1GE02L9RAWHFW` (`ANALYTICS_DIST_ID`) and, once it exists, the levelupstudyhub.com twin (`ANALYTICS_NEW_DIST_ID`), printing the new address;
+- `./deploy.sh analytics` and `./deploy.sh all`, which deploy to the old-name CloudFront `E1GE02L9RAWHFW` (`ANALYTICS_DIST_ID`) and the levelupstudyhub.com twin `E1HZ9FC4SPUMJO` (`ANALYTICS_NEW_DIST_ID`), printing the new address;
 - `analytics` in `NEW_NAME_SUBDOMAINS` (`auth.config.js`): every link to the course goes to analytics.levelupstudyhub.com;
 - the site's addresses in the backend's sign-in and checkout-return lists, under both names, and the course id in the progress API (`CERT_IDS`);
 - the plan `data-analytics-basics` in every product list (`PRODUCTS`, `ALL_PRODUCTS`, `PRODUCT_ENV`, `PRICE_PRODUCTS`, the setup script, `access-codes.mjs`): the 12th product, in the second interval-switch group with Understanding GIS (and Tech Basics, the 13th);
@@ -36,7 +36,7 @@ Too late now: the site exists under `analytics.`. A rename would mean a new site
 ## 1. Create the site (S3, CloudFront, DNS)
 
 - [x] **Old-name site** (2026-12-10): the owner ran `node scripts/create-course-site.mjs --from typescript --to analytics --apply`, as the script then worked. CloudFront id: `E1GE02L9RAWHFW` (`analytics.aws-study-flashcards-app.com`), now in `ANALYTICS_DIST_ID` in `deploy.sh`; `analytics` is in `./deploy.sh all` (skipped with a note if the id is ever blanked and no site is found), with its rows in `scripts/deploy.test.mjs`. That test also fails if the id is another site's: the script prints the TypeScript site's id as its source, and that one was nearly pasted here.
-- [x] **The levelupstudyhub.com twin** (2026-12-15): `E1HZ9FC4SPUMJO` (`analytics.levelupstudyhub.com`), now in `ANALYTICS_NEW_DIST_ID` in `deploy.sh`, so every deploy clears both distributions with no lookup. How it was made, on the same bucket: The script now copies the live `typescript.levelupstudyhub.com` distribution under `analytics.levelupstudyhub.com` only, reuses the bucket (its policy only gains the new distribution) and leaves the old one alone. The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. Read the plan, then create:
+- [x] **The levelupstudyhub.com twin** (2026-12-15): `E1HZ9FC4SPUMJO` (`analytics.levelupstudyhub.com`), now in `ANALYTICS_NEW_DIST_ID` in `deploy.sh`, so every deploy clears both distributions with no lookup. How it was made, on the same bucket: the script copies the live `typescript.levelupstudyhub.com` distribution under `analytics.levelupstudyhub.com` only, reuses the bucket (its policy only gains the new distribution) and leaves the old one alone. The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. Read the plan, then create:
 
   ```bash
   node scripts/create-course-site.mjs --from typescript --to analytics
@@ -46,7 +46,7 @@ Too late now: the site exists under `analytics.`. A rename would mean a new site
   node scripts/create-course-site.mjs --from typescript --to analytics --apply
   ```
 
-  Write the id it prints in `deploy.sh` as `ANALYTICS_NEW_DIST_ID="E…"` (the new id, not the TypeScript source it also prints) and in the CLAUDE.md Apps row. Until then `./deploy.sh analytics` deploys to the old-name distribution alone and says how to make the twin; afterwards every deploy clears both. If the script reports "No Route 53 record to copy", the levelupstudyhub.com zone lives somewhere else (not known yet): point `analytics.levelupstudyhub.com` at the CloudFront domain it prints, there.
+  Its id was written in `deploy.sh` as `ANALYTICS_NEW_DIST_ID` (the new id, not the TypeScript source it also prints) and in the CLAUDE.md Apps row; before that, `./deploy.sh analytics` deployed to the old-name distribution alone. Every deploy now clears both. If the script ever reports "No Route 53 record to copy", the levelupstudyhub.com zone lives somewhere else (not known yet): point `analytics.levelupstudyhub.com` at the CloudFront domain it prints, there.
 
 ## 2 and 3. Prices, then the backend (one `cdk deploy` for both)
 

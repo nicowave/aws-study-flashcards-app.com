@@ -18,7 +18,7 @@ Read the plan. The one certificate for `levelupstudyhub.com` and `*.levelupstudy
 node scripts/create-course-site.mjs --from typescript --to spanish --apply
 ```
 
-It prints the new CloudFront id. Put it in `deploy.sh` (`SPANISH_NEW_DIST_ID="E…"`) and in the Tech Spanish row of the CLAUDE.md Apps table. Until you do, `deploy.sh` looks the twin up by its name; while there is none, `./deploy.sh spanish` deploys to the old-name distribution alone and says how to make the twin. Once it exists, every deploy clears both. A new distribution takes a few minutes to reach "Deployed".
+It printed the new CloudFront id, now in `deploy.sh` (`SPANISH_NEW_DIST_ID`) and in the Tech Spanish row of the CLAUDE.md Apps table; before that, `./deploy.sh spanish` deployed to the old-name distribution alone. Every deploy now clears both. A new distribution takes a few minutes to reach "Deployed".
 
 If it reports **"No Route 53 record to copy"**, the levelupstudyhub.com zone lives somewhere else (not known yet). Point `spanish.levelupstudyhub.com` at the CloudFront domain it prints, there.
 
