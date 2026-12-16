@@ -81,15 +81,15 @@ These block step 8. Each has the read-only check that answers it; run them on th
 
 Sixteen course sites (subdomain, course id): `spanish` (tech-spanish), `react`, `maps` (understanding-gis), `tech` (tech-basics), `analytics` (data-analytics-basics), `work` (working-with-ai), `ai-security`, `work-nonprofit`, `ai-security-nonprofit`, `work-finance`, `ai-security-finance`, `ai-security-healthcare`, `ai-security-government`, `work-corporate`, `work-tech`, `work-data` (the editions' course ids are `working-with-ai-<sector>` / `ai-security-<sector>`).
 
-- **The five made on the old name first** keep their old-name distribution (harmless) until step 8 redirects old hosts, and each gets a **new levelupstudyhub.com distribution on the same S3 bucket**, made by the owner with `node scripts/create-course-site.mjs --from typescript --to <sub> --apply`; its id goes in `<X>_NEW_DIST_ID` in `deploy.sh`. Deploys then invalidate both.
+- **The five made on the old name first** keep their old-name distribution (harmless) until step 8 redirects old hosts, and each gets a **new levelupstudyhub.com distribution on the same S3 bucket**, made by the owner with `node scripts/create-course-site.mjs --from typescript --to <sub> --apply`; its id goes in `<X>_NEW_DIST_ID` in `deploy.sh`. Deploys then invalidate both. All five twins exist and are written (React 2026-12-13, the other four 2026-12-15).
 
   | Site | Old-name distribution (`<X>_DIST_ID`) | New-name distribution (`<X>_NEW_DIST_ID`) |
   |---|---|---|
-  | Tech Spanish | `ED5TOS0C03S4Z` | [ ] to be created |
+  | Tech Spanish | `ED5TOS0C03S4Z` | [x] `E3SCMI1YVMVE7Z` (2026-12-15) |
   | React for AWS | `E1K1K0IH4R6SRT` | [x] `E3RLGHI2LWIFFK` (2026-12-13) |
-  | Understanding GIS | `E3U7R8K1R56MNC` | [ ] to be created |
-  | Tech Basics | `E18BH31RFY2BTM` | [ ] to be created |
-  | Data Analytics Basics | `E1GE02L9RAWHFW` | [ ] to be created |
+  | Understanding GIS | `E3U7R8K1R56MNC` | [x] `E2GSU2KX4GSLD6` (2026-12-15) |
+  | Tech Basics | `E18BH31RFY2BTM` | [x] `ETC946J3QD6VC` (2026-12-15) |
+  | Data Analytics Basics | `E1GE02L9RAWHFW` | [x] `E1HZ9FC4SPUMJO` (2026-12-15) |
 
 - **The other eleven** have no site yet and get **only a levelupstudyhub.com distribution**, no old-name door. Its id goes in `<X>_DIST_ID` (`WORK_DIST_ID`, `AISEC_DIST_ID`, `WORKNP_DIST_ID`, `AISECNP_DIST_ID`, `WORKFIN_DIST_ID`, `AISECFIN_DIST_ID`, `AISECHC_DIST_ID`, `AISECGOV_DIST_ID`, `WORKCORP_DIST_ID`, `WORKTECH_DIST_ID`, `WORKDATA_DIST_ID`).
 - **`create-course-site.mjs` makes the new name by default:** it copies the distribution that answers to `typescript.levelupstudyhub.com` (`EYRAVLUIZ7XC4`, on the bucket `typescript.aws-study-flashcards-app.com` with the old-name `E2HBJJFM265RJL`) under `<sub>.levelupstudyhub.com` only, and prints which variable to write. `--old-name` keeps the previous behaviour (copy the old-name distribution under every name it answers to); nothing needs it now.

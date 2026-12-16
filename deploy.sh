@@ -568,7 +568,7 @@ deploy_new_course() {
 
 # Tech Spanish ↔ Tech English (COURSE=tech-spanish), at spanish. (docs/launch-tech-spanish.md)
 SPANISH_DIST_ID="ED5TOS0C03S4Z"
-SPANISH_NEW_DIST_ID=""
+SPANISH_NEW_DIST_ID="E3SCMI1YVMVE7Z"
 spanish_dist_id() { dist_id_for "$SPANISH_DIST_ID" "spanish.aws-study-flashcards-app.com"; }
 spanish_new_dist_id() { dist_id_for "$SPANISH_NEW_DIST_ID" "spanish.levelupstudyhub.com"; }
 deploy_spanish() { (( $# )) || set -- "$(spanish_new_dist_id)" "$(spanish_dist_id)"; deploy_new_course tech-spanish spanish "$1" "$2"; }
@@ -582,14 +582,14 @@ deploy_react() { (( $# )) || set -- "$(react_new_dist_id)" "$(react_dist_id)"; d
 
 # Understanding GIS (COURSE=understanding-gis), the first GIS course, at maps. (docs/launch-understanding-gis.md)
 MAPS_DIST_ID="E3U7R8K1R56MNC"
-MAPS_NEW_DIST_ID=""
+MAPS_NEW_DIST_ID="E2GSU2KX4GSLD6"
 maps_dist_id() { dist_id_for "$MAPS_DIST_ID" "maps.aws-study-flashcards-app.com"; }
 maps_new_dist_id() { dist_id_for "$MAPS_NEW_DIST_ID" "maps.levelupstudyhub.com"; }
 deploy_maps() { (( $# )) || set -- "$(maps_new_dist_id)" "$(maps_dist_id)"; deploy_new_course understanding-gis maps "$1" "$2"; }
 
 # Tech Basics for Everyone (COURSE=tech-basics), the generic IT course, at tech. (docs/launch-tech-basics.md)
 TECH_DIST_ID="E18BH31RFY2BTM"
-TECH_NEW_DIST_ID=""
+TECH_NEW_DIST_ID="ETC946J3QD6VC"
 tech_dist_id() { dist_id_for "$TECH_DIST_ID" "tech.aws-study-flashcards-app.com"; }
 tech_new_dist_id() { dist_id_for "$TECH_NEW_DIST_ID" "tech.levelupstudyhub.com"; }
 deploy_tech() { (( $# )) || set -- "$(tech_new_dist_id)" "$(tech_dist_id)"; deploy_new_course tech-basics tech "$1" "$2"; }
@@ -597,7 +597,7 @@ deploy_tech() { (( $# )) || set -- "$(tech_new_dist_id)" "$(tech_dist_id)"; depl
 # Data Analytics Basics (COURSE=data-analytics-basics), the first data course, at analytics.
 # (docs/launch-data-analytics-basics.md)
 ANALYTICS_DIST_ID="E1GE02L9RAWHFW"
-ANALYTICS_NEW_DIST_ID=""
+ANALYTICS_NEW_DIST_ID="E1HZ9FC4SPUMJO"
 analytics_dist_id() { dist_id_for "$ANALYTICS_DIST_ID" "analytics.aws-study-flashcards-app.com"; }
 analytics_new_dist_id() { dist_id_for "$ANALYTICS_NEW_DIST_ID" "analytics.levelupstudyhub.com"; }
 deploy_analytics() { (( $# )) || set -- "$(analytics_new_dist_id)" "$(analytics_dist_id)"; deploy_new_course data-analytics-basics analytics "$1" "$2"; }

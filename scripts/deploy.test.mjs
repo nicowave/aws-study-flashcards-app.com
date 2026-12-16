@@ -33,7 +33,7 @@ const SITES = [
 // name; the address printed is the new one.
 // Five were made on the old name first (TWO_NAME): <X>_DIST_ID is the old-name distribution, written in
 // deploy.sh and read from it here; <X>_NEW_DIST_ID is the levelupstudyhub.com twin, empty and looked up by
-// the new name until it is written (React's since 2026-12-13). Both are invalidated once the twin exists.
+// the new name until it is written (all five are written: React's 2026-12-13, the rest 2026-12-15). Both are invalidated once the twin exists.
 // Every run starts from a copy of deploy.sh with the twins blanked (makeRoot), so the lookup, the missing
 // twin and the live-link guard are tested for all five; the ids written so far get their own tests.
 const DEPLOY_TEXT = readFileSync(DEPLOY, 'utf8');

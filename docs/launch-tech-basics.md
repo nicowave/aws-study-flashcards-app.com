@@ -1,12 +1,12 @@
 # Launch: Tech Basics for Everyone (tech.)
 
-The generic IT course of the **Start here** track (`docs/courses-roadmap.md`, "Skills-for-work catalog"). For any office worker who wants to understand the computer, network, files and cloud they work on. Its address is **tech.levelupstudyhub.com** (name confirmed by the owner on 2026-12-09; owner, 2026-12-12: every course site lives on levelupstudyhub.com). Its first site, on the old name (`tech.aws-study-flashcards-app.com`), was created on 2026-12-09 and stays until the domain switch redirects old hosts; the levelupstudyhub.com twin is step 1.
+The generic IT course of the **Start here** track (`docs/courses-roadmap.md`, "Skills-for-work catalog"). For any office worker who wants to understand the computer, network, files and cloud they work on. Its address is **tech.levelupstudyhub.com** (name confirmed by the owner on 2026-12-09; owner, 2026-12-12: every course site lives on levelupstudyhub.com). Its first site, on the old name (`tech.aws-study-flashcards-app.com`), was created on 2026-12-09 and stays until the domain switch redirects old hosts; the levelupstudyhub.com twin (step 1, `ETC946J3QD6VC`) was made on 2026-12-15.
 
 **What the code already has:**
 
 - the course folder (`aws-coding-courses/src/courses/tech-basics/`): its own Start here and all eight tutorials (Start here and Tutorial 1 free);
 - the troubleshooting ticket step (`kind: 'scenario'`) and the `spot` check-the-AI step;
-- `./deploy.sh tech` and `./deploy.sh all`, which deploy to the old-name CloudFront `E18BH31RFY2BTM` (`TECH_DIST_ID`) and, once it exists, the levelupstudyhub.com twin (`TECH_NEW_DIST_ID`), printing the new address;
+- `./deploy.sh tech` and `./deploy.sh all`, which deploy to the old-name CloudFront `E18BH31RFY2BTM` (`TECH_DIST_ID`) and the levelupstudyhub.com twin `ETC946J3QD6VC` (`TECH_NEW_DIST_ID`), printing the new address;
 - `tech` in `NEW_NAME_SUBDOMAINS` (`auth.config.js`): every link to the course goes to tech.levelupstudyhub.com;
 - the site's addresses in the backend's sign-in and checkout-return lists, under both names, and the course id in the progress API (`CERT_IDS`);
 - the plan `tech-basics` in every product list (`PRODUCTS`, `ALL_PRODUCTS`, `PRODUCT_ENV`, `PRICE_PRODUCTS`, the setup script, `access-codes.mjs`): the 13th product, in the second interval-switch group with Understanding GIS and Data Analytics Basics;
@@ -14,9 +14,9 @@ The generic IT course of the **Start here** track (`docs/courses-roadmap.md`, "S
 
 Every course footer shows the course as "coming soon", and the hub's card stays in `NEW_COURSES` (coming soon, no price, no link).
 
-**What is left is yours:** the levelupstudyhub.com twin (step 1), the Stripe prices and the backend deploy (step 2), the share image (step 3), a first deploy (step 4), then the go-live pull request (step 5). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
+**What is left is yours** (the levelupstudyhub.com twin, step 1, is done since 2026-12-15): the Stripe prices and the backend deploy (step 2), the share image (step 3), a first deploy (step 4), then the go-live pull request (step 5). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
 
-**Launching several courses at once** (React, Data Analytics Basics, Understanding GIS, Tech Spanish, Tech Basics): make each one's levelupstudyhub.com twin first (step 1 of each runbook: five `create-course-site.mjs --apply` runs, five `<X>_NEW_DIST_ID` lines), deploy every course site (`./deploy.sh all`, step 4), then run step 2 once with no line held back. One setup run and one `cdk deploy` switch every course on.
+**Launching several courses at once** (React, Data Analytics Basics, Understanding GIS, Tech Spanish, Tech Basics): make each one's levelupstudyhub.com twin first (step 1 of each runbook; all five are done and written as `<X>_NEW_DIST_ID`, React 2026-12-13, the other four 2026-12-15), deploy every course site (`./deploy.sh all`, step 4), then run step 2 once with no line held back. One setup run and one `cdk deploy` switch every course on.
 
 Run every step from the repo root on your Mac, with the **default** AWS profile.
 
@@ -37,7 +37,7 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
 ## 1. Create the site (S3, CloudFront, DNS)
 
 - [x] **Old-name site** (2026-12-09): the owner ran `node scripts/create-course-site.mjs --from typescript --to tech --apply`, as the script then worked. CloudFront id: `E18BH31RFY2BTM` (`tech.aws-study-flashcards-app.com`), now in `TECH_DIST_ID` in `deploy.sh`; `tech` is in `./deploy.sh all` (skipped with a note if the id is ever blanked and no site is found), with its rows in `scripts/deploy.test.mjs`.
-- [ ] **The levelupstudyhub.com twin**, on the same bucket. The script now copies the live `typescript.levelupstudyhub.com` distribution under `tech.levelupstudyhub.com` only, reuses the bucket (its policy only gains the new distribution) and leaves the old one alone. The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. Read the plan, then create:
+- [x] **The levelupstudyhub.com twin** (2026-12-15): `ETC946J3QD6VC` (`tech.levelupstudyhub.com`), now in `TECH_NEW_DIST_ID` in `deploy.sh`, so every deploy clears both distributions with no lookup. How it was made, on the same bucket: the script copies the live `typescript.levelupstudyhub.com` distribution under `tech.levelupstudyhub.com` only, reuses the bucket (its policy only gains the new distribution) and leaves the old one alone. The one certificate for `levelupstudyhub.com` and `*.levelupstudyhub.com` covers the name. Read the plan, then create:
 
   ```bash
   node scripts/create-course-site.mjs --from typescript --to tech
@@ -47,7 +47,7 @@ Run every step from the repo root on your Mac, with the **default** AWS profile.
   node scripts/create-course-site.mjs --from typescript --to tech --apply
   ```
 
-  Write the id it prints in `deploy.sh` as `TECH_NEW_DIST_ID="E…"` and in the CLAUDE.md Apps row. Until then `./deploy.sh tech` deploys to the old-name distribution alone and says how to make the twin; afterwards every deploy clears both. If the script reports "No Route 53 record to copy", the levelupstudyhub.com zone lives somewhere else (not known yet): point `tech.levelupstudyhub.com` at the CloudFront domain it prints, there.
+  Its id was written in `deploy.sh` as `TECH_NEW_DIST_ID` and in the CLAUDE.md Apps row; before that, `./deploy.sh tech` deployed to the old-name distribution alone. Every deploy now clears both. If the script ever reports "No Route 53 record to copy", the levelupstudyhub.com zone lives somewhere else (not known yet): point `tech.levelupstudyhub.com` at the CloudFront domain it prints, there.
 
 ## 2. Prices, then the backend (one `cdk deploy`)
 
