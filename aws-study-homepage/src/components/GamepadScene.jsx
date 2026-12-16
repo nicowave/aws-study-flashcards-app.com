@@ -40,7 +40,9 @@ import './GamepadScene.css';
 //   and its rays are painted once per size on a canvas of their own under the texts, and its slow "breathing" is a
 //   scale set on that canvas with each drawing (the compositor moves it; nothing is repainted). So the light's cost
 //   no longer grows with the box; the texts' canvas still does, within a pixel budget (MAX_PIXELS). Each text is
-//   measured once; no blurred shadows.
+//   measured once; no blurred shadows. Whatever a frame changes on the page (that scale, the float, the demo's ring
+//   and press) comes after its last text: a canvas text after a page change makes the browser work out the page's
+//   styles there and then, and again before painting.
 // - The card is drawn last, then the messages under it, and code (and a burst's squares) passing behind either fades as
 //   much as it can be read (a message by its size and how far it has faded in), smoothly by distance, so nothing
 //   crosses readable letters (in the still picture too). One readable text at a time while a card is on show.
@@ -375,11 +377,11 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
       const tries = Array.from({ length: LANE_TRIES - 1 }, () => path());
       const unit = unitNow();
       const rising = codeAhead(unit);
-      let best = clearance(part, rising, unit);
+      let best = clearance(ahead(part, unit), rising);
       for (const other of tries) {
         if (best >= LANE_GAP) break;
         const next = { ...part, ...other };
-        const gap = clearance(next, rising, unit);
+        const gap = clearance(ahead(next, unit), rising, best);
         if (gap > best) {
           best = gap;
           part = next;
@@ -404,35 +406,47 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     };
   };
   const unitNow = () => clamp(w / 900, 0.62, 1.25) * m.size; // the size of code and bits, from the box's width
-  // Where a line of code or a 0 or 1 will be at each moment ahead (LOOK_AHEAD, until its life ends): its letters' box
-  // (no margin), kept inside the box as draw keeps it
+  // Where a line of code or a 0 or 1 will be at each moment ahead (LOOK_AHEAD, until its life ends) while its letters
+  // are large enough to read: its letters' box (no margin), kept inside the box as draw keeps it. Letters only shrink
+  // on their way, so the moments after the first too small to read are never worked out: no gap is measured there.
   const ahead = (q, unit) => {
     const w1 = q.text.length * MONO_EM; // its width per pixel of size
+    const size = (q.kind === 'code' ? 15 : 14) * unit;
     const boxes = [];
     for (const ms of LOOK_AHEAD) {
       const p = q.p + ms / q.life;
       if (p >= 1) break;
       const at = pathAt(q, p);
-      const px = (q.kind === 'code' ? 15 : 14) * unit * at.scale;
+      const px = size * at.scale;
+      if (px < CODE_VEIL_FROM_PX) break;
       const hw = (w1 * px) / 2;
-      boxes.push({ x: clamp(at.x, hw + 4, w - hw - 4), y: at.y, px, hw, hh: px * 0.45 });
+      boxes.push({ x: clamp(at.x, hw + 4, w - hw - 4), y: at.y, hw, hh: px * 0.45 });
     }
     return boxes;
   };
-  // Every line of code already rising, over the next few seconds: worked out once per new part, whatever paths it tries
-  const codeAhead = (unit) => parts.filter((q) => q.kind === 'code').map((q) => ahead(q, unit));
-  // The least gap (px) between a new part's letters and any line of code's at the same moments, while both are large
-  // enough to read; negative where they would cross
-  const clearance = (c, lines, unit) => {
-    const mine = ahead(c, unit);
+  // Every line of code already rising that can still be read in the next few seconds: worked out once per new part,
+  // whatever paths it tries
+  const codeAhead = (unit) => {
+    const lines = [];
+    for (const q of parts) {
+      if (q.kind !== 'code') continue;
+      const boxes = ahead(q, unit);
+      if (boxes.length) lines.push(boxes);
+    }
+    return lines;
+  };
+  // The least gap (px) between a new part's letters (`mine`, from ahead) and any line of code's at the same moments;
+  // negative where they would cross. It stops as soon as the gap is down to `floor`, the best path found so far: a
+  // path that cannot beat it is not measured to the end (the path taken is the same either way)
+  const clearance = (mine, lines, floor = -Infinity) => {
     let gap = Infinity;
     for (const boxes of lines) {
       for (let i = 0; i < Math.min(mine.length, boxes.length); i++) {
         const a = mine[i];
         const b = boxes[i];
-        if (a.px < CODE_VEIL_FROM_PX || b.px < CODE_VEIL_FROM_PX) continue;
         gap = Math.min(gap, Math.max(Math.abs(a.x - b.x) - (a.hw + b.hw), Math.abs(a.y - b.y) - (a.hh + b.hh)));
       }
+      if (gap <= floor) return gap;
     }
     return gap;
   };
@@ -502,22 +516,28 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
 
   // The light "breathes": it grows and shrinks by 4% around its centre, which leaves the rays where they are.
   // Its own canvas is only scaled (CSS sets the centre), with each drawing: at most 30 times a second, and never
-  // while the scene is paused, still, off screen or hidden.
+  // while the scene is paused, still, off screen or hidden. Written after the drawing's last text (draw), as every
+  // style the scene writes in a frame is: a canvas text drawn after a style change makes the browser work out the
+  // page's styles there and then, and again before the screen updates (measured: two style passes a drawing, not one)
   let breathing = '';
+  const breatheAt = (t) => (still ? 1 : 1 + 0.04 * Math.sin(t / 2600));
+  const breathe = (t) => {
+    if (!lightLayer?.own) return;
+    const b = breatheAt(t);
+    const next = b === 1 ? '' : `scale(${b.toFixed(4)})`;
+    if (next !== breathing) {
+      breathing = next;
+      lightLayer.canvas.style.transform = next;
+    }
+  };
+  // Without a light canvas of the page's: drawn under the texts, from the hidden canvas, or painted where none is
   const drawLight = (t) => {
+    if (lightLayer?.own) return;
     const lx = w / 2;
     const ly = h * 0.17;
     const pw = w * LIGHT_PAD;
     const ph = h * LIGHT_PAD;
-    const breathe = still ? 1 : 1 + 0.04 * Math.sin(t / 2600);
-    if (lightLayer?.own) {
-      const next = breathe === 1 ? '' : `scale(${breathe.toFixed(4)})`;
-      if (next !== breathing) {
-        breathing = next;
-        lightLayer.canvas.style.transform = next;
-      }
-      return;
-    }
+    const breathe = breatheAt(t);
     if (lightLayer) {
       ctx.drawImage(lightLayer.canvas, lx - (lx + pw) * breathe, ly - (ly + ph) * breathe, (w + 2 * pw) * breathe, (h + 2 * ph) * breathe);
       return;
@@ -693,6 +713,7 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     ctx.shadowColor = 'transparent';
     // The card last: nothing is ever drawn over its words
     if (card) paintCard(ctx, card.layout, card.c, { alpha: card.alpha, offsetY: card.offsetY, dpr, fonts: CARD_FONTS, basePx: BASE_PX });
+    breathe(t); // a style: after the last text
   };
 
   const step = (t) => {
@@ -705,15 +726,18 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
     if (!showing()) sinceMsg += dt; // while a card is on show it is the one thing to read: no messages
     if (sinceBit > m.bitEvery / more) { sinceBit = 0; spawn(rand() < 0.3 ? 'code' : 'bit'); }
     if (sinceMsg > m.msgEvery) { sinceMsg = 0; spawn('msg'); }
-    // The attract mode moves on with the scene's own clock (dormant while the box has no room for a card)
+    // The attract mode moves on with the scene's own clock (dormant while the box has no room for a card). Its ring,
+    // press and bright moment are styles, written after the drawing (as the light's breathing is: breathe)
+    let demo;
+    let brightOff = false;
     if (director && (room || director.done)) {
       for (const event of director.advance(dt, { held: hoverHold || focusHold })) {
         if (event.type === 'poof') spawnPoof(event.n);
         else if (event.type === 'payoff') spawnPayoff(cardAt(event.n), event.by === 'visitor');
-        else if (event.type === 'bright-off') delete box.dataset.squash;
+        else if (event.type === 'bright-off') brightOff = true;
       }
       const state = director.now();
-      applyDemo(showing() && state.demo ? { key: cardAt(state.n).key, demo: state.demo } : null);
+      demo = showing() && state.demo ? { key: cardAt(state.n).key, demo: state.demo } : null;
     }
     for (let i = parts.length - 1; i >= 0; i--) {
       const q = parts[i];
@@ -727,6 +751,8 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
       draw(t);
       drawFloat();
     }
+    if (brightOff) delete box.dataset.squash;
+    if (demo !== undefined) applyDemo(demo);
     if (animating()) frame = window.requestAnimationFrame(step);
   };
 
