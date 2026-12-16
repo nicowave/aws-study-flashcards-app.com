@@ -1177,8 +1177,8 @@ const Gamepad = React.forwardRef(({ ids, onPress, onTakeOver, hint, sound, pause
     if (!pad) return;
     setTurn(pad, 'stick', at);
     if (at) {
-      if (pad.dataset.stick == null) pad.dataset.stick = ''; // once per drag: the attribute styles the whole controller
-      if (el.dataset.drag == null) el.dataset.drag = '';
+      pad.dataset.stick = '';
+      el.dataset.drag = '';
       el.style.translate = `${(at.x * 22).toFixed(1)}% ${(at.y * 22).toFixed(1)}%`;
     } else {
       delete pad.dataset.stick;
