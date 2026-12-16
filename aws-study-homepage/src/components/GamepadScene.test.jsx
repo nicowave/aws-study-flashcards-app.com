@@ -777,6 +777,40 @@ describe('the attract mode', () => {
     expect(screen.queryByRole('region', { name: 'Level up story' })).not.toBeInTheDocument();
   });
 
+  // A canvas text drawn after the page has changed makes the browser work out the page's styles there and then, and
+  // once more before it paints the frame (measured in Chromium on 2026-12-16: two style passes a drawing, one since).
+  // So whatever the scene changes on the page in a frame (the light's breathing, the controller's float, the demo's
+  // ring and press, the end of a squash's bright moment) comes after the frame's last text
+  it("changes the page only after each frame's last text, so the browser works out its styles once a frame", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<GamepadScene />);
+    const observer = new MutationObserver(() => {});
+    observer.observe(container, { attributes: true, subtree: true });
+    const early = []; // each text drawn, or set up, after the page changed in the same frame
+    const text = (what) => {
+      const changes = observer.takeRecords();
+      if (changes.length) early.push(`${what} after ${changes.map((r) => r.attributeName).join(', ')}`);
+    };
+    ctx.fillText.mockImplementation((t) => text(t));
+    ctx.measureText.mockImplementation((t) => { text(`measuring ${t}`); return { width: t.length * 18 }; });
+    let font = '';
+    Object.defineProperty(ctx, 'font', { configurable: true, get: () => font, set: (v) => { text(`the font ${v}`); font = v; } });
+    const changed = new Set(); // what the frames changed, after their texts
+    const frames = (from, to) => {
+      for (let t = from; t <= to; t += 34) { // every frame a drawing (at most 30 a second)
+        observer.takeRecords(); // what changed between frames (React's own updates) is not the frame's
+        runFrame(t);
+        for (const r of observer.takeRecords()) changed.add(r.attributeName);
+      }
+    };
+    frames(1000, 1000 + 8000 + 1000); // card 0, its ring, press and burst; card 1 is on show
+    await user.click(keyOf(container, cardAt(1).key)); // squashed: its bright moment ends 900 ms later, in a frame
+    frames(10034, 11500);
+    observer.disconnect();
+    expect(early).toEqual([]);
+    expect([...changed]).toEqual(expect.arrayContaining(['style', 'data-demo', 'data-squash']));
+  });
+
   it("a visitor's press of the card's key squashes it and opens that card's story", async () => {
     const user = userEvent.setup();
     const drawings = recordDrawings();
