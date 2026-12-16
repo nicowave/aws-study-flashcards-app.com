@@ -544,6 +544,14 @@ describe('the controller in 3D', () => {
     act(() => { el.dispatchEvent(e); });
   };
   const padOf = (container) => container.querySelector('.gamepad-scene-pad');
+  // The parts that turn: the look and a stick's push are written on these three alone (setTurn)
+  const turning = (container) => [...container.querySelectorAll('.gamepad-tilt, .gamepad-hl, .gamepad-floor-shadow')];
+  const turnOf = (container, name) => {
+    const values = turning(container).map((el) => el.style.getPropertyValue(name));
+    expect(values).toHaveLength(3);
+    expect(new Set(values).size).toBe(1); // the same on all three
+    return values[0];
+  };
 
   it('floats with the scene, on its own clock, at most 30 times a second, and stops where it is when paused', async () => {
     const user = userEvent.setup();
@@ -569,27 +577,28 @@ describe('the controller in 3D', () => {
     const { container, unmount } = render(<GamepadScene />);
     pointerAt(container.querySelector('.gamepad-scene'), 'pointermove', { x: 400, y: 0 });
     expect(container.querySelector('.gamepad-float').style.transform).toBe('');
-    expect(padOf(container).style.getPropertyValue('--look-x')).toBe('');
+    expect(turnOf(container, '--look-x')).toBe('');
     unmount();
-    // The CSS keeps it still too: every turn is zeroed and nothing eases
+    // The CSS keeps it still too: every turn is zeroed (the push written on a part included) and nothing eases
     const css = readFileSync(join(process.cwd(), 'src/components/GamepadScene.css'), 'utf8');
     const reducedCss = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-    expect(reducedCss).toMatch(/\.gamepad-stage \{\s*--rx: 0;\s*--ry: 0;\s*--stick-x: 0;\s*\}/);
+    expect(reducedCss).toMatch(
+      /\.gamepad-tilt,\s*\.gamepad-hl,\s*\.gamepad-floor-shadow \{\s*--rx: 0;\s*--ry: 0;\s*--stick-x: 0 !important;[^}]*\}/,
+    );
     expect(reducedCss).toMatch(/\.gamepad-float \{\s*transform: none !important;\s*\}/);
   });
 
   it('turns toward a mouse over the scene, from the box\'s centre, and back when it leaves; a finger does not turn it', () => {
     const { container } = render(<GamepadScene />); // every box is 400 x 300 at 0,0 here
     const box = container.querySelector('.gamepad-scene');
-    const pad = padOf(container);
     pointerAt(box, 'pointermove', { x: 400, y: 0 });
-    expect([pad.style.getPropertyValue('--look-x'), pad.style.getPropertyValue('--look-y')]).toEqual(['1.000', '-1.000']);
+    expect([turnOf(container, '--look-x'), turnOf(container, '--look-y')]).toEqual(['1.000', '-1.000']);
     pointerAt(box, 'pointermove', { x: 100, y: 225 });
-    expect([pad.style.getPropertyValue('--look-x'), pad.style.getPropertyValue('--look-y')]).toEqual(['-0.500', '0.500']);
+    expect([turnOf(container, '--look-x'), turnOf(container, '--look-y')]).toEqual(['-0.500', '0.500']);
     fireEvent.pointerLeave(box); // React hears a leave as pointerout
-    expect(pad.style.getPropertyValue('--look-x')).toBe('');
+    expect(turnOf(container, '--look-x')).toBe('');
     pointerAt(box, 'pointermove', { pointerType: 'touch', x: 400, y: 0 });
-    expect(pad.style.getPropertyValue('--look-x')).toBe('');
+    expect(turnOf(container, '--look-x')).toBe('');
   });
 
   it('tilts with a dragged thumbstick, which is no key: hidden from screen readers, out of the Tab order, no page scroll', () => {
@@ -605,18 +614,47 @@ describe('the controller in 3D', () => {
     pointerAt(right, 'pointerdown', { x: 100, y: 100 });
     expect(pad).toHaveAttribute('data-stick');
     pointerAt(right, 'pointermove', { x: 136, y: 73 }); // 400 px wide here: 90% of it is a full push
-    expect([pad.style.getPropertyValue('--stick-x'), pad.style.getPropertyValue('--stick-y')]).toEqual(['0.100', '-0.075']);
+    expect([turnOf(container, '--stick-x'), turnOf(container, '--stick-y')]).toEqual(['0.100', '-0.075']);
     pointerAt(right, 'pointermove', { x: 1000, y: 100 }); // past the rim: a full push, no further
-    expect(pad.style.getPropertyValue('--stick-x')).toBe('1.000');
+    expect(turnOf(container, '--stick-x')).toBe('1.000');
     expect(right.style.translate).toBe('22.0% 0.0%');
     pointerAt(right, 'pointerup');
     expect(pad).not.toHaveAttribute('data-stick');
-    expect(pad.style.getPropertyValue('--stick-x')).toBe('');
+    expect(turnOf(container, '--stick-x')).toBe('');
     expect(right.style.translate).toBe('');
     pointerAt(right, 'pointerdown', { button: 2 }); // a right click is no push
     expect(pad).not.toHaveAttribute('data-stick');
     const css = readFileSync(join(process.cwd(), 'src/components/GamepadScene.css'), 'utf8');
     expect(/\n\.gamepad-stick \{([^}]*)\}/.exec(css)[1]).toMatch(/touch-action: none;/);
+  });
+
+  it('writes the turn on the three parts that turn, never on the controller, and keeps it from passing down', () => {
+    // A value written on the controller passed down to all of its parts (about 160), and every mouse move had the
+    // browser work out each one's style again; on the parts that turn, and not inherited, a move restyles three
+    const { container } = render(<GamepadScene />);
+    const pad = padOf(container);
+    pointerAt(container.querySelector('.gamepad-scene'), 'pointermove', { x: 400, y: 0 });
+    const right = container.querySelectorAll('.gamepad-stick')[1];
+    pointerAt(right, 'pointerdown', { x: 100, y: 100 });
+    pointerAt(right, 'pointermove', { x: 136, y: 73 });
+    const written = [...pad.querySelectorAll('*'), pad].filter((el) => /--(look|stick)-/.test(el.getAttribute('style') || ''));
+    expect(written).toEqual(turning(container));
+    for (const el of written) expect(el.getAttribute('style')).toMatch(/--look-x: -?[\d.]+;.*--stick-x: 0\.100;/);
+    pointerAt(right, 'pointerup');
+    const css = readFileSync(join(process.cwd(), 'src/components/GamepadScene.css'), 'utf8');
+    // Not inherited: registered, with inherits: false, the four values written and the two turns worked out from them
+    for (const name of ['--look-x', '--look-y', '--stick-x', '--stick-y', '--rx', '--ry']) {
+      expect(css).toMatch(new RegExp(`@property ${name} \\{ syntax: '<number>'; inherits: false; initial-value: 0; \\}`));
+    }
+    // Each part works out its own turn; the stage, above all of the controller's parts, does not
+    const own = /\n\.gamepad-tilt,\n\.gamepad-hl,\n\.gamepad-floor-shadow \{([^}]*)\}/.exec(css)[1];
+    expect(own).toMatch(/--rx: calc\(var\(--look-y, 0\) \* -7 \+ var\(--move-rx, 0\) - var\(--stick-y, 0\) \* 10\);/);
+    expect(own).toMatch(/--ry: calc\(var\(--look-x, 0\) \* 11 \+ var\(--move-ry, 0\) \+ var\(--stick-x, 0\) \* 14\);/);
+    expect(/\n\.gamepad-stage \{([^}]*)\}/.exec(css)[1]).not.toMatch(/--(rx|ry|look|stick)/);
+    // The d-pad and a stick still win over the mouse: important, to beat the look written on the part itself
+    const wins = /\n\.gamepad-scene-pad:is\(\[data-move\], \[data-stick\]\) :is\(\.gamepad-tilt, \.gamepad-hl, \.gamepad-floor-shadow\) \{([^}]*)\}/
+      .exec(css)[1];
+    expect(wins).toMatch(/--look-x: 0 !important;\s*--look-y: 0 !important;/);
   });
 
   // In 3D the browser hit-tests every plane by its depth: with the float tipped, the tilt's own invisible plane came

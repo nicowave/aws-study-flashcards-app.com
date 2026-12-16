@@ -924,6 +924,21 @@ export function createScene({ box, canvas, light, pad, mode = 'calm', still = fa
 // (GamepadScene.css): the outline stacked behind the face gives the body its thickness (SLICES), the keys stand off the
 // face, and the whole controller tilts toward the mouse, with the d-pad and with a thumbstick, and floats while the
 // scene moves (createScene, at most 30 times a second).
+// The three parts that turn toward a mouse and with a thumbstick (GamepadScene.css). The look (--look-x, --look-y) and
+// the push (--stick-x, --stick-y) are written on these alone, never on the controller: written there, they passed down
+// to all of its parts (about 160), and the browser worked out every one's style again on each mouse move
+const TURNING = '.gamepad-tilt, .gamepad-hl, .gamepad-floor-shadow';
+const setTurn = (pad, kind, at) => {
+  for (const el of pad.querySelectorAll(TURNING)) {
+    if (at) {
+      el.style.setProperty(`--${kind}-x`, at.x.toFixed(3));
+      el.style.setProperty(`--${kind}-y`, at.y.toFixed(3));
+    } else {
+      el.style.removeProperty(`--${kind}-x`);
+      el.style.removeProperty(`--${kind}-y`);
+    }
+  }
+};
 const VIEW = { x: 0, y: 16, w: 600, h: 374 }; // the drawing's viewBox: the bumpers' top to the grips' bottom
 const pct = (n) => `${+(n * 100).toFixed(4)}%`;
 const keyBox = ([cx, cy, w, h]) => ({
@@ -1154,22 +1169,19 @@ const Gamepad = React.forwardRef(({ ids, onPress, onTakeOver, hint, sound, pause
     if (wait > 0) timer.current = window.setTimeout(() => setMove(null), wait);
     else setMove(null);
   };
-  // A thumbstick held: the controller tilts the way it is pushed (GamepadScene.css reads --stick-x and --stick-y, -1
-  // to 1), quicker while held (data-stick); let go, it settles back
+  // A thumbstick held: the controller tilts the way it is pushed (--stick-x and --stick-y, -1 to 1, on the parts that
+  // turn: setTurn), quicker while held (data-stick); let go, it settles back
   const drag = useRef(null);
   const tiltStick = (el, at) => {
     const pad = el.closest('.gamepad-scene-pad');
     if (!pad) return;
+    setTurn(pad, 'stick', at);
     if (at) {
-      pad.dataset.stick = '';
-      pad.style.setProperty('--stick-x', at.x.toFixed(3));
-      pad.style.setProperty('--stick-y', at.y.toFixed(3));
-      el.dataset.drag = '';
+      if (pad.dataset.stick == null) pad.dataset.stick = ''; // once per drag: the attribute styles the whole controller
+      if (el.dataset.drag == null) el.dataset.drag = '';
       el.style.translate = `${(at.x * 22).toFixed(1)}% ${(at.y * 22).toFixed(1)}%`;
     } else {
       delete pad.dataset.stick;
-      pad.style.removeProperty('--stick-x');
-      pad.style.removeProperty('--stick-y');
       delete el.dataset.drag;
       el.style.translate = '';
     }
@@ -1590,19 +1602,11 @@ const GamepadScene = ({ mode = 'calm', className = '', attract = true }) => {
     pressedRef.current?.focus?.();
   };
 
-  // The controller turns a little toward a mouse over the scene (GamepadScene.css reads --look-x and --look-y, -1 to 1
-  // from the box's centre; browsers send pointer moves once a frame at most, and CSS eases the turn). Not for a finger
-  // (a tap is not a look), not under reduced motion
+  // The controller turns a little toward a mouse over the scene (--look-x and --look-y, -1 to 1 from the box's centre,
+  // on the parts that turn: setTurn; browsers send pointer moves once a frame at most, and CSS eases the turn). Not
+  // for a finger (a tap is not a look), not under reduced motion
   const look = (at) => {
-    const pad = padRef.current;
-    if (!pad) return;
-    if (at) {
-      pad.style.setProperty('--look-x', at.x.toFixed(3));
-      pad.style.setProperty('--look-y', at.y.toFixed(3));
-    } else {
-      pad.style.removeProperty('--look-x');
-      pad.style.removeProperty('--look-y');
-    }
+    if (padRef.current) setTurn(padRef.current, 'look', at);
   };
   useEffect(() => { if (reduced) look(null); }, [reduced]);
 

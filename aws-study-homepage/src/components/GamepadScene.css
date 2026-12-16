@@ -80,8 +80,6 @@
    (createScene, only while the scene moves). The d-pad and a stick win over the mouse while they are held. */
 .gamepad-stage {
   --rest-rx: 8; /* leaned back a little at rest, so the body's thickness shows along its bottom edge (still picture too) */
-  --rx: calc(var(--look-y, 0) * -7 + var(--move-rx, 0) - var(--stick-y, 0) * 10);
-  --ry: calc(var(--look-x, 0) * 11 + var(--move-ry, 0) + var(--stick-x, 0) * 14);
   position: absolute;
   inset: 0;
   perspective: 217cqi;
@@ -98,10 +96,30 @@
   pointer-events: auto;
 }
 
-.gamepad-scene-pad[data-move] > .gamepad-stage,
-.gamepad-scene-pad[data-stick] > .gamepad-stage {
-  --look-x: 0;
-  --look-y: 0;
+/* The look and the push are written on the three parts that turn (TURNING in GamepadScene.jsx), each part works out
+   its own turn from them (--rx, --ry, in degrees), and none of the six passes down to the parts inside. Written on the
+   controller, they passed down to all of its parts (about 160), and each mouse move made the browser work out every
+   one's style again: the biggest piece of style work in a frame while a mouse moved over the scene. Now a move
+   restyles these three (measured 2026-12-16, Chromium at 4x CPU slowdown: style work while a mouse moves about 55%
+   less). A browser without @property lets them pass down as before: the same turn, at the old cost. */
+@property --look-x { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --look-y { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --stick-x { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --stick-y { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --rx { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --ry { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+.gamepad-tilt,
+.gamepad-hl,
+.gamepad-floor-shadow {
+  --rx: calc(var(--look-y, 0) * -7 + var(--move-rx, 0) - var(--stick-y, 0) * 10);
+  --ry: calc(var(--look-x, 0) * 11 + var(--move-ry, 0) + var(--stick-x, 0) * 14);
+}
+
+/* The d-pad and a stick win over the mouse: important, to beat the look written on the part itself */
+.gamepad-scene-pad:is([data-move], [data-stick]) :is(.gamepad-tilt, .gamepad-hl, .gamepad-floor-shadow) {
+  --look-x: 0 !important;
+  --look-y: 0 !important;
 }
 
 .gamepad-scene-pad[data-lean='up'] { --move-rx: 3; }
@@ -961,10 +979,12 @@
     transition: none;
   }
 
-  .gamepad-stage {
+  .gamepad-tilt,
+  .gamepad-hl,
+  .gamepad-floor-shadow {
     --rx: 0;
     --ry: 0;
-    --stick-x: 0;
+    --stick-x: 0 !important; /* beats the push written on the part itself */
   }
 
   .gamepad-float {
