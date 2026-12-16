@@ -1,4 +1,4 @@
-// Tutorial 5 (paid, the last one): the flashcard app from Tutorials 2 to 4 goes
+// Tutorial 5 (paid): the flashcard app from Tutorials 2 to 4 goes
 // to production. What `vite build` makes; real addresses for each page with a
 // tiny router of our own (history.pushState, popstate, a Link that leaves
 // modifier clicks to the browser, a page for unknown addresses); why a deep link

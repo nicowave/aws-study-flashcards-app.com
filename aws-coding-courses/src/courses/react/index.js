@@ -4,9 +4,11 @@
 //
 // Start here, the free Tutorial 1 (a first component), Tutorial 2 (the
 // flashcard page as components), Tutorial 3 (data from an API), Tutorial 4
-// (forms, sign-in with Cognito and protected pages) and Tutorial 5 (shipping it
-// to AWS: routes, S3 and CloudFront, a deploy pipeline): every planned tutorial,
-// so the unlock card uses the default "All N tutorials, including ..." line.
+// (forms, sign-in with Cognito and protected pages), Tutorial 5 (shipping it
+// to AWS: routes, S3 and CloudFront, a deploy pipeline) and Tutorial 6 (a PDF
+// copy that breaks the page's icons, fixed from a git worktree; added after
+// launch, owner's yes 2026-12-16): every planned tutorial, so the unlock card
+// uses the default "All N tutorials, including ..." line.
 import meta from './meta.json';
 import { siblingsOf } from '../../shared/courseSites';
 import startHere from '../../shared/startHere';
@@ -16,6 +18,7 @@ import flashcardComponents from './tutorials/02-flashcard-components';
 import dataFromApi from './tutorials/03-data-from-api';
 import signIn from './tutorials/04-sign-in';
 import shipIt from './tutorials/05-ship-it';
+import fixThePdfCopy from './tutorials/06-fix-the-pdf-copy';
 
 const course = {
   ...meta,
@@ -44,6 +47,7 @@ upload: dist/index.html to s3://my-flashcards-site/index.html`,
     'Add sign-in with **Amazon Cognito**, and keep pages for signed-in users only',
     'Give every page its own address, and host the app on **AWS** (S3 and CloudFront) with the cache and routing rules a single-page app needs',
     'Deploy it on every push with **GitHub Actions**, signed in to AWS with OpenID Connect: no keys anywhere',
+    'Find why a PDF copy breaks what the page shows (**icon fonts**, CSS priority and `:not()`), prove it with **pdftotext**, and ship the fix from a **git worktree**, with no redeploy for tool-only changes',
   ],
   pricingLede: 'Every tutorial with every practice task, quiz, flashcard deck and real-AWS project. Pay monthly or yearly and cancel anytime. Also included in Pro, with every other course and certification game.',
   faq: [
@@ -58,7 +62,7 @@ upload: dist/index.html to s3://my-flashcards-site/index.html`,
 - Give it a domain of your own: an alternate domain name on the CloudFront distribution, with a certificate from AWS Certificate Manager.
 - Practice for the exam with the [Developer Associate study game](https://developer.aws-study-flashcards-app.com).`,
   siblings: siblingsOf(meta.id),
-  tutorials: [startHere, firstComponent, flashcardComponents, dataFromApi, signIn, shipIt],
+  tutorials: [startHere, firstComponent, flashcardComponents, dataFromApi, signIn, shipIt, fixThePdfCopy],
 };
 
 export default course;
