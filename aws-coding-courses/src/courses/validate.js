@@ -1,7 +1,7 @@
 // Shape checks for course data, shared by courses.test.js and the Tech Spanish
 // module tests. Each returns a list of problems ([] = fine), so a failing test
 // names every broken step at once.
-import { isBoth } from '../engine/i18n';
+import { isBoth, langsOf } from '../engine/i18n';
 import { checkRewrite } from '../engine/steps/rewriteCheck';
 import { REGISTERS } from '../engine/steps/register';
 import { scenarioProblems, scenarioParity } from '../engine/steps/scenarioMachine';
@@ -107,7 +107,7 @@ export const tutorialProblems = (t, lang = 'en') => {
       }
     }
     if (s.kind === 'rewrite') {
-      if (!['es', 'en'].includes(s.target)) out.push(`${at(s)}: target must be 'es' or 'en'`);
+      if (!['es', 'pt', 'en'].includes(s.target)) out.push(`${at(s)}: target must be 'es', 'pt' or 'en'`);
       if (!(s.task && s.model && s.mustUse?.length)) out.push(`${at(s)}: needs task, model and mustUse`);
       else {
         const model = checkRewrite(s.model, s);
@@ -121,15 +121,24 @@ export const tutorialProblems = (t, lang = 'en') => {
   return out;
 };
 
-/** Every both(en, es) has both texts, of the same kind (text, list, function). */
-export const missingTranslations = (value, path = 'course', out = []) => {
+/**
+ * Every both() has its texts, of the same kind (text, list, function): English
+ * and one other language (both(en, es) or bothPt(en, pt)), or exactly the
+ * course's languages when they are given.
+ */
+export const missingTranslations = (value, path = 'course', out = [], languages = null) => {
   if (isBoth(value)) {
-    for (const lang of ['en', 'es']) if (value[lang] === undefined || value[lang] === null || value[lang] === '') out.push(`${path} (${lang})`);
-    if (typeof value.en !== typeof value.es || Array.isArray(value.en) !== Array.isArray(value.es)) out.push(`${path} (en and es differ in kind)`);
-    for (const lang of ['en', 'es']) missingTranslations(value[lang], `${path}.${lang}`, out);
-  } else if (Array.isArray(value)) value.forEach((v, i) => missingTranslations(v, `${path}[${i}]`, out));
+    const own = langsOf(value);
+    const langs = languages ? [...new Set([...languages, ...own])] : [...new Set(['en', ...own, ...(own.length < 2 ? ['es'] : [])])];
+    for (const lang of langs) if (value[lang] === undefined || value[lang] === null || value[lang] === '') out.push(`${path} (${lang})`);
+    if (languages) for (const lang of own) if (!languages.includes(lang)) out.push(`${path} (${lang}: not a language of this course)`);
+    // Kinds are compared among the texts that are there (a missing one is reported above)
+    const [first, ...rest] = langs.filter((l) => value[l] !== undefined && value[l] !== null && value[l] !== '');
+    for (const lang of rest) if (typeof value[first] !== typeof value[lang] || Array.isArray(value[first]) !== Array.isArray(value[lang])) out.push(`${path} (${first} and ${lang} differ in kind)`);
+    for (const lang of own) missingTranslations(value[lang], `${path}.${lang}`, out, languages);
+  } else if (Array.isArray(value)) value.forEach((v, i) => missingTranslations(v, `${path}[${i}]`, out, languages));
   else if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
-    for (const [k, v] of Object.entries(value)) missingTranslations(v, `${path}.${k}`, out);
+    for (const [k, v] of Object.entries(value)) missingTranslations(v, `${path}.${k}`, out, languages);
   }
   return out;
 };

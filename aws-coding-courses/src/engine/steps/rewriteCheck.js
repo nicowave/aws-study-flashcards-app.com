@@ -5,7 +5,7 @@
 // blocking writes). Words in a term may be separated by a space, a hyphen or
 // nothing, so "trade-off", "trade off" and "tradeoff" all match.
 //
-// step: { target: 'es' | 'en', task, source?, minWords?, model,
+// step: { target: 'es' | 'pt' | 'en', task, source?, minWords?, model,
 //         mustUse: [{ any: ['despleg*', 'implement*'], label? }],
 //         avoid?: [{ any: ['librer*'], why }] }
 

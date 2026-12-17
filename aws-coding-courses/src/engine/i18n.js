@@ -7,6 +7,10 @@
 //
 //   title: both('Git and everyday development', 'Git y el día a día del desarrollo')
 //
+// Tech Portuguese ↔ Tech English does the same with course.languages =
+// ['pt', 'en'] and bothPt(en, pt) (Brazilian Portuguese). A both() value is
+// an object with one key per language, so everything below works for any pair.
+//
 // localize(course, lang) swaps each both() for the chosen text. The interface's
 // own words (buttons, labels, messages) live in STRINGS below; t('key') reads
 // them in the current language and falls back to English. A course can reword
@@ -16,17 +20,37 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 // Marks a both() value, so real data with en/es keys (glossary examples) is never mistaken for one
 export const I18N = Symbol.for('studyhub.i18n');
 
-/** Text that differs by interface language. */
+/** Text that differs by interface language (English and Spanish). */
 export const both = (en, es) => ({ [I18N]: true, en, es });
+/** The same for a course in English and Brazilian Portuguese (Tech Portuguese ↔ Tech English). */
+export const bothPt = (en, pt) => ({ [I18N]: true, en, pt });
 export const isBoth = (v) => !!(v && typeof v === 'object' && v[I18N]);
 
-/** The text of a both() value in this language (English if missing); anything else as is. */
-export const pick = (v, lang) => (isBoth(v) ? (v[lang] ?? v.en ?? v.es) : v);
+/** The languages a both() value is written in, English first (['en', 'es'] or ['en', 'pt']). */
+export const langsOf = (v) => (isBoth(v) ? Object.keys(v) : []);
 
-/** Joins Markdown parts (plain text or both()) into one both(), a blank line between parts. */
+/** Every language any both() inside this value is written in (deeply), English first. */
+export const languagesIn = (value, out = new Set()) => {
+  if (isBoth(value)) for (const l of langsOf(value)) { out.add(l); languagesIn(value[l], out); }
+  else if (Array.isArray(value)) value.forEach((v) => languagesIn(v, out));
+  else if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) Object.values(value).forEach((v) => languagesIn(v, out));
+  return [...out].sort((a, b) => (a === 'en' ? -1 : b === 'en' ? 1 : 0));
+};
+
+/** The text of a both() value in this language (English if missing); anything else as is. */
+export const pick = (v, lang) => (isBoth(v) ? (v[lang] ?? v.en ?? v[langsOf(v).find((l) => v[l] != null)]) : v);
+
+/**
+ * Joins Markdown parts (plain text or both()) into one both(), a blank line
+ * between parts, in every language the parts are written in (English and
+ * Spanish when none of them is a both()).
+ */
 export const join = (...parts) => {
   const kept = parts.filter((p) => p !== null && p !== undefined && p !== '');
-  return both(kept.map((p) => pick(p, 'en')).join('\n\n'), kept.map((p) => pick(p, 'es')).join('\n\n'));
+  const langs = languagesIn(kept);
+  const out = { [I18N]: true };
+  for (const l of langs.length ? langs : ['en', 'es']) out[l] = kept.map((p) => pick(p, l)).join('\n\n');
+  return out;
 };
 
 const isPlain = (v) => v !== null && typeof v === 'object' && (Object.getPrototypeOf(v) === Object.prototype || Array.isArray(v));
@@ -141,6 +165,8 @@ export const STRINGS = {
     // card chips with a name of their own (other tags show as written)
     'cards.tag.en-es': 'English → Spanish',
     'cards.tag.es-en': 'Spanish → English',
+    'cards.tag.en-pt': 'English → Portuguese',
+    'cards.tag.pt-en': 'Portuguese → English',
 
     // quiz
     'quiz.correct': 'Correct.',
@@ -387,6 +413,8 @@ export const STRINGS = {
     'cards.gotIt': 'La sé',
     'cards.tag.en-es': 'Inglés → español',
     'cards.tag.es-en': 'Español → inglés',
+    'cards.tag.en-pt': 'Inglés → portugués',
+    'cards.tag.pt-en': 'Portugués → inglés',
 
     'quiz.correct': 'Correcto.',
     'quiz.wrong': 'No exactamente.',
@@ -533,6 +561,248 @@ export const STRINGS = {
     'reset.save': 'Guardar la contraseña nueva',
     'reset.remembered': '¿Te acordaste?',
     'reset.back': 'Volver a iniciar sesión',
+  },
+
+  // Brazilian Portuguese (Tech Portuguese ↔ Tech English), with "você".
+  // No em dashes and no semicolons, as in the course text.
+  pt: {
+    'nav.tutorials': 'Tutoriais',
+    'nav.hub': 'Study Hub',
+    'nav.hubHome': 'Início do Level Up Study Hub',
+    'nav.backToTop': 'Voltar ao topo',
+    'nav.signIn': 'Entrar',
+    'nav.signOut': 'Sair',
+    'nav.language': 'Idioma',
+    'footer.moreCourses': 'Mais cursos',
+    'footer.games': 'Jogos de certificação',
+    'footer.comingSoon': 'em breve',
+    'footer.allHub': 'Todo o Level Up Study Hub',
+    'footer.devAssociate': 'Developer Associate',
+    'footer.cloudPractitioner': 'Cloud Practitioner',
+    'footer.fine': (year) => `© ${year} Nico Tek Solutions. Sem vínculo com a Amazon Web Services. AWS é uma marca registrada da Amazon.com, Inc.`,
+    'app.backTo': (title) => `← Voltar para ${title}`,
+    'app.dismiss': 'Fechar',
+    'app.checkingSignIn': 'Verificando o login…',
+    'app.notFoundTitle': 'Esta página não existe',
+    'app.notFoundLink': (title) => `Ir para ${title}`,
+    'app.pageNotFound': (title) => `Página não encontrada · ${title}`,
+    'app.checkoutCancelled': 'Pagamento cancelado. Nada foi cobrado.',
+    'app.unlocking': 'Obrigado! Desbloqueando o seu curso…',
+    'app.unlocked': (language) => `Desbloqueado. Todos os tutoriais de ${language} estão liberados para você. Aproveite!`,
+    'app.unlockSlow': 'Obrigado! O desbloqueio pode levar um minuto: atualize esta página daqui a pouco.',
+    'promo.deal': (single, pro) => `${single}% de desconto no primeiro pagamento de cada curso, ${pro}% no Pro`,
+    'promo.until': (ends) => `até ${ends}.`,
+    'promo.starts': (starts) => `começa em ${starts}:`,
+    'promo.oneWeek': 'durante uma semana.',
+    'promo.seePrices': 'Ver preços',
+
+    'home.continue': 'Continuar de onde parou',
+    'home.startFree': 'Começar grátis',
+    'home.seeInside': 'Ver o conteúdo',
+    'home.outcomes': 'No final, você vai saber',
+    'home.tutorials': 'Os tutoriais',
+    'home.tutorialsLede': 'Cada um parte de uma tarefa que pedem de verdade no trabalho. Leia um pouco, teste no terminal de prática, confira o que aprendeu e depois construa de verdade na sua própria conta da AWS.',
+    'home.free': 'Grátis',
+    'home.locked': '🔒 No curso completo',
+    'home.finished': '✓ Concluído',
+    'home.stepsDone': (done, total) => `${done} de ${total} etapas`,
+    'home.fullCourse': 'O curso completo',
+    'home.haveAccess': 'Você tem o curso completo.',
+    'home.manageHint': 'Troque entre mensal e anual, atualize o cartão, veja as faturas ou cancele em "Gerenciar cobrança".',
+    'home.questions': 'Perguntas',
+
+    'unit.name': 'Tutorial',
+    'tut.beforeBegin': 'Antes de começar',
+    'tut.whatYouDo': 'O que você vai fazer',
+    'tut.step': 'Etapa',
+    'tut.situation': 'A situação',
+    'tut.stepsDone': (done, total) => `${done} de ${total} etapas feitas`,
+    'tut.finished': '🎉 Tutorial concluído',
+    'tut.upNext': (title) => `A seguir: ${title}.`,
+    'tut.wholeCourse': 'Esse é o curso completo. Mandou bem!',
+    'tut.meta': (unit, number, level, hours) => `${unit} ${number} · ${level} · ~${hours} h`,
+
+    'kind.read': 'Leitura',
+    'kind.try': 'Prática',
+    'kind.quiz': 'Confira',
+    'kind.cards': 'Cartões',
+    'kind.build': 'Construa',
+    'kind.register': 'Registro',
+    'kind.rewrite': 'Escreva',
+    'kind.scenario': 'Resolva',
+    'kind.spot': 'Revise a IA',
+    'kind.answer': 'Calcule',
+    'step.minutes': (n) => `${n} min`,
+    'step.doneNext': (label) => `Feito, próxima: ${label}`,
+    'step.markDone': 'Marcar como feito',
+    'step.next': (label) => `Próxima: ${label}`,
+    'step.skipTo': (label) => `Pular para: ${label}`,
+    'step.sources': 'Fontes:',
+    'step.read': (date) => `consultada em ${date}`,
+
+    'cards.deckFinished': 'Baralho concluído:',
+    'cards.allCards': (n) => `os ${n} cartões.`,
+    'cards.again': 'Revisar de novo',
+    'cards.known': (known, total) => `${known} de ${total} que você sabe`,
+    'cards.showQuestion': 'Ver a pergunta',
+    'cards.showAnswer': 'Ver a resposta',
+    'cards.answer': 'Resposta',
+    'cards.question': 'Pergunta',
+    'cards.tap': 'Toque para virar',
+    'cards.hint': 'Dica',
+    'cards.hintLabel': (hint) => `Dica: ${hint}`,
+    'cards.notYet': 'De novo',
+    'cards.gotIt': 'Já sei',
+    'cards.tag.en-es': 'Inglês → espanhol',
+    'cards.tag.es-en': 'Espanhol → inglês',
+    'cards.tag.en-pt': 'Inglês → português',
+    'cards.tag.pt-en': 'Português → inglês',
+
+    'quiz.correct': 'Certo.',
+    'quiz.wrong': 'Não exatamente.',
+    'quiz.score': 'Você acertou',
+    'quiz.of': (score, total) => `${score} de ${total}`,
+    'quiz.best': (best) => ` (seu melhor resultado: ${best})`,
+    'quiz.retry': 'Tentar de novo',
+
+    'register.formal': 'Documento formal',
+    'register.team': 'Com a equipe',
+    'register.slang': 'Gíria',
+    'register.question': 'Onde isso se encaixa melhor?',
+
+    'rewrite.yourText': 'Seu texto',
+    'rewrite.placeholder': 'Escreva aqui…',
+    'rewrite.check': 'Revisar meu texto',
+    'rewrite.showModel': 'Ver uma resposta modelo',
+    'rewrite.hideModel': 'Esconder a resposta modelo',
+    'rewrite.model': 'Uma boa resposta',
+    'rewrite.passed': 'Todos os termos-chave estão aí. Agora compare o seu texto com a resposta modelo.',
+    'rewrite.howChecked': 'Como é feita a revisão: ela procura os termos-chave, as palavras a evitar e o tamanho do texto. Ela não avalia gramática, tom nem se o texto soa bem. Por isso, quando passar, compare o seu texto com a resposta modelo.',
+    'rewrite.missing': 'Ainda falta:',
+    'rewrite.avoid': 'Troque isto:',
+    'rewrite.tooShort': (n) => `Escreva pelo menos ${n} palavras.`,
+    'rewrite.source': 'Original',
+
+    'scenario.ticket': 'O chamado',
+    'scenario.howItWorks': 'Escolha o que você faria em seguida. Um passo errado explica o porquê e você tenta de novo. Nada aqui mexe no seu computador.',
+    'scenario.what': 'O que você faz agora?',
+    'scenario.you': 'Você:',
+    'scenario.notThis': 'Esta não:',
+    'scenario.solved': (moves, wrong) => `Chamado resolvido em ${moves} ${moves === 1 ? 'passo' : 'passos'}${wrong ? `, depois de ${wrong} ${wrong === 1 ? 'passo errado' : 'passos errados'}` : ', sem nenhum passo errado'}.`,
+    'scenario.again': 'Resolver o chamado de novo',
+    'scenario.retryEnd': 'Este final não é a solução. Comece o chamado de novo e tente outro caminho.',
+    'scenario.retry': 'Começar o chamado de novo',
+
+    'spot.source': 'A resposta da IA (escrita com antecedência para esta lição, não uma IA ao vivo)',
+    'spot.how': 'Marque cada linha que está errada e depois revise. As linhas certas ficam sem marca.',
+    'spot.howReasons': 'Marque cada linha que está errada, escolha o porquê e depois revise. As linhas certas ficam sem marca.',
+    'spot.mark': 'Marcar como erro',
+    'spot.marked': 'Marcada como erro',
+    'spot.line': (n) => `(linha ${n})`,
+    'spot.why': 'Por que está errada?',
+    'spot.chooseReason': 'Escolha um motivo…',
+    'spot.check': 'Revisar minhas marcas',
+    'spot.passed': 'Você achou todos os erros, pelos motivos certos.',
+    'spot.missed': (n) => (n === 1 ? 'Ainda falta marcar 1 linha errada.' : `Ainda faltam marcar ${n} linhas erradas.`),
+    'spot.extra': (n) => (n === 1 ? '1 linha que você marcou está certa.' : `${n} linhas que você marcou estão certas.`),
+    'spot.noReason': (n) => (n === 1 ? 'Escolha um motivo para 1 linha marcada.' : `Escolha um motivo para ${n} linhas marcadas.`),
+    'spot.wrongReason': (n) => (n === 1 ? '1 linha está errada por outro motivo, não o que você escolheu.' : `${n} linhas estão erradas por outros motivos, não os que você escolheu.`),
+    'spot.reveal': 'Ver a resposta',
+    'spot.revealed': 'Estes são os erros e o porquê. Tente de novo sem a resposta para concluir a etapa.',
+    'spot.again': 'Tentar de novo',
+
+    'answer.check': 'Revisar',
+    'answer.placeholderNumber': 'Um número',
+    'answer.placeholderText': 'Sua resposta',
+    'answer.wrong': 'Ainda não. Calcule de novo.',
+    'answer.notNumber': 'Digite um número, como 1250 ou 12,5.',
+    'answer.reveal': 'Ver a resposta',
+    'answer.is': (value) => `A resposta é ${value}.`,
+
+    'unlock.signInNote': 'Entre ou crie uma conta grátis e depois volte aqui para desbloquear o curso.',
+    'unlock.soon': 'As compras abrem em breve. Os tutoriais grátis já estão prontos.',
+    'unlock.failed': 'Não foi possível abrir o pagamento. Tente de novo daqui a um minuto.',
+    'unlock.sale': (label, percent, ends) => `${label}: ${percent}% de desconto até ${ends}`,
+    'unlock.billing': 'Período de cobrança',
+    'unlock.monthly': 'Mensal',
+    'unlock.yearly': 'Anual',
+    'unlock.save': (percent) => `economize ${percent}%`,
+    'unlock.perMonth': 'por mês',
+    'unlock.perYear': 'por ano',
+    'unlock.firstMonth': 'primeiro mês',
+    'unlock.firstYear': 'primeiro ano',
+    'unlock.allTutorials': (count, titles) => `Os ${count} tutoriais, incluindo ${titles}`,
+    'unlock.everyTask': 'Todos os exercícios, quizzes e baralhos de cartões',
+    'unlock.project': 'O projeto com a AWS de verdade no fim de cada tutorial, para o seu portfólio no GitHub',
+    'unlock.progress': 'Progresso salvo na sua conta do Study Hub, com login em até 3 dispositivos',
+    'unlock.renews': 'Renova automaticamente. Cancele quando quiser em "Gerenciar cobrança"',
+    'unlock.opening': 'Abrindo o pagamento seguro…',
+    'unlock.unlock': (title) => `Desbloquear ${title}`,
+    'unlock.signInToUnlock': 'Entre para desbloquear',
+    'unlock.orPro': 'Ou assine o Pro: todos os cursos e todos os jogos de certificação',
+    'unlock.proTrial': (days) => `${days} dias grátis se você nunca teve o Pro (é preciso um cartão, e a cobrança é feita no fim do teste, a menos que você cancele antes).`,
+    'unlock.getPro': 'Assinar o Pro',
+    'unlock.otherSignIn': 'Isto já está ativo para o seu e-mail na sua outra forma de login. Saia e entre do outro jeito (por exemplo, com o Google).',
+    'unlock.fine': 'As assinaturas renovam automaticamente pelo preço mostrado até você cancelar. Cancele quando quiser em "Gerenciar cobrança". Pagamento seguro pela Stripe. Compradores de Maryland e de Washington, D.C.: o imposto sobre vendas é somado no pagamento e em cada renovação. Os preços mostrados não o incluem. Um único login vale em todos os sites do Level Up Study Hub.',
+    'unlock.fineSale': ' O desconto é aplicado automaticamente no pagamento e vale para o primeiro pagamento.',
+    'unlock.terms': 'Termos',
+    'unlock.privacy': 'Privacidade',
+    'billing.manage': 'Gerenciar cobrança',
+    'billing.opening': 'Abrindo a cobrança…',
+    'billing.none': 'Esta conta não tem cobrança para gerenciar: nada nela foi comprado pela Stripe.',
+    'billing.failed': 'Não foi possível abrir a cobrança. Tente de novo daqui a um minuto.',
+    'billing.given': 'Isto foi dado a esta conta, não comprado, então não há cobrança para gerenciar.',
+
+    'code.copy': 'Copiar',
+    'code.copied': 'Copiado',
+    'code.run': '▶ Executar',
+    // sign-in screens (messages from the sign-in service itself stay in English)
+    'auth.usernameRequired': 'Digite um nome de usuário',
+    'auth.usernameShort': 'O nome de usuário precisa ter pelo menos 3 caracteres',
+    'auth.emailRequired': 'Digite o seu e-mail',
+    'auth.emailInvalid': 'Digite um e-mail válido',
+    'auth.passwordRequired': 'Digite uma senha',
+    'auth.passwordShort': 'A senha precisa ter pelo menos 6 caracteres',
+    'auth.passwordsDiffer': 'As senhas não são iguais',
+    'auth.failed': 'Não foi possível entrar',
+    'auth.welcomeBack': 'Que bom ver você de novo',
+    'auth.createAccount': 'Criar conta',
+    'auth.signInLede': 'Entre para sincronizar o seu progresso entre dispositivos',
+    'auth.signedOutDeviceLimit': 'Você saiu da conta neste navegador porque a sua conta entrou em outro dispositivo. Uma conta pode ficar conectada em até 3 dispositivos.',
+    'auth.signUpLede': 'Cadastre-se para salvar o seu progresso e as suas conquistas',
+    'auth.googleSignIn': 'Entrar com o Google',
+    'auth.googleSignUp': 'Cadastrar-se com o Google',
+    'auth.or': 'ou',
+    'auth.username': 'Nome de usuário',
+    'auth.usernamePlaceholder': 'Digite o seu nome de usuário',
+    'auth.email': 'E-mail',
+    'auth.emailHint': 'Necessário para verificar a sua conta',
+    'auth.password': 'Senha',
+    'auth.passwordPlaceholder': 'Digite a sua senha',
+    'auth.hidePassword': 'Esconder a senha',
+    'auth.showPassword': 'Mostrar a senha',
+    'auth.forgot': 'Esqueceu a senha?',
+    'auth.confirmPassword': 'Confirme a senha',
+    'auth.confirmPlaceholder': 'Digite a senha de novo',
+    'auth.signInButton': 'Entrar',
+    'auth.signUpButton': 'Cadastrar-se',
+    'auth.noAccount': 'Ainda não tem conta?',
+    'auth.haveAccount': 'Já tem conta?',
+    'auth.guest': 'Teste grátis, sem conta',
+    'auth.guestHint': 'Experimente o primeiro domínio e o primeiro baralho de cartões. O progresso fica salvo neste dispositivo.',
+    'reset.title': 'Redefinir a senha',
+    'reset.requestLede': 'Digite o e-mail da sua conta e enviaremos um código',
+    'reset.confirmLede': 'Digite o código do e-mail e escolha uma senha nova',
+    'reset.codeMissing': 'Digite o código do e-mail',
+    'reset.send': 'Enviar o código',
+    'reset.code': 'Código do e-mail',
+    'reset.newPassword': 'Senha nova',
+    'reset.newPlaceholder': 'Pelo menos 6 caracteres',
+    'reset.confirm': 'Confirme a senha nova',
+    'reset.confirmPlaceholder': 'Digite de novo',
+    'reset.save': 'Salvar a senha nova',
+    'reset.remembered': 'Lembrou?',
+    'reset.back': 'Voltar para o login',
   },
 };
 

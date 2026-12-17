@@ -10,8 +10,8 @@
 // spec: { type: 'bar' | 'hbar' | 'line' | 'pie', title, labels: [...], values: [...],
 //         yMin?, yMax? (bar, hbar and line; yMin above 0 is a cut axis, on purpose),
 //         prefix?: '$', suffix?: '%', decimals?: 0, showValues?: true, width?, height? }
-// Any text may be both(en, es): the result is then both(svg in English, svg in Spanish).
-import { both, isBoth, localize } from './i18n';
+// Any text may be both(en, es) or bothPt(en, pt): the result is then one svg per language.
+import { I18N, isBoth, languagesIn, localize } from './i18n';
 
 // Also * _ ` and ~, so Markdown around the chart never turns a label into emphasis or code
 const esc = (s) => String(s).replace(/[&<>"'*_`~]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -121,5 +121,10 @@ const draw = (spec) => {
   return `<span class="chart chart-${type}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(name)}"><title>${esc(title)}</title>${parts.join('')}</svg></span>`;
 };
 
-/** One line of HTML with an accessible SVG chart, or both() of two when any text is both(). */
-export const svgChart = (spec) => (hasBoth(spec) ? both(draw(localize(spec, 'en')), draw(localize(spec, 'es'))) : draw(spec));
+/** One line of HTML with an accessible SVG chart, or a both() of one chart per language when any text is a both(). */
+export const svgChart = (spec) => {
+  if (!hasBoth(spec)) return draw(spec);
+  const out = { [I18N]: true };
+  for (const l of languagesIn(spec)) out[l] = draw(localize(spec, l));
+  return out;
+};
