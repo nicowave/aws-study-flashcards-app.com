@@ -58,7 +58,7 @@ const Rewrite = ({ step, storageId, done, onDone }) => {
               {result.tooShort && <p>{t('rewrite.tooShort', result.minWords)}</p>}
               {result.missing.length > 0 && <p><strong>{t('rewrite.missing')}</strong> {result.missing.join(' · ')}</p>}
               {result.avoided.map((a) => (
-                <p key={a.term}><strong>{t('rewrite.avoid')}</strong> “{a.term}” — <Markdown text={a.why} className="inline" /></p>
+                <p key={a.term}><strong>{t('rewrite.avoid')}</strong> “{a.term}”: <Markdown text={a.why} className="inline" /></p>
               ))}
             </>
           )}

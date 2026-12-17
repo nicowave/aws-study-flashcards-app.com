@@ -1,0 +1,5499 @@
+{
+  "version": 1,
+  "language": "pt-BR",
+  "groups": [
+    {
+      "id": "dev",
+      "en": "Development basics",
+      "pt": "O básico do desenvolvimento"
+    },
+    {
+      "id": "code",
+      "en": "Code and languages",
+      "pt": "Código e linguagens"
+    },
+    {
+      "id": "devops",
+      "en": "DevOps and CI/CD",
+      "pt": "DevOps e CI/CD"
+    },
+    {
+      "id": "cloud",
+      "en": "Cloud and AWS",
+      "pt": "Nuvem e AWS"
+    },
+    {
+      "id": "data",
+      "en": "Data",
+      "pt": "Dados"
+    },
+    {
+      "id": "security",
+      "en": "Security",
+      "pt": "Segurança"
+    },
+    {
+      "id": "team",
+      "en": "Teamwork and meetings",
+      "pt": "Trabalho em equipe e reuniões"
+    }
+  ],
+  "sources": {
+    "aws-s3": {
+      "title": "O que é o Amazon S3? (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/AmazonS3/latest/userguide/Welcome.html",
+      "quote": "Por padrão, os buckets do S3 e os objetos deles são privados.",
+      "checked": "2026-12-16"
+    },
+    "aws-az": {
+      "title": "Regiões e zonas de disponibilidade: Amazon EC2 (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/AWSEC2/latest/UserGuide/using-regions-availability-zones.html",
+      "quote": "Esses locais são compostos por Regiões da AWS, zonas de disponibilidade, zonas locais, AWS Outposts e zonas do Wavelength.",
+      "checked": "2026-12-16"
+    },
+    "aws-elb": {
+      "title": "O que é Elastic Load Balancing? (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/elasticloadbalancing/latest/userguide/what-is-load-balancing.html",
+      "quote": "Você pode configurar seu balanceador de carga para direcionar o tráfego para suas EC2 instâncias.",
+      "checked": "2026-12-16"
+    },
+    "aws-lambda": {
+      "title": "O que é AWS Lambda? (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/lambda/latest/dg/welcome.html",
+      "quote": "AWS Lambda é um serviço de computação sem servidor.",
+      "checked": "2026-12-16"
+    },
+    "aws-autoscaling": {
+      "title": "O que é o Amazon EC2 Auto Scaling? (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html",
+      "quote": "Você pode especificar o número mínimo de instâncias em cada grupo do Auto Scaling",
+      "checked": "2026-12-16"
+    },
+    "aws-iam-roles": {
+      "title": "Perfis do IAM (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/IAM/latest/UserGuide/id_roles.html",
+      "quote": "Um perfil do IAM é uma identidade do IAM que você pode criar em sua conta que tem permissões específicas. Uma função do IAM é semelhante a um usuário do IAM",
+      "checked": "2026-12-16"
+    },
+    "aws-sg": {
+      "title": "Grupos de segurança: Amazon VPC (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/vpc/latest/userguide/vpc-security-groups.html",
+      "quote": "Um grupo de segurança controla o tráfego que tem permissão para acessar e sair dos recursos aos quais está associado.",
+      "checked": "2026-12-16"
+    },
+    "aws-subnets": {
+      "title": "Sub-redes para sua VPC (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/vpc/latest/userguide/configure-subnets.html",
+      "quote": "Uma sub-rede consiste em um intervalo de endereços IP na VPC.",
+      "checked": "2026-12-16"
+    },
+    "aws-ddb-core": {
+      "title": "Componentes principais do Amazon DynamoDB (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html",
+      "quote": "O primeiro atributo é a chave de partição, e o segundo atributo é a chave de classificação.",
+      "checked": "2026-12-16"
+    },
+    "aws-ddb-gsi": {
+      "title": "Como usar índices secundários globais no DynamoDB (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/amazondynamodb/latest/developerguide/GSI.html",
+      "quote": "Como usar índices secundários globais no DynamoDB",
+      "checked": "2026-12-16"
+    },
+    "aws-ddb-scan": {
+      "title": "Verificar tabelas no DynamoDB (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/amazondynamodb/latest/developerguide/Scan.html",
+      "quote": "Uma operação Scan no Amazon DynamoDB lê cada item de uma tabela ou de um índice secundário.",
+      "checked": "2026-12-16"
+    },
+    "aws-cfn-stacks": {
+      "title": "Pilhas do CloudFormation (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/AWSCloudFormation/latest/UserGuide/stacks.html",
+      "quote": "Uma pilha é um conjunto de recursos da AWS que você pode gerenciar como uma unidade.",
+      "checked": "2026-12-16"
+    },
+    "aws-codedeploy": {
+      "title": "O que é CodeDeploy? (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/codedeploy/latest/userguide/welcome.html",
+      "quote": "CodeDeploy é um serviço de implantação que automatiza implantações de aplicativos",
+      "checked": "2026-12-16"
+    },
+    "aws-codedeploy-deployments": {
+      "title": "Trabalhando com implantações em CodeDeploy (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/codedeploy/latest/userguide/deployments.html",
+      "quote": "Em CodeDeploy, uma implantação é o processo e os componentes envolvidos no processo de instalação de conteúdo em uma ou mais instâncias.",
+      "checked": "2026-12-16"
+    },
+    "aws-codepipeline": {
+      "title": "CodePipeline conceitos (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/codepipeline/latest/userguide/concepts.html",
+      "quote": "Um pipeline é uma estrutura de fluxo de trabalho que descreve como as alterações de software passam pelo processo de lançamento.",
+      "checked": "2026-12-16"
+    },
+    "aws-endpoints": {
+      "title": "AWS endpoints de serviço: Referência geral (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/general/latest/gr/rande.html",
+      "quote": "Um endpoint é a URL do ponto de entrada de um serviço AWS web.",
+      "checked": "2026-12-16"
+    },
+    "aws-apigw": {
+      "title": "O que é o Amazon API Gateway? (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/apigateway/latest/developerguide/welcome.html",
+      "quote": "O Amazon API Gateway é um produto da AWS para criação, publicação, manutenção, monitoramento e proteção de APIs REST e WebSocket em qualquer escala.",
+      "checked": "2026-12-16"
+    },
+    "vscode-git-ptbr": {
+      "title": "VS Code, pacote de idioma pt-BR: comandos do Git",
+      "url": "https://raw.githubusercontent.com/microsoft/vscode-loc/main/i18n/vscode-language-pack-pt-BR/translations/extensions/vscode.git.i18n.json",
+      "quote": "push → \"Enviar por Push\", pull → \"Efetuar Pull\", commit → \"Commit\", merge → \"Mesclar...\"",
+      "checked": "2026-12-16"
+    },
+    "git-ptbr-po": {
+      "title": "Tradução oficial do Git para o português do Brasil (po/pt_BR.po)",
+      "url": "https://raw.githubusercontent.com/git/git/master/po/pt_BR.po",
+      "quote": "Termos técnicos do Git são mantidos em inglês quando são também o nome de um comando, opção ou conceito que o usuário digita ou lê na documentação.",
+      "checked": "2026-12-16"
+    },
+    "git-ptpt-po": {
+      "title": "Tradução do Git para o português de Portugal (po/pt_PT.po), só para comparação",
+      "url": "https://raw.githubusercontent.com/git/git/master/po/pt_PT.po",
+      "quote": "No untracked files. → Nenhuns ficheiros desmonitorizados. (pt_BR: Nenhum arquivo não rastreado.)",
+      "checked": "2026-12-16"
+    },
+    "github-glossary-pt": {
+      "title": "Glossário do GitHub (Português do Brasil)",
+      "url": "https://docs.github.com/pt/get-started/learning-about-github/github-glossary",
+      "quote": "Enviar por push significa enviar as alterações confirmadas para um repositório remoto no GitHub.com.",
+      "checked": "2026-12-16"
+    },
+    "ms-pipelines": {
+      "title": "O que é o Azure Pipelines? (pt-br)",
+      "url": "https://learn.microsoft.com/pt-br/azure/devops/pipelines/get-started/what-is-azure-pipelines",
+      "quote": "Se você configurar o Servidor MCP do Azure DevOps, poderá explorar e gerenciar seus pipelines usando linguagem natural.",
+      "checked": "2026-12-16"
+    },
+    "ms-private-endpoint": {
+      "title": "O que é um ponto de extremidade privado? (pt-br)",
+      "url": "https://learn.microsoft.com/pt-br/azure/private-link/private-endpoint-overview",
+      "quote": "Um ponto de extremidade privado é uma adaptador de rede que usa um endereço IP privado de sua rede virtual.",
+      "checked": "2026-12-16"
+    },
+    "ms-tokens": {
+      "title": "Tokens de acesso na plataforma de identidade da Microsoft (pt-br)",
+      "url": "https://learn.microsoft.com/pt-br/entra/identity-platform/access-tokens",
+      "quote": "Os tokens de acesso são um tipo de token de segurança projetado para autorização",
+      "checked": "2026-12-16"
+    },
+    "ms-frameworks": {
+      "title": "Estruturas de destino em projetos no estilo SDK (pt-br)",
+      "url": "https://learn.microsoft.com/pt-br/dotnet/standard/frameworks",
+      "quote": "Você especifica a estrutura de destino no arquivo do projeto usando um identificador de estrutura de destino (TFM).",
+      "checked": "2026-12-16"
+    },
+    "ms-libraries": {
+      "title": "Visão geral das bibliotecas principais do .NET (pt-br)",
+      "url": "https://learn.microsoft.com/pt-br/dotnet/standard/class-library-overview",
+      "quote": "O uso de padrões de nomenclatura para agrupar tipos relacionados em namespaces é uma maneira útil de criar e documentar bibliotecas de classes.",
+      "checked": "2026-12-16"
+    },
+    "michaelis-deletar": {
+      "title": "Michaelis, Dicionário Brasileiro: deletar",
+      "url": "https://michaelis.uol.com.br/moderno-portugues/busca/portugues-brasileiro/deletar/",
+      "quote": "Apagar, cancelar, suprimir (texto, arquivo, documento)",
+      "checked": "2026-12-16"
+    },
+    "michaelis-printar": {
+      "title": "Michaelis, Dicionário Brasileiro: printar",
+      "url": "https://michaelis.uol.com.br/moderno-portugues/busca/portugues-brasileiro/printar/",
+      "quote": "V imprimir , acepção 3.",
+      "checked": "2026-12-16"
+    },
+    "michaelis-eventual": {
+      "title": "Michaelis, Dicionário Brasileiro: eventual",
+      "url": "https://michaelis.uol.com.br/moderno-portugues/busca/portugues-brasileiro/eventual/",
+      "quote": "Que é casual ou fortuito, podendo ou não ocorrer",
+      "checked": "2026-12-16"
+    },
+    "michaelis-atual": {
+      "title": "Michaelis, Dicionário Brasileiro: atual",
+      "url": "https://michaelis.uol.com.br/moderno-portugues/busca/portugues-brasileiro/atual/",
+      "quote": "Que existe ou está em ação no momento presente",
+      "checked": "2026-12-16"
+    },
+    "michaelis-livraria": {
+      "title": "Michaelis, Dicionário Brasileiro: livraria",
+      "url": "https://michaelis.uol.com.br/moderno-portugues/busca/portugues-brasileiro/livraria/",
+      "quote": "Estabelecimento comercial onde se vendem livros",
+      "checked": "2026-12-16"
+    },
+    "michaelis-debugar": {
+      "title": "Michaelis, Dicionário Brasileiro: debugar",
+      "url": "https://michaelis.uol.com.br/moderno-portugues/busca/portugues-brasileiro/debugar/",
+      "quote": "V depurar , acepção 4.",
+      "checked": "2026-12-16"
+    }
+  },
+  "terms": [
+    {
+      "id": "deploy",
+      "group": "dev",
+      "en": "deploy / deployment",
+      "pt": "implantar, implantação · fazer o deploy",
+      "definition": {
+        "en": "To put a new version of the software where users can reach it.",
+        "pt": "Colocar uma versão nova do software onde os usuários conseguem usar."
+      },
+      "register": {
+        "formal": "implantar / implantação",
+        "casual": "fazer o deploy, deployar",
+        "slang": "subir pra prod"
+      },
+      "atWork": "\"fazer o deploy\", \"deployar\", \"subir\"",
+      "falseFriend": null,
+      "example": {
+        "en": "We deploy the API to us-east-1 after every merge.",
+        "pt": "Fazemos a implantação da API em us-east-1 depois de cada merge."
+      },
+      "note": {
+        "text": "A AWS em português usa \"implantação\" e \"implantar\" (a página do CodeDeploy tem um único \"implementação\" escapado no meio de dezenas de \"implantação\"). No time, todo mundo diz \"deploy\" e \"fazer o deploy\".",
+        "sources": [
+          "aws-codedeploy",
+          "aws-codedeploy-deployments"
+        ],
+        "verify": "Se algum guia de estilo brasileiro prefere \"implantação\" ou \"implementação\"."
+      },
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "commit",
+      "group": "dev",
+      "en": "commit",
+      "pt": "commit · fazer commit",
+      "definition": {
+        "en": "A saved snapshot of your changes in Git, with a message that says what changed.",
+        "pt": "Um registro das suas alterações no Git, com uma mensagem que diz o que mudou."
+      },
+      "register": {
+        "formal": "commit (registro de alterações)",
+        "casual": "fazer commit, commitar",
+        "slang": "commitar"
+      },
+      "atWork": "\"fazer commit\", \"commitar\". A tradução do Git deixa \"commit\" em inglês",
+      "falseFriend": null,
+      "example": {
+        "en": "Commit the change with a clear message.",
+        "pt": "Faça commit da alteração com uma mensagem clara."
+      },
+      "note": {
+        "text": "Não existe uma tradução única. A tradução oficial do Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
+        "sources": [
+          "git-ptbr-po",
+          "vscode-git-ptbr",
+          "github-glossary-pt"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "branch",
+      "group": "dev",
+      "en": "branch",
+      "pt": "branch · ramificação",
+      "definition": {
+        "en": "A separate line of work in Git, so you can change code without touching the main version.",
+        "pt": "Uma linha de trabalho separada no Git, para mudar o código sem mexer na versão principal."
+      },
+      "register": {
+        "formal": "branch (ramificação)",
+        "casual": "a branch, o branch",
+        "slang": "branch"
+      },
+      "atWork": "\"criar uma branch\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Create a branch for the new Lambda.",
+        "pt": "Crie uma branch para a nova Lambda."
+      },
+      "note": {
+        "text": "A tradução do Git usa \"o branch\" (masculino). O VS Code diz \"Ramificação\" e também \"um branch\". O GitHub usa \"branch\" no masculino e no feminino, \"ramificação\" e \"ramo\". Nos times brasileiros, \"a branch\" é muito comum.",
+        "sources": [
+          "git-ptbr-po",
+          "vscode-git-ptbr",
+          "github-glossary-pt"
+        ],
+        "verify": "Confirmar com um revisor nativo qual gênero é mais comum hoje."
+      },
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "push",
+      "group": "dev",
+      "en": "push",
+      "pt": "push · enviar (as alterações) · fazer push",
+      "definition": {
+        "en": "To send your commits from your computer to the shared repository.",
+        "pt": "Enviar os seus commits do seu computador para o repositório compartilhado."
+      },
+      "register": {
+        "formal": "enviar as alterações ao repositório remoto",
+        "casual": "fazer push, dar push",
+        "slang": "pushar"
+      },
+      "atWork": "\"fazer push\", \"dar um push\", \"subir\"",
+      "falseFriend": "Cuidado: \"push\" é empurrar. \"Puxar\" em português é \"pull\", o contrário. Lembre das portas: EMPURRE = push, PUXE = pull.",
+      "example": {
+        "en": "Push your branch before you leave.",
+        "pt": "Faça push da sua branch antes de sair."
+      },
+      "note": {
+        "text": "Não existe uma tradução única. A tradução oficial do Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
+        "sources": [
+          "git-ptbr-po",
+          "vscode-git-ptbr",
+          "github-glossary-pt"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "pull",
+      "group": "dev",
+      "en": "pull",
+      "pt": "pull · trazer as alterações · fazer pull",
+      "definition": {
+        "en": "To bring the latest commits from the shared repository into your copy.",
+        "pt": "Trazer os commits mais recentes do repositório compartilhado para a sua cópia."
+      },
+      "register": {
+        "formal": "obter as alterações do repositório remoto",
+        "casual": "fazer pull, dar pull",
+        "slang": "puxar"
+      },
+      "atWork": "\"fazer pull\", \"dar um pull\", \"puxar as alterações\"",
+      "falseFriend": "Não confunda \"pull\" com \"pull request\": o PR não traz nada, ele pede que as suas alterações entrem no código.",
+      "example": {
+        "en": "Pull main before you start.",
+        "pt": "Faça pull da main antes de começar."
+      },
+      "note": {
+        "text": "Não existe uma tradução única. A tradução oficial do Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
+        "sources": [
+          "git-ptbr-po",
+          "vscode-git-ptbr",
+          "github-glossary-pt"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "build",
+      "group": "dev",
+      "en": "build (noun and verb)",
+      "pt": "build · compilação, compilar",
+      "definition": {
+        "en": "Turning source code into something that can run or be deployed, and the result of doing it.",
+        "pt": "Transformar o código-fonte em algo que pode rodar ou ser implantado, e também o resultado disso."
+      },
+      "register": {
+        "formal": "compilação / compilar",
+        "casual": "o build, rodar o build",
+        "slang": "buildar"
+      },
+      "atWork": "\"o build quebrou\", \"rodar o build\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The build failed because a test broke.",
+        "pt": "O build falhou porque um teste quebrou."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "merge",
+      "group": "dev",
+      "en": "merge",
+      "pt": "merge · mesclar, mesclagem · fazer merge",
+      "definition": {
+        "en": "To join the changes from one branch into another.",
+        "pt": "Juntar as alterações de uma branch em outra."
+      },
+      "register": {
+        "formal": "mesclar / mesclagem",
+        "casual": "fazer merge, mergear",
+        "slang": "mergear"
+      },
+      "atWork": "\"fazer o merge\", \"mergear\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Merge the branch once CI is green.",
+        "pt": "Faça o merge da branch quando a CI estiver verde."
+      },
+      "note": {
+        "text": "Não existe uma tradução única. A tradução oficial do Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
+        "sources": [
+          "git-ptbr-po",
+          "vscode-git-ptbr",
+          "github-glossary-pt"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "pull-request",
+      "group": "dev",
+      "en": "pull request (PR)",
+      "pt": "pull request (PR) · solicitação de pull",
+      "definition": {
+        "en": "A request to merge your branch, where the team reviews and discusses the change first.",
+        "pt": "Um pedido para fazer o merge da sua branch, onde o time revisa e discute a alteração antes."
+      },
+      "register": {
+        "formal": "pull request (solicitação de alteração)",
+        "casual": "o PR, abrir um PR",
+        "slang": "PR"
+      },
+      "atWork": "\"abrir um PR\", \"subir um PR\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Open a pull request and ask for a review.",
+        "pt": "Abra um PR e peça uma revisão."
+      },
+      "note": {
+        "text": "Não existe uma tradução única. A tradução oficial do Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
+        "sources": [
+          "git-ptbr-po",
+          "vscode-git-ptbr",
+          "github-glossary-pt"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "clone",
+      "group": "dev",
+      "en": "clone",
+      "pt": "clonar",
+      "definition": {
+        "en": "To make a full copy of a repository on your computer.",
+        "pt": "Fazer uma cópia completa de um repositório no seu computador."
+      },
+      "register": {
+        "formal": "clonar",
+        "casual": "clonar o repo",
+        "slang": null
+      },
+      "atWork": "\"clonar o repo\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Clone the repo and run npm install.",
+        "pt": "Clone o repo e rode npm install."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "fork",
+      "group": "dev",
+      "en": "fork",
+      "pt": "fork · bifurcação · fazer um fork",
+      "definition": {
+        "en": "Your own copy of someone else's repository, to change it and propose fixes.",
+        "pt": "A sua própria cópia do repositório de outra pessoa, para mudar e propor correções."
+      },
+      "register": {
+        "formal": "bifurcação (fork)",
+        "casual": "fazer um fork",
+        "slang": "forkar"
+      },
+      "atWork": "\"fazer um fork\", \"forkar o projeto\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Fork the project to propose a fix.",
+        "pt": "Faça um fork do projeto para propor uma correção."
+      },
+      "note": {
+        "text": "Não existe uma tradução única. A tradução oficial do Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
+        "sources": [
+          "git-ptbr-po",
+          "vscode-git-ptbr",
+          "github-glossary-pt"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "repository",
+      "group": "dev",
+      "en": "repository (repo)",
+      "pt": "repositório",
+      "definition": {
+        "en": "The place where a project's code and its full history live.",
+        "pt": "O lugar onde ficam o código de um projeto e todo o seu histórico."
+      },
+      "register": {
+        "formal": "repositório",
+        "casual": "repo",
+        "slang": "repo"
+      },
+      "atWork": "\"o repo\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The infrastructure lives in its own repo.",
+        "pt": "A infraestrutura fica num repo separado."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "bug",
+      "group": "dev",
+      "en": "bug",
+      "pt": "erro, falha · bug",
+      "definition": {
+        "en": "A mistake in the code that makes the software behave wrongly.",
+        "pt": "Um erro no código que faz o software se comportar de forma errada."
+      },
+      "register": {
+        "formal": "erro / falha",
+        "casual": "bug, deu bug",
+        "slang": "bugou, tá bugado"
+      },
+      "atWork": "\"deu bug\", \"tá bugado\"",
+      "falseFriend": null,
+      "example": {
+        "en": "There is a bug in the sign-in flow.",
+        "pt": "Há uma falha no fluxo de login."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "debug",
+      "group": "dev",
+      "en": "debug / debugging",
+      "pt": "depurar, depuração · debugar",
+      "definition": {
+        "en": "To find and understand the cause of a bug.",
+        "pt": "Encontrar e entender a causa de um bug."
+      },
+      "register": {
+        "formal": "depurar / depuração",
+        "casual": "debugar",
+        "slang": "debugar"
+      },
+      "atWork": "\"debugar\", \"ficar debugando\"",
+      "falseFriend": null,
+      "example": {
+        "en": "I spent the morning debugging the Lambda timeout.",
+        "pt": "Passei a manhã debugando o timeout da Lambda."
+      },
+      "note": {
+        "text": "O Michaelis registra \"debugar\" e remete a \"depurar\".",
+        "sources": [
+          "michaelis-debugar"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "fix",
+      "group": "dev",
+      "en": "fix / hotfix",
+      "pt": "correção · fix · hotfix (correção urgente)",
+      "definition": {
+        "en": "A change that corrects a bug. A hotfix is an urgent one that goes straight to production.",
+        "pt": "Uma alteração que corrige um bug. O hotfix é uma correção urgente que vai direto para produção."
+      },
+      "register": {
+        "formal": "correção / correção urgente",
+        "casual": "fix, subir um fix, hotfix",
+        "slang": "remendo"
+      },
+      "atWork": "\"subir um fix\", \"um hotfix\"",
+      "falseFriend": null,
+      "example": {
+        "en": "We shipped a hotfix for the checkout page.",
+        "pt": "Subimos uma correção urgente para a página de pagamento."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "patch",
+      "group": "dev",
+      "en": "patch",
+      "pt": "patch · atualização de correção",
+      "definition": {
+        "en": "A small update that fixes a problem, often a security one.",
+        "pt": "Uma atualização pequena que corrige um problema, muitas vezes de segurança."
+      },
+      "register": {
+        "formal": "atualização de correção (patch)",
+        "casual": "patch, aplicar o patch",
+        "slang": "remendo"
+      },
+      "atWork": "\"aplicar o patch\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Apply the security patch to every instance.",
+        "pt": "Aplique o patch de segurança em todas as instâncias."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "refactor",
+      "group": "dev",
+      "en": "refactor",
+      "pt": "refatorar, refatoração",
+      "definition": {
+        "en": "To restructure code without changing what it does, so it is easier to work with.",
+        "pt": "Reorganizar o código sem mudar o que ele faz, para facilitar o trabalho com ele."
+      },
+      "register": {
+        "formal": "refatorar / refatoração",
+        "casual": "refatorar, fazer um refactor",
+        "slang": null
+      },
+      "atWork": "\"refatorar\", \"fazer um refactor\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Refactor the handler before adding new routes.",
+        "pt": "Refatore o handler antes de adicionar rotas novas."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "release",
+      "group": "dev",
+      "en": "release",
+      "pt": "versão, lançamento · release",
+      "definition": {
+        "en": "A version of the software made available to users, and the act of publishing it.",
+        "pt": "Uma versão do software disponibilizada aos usuários, e também o ato de publicá-la."
+      },
+      "register": {
+        "formal": "versão / lançamento",
+        "casual": "release, liberar uma versão",
+        "slang": "release"
+      },
+      "atWork": "\"a release\", \"liberar a versão\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The next release ships on Tuesday.",
+        "pt": "A próxima versão sai na terça."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "rollback",
+      "group": "dev",
+      "en": "rollback / roll back",
+      "pt": "reversão · voltar à versão anterior · rollback",
+      "definition": {
+        "en": "Going back to the previous working version after a bad deploy.",
+        "pt": "Voltar para a versão anterior que funcionava depois de um deploy ruim."
+      },
+      "register": {
+        "formal": "reverter para a versão anterior",
+        "casual": "fazer rollback",
+        "slang": "dar rollback"
+      },
+      "atWork": "\"fazer rollback\", \"dar rollback\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Roll back the deploy if errors go up.",
+        "pt": "Se os erros subirem, faça rollback do deploy."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "revert",
+      "group": "dev",
+      "en": "revert",
+      "pt": "reverter, desfazer · revert",
+      "definition": {
+        "en": "To undo a specific commit with a new commit that reverses it.",
+        "pt": "Desfazer um commit específico com um commit novo que faz o contrário."
+      },
+      "register": {
+        "formal": "reverter",
+        "casual": "reverter o commit, fazer revert",
+        "slang": null
+      },
+      "atWork": "\"reverter o commit\", \"fazer um revert\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Revert the commit that broke the build.",
+        "pt": "Reverta o commit que quebrou o build."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "backlog",
+      "group": "dev",
+      "en": "backlog",
+      "pt": "backlog · lista de pendências",
+      "definition": {
+        "en": "The ordered list of work the team has not done yet.",
+        "pt": "A lista ordenada do trabalho que o time ainda não fez."
+      },
+      "register": {
+        "formal": "lista de pendências (backlog)",
+        "casual": "backlog",
+        "slang": "backlog"
+      },
+      "atWork": "\"o backlog\". Quase ninguém traduz no dia a dia",
+      "falseFriend": null,
+      "example": {
+        "en": "Add it to the backlog for next sprint.",
+        "pt": "Coloca no backlog para a próxima sprint."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "sprint",
+      "group": "dev",
+      "en": "sprint",
+      "pt": "sprint · iteração",
+      "definition": {
+        "en": "A short, fixed period, often two weeks, in which the team finishes a set of tasks.",
+        "pt": "Um período curto e fixo, muitas vezes de duas semanas, em que o time termina um conjunto de tarefas."
+      },
+      "register": {
+        "formal": "iteração (sprint)",
+        "casual": "sprint",
+        "slang": "sprint"
+      },
+      "atWork": "\"a sprint\", \"nesta sprint\"",
+      "falseFriend": null,
+      "example": {
+        "en": "This sprint we focus on billing.",
+        "pt": "Nesta sprint o foco é o faturamento."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "feature",
+      "group": "dev",
+      "en": "feature",
+      "pt": "funcionalidade, recurso · feature",
+      "definition": {
+        "en": "Something the software lets users do.",
+        "pt": "Algo que o software permite que os usuários façam."
+      },
+      "register": {
+        "formal": "funcionalidade",
+        "casual": "feature",
+        "slang": "feature"
+      },
+      "atWork": "\"a feature\", \"uma feature nova\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The new feature lets users export cards.",
+        "pt": "A nova funcionalidade permite exportar os cartões."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "requirement",
+      "group": "dev",
+      "en": "requirement",
+      "pt": "requisito",
+      "definition": {
+        "en": "Something the software must do or a condition it must meet.",
+        "pt": "Algo que o software precisa fazer ou uma condição que ele precisa cumprir."
+      },
+      "register": {
+        "formal": "requisito",
+        "casual": "requisito",
+        "slang": null
+      },
+      "atWork": "\"requisito\", \"levantar os requisitos\"",
+      "falseFriend": "\"Requerimento\" é um pedido formal por escrito (a um órgão, a uma universidade). Para \"requirement\", diga \"requisito\".",
+      "example": {
+        "en": "Latency under 100 ms is a hard requirement.",
+        "pt": "Latência abaixo de 100 ms é um requisito obrigatório."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "issue",
+      "group": "dev",
+      "en": "issue / ticket",
+      "pt": "issue · chamado, tíquete · problema",
+      "definition": {
+        "en": "A recorded task or problem, with what is wrong and what needs to be done.",
+        "pt": "Uma tarefa ou problema registrado, com o que está errado e o que precisa ser feito."
+      },
+      "register": {
+        "formal": "chamado / registro de problema",
+        "casual": "issue, ticket, card",
+        "slang": "ticket"
+      },
+      "atWork": "\"abrir uma issue\", \"abrir um chamado\", \"pegar o card\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Open an issue with the steps to reproduce.",
+        "pt": "Abra uma issue com os passos para reproduzir."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "roadmap",
+      "group": "dev",
+      "en": "roadmap",
+      "pt": "roteiro do produto · roadmap",
+      "definition": {
+        "en": "The plan of what the product will get and roughly when.",
+        "pt": "O plano do que o produto vai ganhar e mais ou menos quando."
+      },
+      "register": {
+        "formal": "roteiro do produto (roadmap)",
+        "casual": "roadmap",
+        "slang": "roadmap"
+      },
+      "atWork": "\"o roadmap\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Multi-region support is on the roadmap.",
+        "pt": "O suporte a várias regiões está no roadmap."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "mvp",
+      "group": "dev",
+      "en": "MVP (minimum viable product)",
+      "pt": "produto mínimo viável (MVP)",
+      "definition": {
+        "en": "The smallest version of a product that is useful enough to test with real users.",
+        "pt": "A menor versão de um produto que já é útil o suficiente para testar com usuários reais."
+      },
+      "register": {
+        "formal": "produto mínimo viável",
+        "casual": "MVP",
+        "slang": "MVP"
+      },
+      "atWork": "\"o MVP\" (dito \"eme-vê-pê\")",
+      "falseFriend": null,
+      "example": {
+        "en": "Our MVP runs on a single Lambda.",
+        "pt": "O nosso MVP roda numa única Lambda."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "prototype",
+      "group": "dev",
+      "en": "prototype / proof of concept (PoC)",
+      "pt": "protótipo · prova de conceito (PoC)",
+      "definition": {
+        "en": "A quick, small build to show that an idea works before building it properly.",
+        "pt": "Uma construção rápida e pequena para mostrar que uma ideia funciona antes de fazer direito."
+      },
+      "register": {
+        "formal": "prova de conceito",
+        "casual": "PoC, protótipo",
+        "slang": "uma PoC"
+      },
+      "atWork": "\"fazer uma PoC\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Build a proof of concept with Bedrock first.",
+        "pt": "Primeiro faça uma prova de conceito com o Bedrock."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "legacy",
+      "group": "dev",
+      "en": "legacy code / legacy system",
+      "pt": "código legado, sistema legado",
+      "definition": {
+        "en": "Old code or systems still in use, often hard to change.",
+        "pt": "Código ou sistemas antigos ainda em uso, muitas vezes difíceis de mudar."
+      },
+      "register": {
+        "formal": "sistema legado",
+        "casual": "legado, código legado",
+        "slang": null
+      },
+      "atWork": "\"o legado\", \"mexer no legado\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The legacy system still runs on EC2.",
+        "pt": "O sistema legado ainda roda no EC2."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tech-debt",
+      "group": "dev",
+      "en": "technical debt (tech debt)",
+      "pt": "dívida técnica",
+      "definition": {
+        "en": "The future extra work you create when you take a shortcut now.",
+        "pt": "O trabalho extra futuro que você cria quando pega um atalho agora."
+      },
+      "register": {
+        "formal": "dívida técnica",
+        "casual": "dívida técnica",
+        "slang": null
+      },
+      "atWork": "\"dívida técnica\". Esse se traduz",
+      "falseFriend": null,
+      "example": {
+        "en": "Skipping tests now adds tech debt.",
+        "pt": "Pular os testes agora aumenta a dívida técnica."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "workaround",
+      "group": "dev",
+      "en": "workaround",
+      "pt": "solução alternativa, solução provisória · workaround",
+      "definition": {
+        "en": "A temporary way around a problem until the real fix exists.",
+        "pt": "Um jeito provisório de contornar um problema até existir a correção de verdade."
+      },
+      "register": {
+        "formal": "solução provisória",
+        "casual": "workaround, contorno",
+        "slang": "gambiarra"
+      },
+      "atWork": "\"um workaround\", \"uma gambiarra\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Use a workaround until AWS raises the limit.",
+        "pt": "Use uma solução provisória até a AWS aumentar o limite."
+      },
+      "note": {
+        "text": "\"Gambiarra\" é muito comum no Brasil, mas soa depreciativo: nunca use com um cliente.",
+        "sources": [],
+        "verify": null
+      },
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "edge-case",
+      "group": "dev",
+      "en": "edge case / corner case",
+      "pt": "caso extremo, caso limite · edge case",
+      "definition": {
+        "en": "An unusual input or situation at the limits of what the code expects.",
+        "pt": "Uma entrada ou situação incomum, no limite do que o código espera."
+      },
+      "register": {
+        "formal": "caso extremo",
+        "casual": "edge case, caso de borda",
+        "slang": "edge case"
+      },
+      "atWork": "\"um edge case\", \"caso de borda\"",
+      "falseFriend": null,
+      "example": {
+        "en": "An empty bucket is an edge case.",
+        "pt": "Um bucket vazio é um caso extremo."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "function",
+      "group": "code",
+      "en": "function",
+      "pt": "função",
+      "definition": {
+        "en": "A named block of code that does one job and can be called again and again.",
+        "pt": "Um bloco de código com nome que faz uma tarefa e pode ser chamado várias vezes."
+      },
+      "register": {
+        "formal": "função",
+        "casual": "função",
+        "slang": null
+      },
+      "atWork": "\"função\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The function returns the item from DynamoDB.",
+        "pt": "A função retorna o item do DynamoDB."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "method",
+      "group": "code",
+      "en": "method",
+      "pt": "método",
+      "definition": {
+        "en": "A function that belongs to an object or a class.",
+        "pt": "Uma função que pertence a um objeto ou a uma classe."
+      },
+      "register": {
+        "formal": "método",
+        "casual": "método",
+        "slang": null
+      },
+      "atWork": "\"método\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Call the send method on the client.",
+        "pt": "Chame o método send do client."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "variable",
+      "group": "code",
+      "en": "variable",
+      "pt": "variável",
+      "definition": {
+        "en": "A name that holds a value your code can read and change.",
+        "pt": "Um nome que guarda um valor que o código pode ler e mudar."
+      },
+      "register": {
+        "formal": "variável",
+        "casual": "variável",
+        "slang": null
+      },
+      "atWork": "\"variável\", \"variável de ambiente\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Read the table name from an environment variable.",
+        "pt": "Leia o nome da tabela de uma variável de ambiente."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "constant",
+      "group": "code",
+      "en": "constant",
+      "pt": "constante",
+      "definition": {
+        "en": "A name whose value is set once and never changes.",
+        "pt": "Um nome cujo valor é definido uma vez e nunca muda."
+      },
+      "register": {
+        "formal": "constante",
+        "casual": "constante",
+        "slang": null
+      },
+      "atWork": "\"constante\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Keep the region in a constant.",
+        "pt": "Guarde a região numa constante."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "loop",
+      "group": "code",
+      "en": "loop",
+      "pt": "laço de repetição · loop",
+      "definition": {
+        "en": "Code that repeats the same steps, for example once for each item in a list.",
+        "pt": "Código que repete os mesmos passos, por exemplo uma vez para cada item de uma lista."
+      },
+      "register": {
+        "formal": "laço de repetição",
+        "casual": "loop, laço",
+        "slang": "loop"
+      },
+      "atWork": "\"um loop\", \"um laço\" (mais comum em aula)",
+      "falseFriend": null,
+      "example": {
+        "en": "The loop uploads each file to S3.",
+        "pt": "O loop envia cada arquivo para o S3."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "array",
+      "group": "code",
+      "en": "array",
+      "pt": "array · vetor",
+      "definition": {
+        "en": "An ordered collection of values you reach by position.",
+        "pt": "Uma coleção ordenada de valores que você acessa pela posição."
+      },
+      "register": {
+        "formal": "vetor (array)",
+        "casual": "array",
+        "slang": "array"
+      },
+      "atWork": "\"array\", quase sempre em inglês. Em aula também \"vetor\"",
+      "falseFriend": "\"Matriz\" costuma ser uma tabela de duas dimensões. Para um array comum, diga \"array\" ou \"vetor\".",
+      "example": {
+        "en": "Map over the array of instance IDs.",
+        "pt": "Percorra com map o array de IDs das instâncias."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "list",
+      "group": "code",
+      "en": "list",
+      "pt": "lista",
+      "definition": {
+        "en": "An ordered collection of values, the name Python uses for an array.",
+        "pt": "Uma coleção ordenada de valores, o nome que o Python usa para um array."
+      },
+      "register": {
+        "formal": "lista",
+        "casual": "lista",
+        "slang": null
+      },
+      "atWork": "\"lista\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Python returns a list of bucket names.",
+        "pt": "O Python retorna uma lista de nomes de buckets."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "string",
+      "group": "code",
+      "en": "string",
+      "pt": "string · cadeia de caracteres",
+      "definition": {
+        "en": "A piece of text in code.",
+        "pt": "Um pedaço de texto no código."
+      },
+      "register": {
+        "formal": "cadeia de caracteres (string)",
+        "casual": "string",
+        "slang": "string"
+      },
+      "atWork": "\"uma string\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The ARN is just a string.",
+        "pt": "O ARN é só uma string."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "integer",
+      "group": "code",
+      "en": "integer",
+      "pt": "inteiro, número inteiro",
+      "definition": {
+        "en": "A whole number, with no decimal part.",
+        "pt": "Um número sem parte decimal."
+      },
+      "register": {
+        "formal": "número inteiro",
+        "casual": "inteiro, int",
+        "slang": "int"
+      },
+      "atWork": "\"um inteiro\", \"um int\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The port must be an integer.",
+        "pt": "A porta tem que ser um número inteiro."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "boolean",
+      "group": "code",
+      "en": "boolean",
+      "pt": "booleano",
+      "definition": {
+        "en": "A value that is either true or false.",
+        "pt": "Um valor que só pode ser verdadeiro ou falso."
+      },
+      "register": {
+        "formal": "booleano",
+        "casual": "booleano, bool",
+        "slang": "bool"
+      },
+      "atWork": "\"um booleano\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Turn on versioning with a boolean flag.",
+        "pt": "Ative o versionamento com um booleano."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "object",
+      "group": "code",
+      "en": "object",
+      "pt": "objeto",
+      "definition": {
+        "en": "A bundle of named values, and sometimes functions, that belong together.",
+        "pt": "Um conjunto de valores com nome, às vezes com funções, que andam juntos."
+      },
+      "register": {
+        "formal": "objeto",
+        "casual": "objeto",
+        "slang": null
+      },
+      "atWork": "\"objeto\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The event is a JSON object.",
+        "pt": "O evento é um objeto JSON."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "class",
+      "group": "code",
+      "en": "class",
+      "pt": "classe",
+      "definition": {
+        "en": "A template for creating objects of the same kind.",
+        "pt": "Um molde para criar objetos do mesmo tipo."
+      },
+      "register": {
+        "formal": "classe",
+        "casual": "classe",
+        "slang": null
+      },
+      "atWork": "\"classe\"",
+      "falseFriend": null,
+      "example": {
+        "en": "A CDK stack is a class.",
+        "pt": "Uma stack do CDK é uma classe."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "parameter",
+      "group": "code",
+      "en": "parameter / argument",
+      "pt": "parâmetro / argumento",
+      "definition": {
+        "en": "A parameter is the name a function expects, the argument is the value you pass in.",
+        "pt": "O parâmetro é o nome que a função espera, o argumento é o valor que você passa."
+      },
+      "register": {
+        "formal": "parâmetro / argumento",
+        "casual": "parâmetro, param",
+        "slang": "param"
+      },
+      "atWork": "\"parâmetro\", \"passar como argumento\"",
+      "falseFriend": "Em inglês, \"argument\" também é uma discussão ou briga. Em português, \"argumento\" é um raciocínio ou o enredo de um filme. No código, nas duas línguas, é o valor que você passa para uma função.",
+      "example": {
+        "en": "Pass the bucket name as an argument.",
+        "pt": "Passe o nome do bucket como argumento."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "return",
+      "group": "code",
+      "en": "return (value)",
+      "pt": "retornar · valor de retorno",
+      "definition": {
+        "en": "To hand a result back from a function to the code that called it.",
+        "pt": "Devolver um resultado de uma função para o código que a chamou."
+      },
+      "register": {
+        "formal": "retornar / devolver",
+        "casual": "retornar",
+        "slang": null
+      },
+      "atWork": "\"a função retorna\", \"o retorno da função\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The handler returns a 200 response.",
+        "pt": "O handler retorna uma resposta 200."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "callback",
+      "group": "code",
+      "en": "callback",
+      "pt": "callback · função de retorno",
+      "definition": {
+        "en": "A function you pass to other code so it can call it later, for example when work is done.",
+        "pt": "Uma função que você passa para outro código chamar depois, por exemplo quando o trabalho termina."
+      },
+      "register": {
+        "formal": "função de retorno (callback)",
+        "casual": "callback",
+        "slang": "callback"
+      },
+      "atWork": "\"um callback\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The SDK used to take a callback.",
+        "pt": "Antes o SDK recebia um callback."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "promise",
+      "group": "code",
+      "en": "promise",
+      "pt": "promessa · promise",
+      "definition": {
+        "en": "An object that stands for a result that will arrive later.",
+        "pt": "Um objeto que representa um resultado que vai chegar depois."
+      },
+      "register": {
+        "formal": "promessa (promise)",
+        "casual": "promise",
+        "slang": "promise"
+      },
+      "atWork": "\"uma promise\", \"resolver a promise\"",
+      "falseFriend": null,
+      "example": {
+        "en": "client.send returns a promise.",
+        "pt": "O client.send retorna uma promise."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "async",
+      "group": "code",
+      "en": "async / asynchronous",
+      "pt": "assíncrono",
+      "definition": {
+        "en": "Code that starts a task and carries on without waiting for it to finish.",
+        "pt": "Código que começa uma tarefa e segue em frente sem esperar ela terminar."
+      },
+      "register": {
+        "formal": "assíncrono",
+        "casual": "async, assíncrono",
+        "slang": "async"
+      },
+      "atWork": "\"async\", \"assíncrono\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Make the handler async and await the call.",
+        "pt": "Deixe o handler async e use await na chamada."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "framework",
+      "group": "code",
+      "en": "framework",
+      "pt": "framework",
+      "definition": {
+        "en": "A ready-made structure for building an app, where you fill in your own code.",
+        "pt": "Uma estrutura pronta para construir uma aplicação, onde você encaixa o seu código."
+      },
+      "register": {
+        "formal": "framework",
+        "casual": "framework",
+        "slang": "framework"
+      },
+      "atWork": "\"framework\", sempre em inglês",
+      "falseFriend": null,
+      "example": {
+        "en": "React is a library, not a full framework.",
+        "pt": "O React é uma biblioteca, não um framework completo."
+      },
+      "note": {
+        "text": "A Microsoft traduz \"target framework\" como \"estrutura de destino\", mas a mesma página diz \"frameworks-alvo\". Na prática, \"framework\" fica em inglês.",
+        "sources": [
+          "ms-frameworks"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "library",
+      "group": "code",
+      "en": "library",
+      "pt": "biblioteca · lib",
+      "definition": {
+        "en": "Ready-made code you add to your project and call when you need it.",
+        "pt": "Código pronto que você adiciona ao projeto e chama quando precisa."
+      },
+      "register": {
+        "formal": "biblioteca",
+        "casual": "biblioteca, lib",
+        "slang": "lib"
+      },
+      "atWork": "\"biblioteca\", \"lib\"",
+      "falseFriend": "\"Library\" é biblioteca. \"Livraria\" é a loja que vende livros (bookstore).",
+      "example": {
+        "en": "boto3 is the AWS library for Python.",
+        "pt": "O boto3 é a biblioteca da AWS para Python."
+      },
+      "note": {
+        "text": "\"Library\" é \"biblioteca\". O Michaelis define \"livraria\" primeiro como a loja onde se vendem livros (bookstore).",
+        "sources": [
+          "ms-libraries",
+          "michaelis-livraria"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "dependency",
+      "group": "code",
+      "en": "dependency",
+      "pt": "dependência",
+      "definition": {
+        "en": "A package your project needs in order to work.",
+        "pt": "Um pacote de que o seu projeto precisa para funcionar."
+      },
+      "register": {
+        "formal": "dependência",
+        "casual": "dependência",
+        "slang": "deps"
+      },
+      "atWork": "\"as dependências\", \"as deps\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Update the dependencies before the release.",
+        "pt": "Atualize as dependências antes da release."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "package",
+      "group": "code",
+      "en": "package",
+      "pt": "pacote",
+      "definition": {
+        "en": "A bundle of code you can install, for example from npm or pip.",
+        "pt": "Um conjunto de código que você pode instalar, por exemplo pelo npm ou pelo pip."
+      },
+      "register": {
+        "formal": "pacote",
+        "casual": "pacote",
+        "slang": null
+      },
+      "atWork": "\"pacote\" (do npm, do pip)",
+      "falseFriend": null,
+      "example": {
+        "en": "Install the package with npm.",
+        "pt": "Instale o pacote com o npm."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "module",
+      "group": "code",
+      "en": "module",
+      "pt": "módulo",
+      "definition": {
+        "en": "One file or unit of code that other code can import.",
+        "pt": "Um arquivo ou unidade de código que outro código pode importar."
+      },
+      "register": {
+        "formal": "módulo",
+        "casual": "módulo",
+        "slang": null
+      },
+      "atWork": "\"módulo\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Export the handler from the module.",
+        "pt": "Exporte o handler do módulo."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "import",
+      "group": "code",
+      "en": "import",
+      "pt": "importar",
+      "definition": {
+        "en": "To bring code from another module or package into your file.",
+        "pt": "Trazer código de outro módulo ou pacote para o seu arquivo."
+      },
+      "register": {
+        "formal": "importar",
+        "casual": "importar",
+        "slang": null
+      },
+      "atWork": "\"importar\", \"dar import\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Import DynamoDBClient from the SDK.",
+        "pt": "Importe o DynamoDBClient do SDK."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "sdk",
+      "group": "code",
+      "en": "SDK (software development kit)",
+      "pt": "SDK (kit de desenvolvimento de software)",
+      "definition": {
+        "en": "A set of libraries and tools for working with a platform from your code.",
+        "pt": "Um conjunto de bibliotecas e ferramentas para trabalhar com uma plataforma a partir do seu código."
+      },
+      "register": {
+        "formal": "kit de desenvolvimento de software (SDK)",
+        "casual": "o SDK",
+        "slang": null
+      },
+      "atWork": "\"o SDK\" (masculino)",
+      "falseFriend": null,
+      "example": {
+        "en": "Use the AWS SDK for JavaScript v3.",
+        "pt": "Use o AWS SDK para JavaScript v3."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "api",
+      "group": "code",
+      "en": "API",
+      "pt": "API (interface de programação de aplicações)",
+      "definition": {
+        "en": "The agreed way one program asks another program for data or actions.",
+        "pt": "A forma combinada de um programa pedir dados ou ações a outro programa."
+      },
+      "register": {
+        "formal": "API",
+        "casual": "API",
+        "slang": null
+      },
+      "atWork": "\"a API\" (feminino, de \"interface\")",
+      "falseFriend": null,
+      "example": {
+        "en": "The API returns JSON.",
+        "pt": "A API retorna JSON."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "endpoint",
+      "group": "code",
+      "en": "endpoint",
+      "pt": "endpoint · ponto de extremidade",
+      "definition": {
+        "en": "The address you call to reach a service or one route of an API.",
+        "pt": "O endereço que você chama para acessar um serviço ou uma rota de uma API."
+      },
+      "register": {
+        "formal": "endpoint (ponto de extremidade)",
+        "casual": "endpoint",
+        "slang": "endpoint"
+      },
+      "atWork": "\"o endpoint\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Call the /progress endpoint.",
+        "pt": "Chame o endpoint /progress."
+      },
+      "note": {
+        "text": "A AWS em português mantém \"endpoint\". A Microsoft diz \"ponto de extremidade\". No time, todo mundo diz \"endpoint\".",
+        "sources": [
+          "aws-endpoints",
+          "ms-private-endpoint"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "request-response",
+      "group": "code",
+      "en": "request / response",
+      "pt": "requisição, solicitação / resposta",
+      "definition": {
+        "en": "A request is what a client sends to a server, the response is what comes back.",
+        "pt": "A requisição é o que o cliente envia ao servidor, a resposta é o que volta."
+      },
+      "register": {
+        "formal": "solicitação / resposta",
+        "casual": "requisição, request / resposta",
+        "slang": "request"
+      },
+      "atWork": "\"a requisição\", \"a request\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The request timed out after 30 seconds.",
+        "pt": "A requisição deu timeout depois de 30 segundos."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "runtime",
+      "group": "code",
+      "en": "runtime",
+      "pt": "runtime · ambiente de execução",
+      "definition": {
+        "en": "The environment that runs your code, for example the Node.js or Python version of a Lambda function.",
+        "pt": "O ambiente que roda o seu código, por exemplo a versão do Node.js ou do Python de uma função Lambda."
+      },
+      "register": {
+        "formal": "ambiente de execução",
+        "casual": "runtime",
+        "slang": "runtime"
+      },
+      "atWork": "\"o runtime\" (o da Lambda: Node.js, Python, Java)",
+      "falseFriend": "\"Tempo de execução\" também traduz \"runtime\" no sentido de \"enquanto o programa roda\", como em \"erro em tempo de execução\".",
+      "example": {
+        "en": "Pick the Node.js 24 runtime.",
+        "pt": "Escolha o runtime do Node.js 24."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "compile",
+      "group": "code",
+      "en": "compile / compiler",
+      "pt": "compilar / compilador",
+      "definition": {
+        "en": "To translate source code into a form that runs. The compiler is the tool that does it.",
+        "pt": "Traduzir o código-fonte para uma forma que roda. O compilador é a ferramenta que faz isso."
+      },
+      "register": {
+        "formal": "compilar",
+        "casual": "compilar",
+        "slang": null
+      },
+      "atWork": "\"compilar\"",
+      "falseFriend": null,
+      "example": {
+        "en": "TypeScript compiles to JavaScript.",
+        "pt": "O TypeScript é compilado para JavaScript."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "syntax",
+      "group": "code",
+      "en": "syntax error",
+      "pt": "erro de sintaxe",
+      "definition": {
+        "en": "An error because the code is not written the way the language allows.",
+        "pt": "Um erro porque o código não está escrito do jeito que a linguagem permite."
+      },
+      "register": {
+        "formal": "erro de sintaxe",
+        "casual": "erro de sintaxe",
+        "slang": null
+      },
+      "atWork": "\"erro de sintaxe\"",
+      "falseFriend": null,
+      "example": {
+        "en": "A missing bracket causes a syntax error.",
+        "pt": "Um colchete faltando causa um erro de sintaxe."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "exception",
+      "group": "code",
+      "en": "exception / throw / catch",
+      "pt": "exceção / lançar / capturar",
+      "definition": {
+        "en": "An error raised while code runs. You throw it, and other code can catch and handle it.",
+        "pt": "Um erro gerado enquanto o código roda. Você lança, e outro código pode capturar e tratar."
+      },
+      "register": {
+        "formal": "lançar / capturar uma exceção",
+        "casual": "lançar, tratar a exceção, dar catch",
+        "slang": "estourou uma exceção"
+      },
+      "atWork": "\"estourou uma exceção\", \"tratar a exceção\"",
+      "falseFriend": "\"Catch\" é capturar. Não confunda com \"cachear\", que no time quer dizer guardar em cache.",
+      "example": {
+        "en": "Catch ConditionalCheckFailedException and retry.",
+        "pt": "Capture a ConditionalCheckFailedException e tente de novo."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "comment",
+      "group": "code",
+      "en": "comment (in code)",
+      "pt": "comentário",
+      "definition": {
+        "en": "A note in the code for people to read, which the computer ignores.",
+        "pt": "Uma anotação no código para as pessoas lerem, que o computador ignora."
+      },
+      "register": {
+        "formal": "comentário",
+        "casual": "comentário",
+        "slang": null
+      },
+      "atWork": "\"comentário\", \"comentar o código\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Add a comment explaining the retry.",
+        "pt": "Adicione um comentário explicando a nova tentativa."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "linter",
+      "group": "code",
+      "en": "linter / lint",
+      "pt": "linter · analisador estático de código",
+      "definition": {
+        "en": "A tool that reads your code and flags mistakes and style problems before it runs.",
+        "pt": "Uma ferramenta que lê o código e aponta erros e problemas de estilo antes de rodar."
+      },
+      "register": {
+        "formal": "analisador estático de código",
+        "casual": "linter, rodar o lint",
+        "slang": "passar o lint"
+      },
+      "atWork": "\"rodar o lint\", \"o linter reclamou\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The linter flags unused imports.",
+        "pt": "O linter aponta os imports que não são usados."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "type",
+      "group": "code",
+      "en": "type / typed",
+      "pt": "tipo / tipagem",
+      "definition": {
+        "en": "The kind of a value (text, number, list). A typed language checks that values match their types.",
+        "pt": "O tipo de um valor (texto, número, lista). Uma linguagem tipada confere se os valores batem com os tipos."
+      },
+      "register": {
+        "formal": "tipo de dado / tipagem",
+        "casual": "tipo, tipagem, tipar",
+        "slang": null
+      },
+      "atWork": "\"tipagem forte\", \"tipar\"",
+      "falseFriend": null,
+      "example": {
+        "en": "TypeScript adds types to JavaScript.",
+        "pt": "O TypeScript adiciona tipos ao JavaScript."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "script",
+      "group": "code",
+      "en": "script",
+      "pt": "script",
+      "definition": {
+        "en": "A short program that automates a task, often run from the terminal.",
+        "pt": "Um programa curto que automatiza uma tarefa, muitas vezes rodado no terminal."
+      },
+      "register": {
+        "formal": "script",
+        "casual": "script",
+        "slang": null
+      },
+      "atWork": "\"script\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Run the deploy script from the repo root.",
+        "pt": "Rode o script de deploy na raiz do repo."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "run-execute",
+      "group": "code",
+      "en": "run / execute",
+      "pt": "executar · rodar",
+      "definition": {
+        "en": "To start a program or a command so it does its work.",
+        "pt": "Iniciar um programa ou comando para ele fazer o seu trabalho."
+      },
+      "register": {
+        "formal": "executar",
+        "casual": "rodar",
+        "slang": "rodar"
+      },
+      "atWork": "\"rodar o script\", \"rodar os testes\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Run the tests before you push.",
+        "pt": "Rode os testes antes de fazer push."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "pipeline",
+      "group": "devops",
+      "en": "pipeline",
+      "pt": "pipeline",
+      "definition": {
+        "en": "An automated chain of steps that builds, tests and deploys every change.",
+        "pt": "Uma sequência automática de etapas que compila, testa e implanta cada alteração."
+      },
+      "register": {
+        "formal": "pipeline (de integração contínua)",
+        "casual": "o pipeline, a pipeline",
+        "slang": "a pipe"
+      },
+      "atWork": "\"o pipeline quebrou\", \"rodar o pipeline\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The pipeline runs the tests, then deploys.",
+        "pt": "O pipeline roda os testes e depois faz o deploy."
+      },
+      "note": {
+        "text": "A AWS e a Microsoft em português dizem \"pipeline\", em inglês. Ninguém traduz.",
+        "sources": [
+          "aws-codepipeline",
+          "ms-pipelines"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "ci",
+      "group": "devops",
+      "en": "continuous integration (CI)",
+      "pt": "integração contínua (CI)",
+      "definition": {
+        "en": "Merging everyone's changes often and testing each one automatically.",
+        "pt": "Juntar as alterações de todo mundo com frequência e testar cada uma automaticamente."
+      },
+      "register": {
+        "formal": "integração contínua",
+        "casual": "CI, a CI",
+        "slang": "CI"
+      },
+      "atWork": "\"passar na CI\", \"a CI tá vermelha\"",
+      "falseFriend": null,
+      "example": {
+        "en": "CI runs on every pull request.",
+        "pt": "A integração contínua roda em cada pull request."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "cd",
+      "group": "devops",
+      "en": "continuous delivery / deployment (CD)",
+      "pt": "entrega contínua · implantação contínua (CD)",
+      "definition": {
+        "en": "Keeping every tested change ready to release, or releasing it automatically.",
+        "pt": "Deixar toda alteração testada pronta para ir ao ar, ou colocá-la no ar automaticamente."
+      },
+      "register": {
+        "formal": "entrega contínua / implantação contínua",
+        "casual": "CD, CI/CD",
+        "slang": null
+      },
+      "atWork": "\"CI/CD\" (dito em inglês, \"si-ai si-di\", ou em português, \"cê-i cê-dê\")",
+      "falseFriend": null,
+      "example": {
+        "en": "With CD, main is always ready to deploy.",
+        "pt": "Com entrega contínua, a main está sempre pronta para o deploy."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "environment",
+      "group": "devops",
+      "en": "environment",
+      "pt": "ambiente",
+      "definition": {
+        "en": "A separate copy of the system for one purpose, such as development, testing or real users.",
+        "pt": "Uma cópia separada do sistema para um uso, como desenvolvimento, testes ou usuários reais."
+      },
+      "register": {
+        "formal": "ambiente",
+        "casual": "ambiente, env",
+        "slang": "env"
+      },
+      "atWork": "\"ambiente de homologação\", \"subir no ambiente de dev\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Test it in the staging environment first.",
+        "pt": "Teste primeiro no ambiente de homologação."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "production",
+      "group": "devops",
+      "en": "production (prod)",
+      "pt": "produção",
+      "definition": {
+        "en": "The environment real users use.",
+        "pt": "O ambiente que os usuários reais usam."
+      },
+      "register": {
+        "formal": "ambiente de produção",
+        "casual": "produção, prod",
+        "slang": "prod"
+      },
+      "atWork": "\"subir pra prod\", \"em produção\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Never test in production.",
+        "pt": "Nunca teste em produção."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "staging",
+      "group": "devops",
+      "en": "staging",
+      "pt": "homologação · staging",
+      "definition": {
+        "en": "A copy of production where a change is checked before it goes live.",
+        "pt": "Uma cópia da produção onde a alteração é conferida antes de ir ao ar."
+      },
+      "register": {
+        "formal": "ambiente de homologação",
+        "casual": "homolog, staging",
+        "slang": "HML"
+      },
+      "atWork": "\"homologação\", \"homolog\", \"HML\". \"Staging\" também se ouve em times que falam muito inglês",
+      "falseFriend": null,
+      "example": {
+        "en": "Staging mirrors production.",
+        "pt": "A homologação é uma cópia da produção."
+      },
+      "note": {
+        "text": "Em muitas empresas brasileiras, \"homologação\" é o ambiente onde o cliente ou a área de negócio aprova a entrega.",
+        "sources": [],
+        "verify": null
+      },
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "dev-env",
+      "group": "devops",
+      "en": "development environment (dev)",
+      "pt": "ambiente de desenvolvimento",
+      "definition": {
+        "en": "Where developers build and try changes before anyone else sees them.",
+        "pt": "Onde os desenvolvedores constroem e testam as alterações antes de todo mundo."
+      },
+      "register": {
+        "formal": "ambiente de desenvolvimento",
+        "casual": "dev, desenvolvimento",
+        "slang": "dev"
+      },
+      "atWork": "\"em dev\", \"rodando local\"",
+      "falseFriend": null,
+      "example": {
+        "en": "It works in dev but not in prod.",
+        "pt": "Funciona em dev, mas não em produção."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "container",
+      "group": "devops",
+      "en": "container",
+      "pt": "contêiner · container",
+      "definition": {
+        "en": "A packaged app with everything it needs to run, the same way on any machine.",
+        "pt": "Uma aplicação empacotada com tudo de que precisa para rodar igual em qualquer máquina."
+      },
+      "register": {
+        "formal": "contêiner",
+        "casual": "container",
+        "slang": "container"
+      },
+      "atWork": "\"subir um container\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The app runs in a container on ECS.",
+        "pt": "A aplicação roda em um contêiner no ECS."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "image",
+      "group": "devops",
+      "en": "image (container image)",
+      "pt": "imagem (de contêiner)",
+      "definition": {
+        "en": "The template a container starts from.",
+        "pt": "O modelo a partir do qual um contêiner é criado."
+      },
+      "register": {
+        "formal": "imagem de contêiner",
+        "casual": "imagem",
+        "slang": null
+      },
+      "atWork": "\"a imagem do Docker\", \"buildar a imagem\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Push the image to Amazon ECR.",
+        "pt": "Envie a imagem para o Amazon ECR."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "orchestration",
+      "group": "devops",
+      "en": "orchestration",
+      "pt": "orquestração",
+      "definition": {
+        "en": "Software that starts, stops and spreads many containers for you.",
+        "pt": "Software que inicia, para e distribui muitos contêineres por você."
+      },
+      "register": {
+        "formal": "orquestração",
+        "casual": "orquestração",
+        "slang": null
+      },
+      "atWork": "\"orquestrador\", \"orquestração de containers\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Kubernetes handles container orchestration.",
+        "pt": "O Kubernetes cuida da orquestração dos contêineres."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "cluster",
+      "group": "devops",
+      "en": "cluster",
+      "pt": "cluster",
+      "definition": {
+        "en": "A group of machines that work together as one system.",
+        "pt": "Um grupo de máquinas que trabalham juntas como um só sistema."
+      },
+      "register": {
+        "formal": "cluster",
+        "casual": "cluster",
+        "slang": null
+      },
+      "atWork": "\"o cluster\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The EKS cluster has three nodes.",
+        "pt": "O cluster do EKS tem três nós."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "rollout",
+      "group": "devops",
+      "en": "rollout / gradual rollout",
+      "pt": "liberação gradual · rollout",
+      "definition": {
+        "en": "Releasing a change to users little by little instead of to everyone at once.",
+        "pt": "Liberar uma alteração para os usuários aos poucos, em vez de para todos de uma vez."
+      },
+      "register": {
+        "formal": "liberação gradual",
+        "casual": "rollout",
+        "slang": "rollout"
+      },
+      "atWork": "\"fazer o rollout\", \"liberar aos poucos\"",
+      "falseFriend": null,
+      "example": {
+        "en": "We roll out to 10% of users first.",
+        "pt": "Primeiro liberamos para 10% dos usuários."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "blue-green",
+      "group": "devops",
+      "en": "blue/green deployment",
+      "pt": "implantação azul/verde",
+      "definition": {
+        "en": "Running the new version next to the old one, then switching traffic all at once.",
+        "pt": "Rodar a versão nova ao lado da antiga e depois virar todo o tráfego de uma vez."
+      },
+      "register": {
+        "formal": "implantação azul/verde",
+        "casual": "blue/green",
+        "slang": null
+      },
+      "atWork": "\"blue/green\", quase sempre em inglês",
+      "falseFriend": null,
+      "example": {
+        "en": "CodeDeploy supports blue/green deployments.",
+        "pt": "O CodeDeploy permite implantações azul/verde."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "advanced"
+    },
+    {
+      "id": "canary",
+      "group": "devops",
+      "en": "canary release",
+      "pt": "implantação canário · canary",
+      "definition": {
+        "en": "Sending a small share of traffic to the new version to watch for problems first.",
+        "pt": "Mandar uma pequena parte do tráfego para a versão nova, para ver se aparece algum problema."
+      },
+      "register": {
+        "formal": "implantação canário",
+        "casual": "canary",
+        "slang": null
+      },
+      "atWork": "\"um canary\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Send 5% of traffic to the canary.",
+        "pt": "Mande 5% do tráfego para o canary."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "advanced"
+    },
+    {
+      "id": "feature-flag",
+      "group": "devops",
+      "en": "feature flag / toggle",
+      "pt": "feature flag · chave de funcionalidade",
+      "definition": {
+        "en": "A setting that turns a feature on or off without a new deploy.",
+        "pt": "Uma configuração que liga ou desliga uma funcionalidade sem um deploy novo."
+      },
+      "register": {
+        "formal": "chave de funcionalidade (feature flag)",
+        "casual": "feature flag",
+        "slang": "flag"
+      },
+      "atWork": "\"colocar atrás de uma flag\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Hide the new page behind a feature flag.",
+        "pt": "Esconda a página nova atrás de uma feature flag."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "iac",
+      "group": "devops",
+      "en": "infrastructure as code (IaC)",
+      "pt": "infraestrutura como código (IaC)",
+      "definition": {
+        "en": "Describing servers and networks in code files instead of clicking in a console.",
+        "pt": "Descrever servidores e redes em arquivos de código, em vez de clicar num console."
+      },
+      "register": {
+        "formal": "infraestrutura como código",
+        "casual": "IaC, infra como código",
+        "slang": null
+      },
+      "atWork": "\"infra como código\"",
+      "falseFriend": null,
+      "example": {
+        "en": "We define everything with IaC in CDK.",
+        "pt": "Definimos tudo com infraestrutura como código no CDK."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "provision",
+      "group": "devops",
+      "en": "provision",
+      "pt": "provisionar",
+      "definition": {
+        "en": "To create and set up the resources a system needs.",
+        "pt": "Criar e configurar os recursos de que um sistema precisa."
+      },
+      "register": {
+        "formal": "provisionar",
+        "casual": "provisionar, subir",
+        "slang": "subir"
+      },
+      "atWork": "\"subir\" recursos, \"provisionar\"",
+      "falseFriend": "\"Provisionar\" em TI é criar recursos. Não tem nada a ver com \"provisão\" de dinheiro na contabilidade.",
+      "example": {
+        "en": "Terraform provisions the VPC.",
+        "pt": "O Terraform provisiona a VPC."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "monitoring",
+      "group": "devops",
+      "en": "monitoring",
+      "pt": "monitoramento",
+      "definition": {
+        "en": "Watching a system's numbers and health all the time.",
+        "pt": "Acompanhar o tempo todo os números e a saúde de um sistema."
+      },
+      "register": {
+        "formal": "monitoramento",
+        "casual": "monitoramento, monitorar",
+        "slang": "monitorar"
+      },
+      "atWork": "\"monitoramento\", \"olhar o dashboard\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Set up monitoring before the launch.",
+        "pt": "Configure o monitoramento antes do lançamento."
+      },
+      "note": {
+        "text": "A AWS em português diz \"monitoramento\" (forma brasileira).",
+        "sources": [
+          "aws-apigw"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "log",
+      "group": "devops",
+      "en": "log / logging",
+      "pt": "log · registro",
+      "definition": {
+        "en": "A text record of what a program did, line by line.",
+        "pt": "Um registro em texto do que um programa fez, linha por linha."
+      },
+      "register": {
+        "formal": "registro (log)",
+        "casual": "log, logar",
+        "slang": "logar"
+      },
+      "atWork": "\"olhar os logs\", \"logar o erro\"",
+      "falseFriend": "\"Logar\" tem dois sentidos no time: escrever no log (\"logar o erro\") e entrar num sistema (\"logar no console\"). Num documento, use \"registrar\" e \"fazer login\".",
+      "example": {
+        "en": "Check the Lambda logs in CloudWatch.",
+        "pt": "Veja os logs da Lambda no CloudWatch."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "alert",
+      "group": "devops",
+      "en": "alert / alarm",
+      "pt": "alerta · alarme",
+      "definition": {
+        "en": "A message sent automatically when a number crosses a limit.",
+        "pt": "Uma mensagem enviada automaticamente quando um número passa de um limite."
+      },
+      "register": {
+        "formal": "alerta / alarme",
+        "casual": "alerta",
+        "slang": "tocou o alerta"
+      },
+      "atWork": "\"disparou um alerta\", \"o alarme do CloudWatch\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The alarm fires when errors go over 1%.",
+        "pt": "O alarme dispara quando os erros passam de 1%."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "on-call",
+      "group": "devops",
+      "en": "on-call",
+      "pt": "plantão · sobreaviso",
+      "definition": {
+        "en": "Being the person who answers alerts outside working hours.",
+        "pt": "Ser a pessoa que atende os alertas fora do horário de trabalho."
+      },
+      "register": {
+        "formal": "regime de sobreaviso",
+        "casual": "plantão, on-call",
+        "slang": "tá de plantão"
+      },
+      "atWork": "\"estar de plantão\", \"on-call\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Who is on call this weekend?",
+        "pt": "Quem está de plantão neste fim de semana?"
+      },
+      "note": {
+        "text": "\"Sobreaviso\" é a palavra que costuma aparecer em contratos e políticas de RH. No time, \"plantão\".",
+        "sources": [],
+        "verify": null
+      },
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "incident",
+      "group": "devops",
+      "en": "incident",
+      "pt": "incidente",
+      "definition": {
+        "en": "An unplanned event that breaks or slows a service for users.",
+        "pt": "Um evento não planejado que derruba ou deixa um serviço lento para os usuários."
+      },
+      "register": {
+        "formal": "incidente",
+        "casual": "incidente",
+        "slang": "deu ruim"
+      },
+      "atWork": "\"abrir um incidente\", \"deu ruim em prod\"",
+      "falseFriend": "\"Incidente\" em TI é uma falha que afeta o serviço. Não é qualquer \"chamado\": um pedido de acesso é uma solicitação, não um incidente.",
+      "example": {
+        "en": "We opened an incident for the login errors.",
+        "pt": "Abrimos um incidente por causa dos erros no login."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "outage",
+      "group": "devops",
+      "en": "outage / downtime",
+      "pt": "indisponibilidade · queda",
+      "definition": {
+        "en": "A period when a service does not work at all.",
+        "pt": "Um período em que o serviço não funciona."
+      },
+      "register": {
+        "formal": "indisponibilidade do serviço",
+        "casual": "queda, o sistema caiu",
+        "slang": "caiu tudo"
+      },
+      "atWork": "\"o sistema caiu\", \"ficou fora do ar\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The outage lasted twenty minutes.",
+        "pt": "A indisponibilidade durou vinte minutos."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "postmortem",
+      "group": "devops",
+      "en": "postmortem",
+      "pt": "análise pós-incidente · postmortem",
+      "definition": {
+        "en": "A written review after an incident: what happened, why, and what changes so it does not happen again.",
+        "pt": "Um relato escrito depois de um incidente: o que aconteceu, por que e o que muda para não se repetir."
+      },
+      "register": {
+        "formal": "análise pós-incidente",
+        "casual": "postmortem",
+        "slang": "post-mortem"
+      },
+      "atWork": "\"escrever o postmortem\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The postmortem blames the process, not a person.",
+        "pt": "A análise pós-incidente aponta o processo, não uma pessoa."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "uptime",
+      "group": "devops",
+      "en": "uptime / availability",
+      "pt": "disponibilidade · tempo no ar",
+      "definition": {
+        "en": "The share of time a service works, often written as a percentage.",
+        "pt": "A parte do tempo em que o serviço funciona, muitas vezes escrita em porcentagem."
+      },
+      "register": {
+        "formal": "disponibilidade",
+        "casual": "uptime",
+        "slang": "uptime"
+      },
+      "atWork": "\"uptime\", \"disponibilidade de três noves\"",
+      "falseFriend": "Em português, o número leva vírgula: 99,95%. Em inglês, ponto: 99.95%.",
+      "example": {
+        "en": "Our uptime last month was 99.95%.",
+        "pt": "Nossa disponibilidade no mês passado foi de 99,95%."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "sla",
+      "group": "devops",
+      "en": "SLA (service level agreement)",
+      "pt": "acordo de nível de serviço (SLA)",
+      "definition": {
+        "en": "A written promise of how well a service will work, and what happens if it does not.",
+        "pt": "Uma promessa por escrito de como o serviço vai funcionar e do que acontece se não funcionar."
+      },
+      "register": {
+        "formal": "acordo de nível de serviço",
+        "casual": "SLA, o SLA",
+        "slang": null
+      },
+      "atWork": "\"o SLA\" (masculino), \"estourou o SLA\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The SLA promises 99.9% availability.",
+        "pt": "O SLA garante 99,9% de disponibilidade."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "hotfix-prod",
+      "group": "devops",
+      "en": "it's on fire / firefighting",
+      "pt": "apagar incêndio",
+      "definition": {
+        "en": "Team talk for fixing urgent problems in production instead of planned work.",
+        "pt": "Jeito do time de dizer que está resolvendo problemas urgentes em produção, em vez do trabalho planejado."
+      },
+      "register": {
+        "formal": "resolver um problema urgente",
+        "casual": "apagar incêndio",
+        "slang": "tá pegando fogo"
+      },
+      "atWork": "\"tô apagando incêndio\", \"tá pegando fogo em prod\"",
+      "falseFriend": null,
+      "example": {
+        "en": "I spent the day firefighting in prod.",
+        "pt": "Passei o dia apagando incêndio em produção."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "artifact",
+      "group": "devops",
+      "en": "artifact (build artifact)",
+      "pt": "artefato",
+      "definition": {
+        "en": "The file a build produces, ready to deploy.",
+        "pt": "O arquivo que o build gera, pronto para o deploy."
+      },
+      "register": {
+        "formal": "artefato",
+        "casual": "artefato",
+        "slang": null
+      },
+      "atWork": "\"o artefato do build\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The pipeline stores the artifact in S3.",
+        "pt": "O pipeline guarda o artefato no S3."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "cache",
+      "group": "devops",
+      "en": "cache / invalidate",
+      "pt": "cache · invalidar",
+      "definition": {
+        "en": "A saved copy kept close by so the next request is faster. To invalidate it is to throw it away.",
+        "pt": "Uma cópia guardada perto para a próxima requisição ser mais rápida. Invalidar é jogar essa cópia fora."
+      },
+      "register": {
+        "formal": "cache / invalidar o cache",
+        "casual": "cache, limpar o cache",
+        "slang": "cachear"
+      },
+      "atWork": "\"limpar o cache\", \"invalidar o CloudFront\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Invalidate the CloudFront cache after the deploy.",
+        "pt": "Invalide o cache do CloudFront depois do deploy."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "config",
+      "group": "devops",
+      "en": "configuration / settings",
+      "pt": "configuração · configurações",
+      "definition": {
+        "en": "The values that change how a program behaves without changing its code.",
+        "pt": "Os valores que mudam o comportamento de um programa sem mudar o código."
+      },
+      "register": {
+        "formal": "configuração",
+        "casual": "config, configs",
+        "slang": "config"
+      },
+      "atWork": "\"mexer na config\", \"as configs\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Keep the configuration out of the code.",
+        "pt": "Mantenha a configuração fora do código."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "cloud",
+      "group": "cloud",
+      "en": "the cloud / cloud computing",
+      "pt": "nuvem · computação em nuvem",
+      "definition": {
+        "en": "Renting computers, storage and services over the internet and paying for what you use.",
+        "pt": "Alugar computadores, armazenamento e serviços pela internet e pagar pelo que usar."
+      },
+      "register": {
+        "formal": "computação em nuvem",
+        "casual": "nuvem, cloud",
+        "slang": "cloud"
+      },
+      "atWork": "\"subir pra nuvem\", \"tá na cloud\"",
+      "falseFriend": null,
+      "example": {
+        "en": "We moved the reports to the cloud.",
+        "pt": "Levamos os relatórios para a nuvem."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "region",
+      "group": "cloud",
+      "en": "Region",
+      "pt": "Região",
+      "definition": {
+        "en": "A separate geographic area where AWS has data centers, such as us-east-1.",
+        "pt": "Uma área geográfica separada onde a AWS tem data centers, como us-east-1."
+      },
+      "register": {
+        "formal": "Região da AWS",
+        "casual": "região",
+        "slang": null
+      },
+      "atWork": "\"a região\", \"subir em us-east-1\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Deploy the stack to the São Paulo Region.",
+        "pt": "Implante a pilha na Região de São Paulo."
+      },
+      "note": {
+        "text": "Forma usada pela documentação da AWS em português. Várias dessas páginas são traduzidas automaticamente: em caso de dúvida, vale a versão em inglês.",
+        "sources": [
+          "aws-az",
+          "aws-elb",
+          "aws-lambda",
+          "aws-autoscaling",
+          "aws-sg",
+          "aws-subnets",
+          "aws-ddb-core",
+          "aws-ddb-gsi",
+          "aws-cfn-stacks"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "az",
+      "group": "cloud",
+      "en": "Availability Zone (AZ)",
+      "pt": "zona de disponibilidade",
+      "definition": {
+        "en": "One or more data centers inside a Region, isolated from the others so one failure does not take down all.",
+        "pt": "Um ou mais data centers dentro de uma Região, isolados dos outros para que uma falha não derrube tudo."
+      },
+      "register": {
+        "formal": "zona de disponibilidade",
+        "casual": "AZ, zona",
+        "slang": "AZ"
+      },
+      "atWork": "\"AZ\" (dito \"a-zê\" ou em inglês)",
+      "falseFriend": null,
+      "example": {
+        "en": "Spread the instances across two AZs.",
+        "pt": "Distribua as instâncias em duas zonas de disponibilidade."
+      },
+      "note": {
+        "text": "Forma usada pela documentação da AWS em português. Várias dessas páginas são traduzidas automaticamente: em caso de dúvida, vale a versão em inglês.",
+        "sources": [
+          "aws-az",
+          "aws-elb",
+          "aws-lambda",
+          "aws-autoscaling",
+          "aws-sg",
+          "aws-subnets",
+          "aws-ddb-core",
+          "aws-ddb-gsi",
+          "aws-cfn-stacks"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "edge-location",
+      "group": "cloud",
+      "en": "edge location",
+      "pt": "local da borda · edge location",
+      "definition": {
+        "en": "A small AWS site close to users that serves cached content quickly.",
+        "pt": "Um ponto da AWS perto dos usuários que entrega conteúdo em cache rapidamente."
+      },
+      "register": {
+        "formal": "local da borda (edge location)",
+        "casual": "edge location, edge",
+        "slang": "edge"
+      },
+      "atWork": "\"edge\", \"edge location\"",
+      "falseFriend": null,
+      "example": {
+        "en": "CloudFront serves the images from an edge location.",
+        "pt": "O CloudFront entrega as imagens a partir de uma edge location."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "bucket",
+      "group": "cloud",
+      "en": "bucket (S3)",
+      "pt": "bucket",
+      "definition": {
+        "en": "A named container for files (objects) in Amazon S3.",
+        "pt": "Um contêiner com nome para arquivos (objetos) no Amazon S3."
+      },
+      "register": {
+        "formal": "bucket do S3",
+        "casual": "bucket",
+        "slang": "bucket"
+      },
+      "atWork": "\"o bucket\"",
+      "falseFriend": "Não traduza \"bucket\" como \"balde\" num documento. A AWS em português diz \"bucket\".",
+      "example": {
+        "en": "Bucket names must be unique across all of AWS.",
+        "pt": "O nome do bucket precisa ser único em toda a AWS."
+      },
+      "note": {
+        "text": "A AWS em português diz \"bucket\" em toda a página do S3 e nunca \"balde\" nem \"depósito\".",
+        "sources": [
+          "aws-s3"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "object-s3",
+      "group": "cloud",
+      "en": "object (S3) / key",
+      "pt": "objeto · chave",
+      "definition": {
+        "en": "A file stored in S3, found by its key, the full name inside the bucket.",
+        "pt": "Um arquivo guardado no S3, encontrado pela chave, o nome completo dentro do bucket."
+      },
+      "register": {
+        "formal": "objeto / chave do objeto",
+        "casual": "objeto, arquivo, key",
+        "slang": null
+      },
+      "atWork": "\"o arquivo no S3\", \"a key\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The key is reports/2026/june.csv.",
+        "pt": "A chave é reports/2026/june.csv."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "instance",
+      "group": "cloud",
+      "en": "instance (EC2)",
+      "pt": "instância",
+      "definition": {
+        "en": "One virtual server running in Amazon EC2.",
+        "pt": "Um servidor virtual rodando no Amazon EC2."
+      },
+      "register": {
+        "formal": "instância do EC2",
+        "casual": "instância, máquina",
+        "slang": "máquina"
+      },
+      "atWork": "\"a instância\", \"subir uma máquina\"",
+      "falseFriend": "\"Instância\" no dia a dia lembra processo judicial (\"primeira instância\"). Em TI, é uma cópia de um servidor em execução.",
+      "example": {
+        "en": "Stop the test instances at night.",
+        "pt": "Pare as instâncias de teste à noite."
+      },
+      "note": {
+        "text": "A AWS em português diz \"instâncias do EC2\". \"Instância\" aqui é uma cópia de um servidor em execução, não uma etapa de um processo judicial.",
+        "sources": [
+          "aws-autoscaling",
+          "aws-elb"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "vm",
+      "group": "cloud",
+      "en": "virtual machine (VM)",
+      "pt": "máquina virtual (VM)",
+      "definition": {
+        "en": "A computer made in software, running on a bigger physical machine.",
+        "pt": "Um computador criado por software, rodando em uma máquina física maior."
+      },
+      "register": {
+        "formal": "máquina virtual",
+        "casual": "VM",
+        "slang": "VM"
+      },
+      "atWork": "\"a VM\" (feminino)",
+      "falseFriend": null,
+      "example": {
+        "en": "Each instance is a virtual machine.",
+        "pt": "Cada instância é uma máquina virtual."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "server",
+      "group": "cloud",
+      "en": "server",
+      "pt": "servidor",
+      "definition": {
+        "en": "A computer that answers requests from other computers.",
+        "pt": "Um computador que responde a pedidos de outros computadores."
+      },
+      "register": {
+        "formal": "servidor",
+        "casual": "servidor, máquina",
+        "slang": "server"
+      },
+      "atWork": "\"o servidor\", \"a máquina\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The old server still runs the reports.",
+        "pt": "O servidor antigo ainda roda os relatórios."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "serverless",
+      "group": "cloud",
+      "en": "serverless",
+      "pt": "sem servidor · serverless",
+      "definition": {
+        "en": "Running code without managing servers: AWS runs them and you pay per use.",
+        "pt": "Rodar código sem administrar servidores: a AWS cuida deles e você paga pelo uso."
+      },
+      "register": {
+        "formal": "computação sem servidor",
+        "casual": "serverless",
+        "slang": "serverless"
+      },
+      "atWork": "\"serverless\"",
+      "falseFriend": "\"Sem servidor\" não quer dizer que não existe servidor. Quer dizer que você não cuida dele.",
+      "example": {
+        "en": "The API is fully serverless.",
+        "pt": "A API é toda sem servidor."
+      },
+      "note": {
+        "text": "A AWS em português diz \"computação sem servidor\". No time se diz \"serverless\".",
+        "sources": [
+          "aws-lambda"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "lambda-function",
+      "group": "cloud",
+      "en": "Lambda function",
+      "pt": "função do Lambda · função Lambda",
+      "definition": {
+        "en": "A piece of code that AWS Lambda runs when an event arrives.",
+        "pt": "Um trecho de código que o AWS Lambda executa quando chega um evento."
+      },
+      "register": {
+        "formal": "função do AWS Lambda",
+        "casual": "a Lambda",
+        "slang": "a lambda"
+      },
+      "atWork": "\"a Lambda\" (feminino, por \"função\")",
+      "falseFriend": null,
+      "example": {
+        "en": "The Lambda function resizes each image.",
+        "pt": "A função Lambda redimensiona cada imagem."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "load-balancer",
+      "group": "cloud",
+      "en": "load balancer",
+      "pt": "balanceador de carga",
+      "definition": {
+        "en": "A service that spreads incoming traffic across several servers.",
+        "pt": "Um serviço que distribui o tráfego que chega entre vários servidores."
+      },
+      "register": {
+        "formal": "balanceador de carga",
+        "casual": "load balancer, LB",
+        "slang": "LB"
+      },
+      "atWork": "\"o load balancer\", \"o ALB\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The load balancer sends traffic to healthy instances only.",
+        "pt": "O balanceador de carga só manda tráfego para instâncias saudáveis."
+      },
+      "note": {
+        "text": "A mesma página diz \"balanceador de carga\" e também \"load balancer\", em inglês. As duas formas convivem.",
+        "sources": [
+          "aws-elb"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "scaling",
+      "group": "cloud",
+      "en": "scaling / scale out / scale up",
+      "pt": "escalabilidade · escalar",
+      "definition": {
+        "en": "Adding capacity: more machines (out) or a bigger machine (up).",
+        "pt": "Aumentar a capacidade: mais máquinas (horizontal) ou uma máquina maior (vertical)."
+      },
+      "register": {
+        "formal": "escalabilidade / escalar",
+        "casual": "escalar, escalonar",
+        "slang": "escalar"
+      },
+      "atWork": "\"escalar horizontalmente\", \"o Auto Scaling\"",
+      "falseFriend": "\"Escalar\" um sistema é aumentar a capacidade. \"Escalar\" um problema é passá-lo para alguém acima. O contexto decide.",
+      "example": {
+        "en": "The group scales out when CPU goes over 70%.",
+        "pt": "O grupo escala horizontalmente quando a CPU passa de 70%."
+      },
+      "note": {
+        "text": "O nome do serviço fica em inglês (\"grupo do Auto Scaling\"). Para o conceito, a mesma página usa \"ajuste de escala automático\" e \"escalabilidade automática\".",
+        "sources": [
+          "aws-autoscaling"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "high-availability",
+      "group": "cloud",
+      "en": "high availability (HA)",
+      "pt": "alta disponibilidade",
+      "definition": {
+        "en": "Designing a system so it keeps working when one part fails.",
+        "pt": "Projetar o sistema para continuar funcionando quando uma parte falha."
+      },
+      "register": {
+        "formal": "alta disponibilidade",
+        "casual": "alta disponibilidade, HA",
+        "slang": null
+      },
+      "atWork": "\"alta disponibilidade\", \"multi-AZ\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Run the database in two AZs for high availability.",
+        "pt": "Rode o banco em duas AZs para ter alta disponibilidade."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "fault-tolerance",
+      "group": "cloud",
+      "en": "fault tolerance",
+      "pt": "tolerância a falhas",
+      "definition": {
+        "en": "A system's ability to keep running with no interruption when a part breaks.",
+        "pt": "A capacidade do sistema de seguir funcionando sem interrupção quando uma parte quebra."
+      },
+      "register": {
+        "formal": "tolerância a falhas",
+        "casual": "tolerância a falhas",
+        "slang": null
+      },
+      "atWork": "\"tolerante a falhas\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Fault tolerance costs more than high availability.",
+        "pt": "Tolerância a falhas custa mais que alta disponibilidade."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "advanced"
+    },
+    {
+      "id": "disaster-recovery",
+      "group": "cloud",
+      "en": "disaster recovery (DR)",
+      "pt": "recuperação de desastres",
+      "definition": {
+        "en": "The plan to bring a system back after a big failure, such as losing a whole Region.",
+        "pt": "O plano para trazer o sistema de volta depois de uma falha grande, como perder uma Região inteira."
+      },
+      "register": {
+        "formal": "recuperação de desastres",
+        "casual": "DR, plano de DR",
+        "slang": "DR"
+      },
+      "atWork": "\"o DR\", \"plano de contingência\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Our disaster recovery plan copies backups to another Region.",
+        "pt": "Nosso plano de recuperação de desastres copia os backups para outra Região."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "iam-role",
+      "group": "cloud",
+      "en": "IAM role",
+      "pt": "perfil do IAM · função do IAM",
+      "definition": {
+        "en": "A set of permissions that a service or person takes on for a while, with no password.",
+        "pt": "Um conjunto de permissões que um serviço ou pessoa assume por um tempo, sem senha."
+      },
+      "register": {
+        "formal": "perfil do IAM",
+        "casual": "role",
+        "slang": "role"
+      },
+      "atWork": "\"a role da Lambda\"",
+      "falseFriend": "Na AWS em português, \"função do IAM\" é uma role, não uma função de código. Para não confundir, o time diz \"role\".",
+      "example": {
+        "en": "Give the Lambda a role that can read the table.",
+        "pt": "Dê à Lambda uma role que possa ler a tabela."
+      },
+      "note": {
+        "text": "A AWS não é coerente: a página diz \"perfil do IAM\" no título e \"função do IAM\" logo na frase seguinte. No time se diz \"role\" (\"a role da Lambda\").",
+        "sources": [
+          "aws-iam-roles"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "policy",
+      "group": "cloud",
+      "en": "policy (IAM)",
+      "pt": "política",
+      "definition": {
+        "en": "A document that lists which actions are allowed or denied on which resources.",
+        "pt": "Um documento que lista quais ações são permitidas ou negadas em quais recursos."
+      },
+      "register": {
+        "formal": "política de permissão",
+        "casual": "policy, política",
+        "slang": "policy"
+      },
+      "atWork": "\"a policy\", \"anexar uma policy\"",
+      "falseFriend": "\"Política\" aqui é uma regra de acesso, não \"politics\". Política partidária nada tem a ver com o IAM.",
+      "example": {
+        "en": "The policy allows s3:GetObject on one bucket.",
+        "pt": "A política permite s3:GetObject em um bucket."
+      },
+      "note": {
+        "text": "A documentação do IAM em português fala em \"políticas de permissão\".",
+        "sources": [
+          "aws-iam-roles"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "vpc",
+      "group": "cloud",
+      "en": "VPC (virtual private cloud)",
+      "pt": "VPC (nuvem privada virtual)",
+      "definition": {
+        "en": "Your own private network inside AWS.",
+        "pt": "A sua rede privada dentro da AWS."
+      },
+      "register": {
+        "formal": "nuvem privada virtual (VPC)",
+        "casual": "a VPC",
+        "slang": null
+      },
+      "atWork": "\"a VPC\" (feminino, por \"nuvem\")",
+      "falseFriend": null,
+      "example": {
+        "en": "The database lives in a private subnet of the VPC.",
+        "pt": "O banco fica numa sub-rede privada da VPC."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "subnet",
+      "group": "cloud",
+      "en": "subnet",
+      "pt": "sub-rede",
+      "definition": {
+        "en": "A range of IP addresses inside a VPC, public or private.",
+        "pt": "Uma faixa de endereços IP dentro de uma VPC, pública ou privada."
+      },
+      "register": {
+        "formal": "sub-rede",
+        "casual": "subnet, sub-rede",
+        "slang": "subnet"
+      },
+      "atWork": "\"a subnet privada\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Put the database in a private subnet.",
+        "pt": "Coloque o banco numa sub-rede privada."
+      },
+      "note": {
+        "text": "Forma usada pela documentação da AWS em português. Várias dessas páginas são traduzidas automaticamente: em caso de dúvida, vale a versão em inglês.",
+        "sources": [
+          "aws-az",
+          "aws-elb",
+          "aws-lambda",
+          "aws-autoscaling",
+          "aws-sg",
+          "aws-subnets",
+          "aws-ddb-core",
+          "aws-ddb-gsi",
+          "aws-cfn-stacks"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "security-group",
+      "group": "cloud",
+      "en": "security group",
+      "pt": "grupo de segurança",
+      "definition": {
+        "en": "A virtual firewall that controls traffic in and out of a resource.",
+        "pt": "Um firewall virtual que controla o tráfego que entra e sai de um recurso."
+      },
+      "register": {
+        "formal": "grupo de segurança",
+        "casual": "security group, SG",
+        "slang": "SG"
+      },
+      "atWork": "\"o security group\", \"abrir a porta no SG\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Open port 443 in the security group.",
+        "pt": "Libere a porta 443 no grupo de segurança."
+      },
+      "note": {
+        "text": "Forma usada pela documentação da AWS em português. Várias dessas páginas são traduzidas automaticamente: em caso de dúvida, vale a versão em inglês.",
+        "sources": [
+          "aws-az",
+          "aws-elb",
+          "aws-lambda",
+          "aws-autoscaling",
+          "aws-sg",
+          "aws-subnets",
+          "aws-ddb-core",
+          "aws-ddb-gsi",
+          "aws-cfn-stacks"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "gateway",
+      "group": "cloud",
+      "en": "gateway (internet / NAT / API)",
+      "pt": "gateway",
+      "definition": {
+        "en": "A door between two networks, or between users and your API.",
+        "pt": "Uma porta entre duas redes, ou entre os usuários e a sua API."
+      },
+      "register": {
+        "formal": "gateway",
+        "casual": "gateway",
+        "slang": null
+      },
+      "atWork": "\"o internet gateway\", \"o NAT\", \"o API Gateway\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Private subnets reach the internet through a NAT gateway.",
+        "pt": "As sub-redes privadas acessam a internet por um NAT gateway."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "cdn",
+      "group": "cloud",
+      "en": "CDN (content delivery network)",
+      "pt": "rede de distribuição de conteúdo (CDN)",
+      "definition": {
+        "en": "Servers around the world that keep copies of your files close to users.",
+        "pt": "Servidores pelo mundo que guardam cópias dos seus arquivos perto dos usuários."
+      },
+      "register": {
+        "formal": "rede de distribuição de conteúdo",
+        "casual": "CDN, a CDN",
+        "slang": null
+      },
+      "atWork": "\"a CDN\" (feminino, por \"rede\")",
+      "falseFriend": null,
+      "example": {
+        "en": "CloudFront is the AWS CDN.",
+        "pt": "O CloudFront é a CDN da AWS."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "dns",
+      "group": "cloud",
+      "en": "DNS / domain / record",
+      "pt": "DNS · domínio · registro",
+      "definition": {
+        "en": "The internet's address book: it turns a name like example.com into an IP address.",
+        "pt": "A agenda da internet: transforma um nome como example.com num endereço IP."
+      },
+      "register": {
+        "formal": "DNS / domínio / registro DNS",
+        "casual": "DNS, apontar o domínio",
+        "slang": null
+      },
+      "atWork": "\"apontar o domínio\", \"o registro no Route 53\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Add a DNS record that points to CloudFront.",
+        "pt": "Crie um registro DNS que aponte para o CloudFront."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "storage",
+      "group": "cloud",
+      "en": "storage",
+      "pt": "armazenamento",
+      "definition": {
+        "en": "Where data is kept: files, disks or databases.",
+        "pt": "Onde os dados ficam guardados: arquivos, discos ou bancos de dados."
+      },
+      "register": {
+        "formal": "armazenamento",
+        "casual": "armazenamento, storage",
+        "slang": "storage"
+      },
+      "atWork": "\"storage\", \"espaço\"",
+      "falseFriend": null,
+      "example": {
+        "en": "S3 is object storage.",
+        "pt": "O S3 é armazenamento de objetos."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "compute",
+      "group": "cloud",
+      "en": "compute",
+      "pt": "computação",
+      "definition": {
+        "en": "The processing power that runs your code: servers, containers or functions.",
+        "pt": "A capacidade de processamento que roda o seu código: servidores, contêineres ou funções."
+      },
+      "register": {
+        "formal": "computação",
+        "casual": "compute, processamento",
+        "slang": null
+      },
+      "atWork": "\"compute\"",
+      "falseFriend": null,
+      "example": {
+        "en": "EC2 and Lambda are compute services.",
+        "pt": "O EC2 e o Lambda são serviços de computação."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "managed-service",
+      "group": "cloud",
+      "en": "managed service",
+      "pt": "serviço gerenciado",
+      "definition": {
+        "en": "A service where AWS handles the servers, patches and backups for you.",
+        "pt": "Um serviço em que a AWS cuida dos servidores, das atualizações e dos backups por você."
+      },
+      "register": {
+        "formal": "serviço gerenciado",
+        "casual": "serviço gerenciado",
+        "slang": null
+      },
+      "atWork": "\"gerenciado\"",
+      "falseFriend": null,
+      "example": {
+        "en": "RDS is a managed database service.",
+        "pt": "O RDS é um serviço de banco de dados gerenciado."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "shared-responsibility",
+      "group": "cloud",
+      "en": "shared responsibility model",
+      "pt": "modelo de responsabilidade compartilhada",
+      "definition": {
+        "en": "AWS secures the cloud itself, and you secure what you put in it.",
+        "pt": "A AWS protege a nuvem em si, e você protege o que coloca nela."
+      },
+      "register": {
+        "formal": "modelo de responsabilidade compartilhada",
+        "casual": "responsabilidade compartilhada",
+        "slang": null
+      },
+      "atWork": "\"isso é responsabilidade nossa, não da AWS\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Under the shared responsibility model, bucket permissions are your job.",
+        "pt": "No modelo de responsabilidade compartilhada, as permissões do bucket são responsabilidade sua."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "pay-as-you-go",
+      "group": "cloud",
+      "en": "pay-as-you-go / on-demand",
+      "pt": "pagamento conforme o uso · sob demanda",
+      "definition": {
+        "en": "Paying only for what you use, with no long contract.",
+        "pt": "Pagar só pelo que usar, sem contrato longo."
+      },
+      "register": {
+        "formal": "pagamento conforme o uso",
+        "casual": "sob demanda, on-demand",
+        "slang": null
+      },
+      "atWork": "\"on-demand\", \"paga pelo que usa\"",
+      "falseFriend": null,
+      "example": {
+        "en": "On-demand instances cost more but need no commitment.",
+        "pt": "As instâncias sob demanda custam mais, mas não exigem compromisso."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "reserved-spot",
+      "group": "cloud",
+      "en": "Reserved Instances / Spot Instances",
+      "pt": "instâncias reservadas · instâncias spot",
+      "definition": {
+        "en": "Reserved: a lower price for a one- or three-year commitment. Spot: unused capacity at a big discount that AWS can take back with a two-minute warning.",
+        "pt": "Reservadas: preço menor por um compromisso de um ou três anos. Spot: capacidade sobrando com grande desconto, que a AWS pode tomar de volta com dois minutos de aviso."
+      },
+      "register": {
+        "formal": "instâncias reservadas / instâncias spot",
+        "casual": "reservada, spot",
+        "slang": "spot"
+      },
+      "atWork": "\"rodar em spot\", \"comprar reserva\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Run the batch jobs on Spot Instances.",
+        "pt": "Rode os processamentos em lote em instâncias spot."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "advanced"
+    },
+    {
+      "id": "console",
+      "group": "cloud",
+      "en": "console (AWS Management Console)",
+      "pt": "console",
+      "definition": {
+        "en": "The AWS website where you manage resources by clicking.",
+        "pt": "O site da AWS onde você gerencia os recursos clicando."
+      },
+      "register": {
+        "formal": "Console de Gerenciamento da AWS",
+        "casual": "o console",
+        "slang": null
+      },
+      "atWork": "\"entrar no console\", \"pelo console\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Check the alarm in the console.",
+        "pt": "Confira o alarme no console."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "cli",
+      "group": "cloud",
+      "en": "CLI (command line interface)",
+      "pt": "interface de linha de comando (CLI)",
+      "definition": {
+        "en": "A program you type commands into, such as the aws command.",
+        "pt": "Um programa em que você digita comandos, como o comando aws."
+      },
+      "register": {
+        "formal": "interface de linha de comando",
+        "casual": "CLI, a CLI",
+        "slang": "linha de comando"
+      },
+      "atWork": "\"pela CLI\", \"rodar no terminal\"",
+      "falseFriend": null,
+      "example": {
+        "en": "List the buckets with the AWS CLI.",
+        "pt": "Liste os buckets com a AWS CLI."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "account",
+      "group": "cloud",
+      "en": "account (AWS account)",
+      "pt": "conta (da AWS)",
+      "definition": {
+        "en": "The container for all your AWS resources and its bill.",
+        "pt": "O lugar onde ficam todos os seus recursos da AWS e a fatura."
+      },
+      "register": {
+        "formal": "conta da AWS",
+        "casual": "conta",
+        "slang": null
+      },
+      "atWork": "\"a conta de prod\", \"a conta de dev\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Use a separate account for production.",
+        "pt": "Use uma conta separada para produção."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "stack",
+      "group": "cloud",
+      "en": "stack (CloudFormation / CDK)",
+      "pt": "pilha",
+      "definition": {
+        "en": "A group of AWS resources you create, update and delete together.",
+        "pt": "Um grupo de recursos da AWS que você cria, atualiza e apaga juntos."
+      },
+      "register": {
+        "formal": "pilha do CloudFormation",
+        "casual": "stack, a stack",
+        "slang": "stack"
+      },
+      "atWork": "\"a stack\", \"subir a stack\"",
+      "falseFriend": "\"Stack\" também é o conjunto de tecnologias de um time (\"nossa stack é React e Node\"). Na AWS, é uma pilha de recursos.",
+      "example": {
+        "en": "Delete the stack when the test is over.",
+        "pt": "Exclua a pilha quando o teste acabar."
+      },
+      "note": {
+        "text": "Forma usada pela documentação da AWS em português. Várias dessas páginas são traduzidas automaticamente: em caso de dúvida, vale a versão em inglês.",
+        "sources": [
+          "aws-az",
+          "aws-elb",
+          "aws-lambda",
+          "aws-autoscaling",
+          "aws-sg",
+          "aws-subnets",
+          "aws-ddb-core",
+          "aws-ddb-gsi",
+          "aws-cfn-stacks"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "resource",
+      "group": "cloud",
+      "en": "resource",
+      "pt": "recurso",
+      "definition": {
+        "en": "Anything you create in AWS: a bucket, a table, a function.",
+        "pt": "Qualquer coisa que você cria na AWS: um bucket, uma tabela, uma função."
+      },
+      "register": {
+        "formal": "recurso",
+        "casual": "recurso",
+        "slang": null
+      },
+      "atWork": "\"o recurso\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Tag every resource with the project name.",
+        "pt": "Coloque a tag com o nome do projeto em todo recurso."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tag",
+      "group": "cloud",
+      "en": "tag",
+      "pt": "tag · etiqueta",
+      "definition": {
+        "en": "A key and value label on a resource, used for costs and search.",
+        "pt": "Um rótulo de chave e valor num recurso, usado para custos e buscas."
+      },
+      "register": {
+        "formal": "tag (etiqueta)",
+        "casual": "tag",
+        "slang": "taguear"
+      },
+      "atWork": "\"colocar tag\", \"taguear\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Add the tag Project=billing.",
+        "pt": "Adicione a tag Project=billing."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "quota",
+      "group": "cloud",
+      "en": "quota / limit / throttling",
+      "pt": "cota · limite · limitação (throttling)",
+      "definition": {
+        "en": "The most of something an account may use. Throttling is when AWS slows or refuses calls over the limit.",
+        "pt": "O máximo de algo que uma conta pode usar. Throttling é quando a AWS atrasa ou recusa chamadas acima do limite."
+      },
+      "register": {
+        "formal": "cota / limite de serviço",
+        "casual": "limite, throttling",
+        "slang": "tomar throttling"
+      },
+      "atWork": "\"bateu no limite\", \"tomou throttling\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Ask for a higher quota before the launch.",
+        "pt": "Peça um aumento de cota antes do lançamento."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "latency",
+      "group": "cloud",
+      "en": "latency / throughput",
+      "pt": "latência · vazão",
+      "definition": {
+        "en": "Latency: how long one request takes. Throughput: how many requests fit in a second.",
+        "pt": "Latência: quanto tempo leva uma requisição. Vazão: quantas requisições cabem num segundo."
+      },
+      "register": {
+        "formal": "latência / vazão",
+        "casual": "latência, throughput",
+        "slang": null
+      },
+      "atWork": "\"latência\", \"throughput\"",
+      "falseFriend": "Não confunda as duas: um sistema pode ter vazão alta e latência ruim ao mesmo tempo.",
+      "example": {
+        "en": "Latency went up after the change.",
+        "pt": "A latência subiu depois da alteração."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "migration-cloud",
+      "group": "cloud",
+      "en": "lift and shift / migration",
+      "pt": "migração · migração sem alterações (lift and shift)",
+      "definition": {
+        "en": "Moving a system to the cloud. Lift and shift moves it as it is, with no redesign.",
+        "pt": "Levar um sistema para a nuvem. Lift and shift leva do jeito que está, sem redesenhar."
+      },
+      "register": {
+        "formal": "migração para a nuvem",
+        "casual": "migração, lift and shift",
+        "slang": null
+      },
+      "atWork": "\"lift and shift\", \"migrar pra AWS\"",
+      "falseFriend": null,
+      "example": {
+        "en": "We did a lift and shift first, then refactored.",
+        "pt": "Primeiro fizemos um lift and shift, depois refatoramos."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "billing",
+      "group": "cloud",
+      "en": "billing / bill / cost",
+      "pt": "faturamento · fatura · custo",
+      "definition": {
+        "en": "What AWS charges you, and the tools to see and control it.",
+        "pt": "O que a AWS cobra de você, e as ferramentas para ver e controlar isso."
+      },
+      "register": {
+        "formal": "faturamento / custos",
+        "casual": "fatura, custo",
+        "slang": "a conta veio alta"
+      },
+      "atWork": "\"a fatura da AWS\", \"o custo estourou\"",
+      "falseFriend": "\"Conta\" em português é \"account\" e também \"bill\" (\"a conta veio alta\"). Num documento, use \"fatura\" para não confundir com a conta da AWS.",
+      "example": {
+        "en": "Set a budget alert so the bill has no surprises.",
+        "pt": "Crie um alerta de orçamento para a fatura não ter surpresas."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "database",
+      "group": "data",
+      "en": "database",
+      "pt": "banco de dados · base de dados",
+      "definition": {
+        "en": "An organized place where an application keeps its data so it can find it again.",
+        "pt": "Um lugar organizado onde a aplicação guarda os dados para encontrá-los de novo."
+      },
+      "register": {
+        "formal": "banco de dados",
+        "casual": "banco, base, o DB",
+        "slang": "o banco"
+      },
+      "atWork": "\"o banco\", \"subir o banco local\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The app stores progress in a DynamoDB database.",
+        "pt": "O app guarda o progresso num banco de dados DynamoDB."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "query",
+      "group": "data",
+      "en": "query",
+      "pt": "consulta · query",
+      "definition": {
+        "en": "A request that asks the database for specific data.",
+        "pt": "Um pedido que pergunta ao banco de dados por dados específicos."
+      },
+      "register": {
+        "formal": "consulta",
+        "casual": "query, consulta",
+        "slang": "query"
+      },
+      "atWork": "\"rodar uma query\", \"a query tá lenta\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The query returns every card for one user.",
+        "pt": "A consulta retorna todos os cartões de um usuário."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "table",
+      "group": "data",
+      "en": "table",
+      "pt": "tabela",
+      "definition": {
+        "en": "A set of records of the same kind, stored together.",
+        "pt": "Um conjunto de registros do mesmo tipo, guardados juntos."
+      },
+      "register": {
+        "formal": "tabela",
+        "casual": "tabela",
+        "slang": null
+      },
+      "atWork": "\"a tabela de usuários\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Create a table for user progress.",
+        "pt": "Crie uma tabela para o progresso dos usuários."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "row-column",
+      "group": "data",
+      "en": "row / column",
+      "pt": "linha / coluna",
+      "definition": {
+        "en": "A row is one record in a table, a column is one kind of value every record has.",
+        "pt": "Uma linha é um registro da tabela, uma coluna é um tipo de valor que todo registro tem."
+      },
+      "register": {
+        "formal": "linha / coluna",
+        "casual": "linha / coluna",
+        "slang": null
+      },
+      "atWork": "\"adicionar uma coluna\", \"quantas linhas voltaram?\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Add an email column to the table.",
+        "pt": "Adicione uma coluna de e-mail na tabela."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "item-attribute",
+      "group": "data",
+      "en": "item / attribute (DynamoDB)",
+      "pt": "item / atributo",
+      "definition": {
+        "en": "In DynamoDB, an item is one record and an attribute is one named value inside it.",
+        "pt": "No DynamoDB, um item é um registro e um atributo é um valor com nome dentro dele."
+      },
+      "register": {
+        "formal": "item / atributo",
+        "casual": "item / atributo",
+        "slang": null
+      },
+      "atWork": "\"o item\", \"o atributo\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Each item has a userId attribute.",
+        "pt": "Cada item tem um atributo userId."
+      },
+      "note": {
+        "text": "Forma usada pela documentação da AWS em português. Várias dessas páginas são traduzidas automaticamente: em caso de dúvida, vale a versão em inglês.",
+        "sources": [
+          "aws-az",
+          "aws-elb",
+          "aws-lambda",
+          "aws-autoscaling",
+          "aws-sg",
+          "aws-subnets",
+          "aws-ddb-core",
+          "aws-ddb-gsi",
+          "aws-cfn-stacks"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "partition-key",
+      "group": "data",
+      "en": "partition key",
+      "pt": "chave de partição",
+      "definition": {
+        "en": "The value DynamoDB uses to decide where an item is stored.",
+        "pt": "O valor que o DynamoDB usa para decidir onde um item fica guardado."
+      },
+      "register": {
+        "formal": "chave de partição",
+        "casual": "partition key, PK",
+        "slang": "PK"
+      },
+      "atWork": "\"a partition key\", \"a PK\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Use userId as the partition key.",
+        "pt": "Use userId como chave de partição."
+      },
+      "note": {
+        "text": "Forma usada pela documentação da AWS em português. Várias dessas páginas são traduzidas automaticamente: em caso de dúvida, vale a versão em inglês.",
+        "sources": [
+          "aws-az",
+          "aws-elb",
+          "aws-lambda",
+          "aws-autoscaling",
+          "aws-sg",
+          "aws-subnets",
+          "aws-ddb-core",
+          "aws-ddb-gsi",
+          "aws-cfn-stacks"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "sort-key",
+      "group": "data",
+      "en": "sort key",
+      "pt": "chave de classificação",
+      "definition": {
+        "en": "A second key in DynamoDB that orders the items that share a partition key.",
+        "pt": "Uma segunda chave no DynamoDB que ordena os itens com a mesma chave de partição."
+      },
+      "register": {
+        "formal": "chave de classificação",
+        "casual": "sort key, SK",
+        "slang": "SK"
+      },
+      "atWork": "\"a sort key\", \"a SK\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The sort key keeps each user's cards in date order.",
+        "pt": "A chave de classificação deixa os cartões de cada usuário em ordem de data."
+      },
+      "note": {
+        "text": "A AWS em português diz \"chave de classificação\". No time se diz \"sort key\".",
+        "sources": [
+          "aws-ddb-core"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "primary-key",
+      "group": "data",
+      "en": "primary key",
+      "pt": "chave primária",
+      "definition": {
+        "en": "The value that identifies each record and cannot repeat.",
+        "pt": "O valor que identifica cada registro e não pode se repetir."
+      },
+      "register": {
+        "formal": "chave primária",
+        "casual": "chave primária, PK",
+        "slang": "PK"
+      },
+      "atWork": "\"a chave primária\", \"a PK\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The primary key is userId plus cardId.",
+        "pt": "A chave primária é userId mais cardId."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "index",
+      "group": "data",
+      "en": "index / secondary index (GSI, LSI)",
+      "pt": "índice · índice secundário global (GSI)",
+      "definition": {
+        "en": "An extra structure that lets the database find data by another field quickly.",
+        "pt": "Uma estrutura extra que deixa o banco achar dados por outro campo, rápido."
+      },
+      "register": {
+        "formal": "índice secundário global",
+        "casual": "índice, GSI",
+        "slang": "GSI"
+      },
+      "atWork": "\"criar um GSI\", \"o índice\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Add a global secondary index to search by email.",
+        "pt": "Adicione um índice secundário global para buscar por e-mail."
+      },
+      "note": {
+        "text": "Forma usada pela documentação da AWS em português. Várias dessas páginas são traduzidas automaticamente: em caso de dúvida, vale a versão em inglês.",
+        "sources": [
+          "aws-az",
+          "aws-elb",
+          "aws-lambda",
+          "aws-autoscaling",
+          "aws-sg",
+          "aws-subnets",
+          "aws-ddb-core",
+          "aws-ddb-gsi",
+          "aws-cfn-stacks"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "advanced"
+    },
+    {
+      "id": "schema",
+      "group": "data",
+      "en": "schema",
+      "pt": "esquema · schema",
+      "definition": {
+        "en": "The description of how the data is organized: tables, fields and types.",
+        "pt": "A descrição de como os dados estão organizados: tabelas, campos e tipos."
+      },
+      "register": {
+        "formal": "esquema",
+        "casual": "schema",
+        "slang": "schema"
+      },
+      "atWork": "\"o schema do banco\"",
+      "falseFriend": null,
+      "example": {
+        "en": "DynamoDB has no fixed schema beyond the keys.",
+        "pt": "O DynamoDB não tem esquema fixo além das chaves."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "migration",
+      "group": "data",
+      "en": "migration (schema / data)",
+      "pt": "migração",
+      "definition": {
+        "en": "A planned change to the structure or the content of a database.",
+        "pt": "Uma mudança planejada na estrutura ou no conteúdo de um banco de dados."
+      },
+      "register": {
+        "formal": "migração",
+        "casual": "migração, migration",
+        "slang": "rodar a migration"
+      },
+      "atWork": "\"rodar a migration\", \"migrar os dados\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Run the migration before you deploy.",
+        "pt": "Rode a migração antes do deploy."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "backup",
+      "group": "data",
+      "en": "backup",
+      "pt": "cópia de segurança · backup",
+      "definition": {
+        "en": "A copy of the data kept so it can be brought back if something is lost.",
+        "pt": "Uma cópia dos dados guardada para recuperar o que for perdido."
+      },
+      "register": {
+        "formal": "cópia de segurança",
+        "casual": "backup",
+        "slang": "backup"
+      },
+      "atWork": "\"fazer backup\", \"tem backup?\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Turn on point-in-time backups for the table.",
+        "pt": "Ative o backup contínuo da tabela."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "restore",
+      "group": "data",
+      "en": "restore",
+      "pt": "restaurar · restauração",
+      "definition": {
+        "en": "To bring data back from a backup.",
+        "pt": "Trazer os dados de volta a partir de um backup."
+      },
+      "register": {
+        "formal": "restaurar",
+        "casual": "restaurar, dar restore",
+        "slang": "restore"
+      },
+      "atWork": "\"restaurar o backup\", \"fazer o restore\"",
+      "falseFriend": null,
+      "example": {
+        "en": "We restored the table to yesterday's state.",
+        "pt": "Restauramos a tabela para o estado de ontem."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "replica",
+      "group": "data",
+      "en": "replica / replication",
+      "pt": "réplica · replicação",
+      "definition": {
+        "en": "A copy of the data kept in sync in another place, so a failure loses nothing.",
+        "pt": "Uma cópia dos dados mantida em sincronia em outro lugar, para uma falha não perder nada."
+      },
+      "register": {
+        "formal": "réplica / replicação",
+        "casual": "réplica",
+        "slang": null
+      },
+      "atWork": "\"a réplica de leitura\", \"replicar para outra região\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The read replica takes the report queries.",
+        "pt": "A réplica de leitura recebe as consultas dos relatórios."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "transaction",
+      "group": "data",
+      "en": "transaction",
+      "pt": "transação",
+      "definition": {
+        "en": "A group of changes that either all happen or none happen.",
+        "pt": "Um grupo de alterações em que ou todas acontecem ou nenhuma acontece."
+      },
+      "register": {
+        "formal": "transação",
+        "casual": "transação",
+        "slang": null
+      },
+      "atWork": "\"rodar numa transação\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Write both items in one transaction.",
+        "pt": "Grave os dois itens numa transação."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "record",
+      "group": "data",
+      "en": "record",
+      "pt": "registro",
+      "definition": {
+        "en": "One entry of data, like one row in a table.",
+        "pt": "Uma entrada de dados, como uma linha de uma tabela."
+      },
+      "register": {
+        "formal": "registro",
+        "casual": "registro",
+        "slang": null
+      },
+      "atWork": "\"o registro\", \"quantos registros?\"",
+      "falseFriend": "\"Record\" de dados é \"registro\", não \"recorde\". \"Recorde\" é a melhor marca de uma competição (a record time). E \"registro\" também é o \"log\" de um sistema e o registro de um nome de domínio.",
+      "example": {
+        "en": "The table has two million records.",
+        "pt": "A tabela tem dois milhões de registros."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "dataset",
+      "group": "data",
+      "en": "dataset",
+      "pt": "conjunto de dados · dataset",
+      "definition": {
+        "en": "A collection of data gathered for one purpose, like training or analysis.",
+        "pt": "Uma coleção de dados reunida para um fim, como treinar um modelo ou analisar."
+      },
+      "register": {
+        "formal": "conjunto de dados",
+        "casual": "dataset",
+        "slang": "dataset"
+      },
+      "atWork": "\"o dataset\"",
+      "falseFriend": "\"Data\" em inglês é \"dados\", nunca \"data\". Em português, \"data\" é o dia do calendário (date).",
+      "example": {
+        "en": "The dataset has a year of sales.",
+        "pt": "O conjunto de dados tem um ano de vendas."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "big-data",
+      "group": "data",
+      "en": "big data",
+      "pt": "big data · grandes volumes de dados",
+      "definition": {
+        "en": "Data so large or fast that ordinary tools cannot handle it.",
+        "pt": "Dados tão grandes ou rápidos que as ferramentas comuns não dão conta."
+      },
+      "register": {
+        "formal": "grandes volumes de dados (big data)",
+        "casual": "big data",
+        "slang": null
+      },
+      "atWork": "\"big data\", quase sempre em inglês",
+      "falseFriend": null,
+      "example": {
+        "en": "We moved the big data jobs to EMR.",
+        "pt": "Levamos os jobs de big data para o EMR."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "data-lake",
+      "group": "data",
+      "en": "data lake / data warehouse",
+      "pt": "data lake · data warehouse · armazém de dados",
+      "definition": {
+        "en": "A data lake keeps raw data of any kind, a data warehouse keeps cleaned data ready for reports.",
+        "pt": "Um data lake guarda dados brutos de qualquer tipo, um data warehouse guarda dados limpos prontos para relatórios."
+      },
+      "register": {
+        "formal": "data lake / armazém de dados",
+        "casual": "data lake, DW",
+        "slang": "o lake"
+      },
+      "atWork": "\"jogar no data lake\", \"o DW\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Raw logs land in the S3 data lake.",
+        "pt": "Os logs brutos caem no data lake no S3."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "advanced"
+    },
+    {
+      "id": "etl",
+      "group": "data",
+      "en": "ETL / pipeline (data)",
+      "pt": "ETL · extração, transformação e carga",
+      "definition": {
+        "en": "A process that takes data out of one place, cleans it and loads it into another.",
+        "pt": "Um processo que tira dados de um lugar, limpa e carrega em outro."
+      },
+      "register": {
+        "formal": "extração, transformação e carga (ETL)",
+        "casual": "ETL, pipeline de dados",
+        "slang": "ETL"
+      },
+      "atWork": "\"o ETL\", \"rodar o pipeline de dados\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The nightly ETL loads sales into Redshift.",
+        "pt": "O ETL da madrugada carrega as vendas no Redshift."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "advanced"
+    },
+    {
+      "id": "stream",
+      "group": "data",
+      "en": "stream / streaming",
+      "pt": "fluxo de dados · streaming",
+      "definition": {
+        "en": "Data that arrives continuously and is handled as it comes, not in batches.",
+        "pt": "Dados que chegam sem parar e são tratados na hora, não em lotes."
+      },
+      "register": {
+        "formal": "fluxo de dados (streaming)",
+        "casual": "stream, streaming",
+        "slang": "stream"
+      },
+      "atWork": "\"o stream\", \"processar em streaming\"",
+      "falseFriend": null,
+      "example": {
+        "en": "DynamoDB Streams sends each change to a Lambda.",
+        "pt": "O DynamoDB Streams manda cada alteração para uma Lambda."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "advanced"
+    },
+    {
+      "id": "json",
+      "group": "data",
+      "en": "JSON / field / key-value",
+      "pt": "JSON · campo · chave-valor",
+      "definition": {
+        "en": "JSON is a text format for data made of fields, each a key with a value.",
+        "pt": "JSON é um formato de texto para dados feito de campos, cada um uma chave com um valor."
+      },
+      "register": {
+        "formal": "JSON / campo / chave-valor",
+        "casual": "JSON, campo",
+        "slang": "o JSON"
+      },
+      "atWork": "\"o JSON\", \"o campo email\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The event body is JSON with an email field.",
+        "pt": "O corpo do evento é um JSON com um campo email."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "scan",
+      "group": "data",
+      "en": "scan (vs query)",
+      "pt": "verificação (Scan) · scan",
+      "definition": {
+        "en": "A DynamoDB scan reads every item in a table, a query reads only one partition key's items.",
+        "pt": "Um scan no DynamoDB lê todos os itens da tabela, uma query lê só os itens de uma chave de partição."
+      },
+      "register": {
+        "formal": "operação Scan (verificação)",
+        "casual": "scan, fazer um scan",
+        "slang": "scanear"
+      },
+      "atWork": "\"fazer um scan\" (caro), \"usar query\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Use a query, not a scan, to read one user's cards.",
+        "pt": "Use uma query, e não um scan, para ler os cartões de um usuário."
+      },
+      "note": {
+        "text": "A página do Scan diz \"verificar\" e \"verificação\", mas mantém o nome da operação: \"operação Scan\". No time se diz \"fazer um scan\".",
+        "sources": [
+          "aws-ddb-scan"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "advanced"
+    },
+    {
+      "id": "machine-learning",
+      "group": "data",
+      "en": "machine learning / model / training",
+      "pt": "aprendizado de máquina · modelo · treinamento",
+      "definition": {
+        "en": "Software that learns patterns from data (training) and then makes predictions (the model).",
+        "pt": "Software que aprende padrões a partir de dados (treinamento) e depois faz previsões (o modelo)."
+      },
+      "register": {
+        "formal": "aprendizado de máquina",
+        "casual": "machine learning, ML, modelo",
+        "slang": "ML"
+      },
+      "atWork": "\"ML\", \"treinar o modelo\"",
+      "falseFriend": null,
+      "example": {
+        "en": "We trained the model on a year of support tickets.",
+        "pt": "Treinamos o modelo com um ano de chamados de suporte."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "llm",
+      "group": "data",
+      "en": "LLM / prompt / inference",
+      "pt": "LLM · modelo de linguagem · prompt · inferência",
+      "definition": {
+        "en": "An LLM is a large language model, the prompt is what you send it, inference is the model producing an answer.",
+        "pt": "Um LLM é um modelo de linguagem grande, o prompt é o que você envia a ele e a inferência é o modelo gerando uma resposta."
+      },
+      "register": {
+        "formal": "modelo de linguagem de grande escala (LLM)",
+        "casual": "LLM, prompt",
+        "slang": "o prompt"
+      },
+      "atWork": "\"o LLM\", \"ajustar o prompt\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Inference on Bedrock costs per token.",
+        "pt": "A inferência no Bedrock é cobrada por token."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "authentication",
+      "group": "security",
+      "en": "authentication (authn)",
+      "pt": "autenticação",
+      "definition": {
+        "en": "Checking who you are, for example with a password.",
+        "pt": "Verificar quem você é, por exemplo com uma senha."
+      },
+      "register": {
+        "formal": "autenticação",
+        "casual": "autenticação, auth",
+        "slang": "auth"
+      },
+      "atWork": "\"autenticação\", \"o auth\"",
+      "falseFriend": "Autenticação não é autorização: a primeira diz quem você é, a segunda diz o que você pode fazer.",
+      "example": {
+        "en": "Cognito handles authentication for the app.",
+        "pt": "O Cognito cuida da autenticação do app."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "authorization",
+      "group": "security",
+      "en": "authorization (authz)",
+      "pt": "autorização",
+      "definition": {
+        "en": "Checking what you are allowed to do once we know who you are.",
+        "pt": "Verificar o que você pode fazer depois de saber quem você é."
+      },
+      "register": {
+        "formal": "autorização",
+        "casual": "autorização, permissão",
+        "slang": null
+      },
+      "atWork": "\"não tem autorização\", \"deu 403\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The user signed in but has no authorization to delete decks.",
+        "pt": "O usuário entrou, mas não tem autorização para apagar baralhos."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "sign-in",
+      "group": "security",
+      "en": "sign in / log in / sign up",
+      "pt": "entrar · fazer login · cadastrar-se",
+      "definition": {
+        "en": "Signing in opens your account, signing up creates a new one.",
+        "pt": "Entrar abre a sua conta, cadastrar-se cria uma conta nova."
+      },
+      "register": {
+        "formal": "entrar / cadastrar-se",
+        "casual": "fazer login, logar, fazer cadastro",
+        "slang": "logar"
+      },
+      "atWork": "\"fazer login\", \"logar\", \"se cadastrar\"",
+      "falseFriend": "\"Logar\" (entrar na conta) não é \"logar\" no sentido de gravar um log. No time, as duas coisas se dizem \"logar\": pelo contexto dá para saber qual é.",
+      "example": {
+        "en": "Sign in to save your progress.",
+        "pt": "Faça login para salvar o seu progresso."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "credentials",
+      "group": "security",
+      "en": "credentials",
+      "pt": "credenciais",
+      "definition": {
+        "en": "The secret details that prove who you are, like a username and password or access keys.",
+        "pt": "Os dados secretos que provam quem você é, como usuário e senha ou chaves de acesso."
+      },
+      "register": {
+        "formal": "credenciais",
+        "casual": "credenciais, creds",
+        "slang": "creds"
+      },
+      "atWork": "\"as credenciais\", \"as creds da AWS\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Never commit AWS credentials to the repo.",
+        "pt": "Nunca faça commit de credenciais da AWS no repositório."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "password",
+      "group": "security",
+      "en": "password",
+      "pt": "senha",
+      "definition": {
+        "en": "A secret word or phrase that only you should know.",
+        "pt": "Uma palavra ou frase secreta que só você deve saber."
+      },
+      "register": {
+        "formal": "senha",
+        "casual": "senha",
+        "slang": null
+      },
+      "atWork": "\"a senha\", \"trocar a senha\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Use a password manager for long passwords.",
+        "pt": "Use um gerenciador de senhas para senhas longas."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "token",
+      "group": "security",
+      "en": "token",
+      "pt": "token",
+      "definition": {
+        "en": "A string the system gives you after sign-in that proves who you are for a while.",
+        "pt": "Uma sequência de caracteres que o sistema dá depois do login e que prova quem você é por um tempo."
+      },
+      "register": {
+        "formal": "token",
+        "casual": "token",
+        "slang": null
+      },
+      "atWork": "\"o token expirou\", \"renovar o token\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The access token expires after one hour.",
+        "pt": "O token de acesso expira depois de uma hora."
+      },
+      "note": {
+        "text": "\"Token\" fica em inglês, inclusive na documentação da Microsoft em português.",
+        "sources": [
+          "ms-tokens"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "api-key",
+      "group": "security",
+      "en": "API key / access key",
+      "pt": "chave de API · chave de acesso",
+      "definition": {
+        "en": "A long secret string a program sends to prove it may use a service.",
+        "pt": "Uma sequência secreta longa que um programa envia para provar que pode usar um serviço."
+      },
+      "register": {
+        "formal": "chave de API / chave de acesso",
+        "casual": "API key, access key",
+        "slang": "a key"
+      },
+      "atWork": "\"a API key\", \"a access key\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Rotate the access key every 90 days.",
+        "pt": "Troque a chave de acesso a cada 90 dias."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "secret",
+      "group": "security",
+      "en": "secret",
+      "pt": "segredo · secret",
+      "definition": {
+        "en": "Any value that must stay private, like a password, key or token, kept in a safe store.",
+        "pt": "Qualquer valor que precisa ficar privado, como senha, chave ou token, guardado num cofre seguro."
+      },
+      "register": {
+        "formal": "segredo",
+        "casual": "secret",
+        "slang": "secret"
+      },
+      "atWork": "\"o secret\", \"jogar no Secrets Manager\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Store the database password as a secret.",
+        "pt": "Guarde a senha do banco como um segredo."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "encryption",
+      "group": "security",
+      "en": "encryption / encrypt / decrypt",
+      "pt": "criptografia · criptografar · descriptografar",
+      "definition": {
+        "en": "Scrambling data so only someone with the right key can read it, and unscrambling it with that key.",
+        "pt": "Embaralhar os dados para que só quem tem a chave certa consiga ler, e desembaralhar com essa chave."
+      },
+      "register": {
+        "formal": "criptografar / descriptografar",
+        "casual": "criptografar, encriptar",
+        "slang": "encriptar"
+      },
+      "atWork": "\"criptografar\", \"tá criptografado?\"",
+      "falseFriend": null,
+      "example": {
+        "en": "S3 encrypts new objects by default.",
+        "pt": "O S3 criptografa os objetos novos por padrão."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "at-rest-transit",
+      "group": "security",
+      "en": "at rest / in transit",
+      "pt": "em repouso · em trânsito",
+      "definition": {
+        "en": "Data at rest is stored on disk, data in transit is moving across a network.",
+        "pt": "Dados em repouso estão guardados no disco, dados em trânsito estão passando pela rede."
+      },
+      "register": {
+        "formal": "em repouso / em trânsito",
+        "casual": "em repouso / em trânsito",
+        "slang": null
+      },
+      "atWork": "\"criptografia em repouso e em trânsito\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Encrypt the data at rest with KMS and in transit with TLS.",
+        "pt": "Criptografe os dados em repouso com o KMS e em trânsito com TLS."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "permissions",
+      "group": "security",
+      "en": "permissions / access",
+      "pt": "permissões · acesso",
+      "definition": {
+        "en": "What a person or program is allowed to do with a resource.",
+        "pt": "O que uma pessoa ou um programa pode fazer com um recurso."
+      },
+      "register": {
+        "formal": "permissões",
+        "casual": "permissão, acesso",
+        "slang": null
+      },
+      "atWork": "\"não tenho permissão\", \"me dá acesso?\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The Lambda has no permission to read the bucket.",
+        "pt": "A Lambda não tem permissão para ler o bucket."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "least-privilege",
+      "group": "security",
+      "en": "least privilege",
+      "pt": "privilégio mínimo",
+      "definition": {
+        "en": "Giving each person or program only the permissions it really needs, nothing more.",
+        "pt": "Dar a cada pessoa ou programa só as permissões de que ele realmente precisa, nada além."
+      },
+      "register": {
+        "formal": "princípio do privilégio mínimo",
+        "casual": "privilégio mínimo",
+        "slang": null
+      },
+      "atWork": "\"privilégio mínimo\", \"só o necessário\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Follow least privilege: read access to one table only.",
+        "pt": "Siga o privilégio mínimo: acesso de leitura a uma única tabela."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "mfa",
+      "group": "security",
+      "en": "MFA (multi-factor authentication)",
+      "pt": "autenticação multifator (MFA)",
+      "definition": {
+        "en": "Signing in with a second proof besides the password, like a code from your phone.",
+        "pt": "Entrar com uma segunda prova além da senha, como um código do celular."
+      },
+      "register": {
+        "formal": "autenticação multifator",
+        "casual": "MFA, autenticação em dois fatores",
+        "slang": "2FA"
+      },
+      "atWork": "\"ativar o MFA\", \"o código do 2FA\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Turn on MFA for every user.",
+        "pt": "Ative o MFA para todos os usuários."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "root-user",
+      "group": "security",
+      "en": "root user",
+      "pt": "usuário raiz · usuário root",
+      "definition": {
+        "en": "The first identity of an AWS account, with full access to everything in it.",
+        "pt": "A primeira identidade de uma conta da AWS, com acesso total a tudo nela."
+      },
+      "register": {
+        "formal": "usuário raiz",
+        "casual": "usuário root, o root",
+        "slang": "o root"
+      },
+      "atWork": "\"o root da conta\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Do not use the root user for daily work.",
+        "pt": "Não use o usuário raiz no dia a dia."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "vulnerability",
+      "group": "security",
+      "en": "vulnerability / exploit",
+      "pt": "vulnerabilidade · exploit",
+      "definition": {
+        "en": "A weakness in software, and the code or method that takes advantage of it.",
+        "pt": "Uma falha no software, e o código ou método que se aproveita dela."
+      },
+      "register": {
+        "formal": "vulnerabilidade",
+        "casual": "vulnerabilidade, falha, exploit",
+        "slang": "brecha"
+      },
+      "atWork": "\"uma falha de segurança\", \"um exploit\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Update the package to fix the vulnerability.",
+        "pt": "Atualize o pacote para corrigir a vulnerabilidade."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "firewall",
+      "group": "security",
+      "en": "firewall / WAF",
+      "pt": "firewall · WAF",
+      "definition": {
+        "en": "A filter that lets some network traffic through and blocks the rest.",
+        "pt": "Um filtro que deixa passar parte do tráfego de rede e bloqueia o resto."
+      },
+      "register": {
+        "formal": "firewall",
+        "casual": "firewall, WAF",
+        "slang": null
+      },
+      "atWork": "\"o firewall\", \"o WAF\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The WAF blocks requests from known bad IPs.",
+        "pt": "O WAF bloqueia requisições de IPs maliciosos conhecidos."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "phishing",
+      "group": "security",
+      "en": "phishing",
+      "pt": "phishing",
+      "definition": {
+        "en": "A fake message that tries to trick you into giving away passwords or clicking a bad link.",
+        "pt": "Uma mensagem falsa que tenta enganar você para entregar senhas ou clicar num link malicioso."
+      },
+      "register": {
+        "formal": "phishing (golpe por mensagem falsa)",
+        "casual": "phishing, golpe",
+        "slang": "golpe"
+      },
+      "atWork": "\"é phishing\", \"cuidado que é golpe\"",
+      "falseFriend": null,
+      "example": {
+        "en": "That email about your AWS bill is phishing.",
+        "pt": "Esse e-mail sobre a sua fatura da AWS é phishing."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "hacker",
+      "group": "security",
+      "en": "hacker / to hack / breach",
+      "pt": "hacker · invadir · vazamento",
+      "definition": {
+        "en": "Someone who breaks into systems, and the event when data gets out.",
+        "pt": "Alguém que invade sistemas, e o acontecimento em que os dados escapam."
+      },
+      "register": {
+        "formal": "invasão / vazamento de dados",
+        "casual": "hacker, hackear, vazamento",
+        "slang": "hackearam"
+      },
+      "atWork": "\"hackearam a conta\", \"teve um vazamento\"",
+      "falseFriend": "\"Breach\" de dados é \"vazamento\" ou \"violação\", não \"brecha\". \"Brecha\" é a falha que permitiu a invasão.",
+      "example": {
+        "en": "The breach exposed customer emails.",
+        "pt": "O vazamento expôs os e-mails dos clientes."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "audit",
+      "group": "security",
+      "en": "audit / compliance",
+      "pt": "auditoria · conformidade · compliance",
+      "definition": {
+        "en": "Checking that systems follow the rules, and the state of following them.",
+        "pt": "Verificar se os sistemas seguem as regras, e o estado de estar seguindo."
+      },
+      "register": {
+        "formal": "auditoria / conformidade",
+        "casual": "auditoria, compliance",
+        "slang": null
+      },
+      "atWork": "\"a auditoria\", \"o time de compliance\"",
+      "falseFriend": null,
+      "example": {
+        "en": "CloudTrail keeps the logs the auditors ask for.",
+        "pt": "O CloudTrail guarda os logs que a auditoria pede."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "advanced"
+    },
+    {
+      "id": "certificate",
+      "group": "security",
+      "en": "certificate (TLS/SSL)",
+      "pt": "certificado (TLS/SSL)",
+      "definition": {
+        "en": "A digital file that proves a website is who it says it is and lets the browser encrypt the connection.",
+        "pt": "Um arquivo digital que prova que um site é quem diz ser e deixa o navegador criptografar a conexão."
+      },
+      "register": {
+        "formal": "certificado TLS",
+        "casual": "certificado, SSL",
+        "slang": "o SSL"
+      },
+      "atWork": "\"o certificado venceu\", \"o SSL\"",
+      "falseFriend": null,
+      "example": {
+        "en": "ACM renews the certificate on its own.",
+        "pt": "O ACM renova o certificado sozinho."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "stand-up",
+      "group": "team",
+      "en": "stand-up / daily",
+      "pt": "reunião diária · a daily",
+      "definition": {
+        "en": "A short meeting every day where each person says what they did, what they will do and what blocks them.",
+        "pt": "Uma reunião curta todo dia em que cada pessoa conta o que fez, o que vai fazer e o que está travando."
+      },
+      "register": {
+        "formal": "reunião diária",
+        "casual": "a daily",
+        "slang": "a daily"
+      },
+      "atWork": "\"a daily\", \"falo isso na daily\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Bring it up in the stand-up tomorrow.",
+        "pt": "Traga isso na daily de amanhã."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "code-review",
+      "group": "team",
+      "en": "code review",
+      "pt": "revisão de código · code review",
+      "definition": {
+        "en": "A teammate reads your change and comments before it is merged.",
+        "pt": "Um colega lê a sua alteração e comenta antes do merge."
+      },
+      "register": {
+        "formal": "revisão de código",
+        "casual": "code review, review",
+        "slang": "review"
+      },
+      "atWork": "\"pedir review\", \"revisar o PR\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Ask Ana for a code review.",
+        "pt": "Peça uma revisão de código para a Ana."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "blocker",
+      "group": "team",
+      "en": "blocker / blocked",
+      "pt": "impedimento · bloqueio · travado",
+      "definition": {
+        "en": "Something that stops you from moving forward until someone solves it.",
+        "pt": "Algo que impede você de avançar até alguém resolver."
+      },
+      "register": {
+        "formal": "impedimento",
+        "casual": "bloqueio, estou bloqueado, travado",
+        "slang": "tô travado"
+      },
+      "atWork": "\"tenho um impedimento\", \"tô travado\"",
+      "falseFriend": null,
+      "example": {
+        "en": "I am blocked until the IAM role is created.",
+        "pt": "Estou travado até criarem a role do IAM."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "estimate",
+      "group": "team",
+      "en": "estimate",
+      "pt": "estimativa · estimar",
+      "definition": {
+        "en": "A best guess of how long or how much work a task will take.",
+        "pt": "Um palpite bem pensado de quanto tempo ou trabalho uma tarefa vai levar."
+      },
+      "register": {
+        "formal": "estimativa",
+        "casual": "estimar, estimativa",
+        "slang": "chute"
+      },
+      "atWork": "\"estimar a tarefa\", \"é só um chute\"",
+      "falseFriend": null,
+      "example": {
+        "en": "My estimate is two days.",
+        "pt": "A minha estimativa é de dois dias."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "story-points",
+      "group": "team",
+      "en": "story points / user story",
+      "pt": "pontos de história · história de usuário",
+      "definition": {
+        "en": "A user story describes a need from the user's side, story points size how much work it is.",
+        "pt": "Uma história de usuário descreve uma necessidade do ponto de vista do usuário, os pontos medem o tamanho do trabalho."
+      },
+      "register": {
+        "formal": "história de usuário / pontos",
+        "casual": "user story, story points, pontos",
+        "slang": "pontuar"
+      },
+      "atWork": "\"pontuar a história\", \"quantos pontos?\"",
+      "falseFriend": null,
+      "example": {
+        "en": "We gave the story five points.",
+        "pt": "Demos cinco pontos para a história."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "deadline",
+      "group": "team",
+      "en": "deadline",
+      "pt": "prazo · data de entrega",
+      "definition": {
+        "en": "The date by which something must be done.",
+        "pt": "A data até a qual algo precisa estar pronto."
+      },
+      "register": {
+        "formal": "prazo",
+        "casual": "prazo, deadline",
+        "slang": "deadline"
+      },
+      "atWork": "\"qual é o prazo?\", \"o deadline é sexta\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The deadline for the migration is Friday.",
+        "pt": "O prazo da migração é sexta."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "ship-it",
+      "group": "team",
+      "en": "ship it / ship",
+      "pt": "entregar · lançar · colocar no ar",
+      "definition": {
+        "en": "To release a change to users, finished and live.",
+        "pt": "Liberar uma alteração para os usuários, pronta e no ar."
+      },
+      "register": {
+        "formal": "entregar / lançar",
+        "casual": "subir, colocar no ar",
+        "slang": "manda pra prod"
+      },
+      "atWork": "\"bora subir\", \"manda pra prod\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Tests are green, ship it.",
+        "pt": "Os testes estão verdes, pode subir."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "lgtm",
+      "group": "team",
+      "en": "LGTM (looks good to me)",
+      "pt": "LGTM · aprovado · por mim, ok",
+      "definition": {
+        "en": "A short review comment that means you approve the change.",
+        "pt": "Um comentário curto de revisão que quer dizer que você aprova a alteração."
+      },
+      "register": {
+        "formal": "aprovado",
+        "casual": "LGTM, aprovado",
+        "slang": "LGTM"
+      },
+      "atWork": "\"dei LGTM\", \"aprovei o PR\"",
+      "falseFriend": null,
+      "example": {
+        "en": "LGTM, merge when CI passes.",
+        "pt": "LGTM, pode fazer o merge quando a CI passar."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "nit",
+      "group": "team",
+      "en": "nit / nitpick",
+      "pt": "detalhe · nit",
+      "definition": {
+        "en": "A small review comment about style that should not block the merge.",
+        "pt": "Um comentário pequeno de revisão sobre estilo que não deve bloquear o merge."
+      },
+      "register": {
+        "formal": "observação menor",
+        "casual": "nit, detalhe",
+        "slang": "nit"
+      },
+      "atWork": "\"nit: nome da variável\", \"é só um nit\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Nit: rename this variable to userId.",
+        "pt": "Nit: renomeie esta variável para userId."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "feedback",
+      "group": "team",
+      "en": "feedback",
+      "pt": "retorno · comentários · feedback",
+      "definition": {
+        "en": "Comments on your work to help you improve it.",
+        "pt": "Comentários sobre o seu trabalho para ajudar você a melhorar."
+      },
+      "register": {
+        "formal": "retorno / comentários",
+        "casual": "feedback, dar um feedback",
+        "slang": "feedback"
+      },
+      "atWork": "\"dar um feedback\", \"me dá um retorno?\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Thanks for the feedback on the design doc.",
+        "pt": "Obrigado pelo feedback no documento de design."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "meeting",
+      "group": "team",
+      "en": "meeting / call / sync",
+      "pt": "reunião · call · alinhamento",
+      "definition": {
+        "en": "A planned conversation, in person or online, often to agree on what to do next.",
+        "pt": "Uma conversa marcada, presencial ou on-line, muitas vezes para combinar os próximos passos."
+      },
+      "register": {
+        "formal": "reunião",
+        "casual": "call, reunião de alinhamento",
+        "slang": "call"
+      },
+      "atWork": "\"marcar uma call\", \"alinhar com o time\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Let's have a quick sync after lunch.",
+        "pt": "Vamos fazer um alinhamento rápido depois do almoço."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "retro",
+      "group": "team",
+      "en": "retrospective (retro)",
+      "pt": "retrospectiva · a retro",
+      "definition": {
+        "en": "A meeting at the end of a sprint to talk about what went well and what to change.",
+        "pt": "Uma reunião no fim do sprint para falar do que deu certo e do que mudar."
+      },
+      "register": {
+        "formal": "retrospectiva",
+        "casual": "a retro",
+        "slang": "retro"
+      },
+      "atWork": "\"levar isso para a retro\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Let's talk about the outage in the retro.",
+        "pt": "Vamos falar da queda na retro."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "planning",
+      "group": "team",
+      "en": "sprint planning",
+      "pt": "planejamento do sprint · planning",
+      "definition": {
+        "en": "The meeting where the team chooses the work for the next sprint.",
+        "pt": "A reunião em que o time escolhe o trabalho do próximo sprint."
+      },
+      "register": {
+        "formal": "planejamento do sprint",
+        "casual": "a planning",
+        "slang": "planning"
+      },
+      "atWork": "\"na planning\", \"puxar para o sprint\"",
+      "falseFriend": null,
+      "example": {
+        "en": "We picked eight stories in planning.",
+        "pt": "Escolhemos oito histórias na planning."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "kickoff",
+      "group": "team",
+      "en": "kickoff",
+      "pt": "reunião de início · kickoff",
+      "definition": {
+        "en": "The first meeting of a project, where everyone agrees on the goal and the plan.",
+        "pt": "A primeira reunião de um projeto, em que todos combinam o objetivo e o plano."
+      },
+      "register": {
+        "formal": "reunião de abertura do projeto",
+        "casual": "kickoff",
+        "slang": "kickoff"
+      },
+      "atWork": "\"o kickoff do projeto\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The kickoff with the client is on Monday.",
+        "pt": "O kickoff com o cliente é na segunda."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "stakeholder",
+      "group": "team",
+      "en": "stakeholder",
+      "pt": "parte interessada · stakeholder",
+      "definition": {
+        "en": "A person or group affected by the project who has a say in it.",
+        "pt": "Uma pessoa ou grupo afetado pelo projeto e que tem voz nele."
+      },
+      "register": {
+        "formal": "parte interessada",
+        "casual": "stakeholder",
+        "slang": "stakeholder"
+      },
+      "atWork": "\"alinhar com os stakeholders\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Share the plan with the stakeholders first.",
+        "pt": "Compartilhe o plano com as partes interessadas primeiro."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "pm-po",
+      "group": "team",
+      "en": "product manager / product owner",
+      "pt": "gerente de produto · PM · PO",
+      "definition": {
+        "en": "The person who decides what the product should do and in what order.",
+        "pt": "A pessoa que decide o que o produto deve fazer e em que ordem."
+      },
+      "register": {
+        "formal": "gerente de produto / responsável pelo produto",
+        "casual": "PM, PO",
+        "slang": "o PO"
+      },
+      "atWork": "\"falar com o PO\", \"a PM pediu\"",
+      "falseFriend": null,
+      "example": {
+        "en": "The product owner set the sprint priorities.",
+        "pt": "O PO definiu as prioridades do sprint."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "priority",
+      "group": "team",
+      "en": "priority / prioritize",
+      "pt": "prioridade · priorizar",
+      "definition": {
+        "en": "How important or urgent a task is, and deciding which comes first.",
+        "pt": "O quanto uma tarefa é importante ou urgente, e decidir qual vem primeiro."
+      },
+      "register": {
+        "formal": "prioridade / priorizar",
+        "casual": "prioridade, priorizar",
+        "slang": "pra ontem"
+      },
+      "atWork": "\"isso é prioridade\", \"é pra ontem\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Prioritize the security fix.",
+        "pt": "Priorize a correção de segurança."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "scope",
+      "group": "team",
+      "en": "scope / out of scope",
+      "pt": "escopo · fora do escopo",
+      "definition": {
+        "en": "What a project or task includes, and what it leaves out.",
+        "pt": "O que um projeto ou tarefa inclui e o que deixa de fora."
+      },
+      "register": {
+        "formal": "escopo / fora do escopo",
+        "casual": "escopo",
+        "slang": null
+      },
+      "atWork": "\"isso tá fora do escopo\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Multi-region is out of scope for this sprint.",
+        "pt": "Multirregião está fora do escopo deste sprint."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "follow-up",
+      "group": "team",
+      "en": "follow up / follow-up",
+      "pt": "acompanhamento · retomar · follow-up",
+      "definition": {
+        "en": "To come back to a topic later to check on it or move it forward.",
+        "pt": "Voltar a um assunto depois para conferir ou fazer andar."
+      },
+      "register": {
+        "formal": "acompanhamento / retomar o assunto",
+        "casual": "fazer um follow-up",
+        "slang": "follow"
+      },
+      "atWork": "\"fazer um follow-up\", \"retomo isso amanhã\"",
+      "falseFriend": null,
+      "example": {
+        "en": "I will follow up with the client tomorrow.",
+        "pt": "Amanhã faço um follow-up com o cliente."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "heads-up",
+      "group": "team",
+      "en": "heads-up",
+      "pt": "aviso · alerta antecipado",
+      "definition": {
+        "en": "A short warning so people are ready for something coming.",
+        "pt": "Um aviso curto para as pessoas se prepararem para algo que vem aí."
+      },
+      "register": {
+        "formal": "aviso prévio",
+        "casual": "um aviso, avisando",
+        "slang": "só um toque"
+      },
+      "atWork": "\"só um toque\", \"avisando que\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Heads-up: the deploy is at 5 pm.",
+        "pt": "Só um toque: o deploy é às 17h."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "pair-programming",
+      "group": "team",
+      "en": "pair programming",
+      "pt": "programação em par · pair programming",
+      "definition": {
+        "en": "Two people writing code together at one screen, one typing and one reviewing.",
+        "pt": "Duas pessoas programando juntas na mesma tela, uma digita e a outra revisa."
+      },
+      "register": {
+        "formal": "programação em par",
+        "casual": "pair programming, parear",
+        "slang": "parear"
+      },
+      "atWork": "\"parear com alguém\", \"fazer um pair\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Let's pair on the CDK stack this afternoon.",
+        "pt": "Vamos parear na stack do CDK hoje à tarde."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "onboarding",
+      "group": "team",
+      "en": "onboarding",
+      "pt": "integração · onboarding",
+      "definition": {
+        "en": "Helping a new person learn the team, the tools and the code in their first weeks.",
+        "pt": "Ajudar uma pessoa nova a conhecer o time, as ferramentas e o código nas primeiras semanas."
+      },
+      "register": {
+        "formal": "integração de novos colaboradores",
+        "casual": "onboarding",
+        "slang": "onboarding"
+      },
+      "atWork": "\"fazer o onboarding\", \"tá no onboarding\"",
+      "falseFriend": null,
+      "example": {
+        "en": "Her onboarding starts with access to the AWS account.",
+        "pt": "O onboarding dela começa com o acesso à conta da AWS."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "remote",
+      "group": "team",
+      "en": "remote work / time zone",
+      "pt": "trabalho remoto · fuso horário",
+      "definition": {
+        "en": "Working away from the office, often with teammates in other time zones.",
+        "pt": "Trabalhar fora do escritório, muitas vezes com colegas em outros fusos horários."
+      },
+      "register": {
+        "formal": "trabalho remoto / fuso horário",
+        "casual": "remoto, home office, fuso",
+        "slang": "home office"
+      },
+      "atWork": "\"trabalho remoto\", \"tô de home office\", \"qual o seu fuso?\"",
+      "falseFriend": "\"Home office\" no Brasil quer dizer trabalhar de casa. Em inglês, \"home office\" é o escritório dentro de casa, ou o Ministério do Interior britânico. Para um estrangeiro, diga \"I work remotely\" ou \"I work from home\".",
+      "example": {
+        "en": "The team is remote across three time zones.",
+        "pt": "O time é remoto, em três fusos horários."
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "beginner"
+    },
+    {
+      "id": "eta",
+      "group": "team",
+      "en": "ETA / timeline",
+      "pt": "previsão · cronograma",
+      "definition": {
+        "en": "When something is expected to be ready, and the plan of dates to get there.",
+        "pt": "Quando algo deve ficar pronto, e o plano de datas até lá."
+      },
+      "register": {
+        "formal": "previsão de entrega / cronograma",
+        "casual": "previsão, ETA",
+        "slang": "ETA"
+      },
+      "atWork": "\"qual a previsão?\", \"tem ETA?\"",
+      "falseFriend": null,
+      "example": {
+        "en": "What is the ETA for the fix?",
+        "pt": "Qual é a previsão para a correção?"
+      },
+      "note": null,
+      "verify": true,
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "eventually-ff",
+      "group": "team",
+      "en": "eventually / actually (false friends)",
+      "pt": "finalmente, no fim · na verdade, de fato",
+      "definition": {
+        "en": "\"Eventually\" means in the end, after some time. \"Actually\" means in fact.",
+        "pt": "\"Eventually\" quer dizer no fim, depois de um tempo. \"Actually\" quer dizer na verdade."
+      },
+      "register": {
+        "formal": "por fim / na verdade",
+        "casual": "no fim / na real",
+        "slang": "na real"
+      },
+      "atWork": "\"no fim deu certo\", \"na verdade foi a role\"",
+      "falseFriend": "\"Eventualmente\" é \"occasionally\" (de vez em quando), não \"eventually\". \"Atualmente\" é \"currently\" (hoje em dia), não \"actually\". Do mesmo tipo: \"pretend\" é fingir (pretender = to intend) e \"realize\" é perceber (realizar = to carry out).",
+      "example": {
+        "en": "Eventually the deploy worked. Actually, the role was the problem.",
+        "pt": "No fim, o deploy funcionou. Na verdade, o problema era a role."
+      },
+      "note": {
+        "text": "O Michaelis define \"eventual\" como \"casual ou fortuito, podendo ou não ocorrer\", e \"atual\" como o que existe \"no momento presente\". Por isso \"eventualmente\" não é \"eventually\" e \"atualmente\" não é \"actually\".",
+        "sources": [
+          "michaelis-eventual",
+          "michaelis-atual"
+        ],
+        "verify": null
+      },
+      "verify": false,
+      "difficulty": "beginner"
+    }
+  ]
+}

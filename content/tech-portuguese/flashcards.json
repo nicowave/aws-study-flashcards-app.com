@@ -1,0 +1,4972 @@
+{
+  "deck": {
+    "id": "tech-portuguese",
+    "name": "Tech Portuguese ↔ Tech English",
+    "description": "Vocabulário técnico de desenvolvimento, DevOps e AWS em português do Brasil e em inglês.",
+    "source": "content/tech-portuguese/glossary.source.mjs"
+  },
+  "cards": [
+    {
+      "id": "tp-deploy-en-pt",
+      "front": "deploy / deployment",
+      "back": "implantar, implantação · fazer o deploy. No time: \"fazer o deploy\", \"deployar\", \"subir\". Ex.: \"Fazemos a implantação da API em us-east-1 depois de cada merge.\"",
+      "hint": "We deploy the API to us-east-1 after every merge.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-deploy-pt-en",
+      "front": "implantar, implantação",
+      "back": "deploy / deployment. E.g. \"We deploy the API to us-east-1 after every merge.\"",
+      "hint": "Fazemos a implantação da API em us-east-1 depois de cada merge.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-commit-en-pt",
+      "front": "commit",
+      "back": "commit · fazer commit. No time: \"fazer commit\", \"commitar\". A tradução do Git deixa \"commit\" em inglês. Ex.: \"Faça commit da alteração com uma mensagem clara.\"",
+      "hint": "Commit the change with a clear message.",
+      "tags": [
+        "dev",
+        "en-pt"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-commit-pt-en",
+      "front": "commit",
+      "back": "commit. E.g. \"Commit the change with a clear message.\"",
+      "hint": "Faça commit da alteração com uma mensagem clara.",
+      "tags": [
+        "dev",
+        "pt-en"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-branch-en-pt",
+      "front": "branch",
+      "back": "branch · ramificação. No time: \"criar uma branch\". Ex.: \"Crie uma branch para a nova Lambda.\"",
+      "hint": "Create a branch for the new Lambda.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-branch-pt-en",
+      "front": "branch",
+      "back": "branch. E.g. \"Create a branch for the new Lambda.\"",
+      "hint": "Crie uma branch para a nova Lambda.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-push-en-pt",
+      "front": "push",
+      "back": "push · enviar (as alterações) · fazer push. No time: \"fazer push\", \"dar um push\", \"subir\". Ex.: \"Faça push da sua branch antes de sair.\" ⚠ Cuidado: \"push\" é empurrar. \"Puxar\" em português é \"pull\", o contrário. Lembre das portas: EMPURRE = push, PUXE = pull.",
+      "hint": "Push your branch before you leave.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "false-friend"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-push-pt-en",
+      "front": "push",
+      "back": "push. E.g. \"Push your branch before you leave.\"",
+      "hint": "Faça push da sua branch antes de sair.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "false-friend"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-pull-en-pt",
+      "front": "pull",
+      "back": "pull · trazer as alterações · fazer pull. No time: \"fazer pull\", \"dar um pull\", \"puxar as alterações\". Ex.: \"Faça pull da main antes de começar.\" ⚠ Não confunda \"pull\" com \"pull request\": o PR não traz nada, ele pede que as suas alterações entrem no código.",
+      "hint": "Pull main before you start.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "false-friend"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-pull-pt-en",
+      "front": "pull",
+      "back": "pull. E.g. \"Pull main before you start.\"",
+      "hint": "Faça pull da main antes de começar.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "false-friend"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-build-en-pt",
+      "front": "build (noun and verb)",
+      "back": "build · compilação, compilar. No time: \"o build quebrou\", \"rodar o build\". Ex.: \"O build falhou porque um teste quebrou.\"",
+      "hint": "The build failed because a test broke.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-build-pt-en",
+      "front": "build",
+      "back": "build (noun and verb). E.g. \"The build failed because a test broke.\"",
+      "hint": "O build falhou porque um teste quebrou.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-merge-en-pt",
+      "front": "merge",
+      "back": "merge · mesclar, mesclagem · fazer merge. No time: \"fazer o merge\", \"mergear\". Ex.: \"Faça o merge da branch quando a CI estiver verde.\"",
+      "hint": "Merge the branch once CI is green.",
+      "tags": [
+        "dev",
+        "en-pt"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-merge-pt-en",
+      "front": "merge",
+      "back": "merge. E.g. \"Merge the branch once CI is green.\"",
+      "hint": "Faça o merge da branch quando a CI estiver verde.",
+      "tags": [
+        "dev",
+        "pt-en"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-pull-request-en-pt",
+      "front": "pull request (PR)",
+      "back": "pull request (PR) · solicitação de pull. No time: \"abrir um PR\", \"subir um PR\". Ex.: \"Abra um PR e peça uma revisão.\"",
+      "hint": "Open a pull request and ask for a review.",
+      "tags": [
+        "dev",
+        "en-pt"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-pull-request-pt-en",
+      "front": "pull request (PR)",
+      "back": "pull request (PR). E.g. \"Open a pull request and ask for a review.\"",
+      "hint": "Abra um PR e peça uma revisão.",
+      "tags": [
+        "dev",
+        "pt-en"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-clone-en-pt",
+      "front": "clone",
+      "back": "clonar. No time: \"clonar o repo\". Ex.: \"Clone o repo e rode npm install.\"",
+      "hint": "Clone the repo and run npm install.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-clone-pt-en",
+      "front": "clonar",
+      "back": "clone. E.g. \"Clone the repo and run npm install.\"",
+      "hint": "Clone o repo e rode npm install.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-fork-en-pt",
+      "front": "fork",
+      "back": "fork · bifurcação · fazer um fork. No time: \"fazer um fork\", \"forkar o projeto\". Ex.: \"Faça um fork do projeto para propor uma correção.\"",
+      "hint": "Fork the project to propose a fix.",
+      "tags": [
+        "dev",
+        "en-pt"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-fork-pt-en",
+      "front": "fork",
+      "back": "fork. E.g. \"Fork the project to propose a fix.\"",
+      "hint": "Faça um fork do projeto para propor uma correção.",
+      "tags": [
+        "dev",
+        "pt-en"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-repository-en-pt",
+      "front": "repository (repo)",
+      "back": "repositório. No time: \"o repo\". Ex.: \"A infraestrutura fica num repo separado.\"",
+      "hint": "The infrastructure lives in its own repo.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-repository-pt-en",
+      "front": "repositório",
+      "back": "repository (repo). E.g. \"The infrastructure lives in its own repo.\"",
+      "hint": "A infraestrutura fica num repo separado.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-bug-en-pt",
+      "front": "bug",
+      "back": "erro, falha · bug. No time: \"deu bug\", \"tá bugado\". Ex.: \"Há uma falha no fluxo de login.\"",
+      "hint": "There is a bug in the sign-in flow.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-bug-pt-en",
+      "front": "erro, falha",
+      "back": "bug. E.g. \"There is a bug in the sign-in flow.\"",
+      "hint": "Há uma falha no fluxo de login.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-debug-en-pt",
+      "front": "debug / debugging",
+      "back": "depurar, depuração · debugar. No time: \"debugar\", \"ficar debugando\". Ex.: \"Passei a manhã debugando o timeout da Lambda.\"",
+      "hint": "I spent the morning debugging the Lambda timeout.",
+      "tags": [
+        "dev",
+        "en-pt"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-debug-pt-en",
+      "front": "depurar, depuração",
+      "back": "debug / debugging. E.g. \"I spent the morning debugging the Lambda timeout.\"",
+      "hint": "Passei a manhã debugando o timeout da Lambda.",
+      "tags": [
+        "dev",
+        "pt-en"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-fix-en-pt",
+      "front": "fix / hotfix",
+      "back": "correção · fix · hotfix (correção urgente). No time: \"subir um fix\", \"um hotfix\". Ex.: \"Subimos uma correção urgente para a página de pagamento.\"",
+      "hint": "We shipped a hotfix for the checkout page.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-fix-pt-en",
+      "front": "correção",
+      "back": "fix / hotfix. E.g. \"We shipped a hotfix for the checkout page.\"",
+      "hint": "Subimos uma correção urgente para a página de pagamento.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-patch-en-pt",
+      "front": "patch",
+      "back": "patch · atualização de correção. No time: \"aplicar o patch\". Ex.: \"Aplique o patch de segurança em todas as instâncias.\"",
+      "hint": "Apply the security patch to every instance.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-patch-pt-en",
+      "front": "patch",
+      "back": "patch. E.g. \"Apply the security patch to every instance.\"",
+      "hint": "Aplique o patch de segurança em todas as instâncias.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-refactor-en-pt",
+      "front": "refactor",
+      "back": "refatorar, refatoração. No time: \"refatorar\", \"fazer um refactor\". Ex.: \"Refatore o handler antes de adicionar rotas novas.\"",
+      "hint": "Refactor the handler before adding new routes.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-refactor-pt-en",
+      "front": "refatorar, refatoração",
+      "back": "refactor. E.g. \"Refactor the handler before adding new routes.\"",
+      "hint": "Refatore o handler antes de adicionar rotas novas.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-release-en-pt",
+      "front": "release",
+      "back": "versão, lançamento · release. No time: \"a release\", \"liberar a versão\". Ex.: \"A próxima versão sai na terça.\"",
+      "hint": "The next release ships on Tuesday.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-release-pt-en",
+      "front": "versão, lançamento",
+      "back": "release. E.g. \"The next release ships on Tuesday.\"",
+      "hint": "A próxima versão sai na terça.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-rollback-en-pt",
+      "front": "rollback / roll back",
+      "back": "reversão · voltar à versão anterior · rollback. No time: \"fazer rollback\", \"dar rollback\". Ex.: \"Se os erros subirem, faça rollback do deploy.\"",
+      "hint": "Roll back the deploy if errors go up.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-rollback-pt-en",
+      "front": "reversão",
+      "back": "rollback / roll back. E.g. \"Roll back the deploy if errors go up.\"",
+      "hint": "Se os erros subirem, faça rollback do deploy.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-revert-en-pt",
+      "front": "revert",
+      "back": "reverter, desfazer · revert. No time: \"reverter o commit\", \"fazer um revert\". Ex.: \"Reverta o commit que quebrou o build.\"",
+      "hint": "Revert the commit that broke the build.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-revert-pt-en",
+      "front": "reverter, desfazer",
+      "back": "revert. E.g. \"Revert the commit that broke the build.\"",
+      "hint": "Reverta o commit que quebrou o build.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-backlog-en-pt",
+      "front": "backlog",
+      "back": "backlog · lista de pendências. No time: \"o backlog\". Quase ninguém traduz no dia a dia. Ex.: \"Coloca no backlog para a próxima sprint.\"",
+      "hint": "Add it to the backlog for next sprint.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-backlog-pt-en",
+      "front": "backlog",
+      "back": "backlog. E.g. \"Add it to the backlog for next sprint.\"",
+      "hint": "Coloca no backlog para a próxima sprint.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-sprint-en-pt",
+      "front": "sprint",
+      "back": "sprint · iteração. No time: \"a sprint\", \"nesta sprint\". Ex.: \"Nesta sprint o foco é o faturamento.\"",
+      "hint": "This sprint we focus on billing.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-sprint-pt-en",
+      "front": "sprint",
+      "back": "sprint. E.g. \"This sprint we focus on billing.\"",
+      "hint": "Nesta sprint o foco é o faturamento.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-feature-en-pt",
+      "front": "feature",
+      "back": "funcionalidade, recurso · feature. No time: \"a feature\", \"uma feature nova\". Ex.: \"A nova funcionalidade permite exportar os cartões.\"",
+      "hint": "The new feature lets users export cards.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-feature-pt-en",
+      "front": "funcionalidade, recurso",
+      "back": "feature. E.g. \"The new feature lets users export cards.\"",
+      "hint": "A nova funcionalidade permite exportar os cartões.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-requirement-en-pt",
+      "front": "requirement",
+      "back": "requisito. No time: \"requisito\", \"levantar os requisitos\". Ex.: \"Latência abaixo de 100 ms é um requisito obrigatório.\" ⚠ \"Requerimento\" é um pedido formal por escrito (a um órgão, a uma universidade). Para \"requirement\", diga \"requisito\".",
+      "hint": "Latency under 100 ms is a hard requirement.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-requirement-pt-en",
+      "front": "requisito",
+      "back": "requirement. E.g. \"Latency under 100 ms is a hard requirement.\"",
+      "hint": "Latência abaixo de 100 ms é um requisito obrigatório.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-issue-en-pt",
+      "front": "issue / ticket",
+      "back": "issue · chamado, tíquete · problema. No time: \"abrir uma issue\", \"abrir um chamado\", \"pegar o card\". Ex.: \"Abra uma issue com os passos para reproduzir.\"",
+      "hint": "Open an issue with the steps to reproduce.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-issue-pt-en",
+      "front": "issue",
+      "back": "issue / ticket. E.g. \"Open an issue with the steps to reproduce.\"",
+      "hint": "Abra uma issue com os passos para reproduzir.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-roadmap-en-pt",
+      "front": "roadmap",
+      "back": "roteiro do produto · roadmap. No time: \"o roadmap\". Ex.: \"O suporte a várias regiões está no roadmap.\"",
+      "hint": "Multi-region support is on the roadmap.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-roadmap-pt-en",
+      "front": "roteiro do produto",
+      "back": "roadmap. E.g. \"Multi-region support is on the roadmap.\"",
+      "hint": "O suporte a várias regiões está no roadmap.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-mvp-en-pt",
+      "front": "MVP (minimum viable product)",
+      "back": "produto mínimo viável (MVP). No time: \"o MVP\" (dito \"eme-vê-pê\"). Ex.: \"O nosso MVP roda numa única Lambda.\"",
+      "hint": "Our MVP runs on a single Lambda.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-mvp-pt-en",
+      "front": "produto mínimo viável (MVP)",
+      "back": "MVP (minimum viable product). E.g. \"Our MVP runs on a single Lambda.\"",
+      "hint": "O nosso MVP roda numa única Lambda.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-prototype-en-pt",
+      "front": "prototype / proof of concept (PoC)",
+      "back": "protótipo · prova de conceito (PoC). No time: \"fazer uma PoC\". Ex.: \"Primeiro faça uma prova de conceito com o Bedrock.\"",
+      "hint": "Build a proof of concept with Bedrock first.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-prototype-pt-en",
+      "front": "protótipo",
+      "back": "prototype / proof of concept (PoC). E.g. \"Build a proof of concept with Bedrock first.\"",
+      "hint": "Primeiro faça uma prova de conceito com o Bedrock.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-legacy-en-pt",
+      "front": "legacy code / legacy system",
+      "back": "código legado, sistema legado. No time: \"o legado\", \"mexer no legado\". Ex.: \"O sistema legado ainda roda no EC2.\"",
+      "hint": "The legacy system still runs on EC2.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-legacy-pt-en",
+      "front": "código legado, sistema legado",
+      "back": "legacy code / legacy system. E.g. \"The legacy system still runs on EC2.\"",
+      "hint": "O sistema legado ainda roda no EC2.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-tech-debt-en-pt",
+      "front": "technical debt (tech debt)",
+      "back": "dívida técnica. No time: \"dívida técnica\". Esse se traduz. Ex.: \"Pular os testes agora aumenta a dívida técnica.\"",
+      "hint": "Skipping tests now adds tech debt.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-tech-debt-pt-en",
+      "front": "dívida técnica",
+      "back": "technical debt (tech debt). E.g. \"Skipping tests now adds tech debt.\"",
+      "hint": "Pular os testes agora aumenta a dívida técnica.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-workaround-en-pt",
+      "front": "workaround",
+      "back": "solução alternativa, solução provisória · workaround. No time: \"um workaround\", \"uma gambiarra\". Ex.: \"Use uma solução provisória até a AWS aumentar o limite.\"",
+      "hint": "Use a workaround until AWS raises the limit.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-workaround-pt-en",
+      "front": "solução alternativa, solução provisória",
+      "back": "workaround. E.g. \"Use a workaround until AWS raises the limit.\"",
+      "hint": "Use uma solução provisória até a AWS aumentar o limite.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-edge-case-en-pt",
+      "front": "edge case / corner case",
+      "back": "caso extremo, caso limite · edge case. No time: \"um edge case\", \"caso de borda\". Ex.: \"Um bucket vazio é um caso extremo.\"",
+      "hint": "An empty bucket is an edge case.",
+      "tags": [
+        "dev",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-edge-case-pt-en",
+      "front": "caso extremo, caso limite",
+      "back": "edge case / corner case. E.g. \"An empty bucket is an edge case.\"",
+      "hint": "Um bucket vazio é um caso extremo.",
+      "tags": [
+        "dev",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-function-en-pt",
+      "front": "function",
+      "back": "função. No time: \"função\". Ex.: \"A função retorna o item do DynamoDB.\"",
+      "hint": "The function returns the item from DynamoDB.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-function-pt-en",
+      "front": "função",
+      "back": "function. E.g. \"The function returns the item from DynamoDB.\"",
+      "hint": "A função retorna o item do DynamoDB.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-method-en-pt",
+      "front": "method",
+      "back": "método. No time: \"método\". Ex.: \"Chame o método send do client.\"",
+      "hint": "Call the send method on the client.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-method-pt-en",
+      "front": "método",
+      "back": "method. E.g. \"Call the send method on the client.\"",
+      "hint": "Chame o método send do client.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-variable-en-pt",
+      "front": "variable",
+      "back": "variável. No time: \"variável\", \"variável de ambiente\". Ex.: \"Leia o nome da tabela de uma variável de ambiente.\"",
+      "hint": "Read the table name from an environment variable.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-variable-pt-en",
+      "front": "variável",
+      "back": "variable. E.g. \"Read the table name from an environment variable.\"",
+      "hint": "Leia o nome da tabela de uma variável de ambiente.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-constant-en-pt",
+      "front": "constant",
+      "back": "constante. No time: \"constante\". Ex.: \"Guarde a região numa constante.\"",
+      "hint": "Keep the region in a constant.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-constant-pt-en",
+      "front": "constante",
+      "back": "constant. E.g. \"Keep the region in a constant.\"",
+      "hint": "Guarde a região numa constante.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-loop-en-pt",
+      "front": "loop",
+      "back": "laço de repetição · loop. No time: \"um loop\", \"um laço\" (mais comum em aula). Ex.: \"O loop envia cada arquivo para o S3.\"",
+      "hint": "The loop uploads each file to S3.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-loop-pt-en",
+      "front": "laço de repetição",
+      "back": "loop. E.g. \"The loop uploads each file to S3.\"",
+      "hint": "O loop envia cada arquivo para o S3.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-array-en-pt",
+      "front": "array",
+      "back": "array · vetor. No time: \"array\", quase sempre em inglês. Em aula também \"vetor\". Ex.: \"Percorra com map o array de IDs das instâncias.\" ⚠ \"Matriz\" costuma ser uma tabela de duas dimensões. Para um array comum, diga \"array\" ou \"vetor\".",
+      "hint": "Map over the array of instance IDs.",
+      "tags": [
+        "code",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-array-pt-en",
+      "front": "array",
+      "back": "array. E.g. \"Map over the array of instance IDs.\"",
+      "hint": "Percorra com map o array de IDs das instâncias.",
+      "tags": [
+        "code",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-list-en-pt",
+      "front": "list",
+      "back": "lista. No time: \"lista\". Ex.: \"O Python retorna uma lista de nomes de buckets.\"",
+      "hint": "Python returns a list of bucket names.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-list-pt-en",
+      "front": "lista",
+      "back": "list. E.g. \"Python returns a list of bucket names.\"",
+      "hint": "O Python retorna uma lista de nomes de buckets.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-string-en-pt",
+      "front": "string",
+      "back": "string · cadeia de caracteres. No time: \"uma string\". Ex.: \"O ARN é só uma string.\"",
+      "hint": "The ARN is just a string.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-string-pt-en",
+      "front": "string",
+      "back": "string. E.g. \"The ARN is just a string.\"",
+      "hint": "O ARN é só uma string.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-integer-en-pt",
+      "front": "integer",
+      "back": "inteiro, número inteiro. No time: \"um inteiro\", \"um int\". Ex.: \"A porta tem que ser um número inteiro.\"",
+      "hint": "The port must be an integer.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-integer-pt-en",
+      "front": "inteiro, número inteiro",
+      "back": "integer. E.g. \"The port must be an integer.\"",
+      "hint": "A porta tem que ser um número inteiro.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-boolean-en-pt",
+      "front": "boolean",
+      "back": "booleano. No time: \"um booleano\". Ex.: \"Ative o versionamento com um booleano.\"",
+      "hint": "Turn on versioning with a boolean flag.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-boolean-pt-en",
+      "front": "booleano",
+      "back": "boolean. E.g. \"Turn on versioning with a boolean flag.\"",
+      "hint": "Ative o versionamento com um booleano.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-object-en-pt",
+      "front": "object",
+      "back": "objeto. No time: \"objeto\". Ex.: \"O evento é um objeto JSON.\"",
+      "hint": "The event is a JSON object.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-object-pt-en",
+      "front": "objeto",
+      "back": "object. E.g. \"The event is a JSON object.\"",
+      "hint": "O evento é um objeto JSON.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-class-en-pt",
+      "front": "class",
+      "back": "classe. No time: \"classe\". Ex.: \"Uma stack do CDK é uma classe.\"",
+      "hint": "A CDK stack is a class.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-class-pt-en",
+      "front": "classe",
+      "back": "class. E.g. \"A CDK stack is a class.\"",
+      "hint": "Uma stack do CDK é uma classe.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-parameter-en-pt",
+      "front": "parameter / argument",
+      "back": "parâmetro / argumento. No time: \"parâmetro\", \"passar como argumento\". Ex.: \"Passe o nome do bucket como argumento.\" ⚠ Em inglês, \"argument\" também é uma discussão ou briga. Em português, \"argumento\" é um raciocínio ou o enredo de um filme. No código, nas duas línguas, é o valor que você passa para uma função.",
+      "hint": "Pass the bucket name as an argument.",
+      "tags": [
+        "code",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-parameter-pt-en",
+      "front": "parâmetro / argumento",
+      "back": "parameter / argument. E.g. \"Pass the bucket name as an argument.\"",
+      "hint": "Passe o nome do bucket como argumento.",
+      "tags": [
+        "code",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-return-en-pt",
+      "front": "return (value)",
+      "back": "retornar · valor de retorno. No time: \"a função retorna\", \"o retorno da função\". Ex.: \"O handler retorna uma resposta 200.\"",
+      "hint": "The handler returns a 200 response.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-return-pt-en",
+      "front": "retornar",
+      "back": "return (value). E.g. \"The handler returns a 200 response.\"",
+      "hint": "O handler retorna uma resposta 200.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-callback-en-pt",
+      "front": "callback",
+      "back": "callback · função de retorno. No time: \"um callback\". Ex.: \"Antes o SDK recebia um callback.\"",
+      "hint": "The SDK used to take a callback.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-callback-pt-en",
+      "front": "callback",
+      "back": "callback. E.g. \"The SDK used to take a callback.\"",
+      "hint": "Antes o SDK recebia um callback.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-promise-en-pt",
+      "front": "promise",
+      "back": "promessa · promise. No time: \"uma promise\", \"resolver a promise\". Ex.: \"O client.send retorna uma promise.\"",
+      "hint": "client.send returns a promise.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-promise-pt-en",
+      "front": "promessa",
+      "back": "promise. E.g. \"client.send returns a promise.\"",
+      "hint": "O client.send retorna uma promise.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-async-en-pt",
+      "front": "async / asynchronous",
+      "back": "assíncrono. No time: \"async\", \"assíncrono\". Ex.: \"Deixe o handler async e use await na chamada.\"",
+      "hint": "Make the handler async and await the call.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-async-pt-en",
+      "front": "assíncrono",
+      "back": "async / asynchronous. E.g. \"Make the handler async and await the call.\"",
+      "hint": "Deixe o handler async e use await na chamada.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-framework-en-pt",
+      "front": "framework",
+      "back": "framework. No time: \"framework\", sempre em inglês. Ex.: \"O React é uma biblioteca, não um framework completo.\"",
+      "hint": "React is a library, not a full framework.",
+      "tags": [
+        "code",
+        "en-pt"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-framework-pt-en",
+      "front": "framework",
+      "back": "framework. E.g. \"React is a library, not a full framework.\"",
+      "hint": "O React é uma biblioteca, não um framework completo.",
+      "tags": [
+        "code",
+        "pt-en"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-library-en-pt",
+      "front": "library",
+      "back": "biblioteca · lib. No time: \"biblioteca\", \"lib\". Ex.: \"O boto3 é a biblioteca da AWS para Python.\" ⚠ \"Library\" é biblioteca. \"Livraria\" é a loja que vende livros (bookstore).",
+      "hint": "boto3 is the AWS library for Python.",
+      "tags": [
+        "code",
+        "en-pt",
+        "false-friend"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-library-pt-en",
+      "front": "biblioteca",
+      "back": "library. E.g. \"boto3 is the AWS library for Python.\"",
+      "hint": "O boto3 é a biblioteca da AWS para Python.",
+      "tags": [
+        "code",
+        "pt-en",
+        "false-friend"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-dependency-en-pt",
+      "front": "dependency",
+      "back": "dependência. No time: \"as dependências\", \"as deps\". Ex.: \"Atualize as dependências antes da release.\"",
+      "hint": "Update the dependencies before the release.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-dependency-pt-en",
+      "front": "dependência",
+      "back": "dependency. E.g. \"Update the dependencies before the release.\"",
+      "hint": "Atualize as dependências antes da release.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-package-en-pt",
+      "front": "package",
+      "back": "pacote. No time: \"pacote\" (do npm, do pip). Ex.: \"Instale o pacote com o npm.\"",
+      "hint": "Install the package with npm.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-package-pt-en",
+      "front": "pacote",
+      "back": "package. E.g. \"Install the package with npm.\"",
+      "hint": "Instale o pacote com o npm.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-module-en-pt",
+      "front": "module",
+      "back": "módulo. No time: \"módulo\". Ex.: \"Exporte o handler do módulo.\"",
+      "hint": "Export the handler from the module.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-module-pt-en",
+      "front": "módulo",
+      "back": "module. E.g. \"Export the handler from the module.\"",
+      "hint": "Exporte o handler do módulo.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-import-en-pt",
+      "front": "import",
+      "back": "importar. No time: \"importar\", \"dar import\". Ex.: \"Importe o DynamoDBClient do SDK.\"",
+      "hint": "Import DynamoDBClient from the SDK.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-import-pt-en",
+      "front": "importar",
+      "back": "import. E.g. \"Import DynamoDBClient from the SDK.\"",
+      "hint": "Importe o DynamoDBClient do SDK.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-sdk-en-pt",
+      "front": "SDK (software development kit)",
+      "back": "SDK (kit de desenvolvimento de software). No time: \"o SDK\" (masculino). Ex.: \"Use o AWS SDK para JavaScript v3.\"",
+      "hint": "Use the AWS SDK for JavaScript v3.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-sdk-pt-en",
+      "front": "SDK (kit de desenvolvimento de software)",
+      "back": "SDK (software development kit). E.g. \"Use the AWS SDK for JavaScript v3.\"",
+      "hint": "Use o AWS SDK para JavaScript v3.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-api-en-pt",
+      "front": "API",
+      "back": "API (interface de programação de aplicações). No time: \"a API\" (feminino, de \"interface\"). Ex.: \"A API retorna JSON.\"",
+      "hint": "The API returns JSON.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-api-pt-en",
+      "front": "API (interface de programação de aplicações)",
+      "back": "API. E.g. \"The API returns JSON.\"",
+      "hint": "A API retorna JSON.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-endpoint-en-pt",
+      "front": "endpoint",
+      "back": "endpoint · ponto de extremidade. No time: \"o endpoint\". Ex.: \"Chame o endpoint /progress.\"",
+      "hint": "Call the /progress endpoint.",
+      "tags": [
+        "code",
+        "en-pt"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-endpoint-pt-en",
+      "front": "endpoint",
+      "back": "endpoint. E.g. \"Call the /progress endpoint.\"",
+      "hint": "Chame o endpoint /progress.",
+      "tags": [
+        "code",
+        "pt-en"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-request-response-en-pt",
+      "front": "request / response",
+      "back": "requisição, solicitação / resposta. No time: \"a requisição\", \"a request\". Ex.: \"A requisição deu timeout depois de 30 segundos.\"",
+      "hint": "The request timed out after 30 seconds.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-request-response-pt-en",
+      "front": "requisição, solicitação / resposta",
+      "back": "request / response. E.g. \"The request timed out after 30 seconds.\"",
+      "hint": "A requisição deu timeout depois de 30 segundos.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-runtime-en-pt",
+      "front": "runtime",
+      "back": "runtime · ambiente de execução. No time: \"o runtime\" (o da Lambda: Node.js, Python, Java). Ex.: \"Escolha o runtime do Node.js 24.\" ⚠ \"Tempo de execução\" também traduz \"runtime\" no sentido de \"enquanto o programa roda\", como em \"erro em tempo de execução\".",
+      "hint": "Pick the Node.js 24 runtime.",
+      "tags": [
+        "code",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-runtime-pt-en",
+      "front": "runtime",
+      "back": "runtime. E.g. \"Pick the Node.js 24 runtime.\"",
+      "hint": "Escolha o runtime do Node.js 24.",
+      "tags": [
+        "code",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-compile-en-pt",
+      "front": "compile / compiler",
+      "back": "compilar / compilador. No time: \"compilar\". Ex.: \"O TypeScript é compilado para JavaScript.\"",
+      "hint": "TypeScript compiles to JavaScript.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-compile-pt-en",
+      "front": "compilar / compilador",
+      "back": "compile / compiler. E.g. \"TypeScript compiles to JavaScript.\"",
+      "hint": "O TypeScript é compilado para JavaScript.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-syntax-en-pt",
+      "front": "syntax error",
+      "back": "erro de sintaxe. No time: \"erro de sintaxe\". Ex.: \"Um colchete faltando causa um erro de sintaxe.\"",
+      "hint": "A missing bracket causes a syntax error.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-syntax-pt-en",
+      "front": "erro de sintaxe",
+      "back": "syntax error. E.g. \"A missing bracket causes a syntax error.\"",
+      "hint": "Um colchete faltando causa um erro de sintaxe.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-exception-en-pt",
+      "front": "exception / throw / catch",
+      "back": "exceção / lançar / capturar. No time: \"estourou uma exceção\", \"tratar a exceção\". Ex.: \"Capture a ConditionalCheckFailedException e tente de novo.\" ⚠ \"Catch\" é capturar. Não confunda com \"cachear\", que no time quer dizer guardar em cache.",
+      "hint": "Catch ConditionalCheckFailedException and retry.",
+      "tags": [
+        "code",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-exception-pt-en",
+      "front": "exceção / lançar / capturar",
+      "back": "exception / throw / catch. E.g. \"Catch ConditionalCheckFailedException and retry.\"",
+      "hint": "Capture a ConditionalCheckFailedException e tente de novo.",
+      "tags": [
+        "code",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-comment-en-pt",
+      "front": "comment (in code)",
+      "back": "comentário. No time: \"comentário\", \"comentar o código\". Ex.: \"Adicione um comentário explicando a nova tentativa.\"",
+      "hint": "Add a comment explaining the retry.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-comment-pt-en",
+      "front": "comentário",
+      "back": "comment (in code). E.g. \"Add a comment explaining the retry.\"",
+      "hint": "Adicione um comentário explicando a nova tentativa.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-linter-en-pt",
+      "front": "linter / lint",
+      "back": "linter · analisador estático de código. No time: \"rodar o lint\", \"o linter reclamou\". Ex.: \"O linter aponta os imports que não são usados.\"",
+      "hint": "The linter flags unused imports.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-linter-pt-en",
+      "front": "linter",
+      "back": "linter / lint. E.g. \"The linter flags unused imports.\"",
+      "hint": "O linter aponta os imports que não são usados.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-type-en-pt",
+      "front": "type / typed",
+      "back": "tipo / tipagem. No time: \"tipagem forte\", \"tipar\". Ex.: \"O TypeScript adiciona tipos ao JavaScript.\"",
+      "hint": "TypeScript adds types to JavaScript.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-type-pt-en",
+      "front": "tipo / tipagem",
+      "back": "type / typed. E.g. \"TypeScript adds types to JavaScript.\"",
+      "hint": "O TypeScript adiciona tipos ao JavaScript.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-script-en-pt",
+      "front": "script",
+      "back": "script. No time: \"script\". Ex.: \"Rode o script de deploy na raiz do repo.\"",
+      "hint": "Run the deploy script from the repo root.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-script-pt-en",
+      "front": "script",
+      "back": "script. E.g. \"Run the deploy script from the repo root.\"",
+      "hint": "Rode o script de deploy na raiz do repo.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-run-execute-en-pt",
+      "front": "run / execute",
+      "back": "executar · rodar. No time: \"rodar o script\", \"rodar os testes\". Ex.: \"Rode os testes antes de fazer push.\"",
+      "hint": "Run the tests before you push.",
+      "tags": [
+        "code",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-run-execute-pt-en",
+      "front": "executar",
+      "back": "run / execute. E.g. \"Run the tests before you push.\"",
+      "hint": "Rode os testes antes de fazer push.",
+      "tags": [
+        "code",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-pipeline-en-pt",
+      "front": "pipeline",
+      "back": "pipeline. No time: \"o pipeline quebrou\", \"rodar o pipeline\". Ex.: \"O pipeline roda os testes e depois faz o deploy.\"",
+      "hint": "The pipeline runs the tests, then deploys.",
+      "tags": [
+        "devops",
+        "en-pt"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-pipeline-pt-en",
+      "front": "pipeline",
+      "back": "pipeline. E.g. \"The pipeline runs the tests, then deploys.\"",
+      "hint": "O pipeline roda os testes e depois faz o deploy.",
+      "tags": [
+        "devops",
+        "pt-en"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-ci-en-pt",
+      "front": "continuous integration (CI)",
+      "back": "integração contínua (CI). No time: \"passar na CI\", \"a CI tá vermelha\". Ex.: \"A integração contínua roda em cada pull request.\"",
+      "hint": "CI runs on every pull request.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-ci-pt-en",
+      "front": "integração contínua (CI)",
+      "back": "continuous integration (CI). E.g. \"CI runs on every pull request.\"",
+      "hint": "A integração contínua roda em cada pull request.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-cd-en-pt",
+      "front": "continuous delivery / deployment (CD)",
+      "back": "entrega contínua · implantação contínua (CD). No time: \"CI/CD\" (dito em inglês, \"si-ai si-di\", ou em português, \"cê-i cê-dê\"). Ex.: \"Com entrega contínua, a main está sempre pronta para o deploy.\"",
+      "hint": "With CD, main is always ready to deploy.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-cd-pt-en",
+      "front": "entrega contínua",
+      "back": "continuous delivery / deployment (CD). E.g. \"With CD, main is always ready to deploy.\"",
+      "hint": "Com entrega contínua, a main está sempre pronta para o deploy.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-environment-en-pt",
+      "front": "environment",
+      "back": "ambiente. No time: \"ambiente de homologação\", \"subir no ambiente de dev\". Ex.: \"Teste primeiro no ambiente de homologação.\"",
+      "hint": "Test it in the staging environment first.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-environment-pt-en",
+      "front": "ambiente",
+      "back": "environment. E.g. \"Test it in the staging environment first.\"",
+      "hint": "Teste primeiro no ambiente de homologação.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-production-en-pt",
+      "front": "production (prod)",
+      "back": "produção. No time: \"subir pra prod\", \"em produção\". Ex.: \"Nunca teste em produção.\"",
+      "hint": "Never test in production.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-production-pt-en",
+      "front": "produção",
+      "back": "production (prod). E.g. \"Never test in production.\"",
+      "hint": "Nunca teste em produção.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-staging-en-pt",
+      "front": "staging",
+      "back": "homologação · staging. No time: \"homologação\", \"homolog\", \"HML\". \"Staging\" também se ouve em times que falam muito inglês. Ex.: \"A homologação é uma cópia da produção.\"",
+      "hint": "Staging mirrors production.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-staging-pt-en",
+      "front": "homologação",
+      "back": "staging. E.g. \"Staging mirrors production.\"",
+      "hint": "A homologação é uma cópia da produção.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-dev-env-en-pt",
+      "front": "development environment (dev)",
+      "back": "ambiente de desenvolvimento. No time: \"em dev\", \"rodando local\". Ex.: \"Funciona em dev, mas não em produção.\"",
+      "hint": "It works in dev but not in prod.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-dev-env-pt-en",
+      "front": "ambiente de desenvolvimento",
+      "back": "development environment (dev). E.g. \"It works in dev but not in prod.\"",
+      "hint": "Funciona em dev, mas não em produção.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-container-en-pt",
+      "front": "container",
+      "back": "contêiner · container. No time: \"subir um container\". Ex.: \"A aplicação roda em um contêiner no ECS.\"",
+      "hint": "The app runs in a container on ECS.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-container-pt-en",
+      "front": "contêiner",
+      "back": "container. E.g. \"The app runs in a container on ECS.\"",
+      "hint": "A aplicação roda em um contêiner no ECS.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-image-en-pt",
+      "front": "image (container image)",
+      "back": "imagem (de contêiner). No time: \"a imagem do Docker\", \"buildar a imagem\". Ex.: \"Envie a imagem para o Amazon ECR.\"",
+      "hint": "Push the image to Amazon ECR.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-image-pt-en",
+      "front": "imagem (de contêiner)",
+      "back": "image (container image). E.g. \"Push the image to Amazon ECR.\"",
+      "hint": "Envie a imagem para o Amazon ECR.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-orchestration-en-pt",
+      "front": "orchestration",
+      "back": "orquestração. No time: \"orquestrador\", \"orquestração de containers\". Ex.: \"O Kubernetes cuida da orquestração dos contêineres.\"",
+      "hint": "Kubernetes handles container orchestration.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-orchestration-pt-en",
+      "front": "orquestração",
+      "back": "orchestration. E.g. \"Kubernetes handles container orchestration.\"",
+      "hint": "O Kubernetes cuida da orquestração dos contêineres.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-cluster-en-pt",
+      "front": "cluster",
+      "back": "cluster. No time: \"o cluster\". Ex.: \"O cluster do EKS tem três nós.\"",
+      "hint": "The EKS cluster has three nodes.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-cluster-pt-en",
+      "front": "cluster",
+      "back": "cluster. E.g. \"The EKS cluster has three nodes.\"",
+      "hint": "O cluster do EKS tem três nós.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-rollout-en-pt",
+      "front": "rollout / gradual rollout",
+      "back": "liberação gradual · rollout. No time: \"fazer o rollout\", \"liberar aos poucos\". Ex.: \"Primeiro liberamos para 10% dos usuários.\"",
+      "hint": "We roll out to 10% of users first.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-rollout-pt-en",
+      "front": "liberação gradual",
+      "back": "rollout / gradual rollout. E.g. \"We roll out to 10% of users first.\"",
+      "hint": "Primeiro liberamos para 10% dos usuários.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-blue-green-en-pt",
+      "front": "blue/green deployment",
+      "back": "implantação azul/verde. No time: \"blue/green\", quase sempre em inglês. Ex.: \"O CodeDeploy permite implantações azul/verde.\"",
+      "hint": "CodeDeploy supports blue/green deployments.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-blue-green-pt-en",
+      "front": "implantação azul/verde",
+      "back": "blue/green deployment. E.g. \"CodeDeploy supports blue/green deployments.\"",
+      "hint": "O CodeDeploy permite implantações azul/verde.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-canary-en-pt",
+      "front": "canary release",
+      "back": "implantação canário · canary. No time: \"um canary\". Ex.: \"Mande 5% do tráfego para o canary.\"",
+      "hint": "Send 5% of traffic to the canary.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-canary-pt-en",
+      "front": "implantação canário",
+      "back": "canary release. E.g. \"Send 5% of traffic to the canary.\"",
+      "hint": "Mande 5% do tráfego para o canary.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-feature-flag-en-pt",
+      "front": "feature flag / toggle",
+      "back": "feature flag · chave de funcionalidade. No time: \"colocar atrás de uma flag\". Ex.: \"Esconda a página nova atrás de uma feature flag.\"",
+      "hint": "Hide the new page behind a feature flag.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-feature-flag-pt-en",
+      "front": "feature flag",
+      "back": "feature flag / toggle. E.g. \"Hide the new page behind a feature flag.\"",
+      "hint": "Esconda a página nova atrás de uma feature flag.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-iac-en-pt",
+      "front": "infrastructure as code (IaC)",
+      "back": "infraestrutura como código (IaC). No time: \"infra como código\". Ex.: \"Definimos tudo com infraestrutura como código no CDK.\"",
+      "hint": "We define everything with IaC in CDK.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-iac-pt-en",
+      "front": "infraestrutura como código (IaC)",
+      "back": "infrastructure as code (IaC). E.g. \"We define everything with IaC in CDK.\"",
+      "hint": "Definimos tudo com infraestrutura como código no CDK.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-provision-en-pt",
+      "front": "provision",
+      "back": "provisionar. No time: \"subir\" recursos, \"provisionar\". Ex.: \"O Terraform provisiona a VPC.\" ⚠ \"Provisionar\" em TI é criar recursos. Não tem nada a ver com \"provisão\" de dinheiro na contabilidade.",
+      "hint": "Terraform provisions the VPC.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-provision-pt-en",
+      "front": "provisionar",
+      "back": "provision. E.g. \"Terraform provisions the VPC.\"",
+      "hint": "O Terraform provisiona a VPC.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-monitoring-en-pt",
+      "front": "monitoring",
+      "back": "monitoramento. No time: \"monitoramento\", \"olhar o dashboard\". Ex.: \"Configure o monitoramento antes do lançamento.\"",
+      "hint": "Set up monitoring before the launch.",
+      "tags": [
+        "devops",
+        "en-pt"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-monitoring-pt-en",
+      "front": "monitoramento",
+      "back": "monitoring. E.g. \"Set up monitoring before the launch.\"",
+      "hint": "Configure o monitoramento antes do lançamento.",
+      "tags": [
+        "devops",
+        "pt-en"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-log-en-pt",
+      "front": "log / logging",
+      "back": "log · registro. No time: \"olhar os logs\", \"logar o erro\". Ex.: \"Veja os logs da Lambda no CloudWatch.\" ⚠ \"Logar\" tem dois sentidos no time: escrever no log (\"logar o erro\") e entrar num sistema (\"logar no console\"). Num documento, use \"registrar\" e \"fazer login\".",
+      "hint": "Check the Lambda logs in CloudWatch.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-log-pt-en",
+      "front": "log",
+      "back": "log / logging. E.g. \"Check the Lambda logs in CloudWatch.\"",
+      "hint": "Veja os logs da Lambda no CloudWatch.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-alert-en-pt",
+      "front": "alert / alarm",
+      "back": "alerta · alarme. No time: \"disparou um alerta\", \"o alarme do CloudWatch\". Ex.: \"O alarme dispara quando os erros passam de 1%.\"",
+      "hint": "The alarm fires when errors go over 1%.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-alert-pt-en",
+      "front": "alerta",
+      "back": "alert / alarm. E.g. \"The alarm fires when errors go over 1%.\"",
+      "hint": "O alarme dispara quando os erros passam de 1%.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-on-call-en-pt",
+      "front": "on-call",
+      "back": "plantão · sobreaviso. No time: \"estar de plantão\", \"on-call\". Ex.: \"Quem está de plantão neste fim de semana?\"",
+      "hint": "Who is on call this weekend?",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-on-call-pt-en",
+      "front": "plantão",
+      "back": "on-call. E.g. \"Who is on call this weekend?\"",
+      "hint": "Quem está de plantão neste fim de semana?",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-incident-en-pt",
+      "front": "incident",
+      "back": "incidente. No time: \"abrir um incidente\", \"deu ruim em prod\". Ex.: \"Abrimos um incidente por causa dos erros no login.\" ⚠ \"Incidente\" em TI é uma falha que afeta o serviço. Não é qualquer \"chamado\": um pedido de acesso é uma solicitação, não um incidente.",
+      "hint": "We opened an incident for the login errors.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-incident-pt-en",
+      "front": "incidente",
+      "back": "incident. E.g. \"We opened an incident for the login errors.\"",
+      "hint": "Abrimos um incidente por causa dos erros no login.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-outage-en-pt",
+      "front": "outage / downtime",
+      "back": "indisponibilidade · queda. No time: \"o sistema caiu\", \"ficou fora do ar\". Ex.: \"A indisponibilidade durou vinte minutos.\"",
+      "hint": "The outage lasted twenty minutes.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-outage-pt-en",
+      "front": "indisponibilidade",
+      "back": "outage / downtime. E.g. \"The outage lasted twenty minutes.\"",
+      "hint": "A indisponibilidade durou vinte minutos.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-postmortem-en-pt",
+      "front": "postmortem",
+      "back": "análise pós-incidente · postmortem. No time: \"escrever o postmortem\". Ex.: \"A análise pós-incidente aponta o processo, não uma pessoa.\"",
+      "hint": "The postmortem blames the process, not a person.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-postmortem-pt-en",
+      "front": "análise pós-incidente",
+      "back": "postmortem. E.g. \"The postmortem blames the process, not a person.\"",
+      "hint": "A análise pós-incidente aponta o processo, não uma pessoa.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-uptime-en-pt",
+      "front": "uptime / availability",
+      "back": "disponibilidade · tempo no ar. No time: \"uptime\", \"disponibilidade de três noves\". Ex.: \"Nossa disponibilidade no mês passado foi de 99,95%.\" ⚠ Em português, o número leva vírgula: 99,95%. Em inglês, ponto: 99.95%.",
+      "hint": "Our uptime last month was 99.95%.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-uptime-pt-en",
+      "front": "disponibilidade",
+      "back": "uptime / availability. E.g. \"Our uptime last month was 99.95%.\"",
+      "hint": "Nossa disponibilidade no mês passado foi de 99,95%.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-sla-en-pt",
+      "front": "SLA (service level agreement)",
+      "back": "acordo de nível de serviço (SLA). No time: \"o SLA\" (masculino), \"estourou o SLA\". Ex.: \"O SLA garante 99,9% de disponibilidade.\"",
+      "hint": "The SLA promises 99.9% availability.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-sla-pt-en",
+      "front": "acordo de nível de serviço (SLA)",
+      "back": "SLA (service level agreement). E.g. \"The SLA promises 99.9% availability.\"",
+      "hint": "O SLA garante 99,9% de disponibilidade.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-hotfix-prod-en-pt",
+      "front": "it's on fire / firefighting",
+      "back": "apagar incêndio. No time: \"tô apagando incêndio\", \"tá pegando fogo em prod\". Ex.: \"Passei o dia apagando incêndio em produção.\"",
+      "hint": "I spent the day firefighting in prod.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-hotfix-prod-pt-en",
+      "front": "apagar incêndio",
+      "back": "it's on fire / firefighting. E.g. \"I spent the day firefighting in prod.\"",
+      "hint": "Passei o dia apagando incêndio em produção.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-artifact-en-pt",
+      "front": "artifact (build artifact)",
+      "back": "artefato. No time: \"o artefato do build\". Ex.: \"O pipeline guarda o artefato no S3.\"",
+      "hint": "The pipeline stores the artifact in S3.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-artifact-pt-en",
+      "front": "artefato",
+      "back": "artifact (build artifact). E.g. \"The pipeline stores the artifact in S3.\"",
+      "hint": "O pipeline guarda o artefato no S3.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-cache-en-pt",
+      "front": "cache / invalidate",
+      "back": "cache · invalidar. No time: \"limpar o cache\", \"invalidar o CloudFront\". Ex.: \"Invalide o cache do CloudFront depois do deploy.\"",
+      "hint": "Invalidate the CloudFront cache after the deploy.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-cache-pt-en",
+      "front": "cache",
+      "back": "cache / invalidate. E.g. \"Invalidate the CloudFront cache after the deploy.\"",
+      "hint": "Invalide o cache do CloudFront depois do deploy.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-config-en-pt",
+      "front": "configuration / settings",
+      "back": "configuração · configurações. No time: \"mexer na config\", \"as configs\". Ex.: \"Mantenha a configuração fora do código.\"",
+      "hint": "Keep the configuration out of the code.",
+      "tags": [
+        "devops",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-config-pt-en",
+      "front": "configuração",
+      "back": "configuration / settings. E.g. \"Keep the configuration out of the code.\"",
+      "hint": "Mantenha a configuração fora do código.",
+      "tags": [
+        "devops",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-cloud-en-pt",
+      "front": "the cloud / cloud computing",
+      "back": "nuvem · computação em nuvem. No time: \"subir pra nuvem\", \"tá na cloud\". Ex.: \"Levamos os relatórios para a nuvem.\"",
+      "hint": "We moved the reports to the cloud.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-cloud-pt-en",
+      "front": "nuvem",
+      "back": "the cloud / cloud computing. E.g. \"We moved the reports to the cloud.\"",
+      "hint": "Levamos os relatórios para a nuvem.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-region-en-pt",
+      "front": "Region",
+      "back": "Região. No time: \"a região\", \"subir em us-east-1\". Ex.: \"Implante a pilha na Região de São Paulo.\"",
+      "hint": "Deploy the stack to the São Paulo Region.",
+      "tags": [
+        "cloud",
+        "en-pt"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-region-pt-en",
+      "front": "Região",
+      "back": "Region. E.g. \"Deploy the stack to the São Paulo Region.\"",
+      "hint": "Implante a pilha na Região de São Paulo.",
+      "tags": [
+        "cloud",
+        "pt-en"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-az-en-pt",
+      "front": "Availability Zone (AZ)",
+      "back": "zona de disponibilidade. No time: \"AZ\" (dito \"a-zê\" ou em inglês). Ex.: \"Distribua as instâncias em duas zonas de disponibilidade.\"",
+      "hint": "Spread the instances across two AZs.",
+      "tags": [
+        "cloud",
+        "en-pt"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-az-pt-en",
+      "front": "zona de disponibilidade",
+      "back": "Availability Zone (AZ). E.g. \"Spread the instances across two AZs.\"",
+      "hint": "Distribua as instâncias em duas zonas de disponibilidade.",
+      "tags": [
+        "cloud",
+        "pt-en"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-edge-location-en-pt",
+      "front": "edge location",
+      "back": "local da borda · edge location. No time: \"edge\", \"edge location\". Ex.: \"O CloudFront entrega as imagens a partir de uma edge location.\"",
+      "hint": "CloudFront serves the images from an edge location.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-edge-location-pt-en",
+      "front": "local da borda",
+      "back": "edge location. E.g. \"CloudFront serves the images from an edge location.\"",
+      "hint": "O CloudFront entrega as imagens a partir de uma edge location.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-bucket-en-pt",
+      "front": "bucket (S3)",
+      "back": "bucket. No time: \"o bucket\". Ex.: \"O nome do bucket precisa ser único em toda a AWS.\" ⚠ Não traduza \"bucket\" como \"balde\" num documento. A AWS em português diz \"bucket\".",
+      "hint": "Bucket names must be unique across all of AWS.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "false-friend"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-bucket-pt-en",
+      "front": "bucket",
+      "back": "bucket (S3). E.g. \"Bucket names must be unique across all of AWS.\"",
+      "hint": "O nome do bucket precisa ser único em toda a AWS.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "false-friend"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-object-s3-en-pt",
+      "front": "object (S3) / key",
+      "back": "objeto · chave. No time: \"o arquivo no S3\", \"a key\". Ex.: \"A chave é reports/2026/june.csv.\"",
+      "hint": "The key is reports/2026/june.csv.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-object-s3-pt-en",
+      "front": "objeto",
+      "back": "object (S3) / key. E.g. \"The key is reports/2026/june.csv.\"",
+      "hint": "A chave é reports/2026/june.csv.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-instance-en-pt",
+      "front": "instance (EC2)",
+      "back": "instância. No time: \"a instância\", \"subir uma máquina\". Ex.: \"Pare as instâncias de teste à noite.\" ⚠ \"Instância\" no dia a dia lembra processo judicial (\"primeira instância\"). Em TI, é uma cópia de um servidor em execução.",
+      "hint": "Stop the test instances at night.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "false-friend"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-instance-pt-en",
+      "front": "instância",
+      "back": "instance (EC2). E.g. \"Stop the test instances at night.\"",
+      "hint": "Pare as instâncias de teste à noite.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "false-friend"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-vm-en-pt",
+      "front": "virtual machine (VM)",
+      "back": "máquina virtual (VM). No time: \"a VM\" (feminino). Ex.: \"Cada instância é uma máquina virtual.\"",
+      "hint": "Each instance is a virtual machine.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-vm-pt-en",
+      "front": "máquina virtual (VM)",
+      "back": "virtual machine (VM). E.g. \"Each instance is a virtual machine.\"",
+      "hint": "Cada instância é uma máquina virtual.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-server-en-pt",
+      "front": "server",
+      "back": "servidor. No time: \"o servidor\", \"a máquina\". Ex.: \"O servidor antigo ainda roda os relatórios.\"",
+      "hint": "The old server still runs the reports.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-server-pt-en",
+      "front": "servidor",
+      "back": "server. E.g. \"The old server still runs the reports.\"",
+      "hint": "O servidor antigo ainda roda os relatórios.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-serverless-en-pt",
+      "front": "serverless",
+      "back": "sem servidor · serverless. No time: \"serverless\". Ex.: \"A API é toda sem servidor.\" ⚠ \"Sem servidor\" não quer dizer que não existe servidor. Quer dizer que você não cuida dele.",
+      "hint": "The API is fully serverless.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "false-friend"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-serverless-pt-en",
+      "front": "sem servidor",
+      "back": "serverless. E.g. \"The API is fully serverless.\"",
+      "hint": "A API é toda sem servidor.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "false-friend"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-lambda-function-en-pt",
+      "front": "Lambda function",
+      "back": "função do Lambda · função Lambda. No time: \"a Lambda\" (feminino, por \"função\"). Ex.: \"A função Lambda redimensiona cada imagem.\"",
+      "hint": "The Lambda function resizes each image.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-lambda-function-pt-en",
+      "front": "função do Lambda",
+      "back": "Lambda function. E.g. \"The Lambda function resizes each image.\"",
+      "hint": "A função Lambda redimensiona cada imagem.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-load-balancer-en-pt",
+      "front": "load balancer",
+      "back": "balanceador de carga. No time: \"o load balancer\", \"o ALB\". Ex.: \"O balanceador de carga só manda tráfego para instâncias saudáveis.\"",
+      "hint": "The load balancer sends traffic to healthy instances only.",
+      "tags": [
+        "cloud",
+        "en-pt"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-load-balancer-pt-en",
+      "front": "balanceador de carga",
+      "back": "load balancer. E.g. \"The load balancer sends traffic to healthy instances only.\"",
+      "hint": "O balanceador de carga só manda tráfego para instâncias saudáveis.",
+      "tags": [
+        "cloud",
+        "pt-en"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-scaling-en-pt",
+      "front": "scaling / scale out / scale up",
+      "back": "escalabilidade · escalar. No time: \"escalar horizontalmente\", \"o Auto Scaling\". Ex.: \"O grupo escala horizontalmente quando a CPU passa de 70%.\" ⚠ \"Escalar\" um sistema é aumentar a capacidade. \"Escalar\" um problema é passá-lo para alguém acima. O contexto decide.",
+      "hint": "The group scales out when CPU goes over 70%.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "false-friend"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-scaling-pt-en",
+      "front": "escalabilidade",
+      "back": "scaling / scale out / scale up. E.g. \"The group scales out when CPU goes over 70%.\"",
+      "hint": "O grupo escala horizontalmente quando a CPU passa de 70%.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "false-friend"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-high-availability-en-pt",
+      "front": "high availability (HA)",
+      "back": "alta disponibilidade. No time: \"alta disponibilidade\", \"multi-AZ\". Ex.: \"Rode o banco em duas AZs para ter alta disponibilidade.\"",
+      "hint": "Run the database in two AZs for high availability.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-high-availability-pt-en",
+      "front": "alta disponibilidade",
+      "back": "high availability (HA). E.g. \"Run the database in two AZs for high availability.\"",
+      "hint": "Rode o banco em duas AZs para ter alta disponibilidade.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-fault-tolerance-en-pt",
+      "front": "fault tolerance",
+      "back": "tolerância a falhas. No time: \"tolerante a falhas\". Ex.: \"Tolerância a falhas custa mais que alta disponibilidade.\"",
+      "hint": "Fault tolerance costs more than high availability.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-fault-tolerance-pt-en",
+      "front": "tolerância a falhas",
+      "back": "fault tolerance. E.g. \"Fault tolerance costs more than high availability.\"",
+      "hint": "Tolerância a falhas custa mais que alta disponibilidade.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-disaster-recovery-en-pt",
+      "front": "disaster recovery (DR)",
+      "back": "recuperação de desastres. No time: \"o DR\", \"plano de contingência\". Ex.: \"Nosso plano de recuperação de desastres copia os backups para outra Região.\"",
+      "hint": "Our disaster recovery plan copies backups to another Region.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-disaster-recovery-pt-en",
+      "front": "recuperação de desastres",
+      "back": "disaster recovery (DR). E.g. \"Our disaster recovery plan copies backups to another Region.\"",
+      "hint": "Nosso plano de recuperação de desastres copia os backups para outra Região.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-iam-role-en-pt",
+      "front": "IAM role",
+      "back": "perfil do IAM · função do IAM. No time: \"a role da Lambda\". Ex.: \"Dê à Lambda uma role que possa ler a tabela.\" ⚠ Na AWS em português, \"função do IAM\" é uma role, não uma função de código. Para não confundir, o time diz \"role\".",
+      "hint": "Give the Lambda a role that can read the table.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "false-friend"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-iam-role-pt-en",
+      "front": "perfil do IAM",
+      "back": "IAM role. E.g. \"Give the Lambda a role that can read the table.\"",
+      "hint": "Dê à Lambda uma role que possa ler a tabela.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "false-friend"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-policy-en-pt",
+      "front": "policy (IAM)",
+      "back": "política. No time: \"a policy\", \"anexar uma policy\". Ex.: \"A política permite s3:GetObject em um bucket.\" ⚠ \"Política\" aqui é uma regra de acesso, não \"politics\". Política partidária nada tem a ver com o IAM.",
+      "hint": "The policy allows s3:GetObject on one bucket.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "false-friend"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-policy-pt-en",
+      "front": "política",
+      "back": "policy (IAM). E.g. \"The policy allows s3:GetObject on one bucket.\"",
+      "hint": "A política permite s3:GetObject em um bucket.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "false-friend"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-vpc-en-pt",
+      "front": "VPC (virtual private cloud)",
+      "back": "VPC (nuvem privada virtual). No time: \"a VPC\" (feminino, por \"nuvem\"). Ex.: \"O banco fica numa sub-rede privada da VPC.\"",
+      "hint": "The database lives in a private subnet of the VPC.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-vpc-pt-en",
+      "front": "VPC (nuvem privada virtual)",
+      "back": "VPC (virtual private cloud). E.g. \"The database lives in a private subnet of the VPC.\"",
+      "hint": "O banco fica numa sub-rede privada da VPC.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-subnet-en-pt",
+      "front": "subnet",
+      "back": "sub-rede. No time: \"a subnet privada\". Ex.: \"Coloque o banco numa sub-rede privada.\"",
+      "hint": "Put the database in a private subnet.",
+      "tags": [
+        "cloud",
+        "en-pt"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-subnet-pt-en",
+      "front": "sub-rede",
+      "back": "subnet. E.g. \"Put the database in a private subnet.\"",
+      "hint": "Coloque o banco numa sub-rede privada.",
+      "tags": [
+        "cloud",
+        "pt-en"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-security-group-en-pt",
+      "front": "security group",
+      "back": "grupo de segurança. No time: \"o security group\", \"abrir a porta no SG\". Ex.: \"Libere a porta 443 no grupo de segurança.\"",
+      "hint": "Open port 443 in the security group.",
+      "tags": [
+        "cloud",
+        "en-pt"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-security-group-pt-en",
+      "front": "grupo de segurança",
+      "back": "security group. E.g. \"Open port 443 in the security group.\"",
+      "hint": "Libere a porta 443 no grupo de segurança.",
+      "tags": [
+        "cloud",
+        "pt-en"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-gateway-en-pt",
+      "front": "gateway (internet / NAT / API)",
+      "back": "gateway. No time: \"o internet gateway\", \"o NAT\", \"o API Gateway\". Ex.: \"As sub-redes privadas acessam a internet por um NAT gateway.\"",
+      "hint": "Private subnets reach the internet through a NAT gateway.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-gateway-pt-en",
+      "front": "gateway",
+      "back": "gateway (internet / NAT / API). E.g. \"Private subnets reach the internet through a NAT gateway.\"",
+      "hint": "As sub-redes privadas acessam a internet por um NAT gateway.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-cdn-en-pt",
+      "front": "CDN (content delivery network)",
+      "back": "rede de distribuição de conteúdo (CDN). No time: \"a CDN\" (feminino, por \"rede\"). Ex.: \"O CloudFront é a CDN da AWS.\"",
+      "hint": "CloudFront is the AWS CDN.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-cdn-pt-en",
+      "front": "rede de distribuição de conteúdo (CDN)",
+      "back": "CDN (content delivery network). E.g. \"CloudFront is the AWS CDN.\"",
+      "hint": "O CloudFront é a CDN da AWS.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-dns-en-pt",
+      "front": "DNS / domain / record",
+      "back": "DNS · domínio · registro. No time: \"apontar o domínio\", \"o registro no Route 53\". Ex.: \"Crie um registro DNS que aponte para o CloudFront.\"",
+      "hint": "Add a DNS record that points to CloudFront.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-dns-pt-en",
+      "front": "DNS",
+      "back": "DNS / domain / record. E.g. \"Add a DNS record that points to CloudFront.\"",
+      "hint": "Crie um registro DNS que aponte para o CloudFront.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-storage-en-pt",
+      "front": "storage",
+      "back": "armazenamento. No time: \"storage\", \"espaço\". Ex.: \"O S3 é armazenamento de objetos.\"",
+      "hint": "S3 is object storage.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-storage-pt-en",
+      "front": "armazenamento",
+      "back": "storage. E.g. \"S3 is object storage.\"",
+      "hint": "O S3 é armazenamento de objetos.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-compute-en-pt",
+      "front": "compute",
+      "back": "computação. No time: \"compute\". Ex.: \"O EC2 e o Lambda são serviços de computação.\"",
+      "hint": "EC2 and Lambda are compute services.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-compute-pt-en",
+      "front": "computação",
+      "back": "compute. E.g. \"EC2 and Lambda are compute services.\"",
+      "hint": "O EC2 e o Lambda são serviços de computação.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-managed-service-en-pt",
+      "front": "managed service",
+      "back": "serviço gerenciado. No time: \"gerenciado\". Ex.: \"O RDS é um serviço de banco de dados gerenciado.\"",
+      "hint": "RDS is a managed database service.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-managed-service-pt-en",
+      "front": "serviço gerenciado",
+      "back": "managed service. E.g. \"RDS is a managed database service.\"",
+      "hint": "O RDS é um serviço de banco de dados gerenciado.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-shared-responsibility-en-pt",
+      "front": "shared responsibility model",
+      "back": "modelo de responsabilidade compartilhada. No time: \"isso é responsabilidade nossa, não da AWS\". Ex.: \"No modelo de responsabilidade compartilhada, as permissões do bucket são responsabilidade sua.\"",
+      "hint": "Under the shared responsibility model, bucket permissions are your job.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-shared-responsibility-pt-en",
+      "front": "modelo de responsabilidade compartilhada",
+      "back": "shared responsibility model. E.g. \"Under the shared responsibility model, bucket permissions are your job.\"",
+      "hint": "No modelo de responsabilidade compartilhada, as permissões do bucket são responsabilidade sua.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-pay-as-you-go-en-pt",
+      "front": "pay-as-you-go / on-demand",
+      "back": "pagamento conforme o uso · sob demanda. No time: \"on-demand\", \"paga pelo que usa\". Ex.: \"As instâncias sob demanda custam mais, mas não exigem compromisso.\"",
+      "hint": "On-demand instances cost more but need no commitment.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-pay-as-you-go-pt-en",
+      "front": "pagamento conforme o uso",
+      "back": "pay-as-you-go / on-demand. E.g. \"On-demand instances cost more but need no commitment.\"",
+      "hint": "As instâncias sob demanda custam mais, mas não exigem compromisso.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-reserved-spot-en-pt",
+      "front": "Reserved Instances / Spot Instances",
+      "back": "instâncias reservadas · instâncias spot. No time: \"rodar em spot\", \"comprar reserva\". Ex.: \"Rode os processamentos em lote em instâncias spot.\"",
+      "hint": "Run the batch jobs on Spot Instances.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-reserved-spot-pt-en",
+      "front": "instâncias reservadas",
+      "back": "Reserved Instances / Spot Instances. E.g. \"Run the batch jobs on Spot Instances.\"",
+      "hint": "Rode os processamentos em lote em instâncias spot.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-console-en-pt",
+      "front": "console (AWS Management Console)",
+      "back": "console. No time: \"entrar no console\", \"pelo console\". Ex.: \"Confira o alarme no console.\"",
+      "hint": "Check the alarm in the console.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-console-pt-en",
+      "front": "console",
+      "back": "console (AWS Management Console). E.g. \"Check the alarm in the console.\"",
+      "hint": "Confira o alarme no console.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-cli-en-pt",
+      "front": "CLI (command line interface)",
+      "back": "interface de linha de comando (CLI). No time: \"pela CLI\", \"rodar no terminal\". Ex.: \"Liste os buckets com a AWS CLI.\"",
+      "hint": "List the buckets with the AWS CLI.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-cli-pt-en",
+      "front": "interface de linha de comando (CLI)",
+      "back": "CLI (command line interface). E.g. \"List the buckets with the AWS CLI.\"",
+      "hint": "Liste os buckets com a AWS CLI.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-account-en-pt",
+      "front": "account (AWS account)",
+      "back": "conta (da AWS). No time: \"a conta de prod\", \"a conta de dev\". Ex.: \"Use uma conta separada para produção.\"",
+      "hint": "Use a separate account for production.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-account-pt-en",
+      "front": "conta (da AWS)",
+      "back": "account (AWS account). E.g. \"Use a separate account for production.\"",
+      "hint": "Use uma conta separada para produção.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-stack-en-pt",
+      "front": "stack (CloudFormation / CDK)",
+      "back": "pilha. No time: \"a stack\", \"subir a stack\". Ex.: \"Exclua a pilha quando o teste acabar.\" ⚠ \"Stack\" também é o conjunto de tecnologias de um time (\"nossa stack é React e Node\"). Na AWS, é uma pilha de recursos.",
+      "hint": "Delete the stack when the test is over.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "false-friend"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-stack-pt-en",
+      "front": "pilha",
+      "back": "stack (CloudFormation / CDK). E.g. \"Delete the stack when the test is over.\"",
+      "hint": "Exclua a pilha quando o teste acabar.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "false-friend"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-resource-en-pt",
+      "front": "resource",
+      "back": "recurso. No time: \"o recurso\". Ex.: \"Coloque a tag com o nome do projeto em todo recurso.\"",
+      "hint": "Tag every resource with the project name.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-resource-pt-en",
+      "front": "recurso",
+      "back": "resource. E.g. \"Tag every resource with the project name.\"",
+      "hint": "Coloque a tag com o nome do projeto em todo recurso.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-tag-en-pt",
+      "front": "tag",
+      "back": "tag · etiqueta. No time: \"colocar tag\", \"taguear\". Ex.: \"Adicione a tag Project=billing.\"",
+      "hint": "Add the tag Project=billing.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-tag-pt-en",
+      "front": "tag",
+      "back": "tag. E.g. \"Add the tag Project=billing.\"",
+      "hint": "Adicione a tag Project=billing.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-quota-en-pt",
+      "front": "quota / limit / throttling",
+      "back": "cota · limite · limitação (throttling). No time: \"bateu no limite\", \"tomou throttling\". Ex.: \"Peça um aumento de cota antes do lançamento.\"",
+      "hint": "Ask for a higher quota before the launch.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-quota-pt-en",
+      "front": "cota",
+      "back": "quota / limit / throttling. E.g. \"Ask for a higher quota before the launch.\"",
+      "hint": "Peça um aumento de cota antes do lançamento.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-latency-en-pt",
+      "front": "latency / throughput",
+      "back": "latência · vazão. No time: \"latência\", \"throughput\". Ex.: \"A latência subiu depois da alteração.\" ⚠ Não confunda as duas: um sistema pode ter vazão alta e latência ruim ao mesmo tempo.",
+      "hint": "Latency went up after the change.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-latency-pt-en",
+      "front": "latência",
+      "back": "latency / throughput. E.g. \"Latency went up after the change.\"",
+      "hint": "A latência subiu depois da alteração.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-migration-cloud-en-pt",
+      "front": "lift and shift / migration",
+      "back": "migração · migração sem alterações (lift and shift). No time: \"lift and shift\", \"migrar pra AWS\". Ex.: \"Primeiro fizemos um lift and shift, depois refatoramos.\"",
+      "hint": "We did a lift and shift first, then refactored.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-migration-cloud-pt-en",
+      "front": "migração",
+      "back": "lift and shift / migration. E.g. \"We did a lift and shift first, then refactored.\"",
+      "hint": "Primeiro fizemos um lift and shift, depois refatoramos.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-billing-en-pt",
+      "front": "billing / bill / cost",
+      "back": "faturamento · fatura · custo. No time: \"a fatura da AWS\", \"o custo estourou\". Ex.: \"Crie um alerta de orçamento para a fatura não ter surpresas.\" ⚠ \"Conta\" em português é \"account\" e também \"bill\" (\"a conta veio alta\"). Num documento, use \"fatura\" para não confundir com a conta da AWS.",
+      "hint": "Set a budget alert so the bill has no surprises.",
+      "tags": [
+        "cloud",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-billing-pt-en",
+      "front": "faturamento",
+      "back": "billing / bill / cost. E.g. \"Set a budget alert so the bill has no surprises.\"",
+      "hint": "Crie um alerta de orçamento para a fatura não ter surpresas.",
+      "tags": [
+        "cloud",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-database-en-pt",
+      "front": "database",
+      "back": "banco de dados · base de dados. No time: \"o banco\", \"subir o banco local\". Ex.: \"O app guarda o progresso num banco de dados DynamoDB.\"",
+      "hint": "The app stores progress in a DynamoDB database.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-database-pt-en",
+      "front": "banco de dados",
+      "back": "database. E.g. \"The app stores progress in a DynamoDB database.\"",
+      "hint": "O app guarda o progresso num banco de dados DynamoDB.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-query-en-pt",
+      "front": "query",
+      "back": "consulta · query. No time: \"rodar uma query\", \"a query tá lenta\". Ex.: \"A consulta retorna todos os cartões de um usuário.\"",
+      "hint": "The query returns every card for one user.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-query-pt-en",
+      "front": "consulta",
+      "back": "query. E.g. \"The query returns every card for one user.\"",
+      "hint": "A consulta retorna todos os cartões de um usuário.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-table-en-pt",
+      "front": "table",
+      "back": "tabela. No time: \"a tabela de usuários\". Ex.: \"Crie uma tabela para o progresso dos usuários.\"",
+      "hint": "Create a table for user progress.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-table-pt-en",
+      "front": "tabela",
+      "back": "table. E.g. \"Create a table for user progress.\"",
+      "hint": "Crie uma tabela para o progresso dos usuários.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-row-column-en-pt",
+      "front": "row / column",
+      "back": "linha / coluna. No time: \"adicionar uma coluna\", \"quantas linhas voltaram?\". Ex.: \"Adicione uma coluna de e-mail na tabela.\"",
+      "hint": "Add an email column to the table.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-row-column-pt-en",
+      "front": "linha / coluna",
+      "back": "row / column. E.g. \"Add an email column to the table.\"",
+      "hint": "Adicione uma coluna de e-mail na tabela.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-item-attribute-en-pt",
+      "front": "item / attribute (DynamoDB)",
+      "back": "item / atributo. No time: \"o item\", \"o atributo\". Ex.: \"Cada item tem um atributo userId.\"",
+      "hint": "Each item has a userId attribute.",
+      "tags": [
+        "data",
+        "en-pt"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-item-attribute-pt-en",
+      "front": "item / atributo",
+      "back": "item / attribute (DynamoDB). E.g. \"Each item has a userId attribute.\"",
+      "hint": "Cada item tem um atributo userId.",
+      "tags": [
+        "data",
+        "pt-en"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-partition-key-en-pt",
+      "front": "partition key",
+      "back": "chave de partição. No time: \"a partition key\", \"a PK\". Ex.: \"Use userId como chave de partição.\"",
+      "hint": "Use userId as the partition key.",
+      "tags": [
+        "data",
+        "en-pt"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-partition-key-pt-en",
+      "front": "chave de partição",
+      "back": "partition key. E.g. \"Use userId as the partition key.\"",
+      "hint": "Use userId como chave de partição.",
+      "tags": [
+        "data",
+        "pt-en"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-sort-key-en-pt",
+      "front": "sort key",
+      "back": "chave de classificação. No time: \"a sort key\", \"a SK\". Ex.: \"A chave de classificação deixa os cartões de cada usuário em ordem de data.\"",
+      "hint": "The sort key keeps each user's cards in date order.",
+      "tags": [
+        "data",
+        "en-pt"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-sort-key-pt-en",
+      "front": "chave de classificação",
+      "back": "sort key. E.g. \"The sort key keeps each user's cards in date order.\"",
+      "hint": "A chave de classificação deixa os cartões de cada usuário em ordem de data.",
+      "tags": [
+        "data",
+        "pt-en"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-primary-key-en-pt",
+      "front": "primary key",
+      "back": "chave primária. No time: \"a chave primária\", \"a PK\". Ex.: \"A chave primária é userId mais cardId.\"",
+      "hint": "The primary key is userId plus cardId.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-primary-key-pt-en",
+      "front": "chave primária",
+      "back": "primary key. E.g. \"The primary key is userId plus cardId.\"",
+      "hint": "A chave primária é userId mais cardId.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-index-en-pt",
+      "front": "index / secondary index (GSI, LSI)",
+      "back": "índice · índice secundário global (GSI). No time: \"criar um GSI\", \"o índice\". Ex.: \"Adicione um índice secundário global para buscar por e-mail.\"",
+      "hint": "Add a global secondary index to search by email.",
+      "tags": [
+        "data",
+        "en-pt"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-index-pt-en",
+      "front": "índice",
+      "back": "index / secondary index (GSI, LSI). E.g. \"Add a global secondary index to search by email.\"",
+      "hint": "Adicione um índice secundário global para buscar por e-mail.",
+      "tags": [
+        "data",
+        "pt-en"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-schema-en-pt",
+      "front": "schema",
+      "back": "esquema · schema. No time: \"o schema do banco\". Ex.: \"O DynamoDB não tem esquema fixo além das chaves.\"",
+      "hint": "DynamoDB has no fixed schema beyond the keys.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-schema-pt-en",
+      "front": "esquema",
+      "back": "schema. E.g. \"DynamoDB has no fixed schema beyond the keys.\"",
+      "hint": "O DynamoDB não tem esquema fixo além das chaves.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-migration-en-pt",
+      "front": "migration (schema / data)",
+      "back": "migração. No time: \"rodar a migration\", \"migrar os dados\". Ex.: \"Rode a migração antes do deploy.\"",
+      "hint": "Run the migration before you deploy.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-migration-pt-en",
+      "front": "migração",
+      "back": "migration (schema / data). E.g. \"Run the migration before you deploy.\"",
+      "hint": "Rode a migração antes do deploy.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-backup-en-pt",
+      "front": "backup",
+      "back": "cópia de segurança · backup. No time: \"fazer backup\", \"tem backup?\". Ex.: \"Ative o backup contínuo da tabela.\"",
+      "hint": "Turn on point-in-time backups for the table.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-backup-pt-en",
+      "front": "cópia de segurança",
+      "back": "backup. E.g. \"Turn on point-in-time backups for the table.\"",
+      "hint": "Ative o backup contínuo da tabela.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-restore-en-pt",
+      "front": "restore",
+      "back": "restaurar · restauração. No time: \"restaurar o backup\", \"fazer o restore\". Ex.: \"Restauramos a tabela para o estado de ontem.\"",
+      "hint": "We restored the table to yesterday's state.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-restore-pt-en",
+      "front": "restaurar",
+      "back": "restore. E.g. \"We restored the table to yesterday's state.\"",
+      "hint": "Restauramos a tabela para o estado de ontem.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-replica-en-pt",
+      "front": "replica / replication",
+      "back": "réplica · replicação. No time: \"a réplica de leitura\", \"replicar para outra região\". Ex.: \"A réplica de leitura recebe as consultas dos relatórios.\"",
+      "hint": "The read replica takes the report queries.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-replica-pt-en",
+      "front": "réplica",
+      "back": "replica / replication. E.g. \"The read replica takes the report queries.\"",
+      "hint": "A réplica de leitura recebe as consultas dos relatórios.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-transaction-en-pt",
+      "front": "transaction",
+      "back": "transação. No time: \"rodar numa transação\". Ex.: \"Grave os dois itens numa transação.\"",
+      "hint": "Write both items in one transaction.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-transaction-pt-en",
+      "front": "transação",
+      "back": "transaction. E.g. \"Write both items in one transaction.\"",
+      "hint": "Grave os dois itens numa transação.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-record-en-pt",
+      "front": "record",
+      "back": "registro. No time: \"o registro\", \"quantos registros?\". Ex.: \"A tabela tem dois milhões de registros.\" ⚠ \"Record\" de dados é \"registro\", não \"recorde\". \"Recorde\" é a melhor marca de uma competição (a record time). E \"registro\" também é o \"log\" de um sistema e o registro de um nome de domínio.",
+      "hint": "The table has two million records.",
+      "tags": [
+        "data",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-record-pt-en",
+      "front": "registro",
+      "back": "record. E.g. \"The table has two million records.\"",
+      "hint": "A tabela tem dois milhões de registros.",
+      "tags": [
+        "data",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-dataset-en-pt",
+      "front": "dataset",
+      "back": "conjunto de dados · dataset. No time: \"o dataset\". Ex.: \"O conjunto de dados tem um ano de vendas.\" ⚠ \"Data\" em inglês é \"dados\", nunca \"data\". Em português, \"data\" é o dia do calendário (date).",
+      "hint": "The dataset has a year of sales.",
+      "tags": [
+        "data",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-dataset-pt-en",
+      "front": "conjunto de dados",
+      "back": "dataset. E.g. \"The dataset has a year of sales.\"",
+      "hint": "O conjunto de dados tem um ano de vendas.",
+      "tags": [
+        "data",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-big-data-en-pt",
+      "front": "big data",
+      "back": "big data · grandes volumes de dados. No time: \"big data\", quase sempre em inglês. Ex.: \"Levamos os jobs de big data para o EMR.\"",
+      "hint": "We moved the big data jobs to EMR.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-big-data-pt-en",
+      "front": "big data",
+      "back": "big data. E.g. \"We moved the big data jobs to EMR.\"",
+      "hint": "Levamos os jobs de big data para o EMR.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-data-lake-en-pt",
+      "front": "data lake / data warehouse",
+      "back": "data lake · data warehouse · armazém de dados. No time: \"jogar no data lake\", \"o DW\". Ex.: \"Os logs brutos caem no data lake no S3.\"",
+      "hint": "Raw logs land in the S3 data lake.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-data-lake-pt-en",
+      "front": "data lake",
+      "back": "data lake / data warehouse. E.g. \"Raw logs land in the S3 data lake.\"",
+      "hint": "Os logs brutos caem no data lake no S3.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-etl-en-pt",
+      "front": "ETL / pipeline (data)",
+      "back": "ETL · extração, transformação e carga. No time: \"o ETL\", \"rodar o pipeline de dados\". Ex.: \"O ETL da madrugada carrega as vendas no Redshift.\"",
+      "hint": "The nightly ETL loads sales into Redshift.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-etl-pt-en",
+      "front": "ETL",
+      "back": "ETL / pipeline (data). E.g. \"The nightly ETL loads sales into Redshift.\"",
+      "hint": "O ETL da madrugada carrega as vendas no Redshift.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-stream-en-pt",
+      "front": "stream / streaming",
+      "back": "fluxo de dados · streaming. No time: \"o stream\", \"processar em streaming\". Ex.: \"O DynamoDB Streams manda cada alteração para uma Lambda.\"",
+      "hint": "DynamoDB Streams sends each change to a Lambda.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-stream-pt-en",
+      "front": "fluxo de dados",
+      "back": "stream / streaming. E.g. \"DynamoDB Streams sends each change to a Lambda.\"",
+      "hint": "O DynamoDB Streams manda cada alteração para uma Lambda.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-json-en-pt",
+      "front": "JSON / field / key-value",
+      "back": "JSON · campo · chave-valor. No time: \"o JSON\", \"o campo email\". Ex.: \"O corpo do evento é um JSON com um campo email.\"",
+      "hint": "The event body is JSON with an email field.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-json-pt-en",
+      "front": "JSON",
+      "back": "JSON / field / key-value. E.g. \"The event body is JSON with an email field.\"",
+      "hint": "O corpo do evento é um JSON com um campo email.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-scan-en-pt",
+      "front": "scan (vs query)",
+      "back": "verificação (Scan) · scan. No time: \"fazer um scan\" (caro), \"usar query\". Ex.: \"Use uma query, e não um scan, para ler os cartões de um usuário.\"",
+      "hint": "Use a query, not a scan, to read one user's cards.",
+      "tags": [
+        "data",
+        "en-pt"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-scan-pt-en",
+      "front": "verificação (Scan)",
+      "back": "scan (vs query). E.g. \"Use a query, not a scan, to read one user's cards.\"",
+      "hint": "Use uma query, e não um scan, para ler os cartões de um usuário.",
+      "tags": [
+        "data",
+        "pt-en"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-machine-learning-en-pt",
+      "front": "machine learning / model / training",
+      "back": "aprendizado de máquina · modelo · treinamento. No time: \"ML\", \"treinar o modelo\". Ex.: \"Treinamos o modelo com um ano de chamados de suporte.\"",
+      "hint": "We trained the model on a year of support tickets.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-machine-learning-pt-en",
+      "front": "aprendizado de máquina",
+      "back": "machine learning / model / training. E.g. \"We trained the model on a year of support tickets.\"",
+      "hint": "Treinamos o modelo com um ano de chamados de suporte.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-llm-en-pt",
+      "front": "LLM / prompt / inference",
+      "back": "LLM · modelo de linguagem · prompt · inferência. No time: \"o LLM\", \"ajustar o prompt\". Ex.: \"A inferência no Bedrock é cobrada por token.\"",
+      "hint": "Inference on Bedrock costs per token.",
+      "tags": [
+        "data",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-llm-pt-en",
+      "front": "LLM",
+      "back": "LLM / prompt / inference. E.g. \"Inference on Bedrock costs per token.\"",
+      "hint": "A inferência no Bedrock é cobrada por token.",
+      "tags": [
+        "data",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-authentication-en-pt",
+      "front": "authentication (authn)",
+      "back": "autenticação. No time: \"autenticação\", \"o auth\". Ex.: \"O Cognito cuida da autenticação do app.\" ⚠ Autenticação não é autorização: a primeira diz quem você é, a segunda diz o que você pode fazer.",
+      "hint": "Cognito handles authentication for the app.",
+      "tags": [
+        "security",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-authentication-pt-en",
+      "front": "autenticação",
+      "back": "authentication (authn). E.g. \"Cognito handles authentication for the app.\"",
+      "hint": "O Cognito cuida da autenticação do app.",
+      "tags": [
+        "security",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-authorization-en-pt",
+      "front": "authorization (authz)",
+      "back": "autorização. No time: \"não tem autorização\", \"deu 403\". Ex.: \"O usuário entrou, mas não tem autorização para apagar baralhos.\"",
+      "hint": "The user signed in but has no authorization to delete decks.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-authorization-pt-en",
+      "front": "autorização",
+      "back": "authorization (authz). E.g. \"The user signed in but has no authorization to delete decks.\"",
+      "hint": "O usuário entrou, mas não tem autorização para apagar baralhos.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-sign-in-en-pt",
+      "front": "sign in / log in / sign up",
+      "back": "entrar · fazer login · cadastrar-se. No time: \"fazer login\", \"logar\", \"se cadastrar\". Ex.: \"Faça login para salvar o seu progresso.\" ⚠ \"Logar\" (entrar na conta) não é \"logar\" no sentido de gravar um log. No time, as duas coisas se dizem \"logar\": pelo contexto dá para saber qual é.",
+      "hint": "Sign in to save your progress.",
+      "tags": [
+        "security",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-sign-in-pt-en",
+      "front": "entrar",
+      "back": "sign in / log in / sign up. E.g. \"Sign in to save your progress.\"",
+      "hint": "Faça login para salvar o seu progresso.",
+      "tags": [
+        "security",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-credentials-en-pt",
+      "front": "credentials",
+      "back": "credenciais. No time: \"as credenciais\", \"as creds da AWS\". Ex.: \"Nunca faça commit de credenciais da AWS no repositório.\"",
+      "hint": "Never commit AWS credentials to the repo.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-credentials-pt-en",
+      "front": "credenciais",
+      "back": "credentials. E.g. \"Never commit AWS credentials to the repo.\"",
+      "hint": "Nunca faça commit de credenciais da AWS no repositório.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-password-en-pt",
+      "front": "password",
+      "back": "senha. No time: \"a senha\", \"trocar a senha\". Ex.: \"Use um gerenciador de senhas para senhas longas.\"",
+      "hint": "Use a password manager for long passwords.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-password-pt-en",
+      "front": "senha",
+      "back": "password. E.g. \"Use a password manager for long passwords.\"",
+      "hint": "Use um gerenciador de senhas para senhas longas.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-token-en-pt",
+      "front": "token",
+      "back": "token. No time: \"o token expirou\", \"renovar o token\". Ex.: \"O token de acesso expira depois de uma hora.\"",
+      "hint": "The access token expires after one hour.",
+      "tags": [
+        "security",
+        "en-pt"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-token-pt-en",
+      "front": "token",
+      "back": "token. E.g. \"The access token expires after one hour.\"",
+      "hint": "O token de acesso expira depois de uma hora.",
+      "tags": [
+        "security",
+        "pt-en"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-api-key-en-pt",
+      "front": "API key / access key",
+      "back": "chave de API · chave de acesso. No time: \"a API key\", \"a access key\". Ex.: \"Troque a chave de acesso a cada 90 dias.\"",
+      "hint": "Rotate the access key every 90 days.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-api-key-pt-en",
+      "front": "chave de API",
+      "back": "API key / access key. E.g. \"Rotate the access key every 90 days.\"",
+      "hint": "Troque a chave de acesso a cada 90 dias.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-secret-en-pt",
+      "front": "secret",
+      "back": "segredo · secret. No time: \"o secret\", \"jogar no Secrets Manager\". Ex.: \"Guarde a senha do banco como um segredo.\"",
+      "hint": "Store the database password as a secret.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-secret-pt-en",
+      "front": "segredo",
+      "back": "secret. E.g. \"Store the database password as a secret.\"",
+      "hint": "Guarde a senha do banco como um segredo.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-encryption-en-pt",
+      "front": "encryption / encrypt / decrypt",
+      "back": "criptografia · criptografar · descriptografar. No time: \"criptografar\", \"tá criptografado?\". Ex.: \"O S3 criptografa os objetos novos por padrão.\"",
+      "hint": "S3 encrypts new objects by default.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-encryption-pt-en",
+      "front": "criptografia",
+      "back": "encryption / encrypt / decrypt. E.g. \"S3 encrypts new objects by default.\"",
+      "hint": "O S3 criptografa os objetos novos por padrão.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-at-rest-transit-en-pt",
+      "front": "at rest / in transit",
+      "back": "em repouso · em trânsito. No time: \"criptografia em repouso e em trânsito\". Ex.: \"Criptografe os dados em repouso com o KMS e em trânsito com TLS.\"",
+      "hint": "Encrypt the data at rest with KMS and in transit with TLS.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-at-rest-transit-pt-en",
+      "front": "em repouso",
+      "back": "at rest / in transit. E.g. \"Encrypt the data at rest with KMS and in transit with TLS.\"",
+      "hint": "Criptografe os dados em repouso com o KMS e em trânsito com TLS.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-permissions-en-pt",
+      "front": "permissions / access",
+      "back": "permissões · acesso. No time: \"não tenho permissão\", \"me dá acesso?\". Ex.: \"A Lambda não tem permissão para ler o bucket.\"",
+      "hint": "The Lambda has no permission to read the bucket.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-permissions-pt-en",
+      "front": "permissões",
+      "back": "permissions / access. E.g. \"The Lambda has no permission to read the bucket.\"",
+      "hint": "A Lambda não tem permissão para ler o bucket.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-least-privilege-en-pt",
+      "front": "least privilege",
+      "back": "privilégio mínimo. No time: \"privilégio mínimo\", \"só o necessário\". Ex.: \"Siga o privilégio mínimo: acesso de leitura a uma única tabela.\"",
+      "hint": "Follow least privilege: read access to one table only.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-least-privilege-pt-en",
+      "front": "privilégio mínimo",
+      "back": "least privilege. E.g. \"Follow least privilege: read access to one table only.\"",
+      "hint": "Siga o privilégio mínimo: acesso de leitura a uma única tabela.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-mfa-en-pt",
+      "front": "MFA (multi-factor authentication)",
+      "back": "autenticação multifator (MFA). No time: \"ativar o MFA\", \"o código do 2FA\". Ex.: \"Ative o MFA para todos os usuários.\"",
+      "hint": "Turn on MFA for every user.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-mfa-pt-en",
+      "front": "autenticação multifator (MFA)",
+      "back": "MFA (multi-factor authentication). E.g. \"Turn on MFA for every user.\"",
+      "hint": "Ative o MFA para todos os usuários.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-root-user-en-pt",
+      "front": "root user",
+      "back": "usuário raiz · usuário root. No time: \"o root da conta\". Ex.: \"Não use o usuário raiz no dia a dia.\"",
+      "hint": "Do not use the root user for daily work.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-root-user-pt-en",
+      "front": "usuário raiz",
+      "back": "root user. E.g. \"Do not use the root user for daily work.\"",
+      "hint": "Não use o usuário raiz no dia a dia.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-vulnerability-en-pt",
+      "front": "vulnerability / exploit",
+      "back": "vulnerabilidade · exploit. No time: \"uma falha de segurança\", \"um exploit\". Ex.: \"Atualize o pacote para corrigir a vulnerabilidade.\"",
+      "hint": "Update the package to fix the vulnerability.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-vulnerability-pt-en",
+      "front": "vulnerabilidade",
+      "back": "vulnerability / exploit. E.g. \"Update the package to fix the vulnerability.\"",
+      "hint": "Atualize o pacote para corrigir a vulnerabilidade.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-firewall-en-pt",
+      "front": "firewall / WAF",
+      "back": "firewall · WAF. No time: \"o firewall\", \"o WAF\". Ex.: \"O WAF bloqueia requisições de IPs maliciosos conhecidos.\"",
+      "hint": "The WAF blocks requests from known bad IPs.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-firewall-pt-en",
+      "front": "firewall",
+      "back": "firewall / WAF. E.g. \"The WAF blocks requests from known bad IPs.\"",
+      "hint": "O WAF bloqueia requisições de IPs maliciosos conhecidos.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-phishing-en-pt",
+      "front": "phishing",
+      "back": "phishing. No time: \"é phishing\", \"cuidado que é golpe\". Ex.: \"Esse e-mail sobre a sua fatura da AWS é phishing.\"",
+      "hint": "That email about your AWS bill is phishing.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-phishing-pt-en",
+      "front": "phishing",
+      "back": "phishing. E.g. \"That email about your AWS bill is phishing.\"",
+      "hint": "Esse e-mail sobre a sua fatura da AWS é phishing.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-hacker-en-pt",
+      "front": "hacker / to hack / breach",
+      "back": "hacker · invadir · vazamento. No time: \"hackearam a conta\", \"teve um vazamento\". Ex.: \"O vazamento expôs os e-mails dos clientes.\" ⚠ \"Breach\" de dados é \"vazamento\" ou \"violação\", não \"brecha\". \"Brecha\" é a falha que permitiu a invasão.",
+      "hint": "The breach exposed customer emails.",
+      "tags": [
+        "security",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-hacker-pt-en",
+      "front": "hacker",
+      "back": "hacker / to hack / breach. E.g. \"The breach exposed customer emails.\"",
+      "hint": "O vazamento expôs os e-mails dos clientes.",
+      "tags": [
+        "security",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-audit-en-pt",
+      "front": "audit / compliance",
+      "back": "auditoria · conformidade · compliance. No time: \"a auditoria\", \"o time de compliance\". Ex.: \"O CloudTrail guarda os logs que a auditoria pede.\"",
+      "hint": "CloudTrail keeps the logs the auditors ask for.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-audit-pt-en",
+      "front": "auditoria",
+      "back": "audit / compliance. E.g. \"CloudTrail keeps the logs the auditors ask for.\"",
+      "hint": "O CloudTrail guarda os logs que a auditoria pede.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "advanced"
+    },
+    {
+      "id": "tp-certificate-en-pt",
+      "front": "certificate (TLS/SSL)",
+      "back": "certificado (TLS/SSL). No time: \"o certificado venceu\", \"o SSL\". Ex.: \"O ACM renova o certificado sozinho.\"",
+      "hint": "ACM renews the certificate on its own.",
+      "tags": [
+        "security",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-certificate-pt-en",
+      "front": "certificado (TLS/SSL)",
+      "back": "certificate (TLS/SSL). E.g. \"ACM renews the certificate on its own.\"",
+      "hint": "O ACM renova o certificado sozinho.",
+      "tags": [
+        "security",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-stand-up-en-pt",
+      "front": "stand-up / daily",
+      "back": "reunião diária · a daily. No time: \"a daily\", \"falo isso na daily\". Ex.: \"Traga isso na daily de amanhã.\"",
+      "hint": "Bring it up in the stand-up tomorrow.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-stand-up-pt-en",
+      "front": "reunião diária",
+      "back": "stand-up / daily. E.g. \"Bring it up in the stand-up tomorrow.\"",
+      "hint": "Traga isso na daily de amanhã.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-code-review-en-pt",
+      "front": "code review",
+      "back": "revisão de código · code review. No time: \"pedir review\", \"revisar o PR\". Ex.: \"Peça uma revisão de código para a Ana.\"",
+      "hint": "Ask Ana for a code review.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-code-review-pt-en",
+      "front": "revisão de código",
+      "back": "code review. E.g. \"Ask Ana for a code review.\"",
+      "hint": "Peça uma revisão de código para a Ana.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-blocker-en-pt",
+      "front": "blocker / blocked",
+      "back": "impedimento · bloqueio · travado. No time: \"tenho um impedimento\", \"tô travado\". Ex.: \"Estou travado até criarem a role do IAM.\"",
+      "hint": "I am blocked until the IAM role is created.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-blocker-pt-en",
+      "front": "impedimento",
+      "back": "blocker / blocked. E.g. \"I am blocked until the IAM role is created.\"",
+      "hint": "Estou travado até criarem a role do IAM.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-estimate-en-pt",
+      "front": "estimate",
+      "back": "estimativa · estimar. No time: \"estimar a tarefa\", \"é só um chute\". Ex.: \"A minha estimativa é de dois dias.\"",
+      "hint": "My estimate is two days.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-estimate-pt-en",
+      "front": "estimativa",
+      "back": "estimate. E.g. \"My estimate is two days.\"",
+      "hint": "A minha estimativa é de dois dias.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-story-points-en-pt",
+      "front": "story points / user story",
+      "back": "pontos de história · história de usuário. No time: \"pontuar a história\", \"quantos pontos?\". Ex.: \"Demos cinco pontos para a história.\"",
+      "hint": "We gave the story five points.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-story-points-pt-en",
+      "front": "pontos de história",
+      "back": "story points / user story. E.g. \"We gave the story five points.\"",
+      "hint": "Demos cinco pontos para a história.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-deadline-en-pt",
+      "front": "deadline",
+      "back": "prazo · data de entrega. No time: \"qual é o prazo?\", \"o deadline é sexta\". Ex.: \"O prazo da migração é sexta.\"",
+      "hint": "The deadline for the migration is Friday.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-deadline-pt-en",
+      "front": "prazo",
+      "back": "deadline. E.g. \"The deadline for the migration is Friday.\"",
+      "hint": "O prazo da migração é sexta.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-ship-it-en-pt",
+      "front": "ship it / ship",
+      "back": "entregar · lançar · colocar no ar. No time: \"bora subir\", \"manda pra prod\". Ex.: \"Os testes estão verdes, pode subir.\"",
+      "hint": "Tests are green, ship it.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-ship-it-pt-en",
+      "front": "entregar",
+      "back": "ship it / ship. E.g. \"Tests are green, ship it.\"",
+      "hint": "Os testes estão verdes, pode subir.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-lgtm-en-pt",
+      "front": "LGTM (looks good to me)",
+      "back": "LGTM · aprovado · por mim, ok. No time: \"dei LGTM\", \"aprovei o PR\". Ex.: \"LGTM, pode fazer o merge quando a CI passar.\"",
+      "hint": "LGTM, merge when CI passes.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-lgtm-pt-en",
+      "front": "LGTM",
+      "back": "LGTM (looks good to me). E.g. \"LGTM, merge when CI passes.\"",
+      "hint": "LGTM, pode fazer o merge quando a CI passar.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-nit-en-pt",
+      "front": "nit / nitpick",
+      "back": "detalhe · nit. No time: \"nit: nome da variável\", \"é só um nit\". Ex.: \"Nit: renomeie esta variável para userId.\"",
+      "hint": "Nit: rename this variable to userId.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-nit-pt-en",
+      "front": "detalhe",
+      "back": "nit / nitpick. E.g. \"Nit: rename this variable to userId.\"",
+      "hint": "Nit: renomeie esta variável para userId.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-feedback-en-pt",
+      "front": "feedback",
+      "back": "retorno · comentários · feedback. No time: \"dar um feedback\", \"me dá um retorno?\". Ex.: \"Obrigado pelo feedback no documento de design.\"",
+      "hint": "Thanks for the feedback on the design doc.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-feedback-pt-en",
+      "front": "retorno",
+      "back": "feedback. E.g. \"Thanks for the feedback on the design doc.\"",
+      "hint": "Obrigado pelo feedback no documento de design.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-meeting-en-pt",
+      "front": "meeting / call / sync",
+      "back": "reunião · call · alinhamento. No time: \"marcar uma call\", \"alinhar com o time\". Ex.: \"Vamos fazer um alinhamento rápido depois do almoço.\"",
+      "hint": "Let's have a quick sync after lunch.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-meeting-pt-en",
+      "front": "reunião",
+      "back": "meeting / call / sync. E.g. \"Let's have a quick sync after lunch.\"",
+      "hint": "Vamos fazer um alinhamento rápido depois do almoço.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-retro-en-pt",
+      "front": "retrospective (retro)",
+      "back": "retrospectiva · a retro. No time: \"levar isso para a retro\". Ex.: \"Vamos falar da queda na retro.\"",
+      "hint": "Let's talk about the outage in the retro.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-retro-pt-en",
+      "front": "retrospectiva",
+      "back": "retrospective (retro). E.g. \"Let's talk about the outage in the retro.\"",
+      "hint": "Vamos falar da queda na retro.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-planning-en-pt",
+      "front": "sprint planning",
+      "back": "planejamento do sprint · planning. No time: \"na planning\", \"puxar para o sprint\". Ex.: \"Escolhemos oito histórias na planning.\"",
+      "hint": "We picked eight stories in planning.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-planning-pt-en",
+      "front": "planejamento do sprint",
+      "back": "sprint planning. E.g. \"We picked eight stories in planning.\"",
+      "hint": "Escolhemos oito histórias na planning.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-kickoff-en-pt",
+      "front": "kickoff",
+      "back": "reunião de início · kickoff. No time: \"o kickoff do projeto\". Ex.: \"O kickoff com o cliente é na segunda.\"",
+      "hint": "The kickoff with the client is on Monday.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-kickoff-pt-en",
+      "front": "reunião de início",
+      "back": "kickoff. E.g. \"The kickoff with the client is on Monday.\"",
+      "hint": "O kickoff com o cliente é na segunda.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-stakeholder-en-pt",
+      "front": "stakeholder",
+      "back": "parte interessada · stakeholder. No time: \"alinhar com os stakeholders\". Ex.: \"Compartilhe o plano com as partes interessadas primeiro.\"",
+      "hint": "Share the plan with the stakeholders first.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-stakeholder-pt-en",
+      "front": "parte interessada",
+      "back": "stakeholder. E.g. \"Share the plan with the stakeholders first.\"",
+      "hint": "Compartilhe o plano com as partes interessadas primeiro.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-pm-po-en-pt",
+      "front": "product manager / product owner",
+      "back": "gerente de produto · PM · PO. No time: \"falar com o PO\", \"a PM pediu\". Ex.: \"O PO definiu as prioridades do sprint.\"",
+      "hint": "The product owner set the sprint priorities.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-pm-po-pt-en",
+      "front": "gerente de produto",
+      "back": "product manager / product owner. E.g. \"The product owner set the sprint priorities.\"",
+      "hint": "O PO definiu as prioridades do sprint.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-priority-en-pt",
+      "front": "priority / prioritize",
+      "back": "prioridade · priorizar. No time: \"isso é prioridade\", \"é pra ontem\". Ex.: \"Priorize a correção de segurança.\"",
+      "hint": "Prioritize the security fix.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-priority-pt-en",
+      "front": "prioridade",
+      "back": "priority / prioritize. E.g. \"Prioritize the security fix.\"",
+      "hint": "Priorize a correção de segurança.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-scope-en-pt",
+      "front": "scope / out of scope",
+      "back": "escopo · fora do escopo. No time: \"isso tá fora do escopo\". Ex.: \"Multirregião está fora do escopo deste sprint.\"",
+      "hint": "Multi-region is out of scope for this sprint.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-scope-pt-en",
+      "front": "escopo",
+      "back": "scope / out of scope. E.g. \"Multi-region is out of scope for this sprint.\"",
+      "hint": "Multirregião está fora do escopo deste sprint.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-follow-up-en-pt",
+      "front": "follow up / follow-up",
+      "back": "acompanhamento · retomar · follow-up. No time: \"fazer um follow-up\", \"retomo isso amanhã\". Ex.: \"Amanhã faço um follow-up com o cliente.\"",
+      "hint": "I will follow up with the client tomorrow.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-follow-up-pt-en",
+      "front": "acompanhamento",
+      "back": "follow up / follow-up. E.g. \"I will follow up with the client tomorrow.\"",
+      "hint": "Amanhã faço um follow-up com o cliente.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-heads-up-en-pt",
+      "front": "heads-up",
+      "back": "aviso · alerta antecipado. No time: \"só um toque\", \"avisando que\". Ex.: \"Só um toque: o deploy é às 17h.\"",
+      "hint": "Heads-up: the deploy is at 5 pm.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-heads-up-pt-en",
+      "front": "aviso",
+      "back": "heads-up. E.g. \"Heads-up: the deploy is at 5 pm.\"",
+      "hint": "Só um toque: o deploy é às 17h.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-pair-programming-en-pt",
+      "front": "pair programming",
+      "back": "programação em par · pair programming. No time: \"parear com alguém\", \"fazer um pair\". Ex.: \"Vamos parear na stack do CDK hoje à tarde.\"",
+      "hint": "Let's pair on the CDK stack this afternoon.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-pair-programming-pt-en",
+      "front": "programação em par",
+      "back": "pair programming. E.g. \"Let's pair on the CDK stack this afternoon.\"",
+      "hint": "Vamos parear na stack do CDK hoje à tarde.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-onboarding-en-pt",
+      "front": "onboarding",
+      "back": "integração · onboarding. No time: \"fazer o onboarding\", \"tá no onboarding\". Ex.: \"O onboarding dela começa com o acesso à conta da AWS.\"",
+      "hint": "Her onboarding starts with access to the AWS account.",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-onboarding-pt-en",
+      "front": "integração",
+      "back": "onboarding. E.g. \"Her onboarding starts with access to the AWS account.\"",
+      "hint": "O onboarding dela começa com o acesso à conta da AWS.",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-remote-en-pt",
+      "front": "remote work / time zone",
+      "back": "trabalho remoto · fuso horário. No time: \"trabalho remoto\", \"tô de home office\", \"qual o seu fuso?\". Ex.: \"O time é remoto, em três fusos horários.\" ⚠ \"Home office\" no Brasil quer dizer trabalhar de casa. Em inglês, \"home office\" é o escritório dentro de casa, ou o Ministério do Interior britânico. Para um estrangeiro, diga \"I work remotely\" ou \"I work from home\".",
+      "hint": "The team is remote across three time zones.",
+      "tags": [
+        "team",
+        "en-pt",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-remote-pt-en",
+      "front": "trabalho remoto",
+      "back": "remote work / time zone. E.g. \"The team is remote across three time zones.\"",
+      "hint": "O time é remoto, em três fusos horários.",
+      "tags": [
+        "team",
+        "pt-en",
+        "false-friend",
+        "to-verify"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-eta-en-pt",
+      "front": "ETA / timeline",
+      "back": "previsão · cronograma. No time: \"qual a previsão?\", \"tem ETA?\". Ex.: \"Qual é a previsão para a correção?\"",
+      "hint": "What is the ETA for the fix?",
+      "tags": [
+        "team",
+        "en-pt",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-eta-pt-en",
+      "front": "previsão",
+      "back": "ETA / timeline. E.g. \"What is the ETA for the fix?\"",
+      "hint": "Qual é a previsão para a correção?",
+      "tags": [
+        "team",
+        "pt-en",
+        "to-verify"
+      ],
+      "difficulty": "intermediate"
+    },
+    {
+      "id": "tp-eventually-ff-en-pt",
+      "front": "eventually / actually (false friends)",
+      "back": "finalmente, no fim · na verdade, de fato. No time: \"no fim deu certo\", \"na verdade foi a role\". Ex.: \"No fim, o deploy funcionou. Na verdade, o problema era a role.\" ⚠ \"Eventualmente\" é \"occasionally\" (de vez em quando), não \"eventually\". \"Atualmente\" é \"currently\" (hoje em dia), não \"actually\". Do mesmo tipo: \"pretend\" é fingir (pretender = to intend) e \"realize\" é perceber (realizar = to carry out).",
+      "hint": "Eventually the deploy worked. Actually, the role was the problem.",
+      "tags": [
+        "team",
+        "en-pt",
+        "false-friend"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "id": "tp-eventually-ff-pt-en",
+      "front": "finalmente, no fim",
+      "back": "eventually / actually (false friends). E.g. \"Eventually the deploy worked. Actually, the role was the problem.\"",
+      "hint": "No fim, o deploy funcionou. Na verdade, o problema era a role.",
+      "tags": [
+        "team",
+        "pt-en",
+        "false-friend"
+      ],
+      "difficulty": "beginner"
+    }
+  ]
+}
