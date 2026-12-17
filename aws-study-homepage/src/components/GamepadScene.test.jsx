@@ -537,10 +537,10 @@ describe('GamepadScene', () => {
 
 // The controller in 3D (GamepadScene.css): it floats with the scene, turns toward a mouse, and tilts with a thumbstick
 describe('the controller in 3D', () => {
-  const pointerAt = (el, type, { pointerType = 'mouse', x = 0, y = 0, button = 0 } = {}) => {
+  const pointerAt = (el, type, { pointerType = 'mouse', x = 0, y = 0, button = 0, id = 1 } = {}) => {
     const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button });
     Object.defineProperty(e, 'pointerType', { value: pointerType });
-    Object.defineProperty(e, 'pointerId', { value: 1 });
+    Object.defineProperty(e, 'pointerId', { value: id });
     act(() => { el.dispatchEvent(e); });
   };
   const padOf = (container) => container.querySelector('.gamepad-scene-pad');
@@ -626,6 +626,101 @@ describe('the controller in 3D', () => {
     expect(pad).not.toHaveAttribute('data-stick');
     const css = readFileSync(join(process.cwd(), 'src/components/GamepadScene.css'), 'utf8');
     expect(/\n\.gamepad-stick \{([^}]*)\}/.exec(css)[1]).toMatch(/touch-action: none;/);
+  });
+
+  it('keeps each thumbstick under its own finger when both are held: the last one pressed steers, and none sticks', () => {
+    // Two thumbs, one on each stick (a phone held in both hands). Each cap follows its own finger; the controller
+    // tilts with the last stick pressed, as the d-pad follows the last arrow held; let go of it and the one still held
+    // steers again from where it is; let go of both and both caps go home
+    const { container } = render(<GamepadScene />);
+    const pad = padOf(container);
+    const [left, right] = container.querySelectorAll('.gamepad-stick');
+    const touch = { pointerType: 'touch' };
+    pointerAt(left, 'pointerdown', { ...touch, id: 1, x: 100, y: 100 });
+    pointerAt(left, 'pointermove', { ...touch, id: 1, x: 136, y: 100 }); // 400 px wide here: 90% of it is a full push
+    expect(turnOf(container, '--stick-x')).toBe('0.100');
+    pointerAt(right, 'pointerdown', { ...touch, id: 2, x: 300, y: 100 });
+    expect(turnOf(container, '--stick-x')).toBe('0.000'); // the newer stick steers, from its centre
+    expect(left).toHaveAttribute('data-drag');
+    expect(left.style.translate).toBe('2.2% 0.0%'); // the older cap stays under its finger
+    pointerAt(left, 'pointermove', { ...touch, id: 1, x: 172, y: 100 });
+    expect(left.style.translate).toBe('4.4% 0.0%'); // and goes on following it
+    expect(turnOf(container, '--stick-x')).toBe('0.000'); // while the newer stick still steers
+    pointerAt(right, 'pointermove', { ...touch, id: 2, x: 264, y: 100 });
+    expect(turnOf(container, '--stick-x')).toBe('-0.100');
+    expect(right.style.translate).toBe('-2.2% 0.0%');
+    pointerAt(right, 'pointerup', { ...touch, id: 2 });
+    expect(right).not.toHaveAttribute('data-drag');
+    expect(right.style.translate).toBe(''); // home
+    expect(pad).toHaveAttribute('data-stick'); // the left thumb is still down: it steers again, from where it is
+    expect(turnOf(container, '--stick-x')).toBe('0.200');
+    pointerAt(left, 'pointermove', { ...touch, id: 1, x: 136, y: 100 });
+    expect(turnOf(container, '--stick-x')).toBe('0.100');
+    pointerAt(left, 'pointercancel', { ...touch, id: 1 }); // a cancel lets go as an up does
+    expect(pad).not.toHaveAttribute('data-stick');
+    expect(turnOf(container, '--stick-x')).toBe('');
+    for (const stick of [left, right]) {
+      expect(stick).not.toHaveAttribute('data-drag');
+      expect(stick.style.translate).toBe('');
+    }
+    // The first one lifted first: the other one is not let go with it
+    pointerAt(left, 'pointerdown', { ...touch, id: 3, x: 100, y: 100 });
+    pointerAt(right, 'pointerdown', { ...touch, id: 4, x: 300, y: 100 });
+    pointerAt(left, 'pointerup', { ...touch, id: 3 });
+    expect(left).not.toHaveAttribute('data-drag');
+    expect(left.style.translate).toBe('');
+    expect(right).toHaveAttribute('data-drag');
+    pointerAt(right, 'pointermove', { ...touch, id: 4, x: 336, y: 100 });
+    expect(turnOf(container, '--stick-x')).toBe('0.100');
+    expect(right.style.translate).toBe('2.2% 0.0%');
+    // A move or an up from a pointer that never pressed a stick changes nothing
+    pointerAt(right, 'pointermove', { ...touch, id: 9, x: 0, y: 100 });
+    pointerAt(right, 'pointerup', { ...touch, id: 9 });
+    expect(turnOf(container, '--stick-x')).toBe('0.100');
+    expect(right).toHaveAttribute('data-drag');
+    pointerAt(right, 'pointerup', { ...touch, id: 4 });
+    expect(pad).not.toHaveAttribute('data-stick');
+    expect(right.style.translate).toBe('');
+    // Two fingers on the same stick: the cap follows the later one, and goes back to the earlier one when it lifts
+    pointerAt(right, 'pointerdown', { ...touch, id: 5, x: 300, y: 100 });
+    pointerAt(right, 'pointermove', { ...touch, id: 5, x: 336, y: 100 });
+    pointerAt(right, 'pointerdown', { ...touch, id: 6, x: 300, y: 100 });
+    pointerAt(right, 'pointermove', { ...touch, id: 6, x: 264, y: 100 });
+    expect(right.style.translate).toBe('-2.2% 0.0%');
+    expect(turnOf(container, '--stick-x')).toBe('-0.100');
+    pointerAt(right, 'pointerup', { ...touch, id: 6 });
+    expect(right.style.translate).toBe('2.2% 0.0%');
+    expect(turnOf(container, '--stick-x')).toBe('0.100');
+    expect(pad).toHaveAttribute('data-stick');
+    pointerAt(right, 'pointerup', { ...touch, id: 5 });
+    expect(pad).not.toHaveAttribute('data-stick');
+  });
+
+  it('lets a thumbstick go when it loses its pointer capture without an up (a mouse release the page never heard)', () => {
+    // A mouse drags the left stick, and its release lands where the page never hears it: Chromium then takes the
+    // stick's capture away on the next button-less move, with no pointerup. The hold ends there, so a later hover over
+    // either stick drives nothing and the cap goes home
+    const { container } = render(<GamepadScene />);
+    const pad = padOf(container);
+    const [left, right] = container.querySelectorAll('.gamepad-stick');
+    pointerAt(left, 'pointerdown', { x: 100, y: 100 });
+    pointerAt(left, 'pointermove', { x: 1000, y: 100 });
+    expect(turnOf(container, '--stick-x')).toBe('1.000');
+    pointerAt(left, 'lostpointercapture');
+    expect(pad).not.toHaveAttribute('data-stick');
+    expect(turnOf(container, '--stick-x')).toBe('');
+    expect(left).not.toHaveAttribute('data-drag');
+    expect(left.style.translate).toBe('');
+    pointerAt(right, 'pointermove', { x: 1000, y: 100 }); // the mouse hovering, no button
+    expect(pad).not.toHaveAttribute('data-stick');
+    expect(left.style.translate).toBe('');
+    // A capture lost by the other stick never ends a hold of the same pointer on this one
+    pointerAt(right, 'pointerdown', { x: 300, y: 100 });
+    pointerAt(left, 'lostpointercapture');
+    expect(pad).toHaveAttribute('data-stick');
+    expect(right).toHaveAttribute('data-drag');
+    pointerAt(right, 'pointerup');
+    expect(pad).not.toHaveAttribute('data-stick');
   });
 
   it('writes the turn on the three parts that turn, never on the controller, and keeps it from passing down', () => {

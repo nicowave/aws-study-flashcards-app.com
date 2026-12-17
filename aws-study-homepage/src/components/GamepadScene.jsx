@@ -1169,27 +1169,40 @@ const Gamepad = React.forwardRef(({ ids, onPress, onTakeOver, hint, sound, pause
     if (wait > 0) timer.current = window.setTimeout(() => setMove(null), wait);
     else setMove(null);
   };
-  // A thumbstick held: the controller tilts the way it is pushed (--stick-x and --stick-y, -1 to 1, on the parts that
-  // turn: setTurn), quicker while held (data-stick); let go, it settles back
-  const drag = useRef(null);
-  const tiltStick = (el, at) => {
+  // The thumbsticks held: one hold per finger (pointer), in the order they went down, so two thumbs on the two sticks
+  // never take each other's place. Each cap follows its own finger (data-drag, translate); the controller tilts the way
+  // the last one pressed is pushed (--stick-x and --stick-y, -1 to 1, on the parts that turn: setTurn), quicker while
+  // held (data-stick), as the d-pad follows the last arrow held. Let go of that one and the one still held steers again,
+  // from where it is; let go of every one and the controller settles back and the caps spring home
+  const holds = useRef([]);
+  const showSticks = (el) => {
     const pad = el.closest('.gamepad-scene-pad');
     if (!pad) return;
-    setTurn(pad, 'stick', at);
-    if (at) {
-      pad.dataset.stick = '';
-      el.dataset.drag = '';
-      el.style.translate = `${(at.x * 22).toFixed(1)}% ${(at.y * 22).toFixed(1)}%`;
-    } else {
-      delete pad.dataset.stick;
-      delete el.dataset.drag;
-      el.style.translate = '';
+    const capAt = new Map(holds.current.map((hold) => [hold.el, hold.at])); // a later hold on the same stick wins
+    for (const stick of pad.querySelectorAll('.gamepad-stick')) {
+      const at = capAt.get(stick);
+      if (at) {
+        stick.dataset.drag = '';
+        stick.style.translate = `${(at.x * 22).toFixed(1)}% ${(at.y * 22).toFixed(1)}%`;
+      } else {
+        delete stick.dataset.drag;
+        stick.style.translate = '';
+      }
     }
+    const steering = holds.current[holds.current.length - 1];
+    setTurn(pad, 'stick', steering?.at ?? null);
+    if (steering) pad.dataset.stick = '';
+    else delete pad.dataset.stick;
   };
+  // An up or a cancel ends that pointer's hold. So does a lost capture (a mouse release the page never heard: Chromium
+  // takes the capture away on the next button-less move, with no up), but only the hold on the stick that lost it,
+  // never one the same pointer has since started on the other stick
   const letStickGo = (e) => {
-    if (drag.current?.el !== e.currentTarget) return;
-    tiltStick(drag.current.el, null);
-    drag.current = null;
+    const lost = e.type === 'lostpointercapture';
+    const still = holds.current.filter((hold) => hold.id !== e.pointerId || (lost && hold.el !== e.currentTarget));
+    if (still.length === holds.current.length) return; // not a finger on a stick
+    holds.current = still;
+    showSticks(e.currentTarget);
   };
   const lit = move || lean;
   const url = (name) => `url(#${ids[name]})`;
@@ -1369,20 +1382,23 @@ const Gamepad = React.forwardRef(({ ids, onPress, onTakeOver, hint, sound, pause
           const el = e.currentTarget;
           onTakeOver?.();
           el.setPointerCapture?.(e.pointerId);
-          drag.current = { el, x: e.clientX, y: e.clientY, reach: el.getBoundingClientRect().width * 0.9 || 1 };
-          tiltStick(el, { x: 0, y: 0 });
+          const hold = { id: e.pointerId, el, x: e.clientX, y: e.clientY, reach: el.getBoundingClientRect().width * 0.9 || 1, at: { x: 0, y: 0 } };
+          holds.current = [...holds.current.filter((h) => h.id !== e.pointerId), hold];
+          showSticks(el);
         }}
         onPointerMove={(e) => {
-          const d = drag.current;
-          if (d?.el !== e.currentTarget) return;
-          let x = (e.clientX - d.x) / d.reach;
-          let y = (e.clientY - d.y) / d.reach;
+          const hold = holds.current.find((h) => h.id === e.pointerId);
+          if (!hold) return;
+          let x = (e.clientX - hold.x) / hold.reach;
+          let y = (e.clientY - hold.y) / hold.reach;
           const n = Math.hypot(x, y);
           if (n > 1) { x /= n; y /= n; }
-          tiltStick(d.el, { x, y });
+          hold.at = { x, y };
+          showSticks(hold.el);
         }}
         onPointerUp={letStickGo}
         onPointerCancel={letStickGo}
+        onLostPointerCapture={letStickGo}
       />
     ))}
     {/* PAUSE: the scene's own Pause, as a key on the controller (not there under reduced motion: nothing moves) */}
