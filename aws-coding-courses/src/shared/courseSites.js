@@ -15,6 +15,8 @@ export const COURSE_SITES = [
   { id: 'javascript-for-aws', title: 'JavaScript for AWS', url: 'https://js.levelupstudyhub.com', live: true },
   { id: 'typescript-for-aws', title: 'TypeScript for AWS', url: 'https://typescript.levelupstudyhub.com', live: true },
   { id: 'tech-spanish', title: 'Tech Spanish ↔ Tech English', url: 'https://spanish.levelupstudyhub.com', live: false },
+  // The second language course, Brazilian Portuguese (docs/launch-tech-portuguese.md)
+  { id: 'tech-portuguese', title: 'Tech Portuguese ↔ Tech English', url: 'https://portuguese.levelupstudyhub.com', live: false },
   { id: 'react-for-aws', title: 'React for AWS', url: 'https://react.levelupstudyhub.com', live: true },
   // The first GIS course (docs/launch-understanding-gis.md)
   { id: 'understanding-gis', title: 'Understanding GIS', url: 'https://maps.levelupstudyhub.com', live: false },

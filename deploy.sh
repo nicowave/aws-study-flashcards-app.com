@@ -4,7 +4,7 @@
 # =============================================================================
 # Deploys the Study Hub Homepage, the certification study games, and Tutorials
 # Run from: ~/dev/sites/aws-study-flashcards.com/
-# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|work-corporate|work-tech|work-data|tutorials|newsletter]
+# Usage: ./deploy.sh [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|work-corporate|work-tech|work-data|portuguese|tutorials|newsletter]
 # =============================================================================
 
 set -e  # Exit on any error
@@ -673,6 +673,11 @@ WORKDATA_DIST_ID=""
 workdata_dist_id() { dist_id_for "$WORKDATA_DIST_ID" "work-data.levelupstudyhub.com"; }
 deploy_workdata() { (( $# )) || set -- "$(workdata_dist_id)"; deploy_new_course working-with-ai-data work-data "$1"; }
 
+# Tech Portuguese ↔ Tech English (COURSE=tech-portuguese), at portuguese. (docs/launch-tech-portuguese.md)
+PORTUGUESE_DIST_ID=""
+portuguese_dist_id() { dist_id_for "$PORTUGUESE_DIST_ID" "portuguese.levelupstudyhub.com"; }
+deploy_portuguese() { (( $# )) || set -- "$(portuguese_dist_id)"; deploy_new_course tech-portuguese portuguese "$1"; }
+
 # Links to a live course site that lives on levelupstudyhub.com only. The hub's cards and crawler copy and
 # every course's "More courses" footer link a live course at https://<sub>.levelupstudyhub.com, and
 # onThisName() sends every visitor there whatever name the page is on, so that name must answer before
@@ -699,6 +704,7 @@ NEW_NAME_DIST_FN=(
     work-corporate workcorp_dist_id
     work-tech worktech_dist_id
     work-data workdata_dist_id
+    portuguese portuguese_dist_id
 )
 
 # live_new_name_sites: the subdomain of every course marked live whose address is on levelupstudyhub.com,
@@ -1008,6 +1014,13 @@ deploy_all() {
         run_site workdata deploy_workdata "$WORKDATA_DIST_ID"
     fi
     echo ""
+    if [ -z "$PORTUGUESE_DIST_ID" ]; then
+        # Not created yet: no lookup and no summary line until its levelupstudyhub.com id is written
+        print_info "Skipping Tech Portuguese: its site isn't created yet and PORTUGUESE_DIST_ID is empty (docs/launch-tech-portuguese.md)"
+    else
+        run_site portuguese deploy_portuguese "$PORTUGUESE_DIST_ID"
+    fi
+    echo ""
     run_site tutorials deploy_tutorials
 
     local end_time=$(date +%s)
@@ -1069,6 +1082,9 @@ deploy_all() {
     fi
     if [ -n "$WORKDATA_DIST_ID" ]; then
         summary_line workdata "🧮 Working with AI (Data): https://work-data.levelupstudyhub.com"
+    fi
+    if [ -n "$PORTUGUESE_DIST_ID" ]; then
+        summary_line portuguese "🇧🇷 Portuguese: https://portuguese.levelupstudyhub.com"
     fi
     summary_line tutorials "📚 Tuts:  https://tutorials.levelupstudyhub.com"
     echo ""
@@ -1167,6 +1183,9 @@ case "${1:-}" in
     work-data|workdata)
         deploy_workdata
         ;;
+    portuguese|tech-portuguese)
+        deploy_portuguese
+        ;;
     tutorials|tuts)
         deploy_tutorials
         ;;
@@ -1177,7 +1196,7 @@ case "${1:-}" in
         deploy_newsletter
         ;;
     -h|--help)
-        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|work-corporate|work-tech|work-data|tutorials|next|newsletter]"
+        echo "Usage: $0 [all|hub|cloud|ai|saa|dva|bash|python|js|typescript|spanish|react|maps|tech|analytics|work|ai-security|work-nonprofit|ai-security-nonprofit|work-finance|ai-security-finance|ai-security-healthcare|ai-security-government|work-corporate|work-tech|work-data|portuguese|tutorials|next|newsletter]"
         echo ""
         echo "Options:"
         echo "  all    Deploy every site (a new course site once its id is written or it is found by name)"
@@ -1206,6 +1225,7 @@ case "${1:-}" in
         echo "  work-corporate  Deploy Working with AI: Corporate Edition only (once its site exists; skipped by all until then)"
         echo "  work-tech  Deploy Working with AI: Tech Edition only (once its site exists; skipped by all until then)"
         echo "  work-data  Deploy Working with AI: Data Edition only (once its site exists; skipped by all until then)"
+        echo "  portuguese  Deploy Tech Portuguese ↔ Tech English only (once its site exists; skipped by all until then)"
         echo "  tutorials  Deploy Tutorials site only (static, no build)"
         echo "  next   Deploy hidden test versions of the 5 apps at /next/"
         echo "  newsletter  Upload newsletter issues and email a preview of the next one"
@@ -1243,8 +1263,9 @@ case "${1:-}" in
         echo "  25) work-corporate - Working with AI: Corporate Edition"
         echo "  26) work-tech - Working with AI: Tech Edition"
         echo "  27) work-data - Working with AI: Data Edition"
+        echo "  28) portuguese - Tech Portuguese ↔ Tech English"
         echo ""
-        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics/work/ai-security/work-nonprofit/ai-security-nonprofit/work-finance/ai-security-finance/ai-security-healthcare/ai-security-government/work-corporate/work-tech/work-data]: "
+        read "choice?Enter choice [all/hub/cloud/ai/saa/dva/tutorials/bash/python/js/typescript/spanish/react/maps/tech/analytics/work/ai-security/work-nonprofit/ai-security-nonprofit/work-finance/ai-security-finance/ai-security-healthcare/ai-security-government/work-corporate/work-tech/work-data/portuguese]: "
         
         case $choice in
             1|all) deploy_all ;;
@@ -1274,6 +1295,7 @@ case "${1:-}" in
             25|work-corporate|workcorp) deploy_workcorp ;;
             26|work-tech|worktech) deploy_worktech ;;
             27|work-data|workdata) deploy_workdata ;;
+            28|portuguese|tech-portuguese) deploy_portuguese ;;
             *) print_error "Invalid choice" ;;
         esac
         ;;

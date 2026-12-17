@@ -70,6 +70,7 @@ const NEW_ONLY = [
   { target: 'work-corporate', course: 'working-with-ai-corporate', idVar: 'WORKCORP_DIST_ID', name: 'Working with AI: Corporate Edition', fake: 'EWORKCORPFA1' },
   { target: 'work-tech', course: 'working-with-ai-tech', idVar: 'WORKTECH_DIST_ID', name: 'Working with AI: Tech Edition', fake: 'EWORKTECHFA1' },
   { target: 'work-data', course: 'working-with-ai-data', idVar: 'WORKDATA_DIST_ID', name: 'Working with AI: Data Edition', fake: 'EWORKDATAFA1' },
+  { target: 'portuguese', course: 'tech-portuguese', idVar: 'PORTUGUESE_DIST_ID', name: 'Tech Portuguese', fake: 'EPORTUGUESE1' },
 ].map((e) => ({ ...e, bucket: `${e.target}.${OLD}`, oldHost: `${e.target}.${OLD}`, newHost: `${e.target}.${NEW}`, url: `https://${e.target}.${NEW}` }));
 const JAVASCRIPT_REDIRECT_DIST = 'E27Y7QTYXZD1SM';
 const site = (target) => SITES.find((s) => s.target === target);
@@ -149,7 +150,7 @@ function makeRoot() {
     }
   }
   write('aws-coding-courses/node_modules/.package-lock.json', '{}');
-  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics', 'data-analytics-basics', 'working-with-ai', 'ai-security', 'working-with-ai-nonprofit', 'ai-security-nonprofit', 'working-with-ai-finance', 'ai-security-finance', 'ai-security-healthcare', 'ai-security-government', 'working-with-ai-corporate', 'working-with-ai-tech', 'working-with-ai-data']) {
+  for (const course of ['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics', 'data-analytics-basics', 'working-with-ai', 'ai-security', 'working-with-ai-nonprofit', 'ai-security-nonprofit', 'working-with-ai-finance', 'ai-security-finance', 'ai-security-healthcare', 'ai-security-government', 'working-with-ai-corporate', 'working-with-ai-tech', 'working-with-ai-data', 'tech-portuguese']) {
     write(`aws-coding-courses/dist/${course}/index.html`);
     write(`aws-coding-courses/dist/${course}/robots.txt`);
   }

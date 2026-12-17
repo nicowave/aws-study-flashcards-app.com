@@ -83,11 +83,12 @@ describe('onThisName', () => {
     expect(onThisName('https://Work-Data.AWS-Study-Flashcards-App.com/Path?Q=1#Top', 'localhost'))
       .toBe('https://work-data.levelupstudyhub.com/Path?Q=1#Top');
     expect(onThisName('https://spanish.aws-study-flashcards-app.com#vocab', NEW)).toBe('https://spanish.levelupstudyhub.com#vocab');
+    expect(onThisName('https://portuguese.aws-study-flashcards-app.com/tutorial/start-here', OLD)).toBe('https://portuguese.levelupstudyhub.com/tutorial/start-here');
   });
 
-  it('lists the sixteen new-name-only sites, none of them also a both-name site', () => {
-    expect(NEW_NAME_SUBDOMAINS).toHaveLength(16);
-    expect(new Set(NEW_NAME_SUBDOMAINS).size).toBe(16);
+  it('lists the seventeen new-name-only sites, none of them also a both-name site', () => {
+    expect(NEW_NAME_SUBDOMAINS).toHaveLength(17);
+    expect(new Set(NEW_NAME_SUBDOMAINS).size).toBe(17);
     for (const sub of NEW_NAME_SUBDOMAINS) expect(SITE_SUBDOMAINS).not.toContain(sub);
   });
 

@@ -63,13 +63,13 @@ describe('UnlockCard', () => {
 
 describe('course copy', () => {
   it('has no one-time wording or bundle in any course text about buying', async () => {
-    const courses = await Promise.all(['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics', 'data-analytics-basics', 'working-with-ai', 'ai-security', 'working-with-ai-nonprofit', 'ai-security-nonprofit', 'working-with-ai-finance', 'ai-security-finance', 'ai-security-healthcare', 'ai-security-government', 'working-with-ai-corporate', 'working-with-ai-tech', 'working-with-ai-data']
+    const courses = await Promise.all(['bash', 'python', 'javascript', 'typescript', 'tech-spanish', 'react', 'understanding-gis', 'tech-basics', 'data-analytics-basics', 'working-with-ai', 'ai-security', 'working-with-ai-nonprofit', 'ai-security-nonprofit', 'working-with-ai-finance', 'ai-security-finance', 'ai-security-healthcare', 'ai-security-government', 'working-with-ai-corporate', 'working-with-ai-tech', 'working-with-ai-data', 'tech-portuguese']
       .map((id) => import(`../courses/${id}/index.js`).then((m) => m.default)));
     for (const course of courses) {
-      for (const lang of ['en', 'es']) {
+      for (const lang of ['en', 'es', 'pt']) {
         const c = localize(course, lang);
         const selling = JSON.stringify({ lede: c.pricingLede, labels: c.labels });
-        expect(selling).not.toMatch(/Developer Path|one[- ]time|pay once|keep it|\byours\b|pago único|es tuyo|son tuyos/i);
+        expect(selling).not.toMatch(/Developer Path|one[- ]time|pay once|keep it|\byours\b|pago único|es tuyo|son tuyos|pagamento único|é seu|são seus/i);
         // The FAQ may mention earlier one-time purchases (they stay unlocked), never sell one
         expect(JSON.stringify(c.faq)).not.toMatch(/Developer Path|pay once|keep it|\byours\b|es tuyo|son tuyos/i);
       }

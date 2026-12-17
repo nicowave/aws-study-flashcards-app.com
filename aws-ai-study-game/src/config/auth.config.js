@@ -72,6 +72,7 @@ export const NEW_NAME_SUBDOMAINS = [
   'work-corporate',
   'work-tech',
   'work-data',
+  'portuguese',
 ];
 const NEW_NAME = 'levelupstudyhub.com';
 

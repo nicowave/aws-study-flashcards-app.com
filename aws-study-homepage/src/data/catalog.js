@@ -17,7 +17,7 @@ export const TRACKS = [
   { id: 'start-here', title: 'Start Here', blurb: 'Everyday tech, AI and security for any job. No technical background needed.' },
   { id: 'data-analytics', title: 'Data Analytics', blurb: 'From a vague work question to a clear answer and a chart people trust, with spreadsheets, SQL, statistics and Python, and the skills to check the analysis AI gives you.' },
   { id: 'work-smarter', title: 'Work Smarter', blurb: 'Hand the repetitive parts of your week to automations you build yourself.' },
-  { id: 'languages', title: 'Languages', blurb: 'The words tech teams really use, in English and in Spanish.' },
+  { id: 'languages', title: 'Languages', blurb: 'The words tech teams really use, in English, Spanish and Brazilian Portuguese.' },
   { id: 'maps', title: 'Maps', blurb: 'GIS: put your data on a map and answer where-questions.' },
   { id: 'code', title: 'Build With Code', blurb: 'For people who are ready to script and build: real tasks practised in your browser, then built on your own AWS account. The first tutorial of every course is free.' },
 ];
@@ -46,6 +46,9 @@ export const NEW_COURSES = [
     blurb: 'When the spreadsheet gets too big, use pandas to clean, join and summarize your data.' },
   { id: 'automate-work', track: 'work-smarter', title: 'Automate Your Work', mark: 'auto', color: '#c3a6ff',
     blurb: 'Turn the copy-and-paste chores in your week into flows that run by themselves, without writing an app.' },
+  // Start here is written and the eight modules follow (docs/launch-tech-portuguese.md): a card here until launch day
+  { id: 'tech-portuguese', track: 'languages', title: 'Tech Portuguese ↔ Tech English', mark: 'ç', color: '#2fbf71',
+    blurb: 'Talk and write about software, DevOps and AWS in Brazilian Portuguese and in English: what goes in a formal document, what the team really says, and what is slang.' },
 ];
 
 // The Courses section's lead (CodingCourses.jsx) and the crawlers' copy (homePage.js): what the courses are for, in
