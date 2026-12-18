@@ -18,7 +18,7 @@ Practice in the browser (a practice terminal, real Python, a JavaScript and Type
 - [Python for AWS](https://python.levelupstudyhub.com/): spreadsheet reports, the AWS bill, certificate alerts, an upload pipeline with Lambda and DynamoDB, ticket summaries with Amazon Bedrock, automated tests and logging, queues with Amazon SQS, and packaging scripts as one installable command-line tool.
 - [JavaScript for AWS](https://js.levelupstudyhub.com/): web pages, live dashboards, a serverless contact form, a study tracker with sign-in, photo uploads straight to Amazon S3, automated tests for the API, a DynamoDB table designed around the app's questions, a weekly email digest run by EventBridge Scheduler.
 - [TypeScript for AWS](https://typescript.levelupstudyhub.com/): type-safe code, a command-line tool for AWS, infrastructure as code with the Cloud Development Kit, an API typed end to end, tests for the infrastructure before every deploy, and a typed Amazon SQS queue between two Lambda functions.
-- [React for AWS](https://react.levelupstudyhub.com/): the flashcard page as React components, data from an API with loading and error states, sign-in with Amazon Cognito and protected pages, then routes, hosting on Amazon S3 and CloudFront and a deploy pipeline with GitHub Actions, practised with React 19 in the browser.
+- [React for AWS](https://react.levelupstudyhub.com/): the flashcard page as React components, data from an API with loading and error states, sign-in with Amazon Cognito and protected pages, then routes, hosting on Amazon S3 and CloudFront and a deploy pipeline with GitHub Actions, then a broken PDF copy found with pdftotext and fixed from a git worktree, practised with React 19 in the browser.
 
 ## Certification prep
 
