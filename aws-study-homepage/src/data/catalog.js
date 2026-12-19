@@ -28,8 +28,6 @@ export const NEW_COURSES = [
     blurb: 'Know what your AI tool can and can\'t do, ask it for useful work, check what it gives you against your company\'s rules, and show your manager you use it safely.' },
   { id: 'ai-security', track: 'work-with-ai', title: 'AI Security', mark: 'SEC', color: '#7ee0ff',
     blurb: 'Keep private information out of AI tools, spot tricks hidden in documents and emails, and set safe limits for AI agents. With editions for nonprofits, finance, healthcare back offices and government.' },
-  { id: 'tech-basics', track: 'start-here', title: 'Tech Basics for Everyone', mark: 'IT', color: '#5fd3bc',
-    blurb: 'Understand the computer, network, files and cloud you work on every day, and fix the common problems yourself.' },
   { id: 'security-at-work', track: 'start-here', title: 'Security at Work', mark: 'MFA', color: '#5fd3bc',
     blurb: 'Spot the scam email, protect your accounts, and know what never goes into an AI tool.' },
   { id: 'data-analytics-basics', track: 'data-analytics', title: 'Data Analytics Basics', mark: '%', color: '#f7a26c',
@@ -73,5 +71,5 @@ export const GIS_CARD = {
 };
 
 // Which track each course already in courses.js belongs to (COURSES are all coding courses).
-export const COURSE_TRACK = { 'tech-spanish': 'languages', react: 'code' };
+export const COURSE_TRACK = { 'tech-spanish': 'languages', react: 'code', 'tech-basics': 'start-here' };
 export const trackOf = (course) => COURSE_TRACK[course.id] || 'code';

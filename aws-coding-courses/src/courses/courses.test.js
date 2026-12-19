@@ -221,13 +221,14 @@ describe('course footers', () => {
   const bothNames = (s) => SITE_SUBDOMAINS.includes(new URL(s.url).hostname.split('.')[0]);
 
   it('are written with the public name', () => {
-    expect(liveSites.map((s) => s.id)).toEqual(['bash-for-aws', 'python-for-aws', 'javascript-for-aws', 'typescript-for-aws', 'react-for-aws']);
+    expect(liveSites.map((s) => s.id)).toEqual(['bash-for-aws', 'python-for-aws', 'javascript-for-aws', 'typescript-for-aws', 'react-for-aws', 'tech-basics']);
     expect(liveSites.map((s) => s.url)).toEqual([
       'https://bash.levelupstudyhub.com',
       'https://python.levelupstudyhub.com',
       'https://js.levelupstudyhub.com',
       'https://typescript.levelupstudyhub.com',
       'https://react.levelupstudyhub.com',
+      'https://tech.levelupstudyhub.com',
     ]);
     for (const s of COURSE_SITES) expect([s.id, new URL(s.url).hostname.endsWith('.levelupstudyhub.com')]).toEqual([s.id, true]);
     expect(spanish.url).toBe('https://spanish.levelupstudyhub.com');
@@ -252,8 +253,9 @@ describe('course footers', () => {
     }
   });
 
-  it('link to React for AWS, live since its launch (docs/launch-react.md), and keep Tech Spanish coming soon until its site exists', () => {
+  it('link to React for AWS and Tech Basics, live since their launches (docs/launch-react.md, docs/launch-tech-basics.md), and keep Tech Spanish coming soon until it launches', () => {
     expect(react.live).toBe(true);
+    expect(COURSE_SITES.find((s) => s.id === 'tech-basics').live).toBe(true);
     expect(spanish.live).toBe(false);
   });
 });

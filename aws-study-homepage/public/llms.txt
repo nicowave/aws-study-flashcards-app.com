@@ -1,14 +1,18 @@
 # Level Up Study Hub
 
-> Hands-on courses that help people in any job level up their tech skills, so they can understand, check and fix what AI produces for their everyday work. Courses in data analytics, spreadsheets, AI at work, security and everyday tech are coming soon; coding courses and practice exams for Amazon Web Services (AWS) certifications are live. Start free; each course and each certification is a subscription at $11 a month or $69 a year, and Pro unlocks everything for $199 a year. Made by Nico Tek Solutions (https://nico-tek.com/study-hub), a location intelligence and cloud software studio in Bethesda, Maryland; not affiliated with Amazon Web Services.
+> Hands-on courses that help people in any job level up their tech skills, so they can understand, check and fix what AI produces for their everyday work. Tech Basics for Everyone, coding courses and practice exams for Amazon Web Services (AWS) certifications are live; courses in data analytics, spreadsheets, AI at work and security are coming soon. Start free; each course and each certification is a subscription at $11 a month or $69 a year, and Pro unlocks everything for $199 a year. Made by Nico Tek Solutions (https://nico-tek.com/study-hub), a location intelligence and cloud software studio in Bethesda, Maryland; not affiliated with Amazon Web Services.
 
 ## Coming soon (no site or price yet)
 
-- Start here: Tech Basics for Everyone, AI at Work, Security at Work.
+- Start here: AI at Work, Security at Work.
 - Data Analytics: Data Analytics Basics, Spreadsheets for Data, SQL for Analysts, Dashboards and Charts, Statistics for Everyday Decisions, Python for Data.
 - Work smarter: Automate Your Work.
 - Languages: Tech Spanish ↔ Tech English.
 - Maps: GIS courses (https://levelupstudyhub.com/gis/).
+
+## Start here
+
+- [Tech Basics for Everyone](https://tech.levelupstudyhub.com/): for any office job, no technical background needed. What is inside your computer, where your files really live, how networks, software and the cloud work, data and backups, security basics, and how to troubleshoot and write a ticket that gets solved. Practised on troubleshooting tickets in the browser, then checked on your own Windows PC or Mac. The first tutorial is free; $11 a month or $69 a year, and Pro includes it.
 
 ## Coding courses
 
