@@ -7,11 +7,11 @@ import { PRODUCT_MONTHLY, PRODUCT_YEARLY, PRO_YEARLY, PRO_TRIAL_DAYS, YEARLY_SAV
 export const FAQ = [
   {
     q: 'What is Level Up Study Hub?',
-    a: 'Level Up Study Hub is a set of free-to-start, hands-on courses for people in any job who want more tech skills, so they can understand and check what AI does for them at work. Courses in data analytics, spreadsheets, AI at work and everyday tech are on the way. Live today: coding courses (Bash, Python, JavaScript, TypeScript and React) and practice exams for four AWS certifications, each with a quiz game, flashcards, a study guide and a full-length timed exam simulator.',
+    a: 'Level Up Study Hub is a set of free-to-start, hands-on courses for people in any job who want more tech skills, so they can understand and check what AI does for them at work. Courses in data analytics, spreadsheets, AI at work and security are on the way. Live today: Tech Basics for Everyone, coding courses (Bash, Python, JavaScript, TypeScript and React) and practice exams for four AWS certifications, each with a quiz game, flashcards, a study guide and a full-length timed exam simulator.',
   },
   {
     q: 'Do I need a technical job or background?',
-    a: 'No. Level Up is for people in any role who want to do more with tech and AI in the work they already do. The Work with AI, Start Here and Data Analytics courses, coming soon, are being written for beginners. The coding courses and the AWS certifications suit people who already work in IT or want to move into it.',
+    a: 'No. Level Up is for people in any role who want to do more with tech and AI in the work they already do. Tech Basics for Everyone, in the Start Here track, is live and made for beginners; the Work with AI and Data Analytics courses, coming soon, are being written for beginners too. The coding courses and the AWS certifications suit people who already work in IT or want to move into it.',
   },
   {
     q: 'Is Level Up Study Hub free?',

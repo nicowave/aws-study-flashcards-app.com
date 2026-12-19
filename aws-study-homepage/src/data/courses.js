@@ -18,6 +18,8 @@ export const COURSES = [
 // doesn't answer yet; switch it to true on launch day (docs/launch-tech-spanish.md).
 // Tech Spanish and React live on levelupstudyhub.com only (owner, 2026-12-12; NEW_NAME_SUBDOMAINS in
 // src/config/auth.config.js). React for AWS went live with its five tutorials (docs/launch-react.md) and gained a sixth.
+// Tech Basics for Everyone (Start here track, catalog.js COURSE_TRACK) went live with its eight tutorials
+// (docs/launch-tech-basics.md): the first skills-for-work course on the hub.
 export const OTHER_COURSES = [
   { id: 'tech-spanish', plan: 'tech-spanish', title: 'Tech Spanish ↔ Tech English', url: 'https://spanish.levelupstudyhub.com', mark: 'ñ', color: '#f2a845',
     blurb: 'Talk and write about software, DevOps and AWS in Spanish and in English: what goes in a formal document, what the team really says, and what is slang.',
@@ -25,6 +27,9 @@ export const OTHER_COURSES = [
   { id: 'react', plan: 'react-for-aws', title: 'React for AWS', url: 'https://react.levelupstudyhub.com', mark: 'JSX', color: '#5ccfe6',
     blurb: 'Components, props and state, data from an API with loading and error states, sign-in with Amazon Cognito, and a React app hosted on AWS, with its PDF copy checked and fixed. Follows JavaScript for AWS.',
     tutorials: 6, hours: 20, live: true },
+  { id: 'tech-basics', plan: 'tech-basics', title: 'Tech Basics for Everyone', url: 'https://tech.levelupstudyhub.com', mark: 'IT', color: '#5fd3bc',
+    blurb: 'Understand the computer, network, files and cloud you work on every day, and fix the common problems yourself. Practise on troubleshooting tickets in your browser, then check it on your own Windows PC or Mac.',
+    tutorials: 8, hours: 9, live: true },
 ];
 
 /**

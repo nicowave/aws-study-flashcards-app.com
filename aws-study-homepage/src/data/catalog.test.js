@@ -94,11 +94,18 @@ describe('the page crawlers see (homePage.js, written into index.html by vite.co
     expect(page).toContain(s.subtitle);
   });
 
-  // The crawlers' copy has no badge, so the subtitle itself must say the courses it names are not out yet
-  it('says in the first slide\'s subtitle that its courses are on the way while none of them is live', () => {
+  // The crawlers' copy has no badge, so the subtitle itself must say the courses it names are not out yet; once a
+  // skills-for-work course (a track other than the coding courses and Languages) is live, the slide is no longer
+  // "soon" and names it. A launched course leaves NEW_COURSES, so it is found by its track in OTHER_COURSES.
+  it('says in the first slide\'s subtitle that its courses are on the way, or names the one that is live', () => {
     const s = HERO_SLIDES[0];
-    const launched = NEW_COURSES.some((c) => OTHER_COURSES.some((o) => o.id === c.id && o.live));
-    if (s.soon && !launched) expect(s.subtitle).toMatch(/coming soon|on the way/i);
+    const launched = OTHER_COURSES.filter((o) => o.live && !['code', 'languages'].includes(trackOf(o)));
+    if (launched.length === 0) {
+      if (s.soon) expect(s.subtitle).toMatch(/coming soon|on the way/i);
+      return;
+    }
+    expect(s.soon).toBeFalsy();
+    expect(launched.some((o) => s.subtitle.includes(o.title)), s.subtitle).toBe(true);
   });
 
   it('lists the courses by track before the plans and the AWS certifications', () => {

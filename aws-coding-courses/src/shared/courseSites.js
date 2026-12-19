@@ -19,7 +19,7 @@ export const COURSE_SITES = [
   // The first GIS course (docs/launch-understanding-gis.md)
   { id: 'understanding-gis', title: 'Understanding GIS', url: 'https://maps.levelupstudyhub.com', live: false },
   // The generic IT course of the Start here track (docs/launch-tech-basics.md)
-  { id: 'tech-basics', title: 'Tech Basics for Everyone', url: 'https://tech.levelupstudyhub.com', live: false },
+  { id: 'tech-basics', title: 'Tech Basics for Everyone', url: 'https://tech.levelupstudyhub.com', live: true },
   // The first data course (docs/launch-data-analytics-basics.md)
   { id: 'data-analytics-basics', title: 'Data Analytics Basics', url: 'https://analytics.levelupstudyhub.com', live: false },
   // The flagship of the AI-first catalog (docs/launch-working-with-ai.md)

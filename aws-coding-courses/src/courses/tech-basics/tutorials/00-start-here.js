@@ -28,12 +28,12 @@ The tutorials are built on three moves:
 | Move | What you do | Why |
 |---|---|---|
 | **Do it** | Read a short explanation, then work a **troubleshooting ticket**: a problem someone reported, solved one decision at a time | You learn faster by deciding than by reading |
-| **Check it** | Read an answer an AI tool gave about the same problem, and find what is wrong in it. These steps are being added to the tutorials now. | AI tools sound sure of themselves even when they are wrong. Checking them is a work skill now. |
+| **Check it** | Read an answer an AI tool gave about the same problem, and find what is wrong in it. | AI tools sound sure of themselves even when they are wrong. Checking them is a work skill now. |
 | **Show it** | A short **Build it** step on your own computer, and by the end of the course a set of solved tickets and a ticket template | Something you can show your manager or your team |
 
 **Plain words first.** Every technical term is explained the first time it appears in a tutorial, even if an earlier tutorial explained it too. A **ticket**, for example, is a written request for help with a problem, the way IT teams track their work.
 
-**What runs where.** The tickets and quizzes run in this page. Nothing here touches your computer. The AI answers you check were written in advance, so they are the same for everyone and nothing you type is sent to an AI. The Build it steps show you the real thing on your own **Windows** PC or **Mac**. They only look around: nothing is installed or changed.
+**What runs where.** The tickets and quizzes run in this page. Nothing here touches your computer. The AI answers you check were written in advance, so they are the same for everyone and nothing you type is sent to an AI. The Build it steps show you the real thing on your own **Windows** PC or **Mac**. They look around, and change only what the step names.
 
 **An optional next goal.** The course outline follows the topic areas of **CompTIA Tech+**, an entry-level certification about everyday technology. This course is not a CompTIA course and does not prepare you for any particular exam, but if you want a certification later, it is one option.
 
@@ -55,7 +55,7 @@ The tutorials are built on three moves:
           q: 'When you work a troubleshooting ticket in this course, what happens on your own computer?',
           options: ['Nothing: the ticket runs in this page', 'A program is installed to test it', 'Your settings are changed to match the ticket', 'Your files are scanned'],
           answer: 0,
-          explain: 'Tickets, quizzes and flashcards run in the page only. The Build it steps show you real screens on your computer, and they only look, never change anything.',
+          explain: 'Tickets, quizzes and flashcards run in the page only. The Build it steps show you real screens on your computer, and they look around, changing only what the step names.',
         },
         {
           q: 'What is a **ticket**?',

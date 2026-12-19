@@ -12,7 +12,7 @@ The generic IT course of the **Start here** track (`docs/courses-roadmap.md`, "S
 - the plan `tech-basics` in every product list (`PRODUCTS`, `ALL_PRODUCTS`, `PRODUCT_ENV`, `PRICE_PRODUCTS`, the setup script, `access-codes.mjs`): the 13th product, in the second interval-switch group with Understanding GIS and Data Analytics Basics;
 - its share-image entry in `aws-study-homepage/scripts/build-share-images.mjs`.
 
-Every course footer shows the course as "coming soon", and the hub's card stays in `NEW_COURSES` (coming soon, no price, no link).
+Until the go-live pull request (step 5) merges, every course footer shows the course as "coming soon", and the hub's card stays in `NEW_COURSES` (coming soon, no price, no link).
 
 **What is left is yours** (the levelupstudyhub.com twin, step 1, is done since 2026-12-15): the Stripe prices and the backend deploy (step 2), the share image (step 3), a first deploy (step 4), then the go-live pull request (step 5). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
 
@@ -111,7 +111,7 @@ Check the bundle hash changed (`curl` the page), open Start here and Tutorial 1,
 
 ## 5. Go live
 
-Ask Claude for the launch pull request. It:
+- [x] The launch pull request is written (2026-12-19). Merge it once steps 2 to 4 are done, then deploy the hub and every course. It:
 
 - sets `live: true` in `aws-coding-courses/src/shared/courseSites.js`;
 - moves the hub's card from `NEW_COURSES` (`aws-study-homepage/src/data/catalog.js`) to `OTHER_COURSES` in `courses.js`, with its plan, url, counts and `live`, keeping its track (`start-here`) in `COURSE_TRACK` (the Courses section's "Laptop and Wi-Fi fixes" row then links to it);

@@ -11,13 +11,12 @@ export const HERO_SLIDES = [
   {
     id: 'every-job',
     track: 'Any Job',
-    soon: true,
-    badge: 'New: data and tech courses for every job, coming soon',
+    badge: 'Live now: Tech Basics for Everyone, first tutorial free',
     before: 'Level Up Your Tech Skills to ',
     highlight: 'Work With AI',
     after: ' in the Job You Already Have',
     subtitle:
-      'Hands-on courses in data, spreadsheets and everyday tech for people in any role are on the way. Learn enough to check what AI gives you, fix it, and show your team the result.',
+      'Hands-on courses for people in any role: Tech Basics for Everyone is live, and data and spreadsheet courses are on the way. Learn enough to check what AI gives you, fix it, and show your team the result.',
     actions: [
       { label: 'See the Courses', href: '#courses', primary: true, icon: 'arrow' },
     ],

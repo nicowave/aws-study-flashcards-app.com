@@ -2,8 +2,8 @@
 // see docs/launch-tech-basics.md). The generic IT course of the "Start here"
 // track (docs/courses-roadmap.md, "Skills-for-work catalog"): for any office worker who wants
 // to understand the computer, network, files and cloud they work on, not a help-desk career.
-// Not live yet: every course footer shows it as coming soon (live: false), and the hub lists it
-// in NEW_COURSES (aws-study-homepage/src/data/catalog.js) until launch.
+// Live: every course footer links it (live: true in src/shared/courseSites.js) and the hub lists it
+// in OTHER_COURSES (aws-study-homepage/src/data/courses.js, track start-here).
 //
 // Its own Start here: the shared one sets up an AWS account and a terminal, which this course
 // doesn't use. Practice is troubleshooting tickets (kind 'scenario'), quizzes and flashcards;
@@ -58,7 +58,7 @@ Fix: videos moved to the shared
   pricingLede: 'Every tutorial with every troubleshooting ticket, quiz and flashcard deck. Pay monthly or yearly and cancel anytime. Also included in Pro, with every other course and certification game.',
   faq: [
     { q: 'Do I need to be technical?', a: 'No. The course is written for people in any job. Every term is explained the first time it appears, and nothing asks you to write code.' },
-    { q: 'Which computer do I need?', a: 'A web browser for the practice tickets. The Build it steps show you the real thing on your own computer, with steps for **Windows 11** and for a **Mac**. They only look: nothing is installed or changed.' },
+    { q: 'Which computer do I need?', a: 'A web browser for the practice tickets. The Build it steps show you the real thing on your own computer, with steps for **Windows 11** and for a **Mac**. They look around, and change only what the step names.' },
     { q: 'Does the course use a live AI?', a: 'No. The AI answers you check in the course were written in advance, so they are the same for everyone, cost nothing and keep what you type private. You use your own AI tool, if you have one, only in Build it steps.' },
     pricingFaq(),
     { q: 'Does this prepare me for CompTIA Tech+?', a: 'The course outline follows the topic areas of the CompTIA Tech+ exam, so it can be a next goal. This course is not a CompTIA course, does not award a certification, and we are not affiliated with CompTIA.' },

@@ -941,7 +941,7 @@ const Footer = () => (
       <div className="footer-links">
         <div className="footer-column">
           <h4>Courses</h4>
-          <a href={`${BASE}#courses`}>Data, AI and everyday tech (coming soon)</a>
+          <a href={`${BASE}#courses`}>Data and AI courses (coming soon)</a>
           {COURSES.map((c) => <a key={c.id} href={onThisName(c.url)}>{c.title}</a>)}
           {OTHER_COURSES.map((c) => (c.live
             ? <a key={c.id} href={onThisName(c.url)}>{c.title}</a>
