@@ -53,13 +53,13 @@ Then `cdk deploy` in `aws-backend/`.
 
 ## 3. Share image
 
-Add a `working-with-ai` entry to `aws-study-homepage/scripts/build-share-images.mjs` (with `host: 'work.levelupstudyhub.com'`), draw it on the Mac, commit `aws-study-homepage/public/og/working-with-ai.png`, and deploy the hub:
+Add a `working-with-ai` entry to `aws-study-homepage/scripts/build-share-images.mjs` (with `host: 'work.levelupstudyhub.com'`), draw it as the script's header says (every picture since 2026-12-19 is drawn with Chromium in a cloud session, so a new one drawn the same way matches them), commit `aws-study-homepage/public/og/working-with-ai.png`, and deploy the hub:
 
 ```bash
 (cd aws-study-homepage && node scripts/build-share-images.mjs --site=working-with-ai)
 ```
 
-Also redraw the hub's own `public/og-image.png` (`node scripts/build-share-images.mjs --hub` in `aws-study-homepage/`), whose track chips now start with Work with AI (the retired "AI at Work" chip is gone from the script, not yet from the committed image).
+The hub's own `public/og-image.png` already starts its track chips with Work with AI (redrawn 2026-12-19). Its status line says data and AI courses are coming soon: when this course goes live, update that line in the script, redraw it (`node scripts/build-share-images.mjs --hub` in `aws-study-homepage/`) and bump `?v=` on the hub's and `gis/`'s `og:image` and `twitter:image` tags.
 
 ## 4. Deploy
 

@@ -90,7 +90,7 @@ Until this step, the site works and the free tutorials open, but the unlock butt
 
 ## 3. The link preview image
 
-`index.html` uses `https://levelupstudyhub.com/og/%COURSE_ID%.png?v=7` (here `og/react.png`), which the hub serves. **Done 2026-12-19:** every share picture (the hub's and the fourteen in `og/`) was redrawn with Chromium in a cloud session and prints the levelupstudyhub.com address; the `og:image` tags moved to `?v=7` (games and courses) and `?v=8` (the hub's picture). What is left: deploy the hub. The commands, for a later redraw:
+`index.html` uses `https://levelupstudyhub.com/og/%COURSE_ID%.png?v=7` (here `og/react.png`), which the hub serves. **Done 2026-12-19:** every share picture (the hub's and the thirteen in `og/`) was redrawn with Chromium in a cloud session and prints the levelupstudyhub.com address; the `og:image` tags moved to `?v=7` (games and courses) and `?v=8` (the hub's picture). What is left: deploy the hub. The commands, for a later redraw:
 
 ```bash
 (cd aws-study-homepage && node scripts/build-share-images.mjs --site=react)
@@ -165,7 +165,8 @@ ls aws-coding-courses/dist/react/assets | grep react-19
 - [ ] Paid tutorials merged and deployed, then Stripe prices created; both `STRIPE_PRICE_REACT_COURSE_*` lines in `aws-backend/.env` with no `#`; Tech Spanish's, Understanding GIS's, Data Analytics Basics' and Tech Basics' commented out unless they launch too (step 2)
 - [ ] `npm ci` in `aws-backend/lambda/callables`; `cdk diff` shows only the changes step 2 explains; `cdk deploy` done
 - [x] Share image built and committed (2026-12-05)
-- [ ] Share image redrawn with `react.levelupstudyhub.com` and committed; `./deploy.sh hub` (step 3)
+- [x] Share image redrawn with `react.levelupstudyhub.com` and committed (2026-12-19)
+- [ ] `./deploy.sh hub`, so the redrawn picture is online (step 3)
 - [ ] `./deploy.sh react` (step 4)
 - [ ] Tutorial 4's Build step tried on a real account: CORS headers on the authorizer's 401 for an expired token (step 6)
 - [ ] Tutorial 5's router steps tried in real browsers, and its Build step on a real account (step 6)

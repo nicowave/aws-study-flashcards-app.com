@@ -89,7 +89,7 @@ The end of the script's output says which courses the next `cdk deploy` sells an
 
 ## 3. Share image
 
-`aws-study-homepage/public/og/understanding-gis.png`, from its entry in `aws-study-homepage/scripts/build-share-images.mjs` (green). **Done 2026-12-19:** every share picture (the hub's and the fourteen in `og/`) was redrawn with Chromium in a cloud session and prints the levelupstudyhub.com address; the `og:image` tags moved to `?v=7` (games and courses) and `?v=8` (the hub's picture). The command, for a later redraw:
+`aws-study-homepage/public/og/understanding-gis.png`, from its entry in `aws-study-homepage/scripts/build-share-images.mjs` (green). **Done 2026-12-19:** every share picture (the hub's and the thirteen in `og/`) was redrawn with Chromium in a cloud session and prints the levelupstudyhub.com address; the `og:image` tags moved to `?v=7` (games and courses) and `?v=8` (the hub's picture). The command, for a later redraw:
 
 ```bash
 (cd aws-study-homepage && node scripts/build-share-images.mjs --site=understanding-gis)

@@ -7,7 +7,7 @@
 //   node scripts/build-share-images.mjs --site=tech-spanish -> public/og/tech-spanish.png only
 // The brand line is the Level Up Study Hub lockup (public/brand/), never "AWS" in orange:
 // AWS trademark rules forbid AWS in our product name and its logo look.
-// After a change, bump ?v= on the og:image tags so link previews fetch the new picture.
+// After a change, bump ?v= on the og:image and twitter:image tags so link previews fetch the new picture.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -84,7 +84,7 @@ const page = (s) => `<!doctype html><html><head><meta charset="utf-8"><style>
 
 // The hub's own picture (public/og-image.png): the brand is the biggest thing on it, then what Level Up is for
 // (tech skills to work with AI, in any job; the hero's first slide), then the tracks. AWS is one track, not the headline.
-const TRACK_CHIPS = [['Work with AI', '#7ee0ff'], ['Data Analytics', '#f7a26c'], ['Coding', '#93a8f4'], ['AWS Certifications', '#22d3ee']];
+const TRACK_CHIPS = [['Work with AI', '#7ee0ff'], ['Start Here', '#5fd3bc'], ['Data Analytics', '#f7a26c'], ['Coding', '#93a8f4'], ['AWS Certifications', '#22d3ee']];
 const hubPage = () => `<!doctype html><html><head><meta charset="utf-8"><style>
   * { margin: 0; box-sizing: border-box; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }

@@ -97,7 +97,7 @@ The deploy also carries the site's addresses to the API's CORS rules. Until it r
 
 ## 4. Share image
 
-The entry is in `aws-study-homepage/scripts/build-share-images.mjs` (it prints `analytics.levelupstudyhub.com`). **Done 2026-12-19:** every share picture (the hub's and the fourteen in `og/`) was redrawn with Chromium in a cloud session and prints the levelupstudyhub.com address; the `og:image` tags moved to `?v=7` (games and courses) and `?v=8` (the hub's picture). What is left: deploy the hub. The commands, for a later redraw:
+The entry is in `aws-study-homepage/scripts/build-share-images.mjs` (it prints `analytics.levelupstudyhub.com`). **Done 2026-12-19:** every share picture (the hub's and the thirteen in `og/`) was redrawn with Chromium in a cloud session and prints the levelupstudyhub.com address; the `og:image` tags moved to `?v=7` (games and courses) and `?v=8` (the hub's picture). What is left: deploy the hub. The commands, for a later redraw:
 
 ```bash
 (cd aws-study-homepage && node scripts/build-share-images.mjs --site=data-analytics-basics)

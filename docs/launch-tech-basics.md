@@ -89,7 +89,7 @@ Then run `cdk diff`, ask Claude to read it, and deploy. Each command runs from t
 
 ## 3. Share image
 
-- [x] **Done 2026-12-19:** every share picture (the hub's and the fourteen in `og/`) was redrawn with Chromium in a cloud session and prints the levelupstudyhub.com address; the `og:image` tags moved to `?v=7` (games and courses) and `?v=8` (the hub's picture). `aws-study-homepage/public/og/tech-basics.png` prints `tech.levelupstudyhub.com`.
+- [x] **Done 2026-12-19:** every share picture (the hub's and the thirteen in `og/`) was redrawn with Chromium in a cloud session and prints the levelupstudyhub.com address; the `og:image` tags moved to `?v=7` (games and courses) and `?v=8` (the hub's picture). `aws-study-homepage/public/og/tech-basics.png` prints `tech.levelupstudyhub.com`.
 - [ ] Deploy the hub so the picture is online (`./deploy.sh hub`, below).
 
 The commands, for a later redraw:
