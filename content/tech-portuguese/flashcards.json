@@ -269,8 +269,7 @@
       "hint": "There is a bug in the sign-in flow.",
       "tags": [
         "dev",
-        "en-pt",
-        "to-verify"
+        "en-pt"
       ],
       "difficulty": "beginner"
     },
@@ -281,8 +280,7 @@
       "hint": "Há uma falha no fluxo de login.",
       "tags": [
         "dev",
-        "pt-en",
-        "to-verify"
+        "pt-en"
       ],
       "difficulty": "beginner"
     },
@@ -387,8 +385,7 @@
       "hint": "The next release ships on Tuesday.",
       "tags": [
         "dev",
-        "en-pt",
-        "to-verify"
+        "en-pt"
       ],
       "difficulty": "beginner"
     },
@@ -399,8 +396,7 @@
       "hint": "A próxima versão sai na terça.",
       "tags": [
         "dev",
-        "pt-en",
-        "to-verify"
+        "pt-en"
       ],
       "difficulty": "beginner"
     },
@@ -411,8 +407,7 @@
       "hint": "Roll back the deploy if errors go up.",
       "tags": [
         "dev",
-        "en-pt",
-        "to-verify"
+        "en-pt"
       ],
       "difficulty": "beginner"
     },
@@ -423,8 +418,7 @@
       "hint": "Se os erros subirem, faça rollback do deploy.",
       "tags": [
         "dev",
-        "pt-en",
-        "to-verify"
+        "pt-en"
       ],
       "difficulty": "beginner"
     },
@@ -435,8 +429,7 @@
       "hint": "Revert the commit that broke the build.",
       "tags": [
         "dev",
-        "en-pt",
-        "to-verify"
+        "en-pt"
       ],
       "difficulty": "intermediate"
     },
@@ -447,8 +440,7 @@
       "hint": "Reverta o commit que quebrou o build.",
       "tags": [
         "dev",
-        "pt-en",
-        "to-verify"
+        "pt-en"
       ],
       "difficulty": "intermediate"
     },
@@ -532,8 +524,7 @@
       "tags": [
         "dev",
         "en-pt",
-        "false-friend",
-        "to-verify"
+        "false-friend"
       ],
       "difficulty": "intermediate"
     },
@@ -545,8 +536,7 @@
       "tags": [
         "dev",
         "pt-en",
-        "false-friend",
-        "to-verify"
+        "false-friend"
       ],
       "difficulty": "intermediate"
     },

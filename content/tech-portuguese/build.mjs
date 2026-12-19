@@ -109,7 +109,7 @@ for (const g of GROUPS) {
 
 const ff = entries.filter((e) => e.falseFriend);
 md += `## Falsos amigos e armadilhas (${ff.length})\n\n${ff.map((e) => `- **${e.en}** → ${e.falseFriend}`).join('\n')}\n\n`;
-md += `## Fontes (consultadas em ${Object.values(SOURCES)[0].checked})\n\nVárias páginas da AWS em português são traduzidas automaticamente (a própria página avisa): mostram que termo a AWS usa, não uma norma.\n\n${Object.values(SOURCES).map((s) => `- [${s.title}](${s.url}): "${s.quote}"`).join('\n')}\n\n`;
+md += `## Fontes\n\nVárias páginas da AWS em português são traduzidas automaticamente (a própria página avisa): mostram que termo a AWS usa, não uma norma.\n\n${Object.values(SOURCES).map((s) => `- [${s.title}](${s.url}): "${s.quote}" (consultada em ${s.checked})`).join('\n')}\n\n`;
 const open = [...new Set(entries.filter((e) => e.note?.verify).map((e) => e.note.verify))];
 const unsourced = entries.filter((e) => e.verify).length;
 md += `## Por verificar\n\n${unsourced} de ${total} termos ainda não têm uma fonte lida que confirme a forma em português. Até serem conferidos, o curso os apresenta como uso comum, nunca como regra oficial. Perguntas abertas:\n\n${open.map((p) => `- ${p}`).join('\n')}\n`;

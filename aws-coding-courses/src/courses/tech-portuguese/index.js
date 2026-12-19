@@ -9,9 +9,10 @@ import { siblingsOf } from '../../shared/courseSites';
 import { bothPt } from '../../engine/i18n';
 import { pricingFaqPt } from '../../shared/pricingFaq';
 import startHere from './tutorials/00-start-here';
+import gitEveryday from './tutorials/01-git-everyday';
 
 // Modules 1 to 8 ship one per pull request (content/tech-portuguese/COURSE-OUTLINE.md).
-const tutorials = [startHere];
+const tutorials = [startHere, gitEveryday];
 // The sales copy counts the planned modules, so it reads right while they are written.
 // The course is not live until all eight are in `tutorials` (docs/launch-tech-portuguese.md).
 export const PLANNED_MODULES = 8;
