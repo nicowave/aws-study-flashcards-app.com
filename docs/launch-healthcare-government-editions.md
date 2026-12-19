@@ -87,7 +87,7 @@ Then `cdk deploy` in `aws-backend/`.
 
 ## 4. Share images
 
-Add `ai-security-healthcare` and `ai-security-government` entries to `aws-study-homepage/scripts/build-share-images.mjs` (with `host: 'ai-security-healthcare.levelupstudyhub.com'` and `host: 'ai-security-government.levelupstudyhub.com'`), then draw each on the Mac:
+Add `ai-security-healthcare` and `ai-security-government` entries to `aws-study-homepage/scripts/build-share-images.mjs` (with `host: 'ai-security-healthcare.levelupstudyhub.com'` and `host: 'ai-security-government.levelupstudyhub.com'`), then draw each as the script's header says (every picture since 2026-12-19 is drawn with Chromium in a cloud session, so new ones drawn the same way match them):
 
 ```bash
 (cd aws-study-homepage && node scripts/build-share-images.mjs --site=ai-security-healthcare)

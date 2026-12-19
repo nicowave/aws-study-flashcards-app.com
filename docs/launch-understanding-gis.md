@@ -89,7 +89,7 @@ The end of the script's output says which courses the next `cdk deploy` sells an
 
 ## 3. Share image
 
-Drawn 2026-12-10: `aws-study-homepage/public/og/understanding-gis.png`, from its entry in `aws-study-homepage/scripts/build-share-images.mjs` (green). It was drawn with Chromium in a cloud session, whose fonts match the other pictures closely, and it prints the old address (`maps.aws-study-flashcards-app.com`). The entry now says `maps.levelupstudyhub.com`: redraw it on your Mac and commit the PNG:
+`aws-study-homepage/public/og/understanding-gis.png`, from its entry in `aws-study-homepage/scripts/build-share-images.mjs` (green). **Done 2026-12-19:** every share picture (the hub's and the thirteen in `og/`) was redrawn with Chromium in a cloud session and prints the levelupstudyhub.com address; the `og:image` tags moved to `?v=7` (games and courses) and `?v=8` (the hub's picture). The command, for a later redraw:
 
 ```bash
 (cd aws-study-homepage && node scripts/build-share-images.mjs --site=understanding-gis)

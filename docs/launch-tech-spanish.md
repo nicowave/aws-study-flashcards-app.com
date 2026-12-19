@@ -59,7 +59,7 @@ Until this step, the site works and the free modules open, but the unlock button
 
 ## 3. The link preview image
 
-`index.html` uses `https://levelupstudyhub.com/og/%COURSE_ID%.png?v=6` (here `og/tech-spanish.png`), which the hub serves. The picture is committed (2026-12-08, `aws-study-homepage/public/og/tech-spanish.png`), but it prints the old address at the bottom. Its entry in `aws-study-homepage/scripts/build-share-images.mjs` now says `spanish.levelupstudyhub.com`: redraw it on the Mac (needs Google Chrome), commit the PNG, then deploy the hub:
+`index.html` uses `https://levelupstudyhub.com/og/%COURSE_ID%.png?v=7` (here `og/tech-spanish.png`), which the hub serves. **Done 2026-12-19:** every share picture (the hub's and the thirteen in `og/`) was redrawn with Chromium in a cloud session and prints the levelupstudyhub.com address; the `og:image` tags moved to `?v=7` (games and courses) and `?v=8` (the hub's picture). What is left: deploy the hub. The commands, for a later redraw:
 
 ```bash
 (cd aws-study-homepage && node scripts/build-share-images.mjs --site=tech-spanish)

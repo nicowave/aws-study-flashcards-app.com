@@ -54,7 +54,7 @@ Then `cdk deploy` in `aws-backend/`.
 
 ## 3. Share image
 
-Add an `ai-security` entry to `aws-study-homepage/scripts/build-share-images.mjs` (with `host: 'ai-security.levelupstudyhub.com'`), draw it on the Mac, commit `aws-study-homepage/public/og/ai-security.png`, and deploy the hub:
+Add an `ai-security` entry to `aws-study-homepage/scripts/build-share-images.mjs` (with `host: 'ai-security.levelupstudyhub.com'`), draw it as the script's header says (every picture since 2026-12-19 is drawn with Chromium in a cloud session, so a new one drawn the same way matches them), commit `aws-study-homepage/public/og/ai-security.png`, and deploy the hub:
 
 ```bash
 (cd aws-study-homepage && node scripts/build-share-images.mjs --site=ai-security)

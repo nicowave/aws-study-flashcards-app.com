@@ -83,7 +83,7 @@ Then `cdk deploy` in `aws-backend/`.
 
 ## 4. Share image
 
-Add a `working-with-ai-data` entry to `aws-study-homepage/scripts/build-share-images.mjs` (with `host: 'work-data.levelupstudyhub.com'`), then draw it on the Mac:
+Add a `working-with-ai-data` entry to `aws-study-homepage/scripts/build-share-images.mjs` (with `host: 'work-data.levelupstudyhub.com'`), then draw it as the script's header says (every picture since 2026-12-19 is drawn with Chromium in a cloud session, so a new one drawn the same way matches them):
 
 ```bash
 (cd aws-study-homepage && node scripts/build-share-images.mjs --site=working-with-ai-data)
