@@ -32,9 +32,10 @@ import aiSecurityGovernment from './ai-security-government/index';
 import workingWithAiCorporate from './working-with-ai-corporate/index';
 import workingWithAiTech from './working-with-ai-tech/index';
 import workingWithAiData from './working-with-ai-data/index';
+import techPortuguese from './tech-portuguese/index';
 
-const COURSES = [bash, pythonCourse, javascriptCourse, typescriptCourse, techSpanish, reactCourse, understandingGis, techBasics, dataAnalytics, workingWithAi, aiSecurity, workingWithAiNonprofit, aiSecurityNonprofit, workingWithAiFinance, aiSecurityFinance, aiSecurityHealthcare, aiSecurityGovernment, workingWithAiCorporate, workingWithAiTech, workingWithAiData];
-const FOLDERS = new Map([[bash, 'bash'], [pythonCourse, 'python'], [javascriptCourse, 'javascript'], [typescriptCourse, 'typescript'], [techSpanish, 'tech-spanish'], [reactCourse, 'react'], [understandingGis, 'understanding-gis'], [techBasics, 'tech-basics'], [dataAnalytics, 'data-analytics-basics'], [workingWithAi, 'working-with-ai'], [aiSecurity, 'ai-security'], [workingWithAiNonprofit, 'working-with-ai-nonprofit'], [aiSecurityNonprofit, 'ai-security-nonprofit'], [workingWithAiFinance, 'working-with-ai-finance'], [aiSecurityFinance, 'ai-security-finance'], [aiSecurityHealthcare, 'ai-security-healthcare'], [aiSecurityGovernment, 'ai-security-government'], [workingWithAiCorporate, 'working-with-ai-corporate'], [workingWithAiTech, 'working-with-ai-tech'], [workingWithAiData, 'working-with-ai-data']]);
+const COURSES = [bash, pythonCourse, javascriptCourse, typescriptCourse, techSpanish, reactCourse, understandingGis, techBasics, dataAnalytics, workingWithAi, aiSecurity, workingWithAiNonprofit, aiSecurityNonprofit, workingWithAiFinance, aiSecurityFinance, aiSecurityHealthcare, aiSecurityGovernment, workingWithAiCorporate, workingWithAiTech, workingWithAiData, techPortuguese];
+const FOLDERS = new Map([[bash, 'bash'], [pythonCourse, 'python'], [javascriptCourse, 'javascript'], [typescriptCourse, 'typescript'], [techSpanish, 'tech-spanish'], [reactCourse, 'react'], [understandingGis, 'understanding-gis'], [techBasics, 'tech-basics'], [dataAnalytics, 'data-analytics-basics'], [workingWithAi, 'working-with-ai'], [aiSecurity, 'ai-security'], [workingWithAiNonprofit, 'working-with-ai-nonprofit'], [aiSecurityNonprofit, 'ai-security-nonprofit'], [workingWithAiFinance, 'working-with-ai-finance'], [aiSecurityFinance, 'ai-security-finance'], [aiSecurityHealthcare, 'ai-security-healthcare'], [aiSecurityGovernment, 'ai-security-government'], [workingWithAiCorporate, 'working-with-ai-corporate'], [workingWithAiTech, 'working-with-ai-tech'], [workingWithAiData, 'working-with-ai-data'], [techPortuguese, 'tech-portuguese']]);
 
 const runCheck = (step, shell, result) => step.check({ shell, fs: shell.fs, aws: shell.aws, result, history: shell.history });
 const freshShell = (step) => new Shell(typeof step.scenario === 'function' ? step.scenario() : step.scenario);
@@ -85,14 +86,15 @@ for (const course of COURSES) {
         const slugs = view.tutorials.map((t) => t.slug);
         expect(new Set(slugs).size).toBe(slugs.length);
         expect(view.tutorials.flatMap((t) => tutorialProblems(t, lang))).toEqual([]);
-        // At least one free tutorial so people can try before buying
-        expect(view.tutorials.some((t) => t.free && t.number > 0)).toBe(true);
+        // At least one free tutorial so people can try before buying (a course still being
+        // written may have only its Start here so far: Tech Portuguese, docs/launch-tech-portuguese.md)
+        if (view.tutorials.some((t) => t.number > 0)) expect(view.tutorials.some((t) => t.free && t.number > 0)).toBe(true);
       });
     }
 
     if (course.languages) {
       it('has every text in both languages', () => {
-        expect(missingTranslations(course)).toEqual([]);
+        expect(missingTranslations(course, 'course', [], course.languages)).toEqual([]);
       });
 
       it('has the same steps, answers and cards in both languages', () => {
@@ -262,6 +264,14 @@ describe('Tech Spanish glossary', () => {
   it('uses the current glossary (run node build.mjs in content/tech-spanish after editing it)', () => {
     const source = readFileSync(new URL('../../../content/tech-spanish/glossary.json', import.meta.url), 'utf8');
     const copy = readFileSync(new URL('./tech-spanish/glossary.json', import.meta.url), 'utf8');
+    expect(copy).toBe(source);
+  });
+});
+
+describe('Tech Portuguese glossary', () => {
+  it('uses the current glossary (run node build.mjs in content/tech-portuguese after editing it)', () => {
+    const source = readFileSync(new URL('../../../content/tech-portuguese/glossary.json', import.meta.url), 'utf8');
+    const copy = readFileSync(new URL('./tech-portuguese/glossary.json', import.meta.url), 'utf8');
     expect(copy).toBe(source);
   });
 });

@@ -18,6 +18,7 @@ Checked against `main` on 2026-11-28 (commit `69c1172`).
 | JavaScript for AWS | 6 (+ Start here) | 29 | yes | none |
 | TypeScript for AWS | 4 (+ Start here); 5 with this pull request | 21; 27 with it | yes | none |
 | Tech Spanish ↔ Tech English | 8 modules + Start here | 8 | **no** (written; launch waits on the owner) | none |
+| Tech Portuguese ↔ Tech English | Start here (2026-12-16); 8 modules to write | 9 | **no** (foundation only) | none |
 
 **In flight, not to be written twice.** Bash 5, Python 5 and JavaScript 5 are written, tested and reviewed, and arrive with the pull request that made this edit (branch `claude/confident-franklin-osujab`, 2026-11-28); the three rows above show the course as it is once that merges. TypeScript 4 followed in its own pull request from the same branch on 2026-11-28, so nothing is in flight in that session any more; the TypeScript row above shows the course once that merges.
 
@@ -87,6 +88,15 @@ Comparable courses also cover, and this one does not yet: `unknown` and validati
 | — | ~~Never trust input~~ | **Dropped (proposed 2026-11-29, owner to confirm).** TypeScript 4 already teaches `unknown`, type guards, Result types and `Pick`/`Omit`/`Partial`/`Record`; a tutorial on what is left (`satisfies`, `as const`) would mostly repeat it. Those two move into "Events and queues, typed" | — |
 | 5 | **Test the stack**: assertions on the CDK template (no public bucket, the right table keys) and handler tests | The CDK tutorial deploys untested infrastructure; this is what a team reviews before `cdk deploy` | Pretend `aws-cdk-lib/assertions` (`Template.fromStack`, `hasResourceProperties`, `resourceCountIs`); `node:test` from JavaScript 6, so it comes after it |
 | 6 | **Events and queues, typed**: one event catalogue shared by sender and receiver (`as const`, `satisfies`), SQS between two Lambdas, defined in the CDK | Discriminated unions earn their keep across a service boundary; adds the queue pattern to this course | Pretend `@aws-sdk/client-sqs`, CDK `sqs.Queue` and `SqsEventSource`, SQS events for `invoke` |
+
+### Tech Portuguese ↔ Tech English: the plan (2026-12-16)
+
+The second language course, Brazilian Portuguese, from a planning-session brief of 2026-12-16. Launch steps: `docs/launch-tech-portuguese.md`. Outline: `content/tech-portuguese/COURSE-OUTLINE.md`.
+
+- [x] **Foundation** (one pull request): the engine's second language pair (`bothPt`, `STRINGS.pt`), the outline, the glossary with sources read 2026-12-16 (207 terms, 176 still "to verify"), the course folder with Start here, the wiring (not live, not a product) and the runbook.
+- [ ] Modules 1 to 8, one pull request each (author, independent test pass, fact-check pass).
+- [ ] Native Brazilian reviewer: every term and the tone of every module.
+- [ ] Owner's launch steps: site, Stripe prices, backend deploy, share image, deploy, live flags.
 
 ### Tech Spanish ↔ Tech English — finished when it is live
 
@@ -312,7 +322,7 @@ Each figure is attributed to the report that published it. **None of them goes o
 | 1 | **Start here: tech for everyday work** | Tech Basics for Everyone, AI at Work, Security at Work | First |
 | 2 | **Data Analytics** (in learner order) | Data Analytics Basics, Spreadsheets for Data, SQL for Analysts, Dashboards and Charts, Statistics for Everyday Decisions, Python for Data | First |
 | 3 | **Work smarter** | Automate Your Work (no-code) | After the data core |
-| 4 | **Languages for tech work** | Tech Spanish ↔ Tech English | Launch now (owner steps) |
+| 4 | **Languages for tech work** | Tech Spanish ↔ Tech English, Tech Portuguese ↔ Tech English (Brazilian) | Spanish: launch now (owner steps). Portuguese: modules one per pull request |
 | 5 | **Maps and location (GIS)** | Understanding GIS and four more. Another session owns this track, and nothing here changes it. | As confirmed |
 | 6 | **Build with code** | Bash, Python, JavaScript, TypeScript and React for AWS | Kept, sold and in Pro. Lower on the page. |
 | 7 | **AWS certifications** | Cloud Practitioner, AI Practitioner, Solutions Architect, Developer games | Kept, sold and in Pro. Lower on the page. |

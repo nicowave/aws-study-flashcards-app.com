@@ -62,6 +62,7 @@ export const DEPLOY_VARS = {
   'work-corporate': 'WORKCORP',
   'work-tech': 'WORKTECH',
   'work-data': 'WORKDATA',
+  portuguese: 'PORTUGUESE',
 };
 // Sites that already have an old-name distribution (in <X>_DIST_ID): their
 // levelupstudyhub.com one goes in <X>_NEW_DIST_ID.
