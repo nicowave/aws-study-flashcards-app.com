@@ -27,7 +27,7 @@ This holds for the hub, the four games, the four live coding courses and tutoria
 | 2 | `deploy.sh` prints the new names and invalidates both distributions | Code | [x] 2026-11-27 (in effect from the next deploy) |
 | 3 | Backend fallback, email links, UTM matching; `cdk deploy` | Code + Owner | [ ] code done 2026-11-27; waiting for the owner's `cdk deploy` |
 | 4 | Stripe, Google, Search Console, GA4 settings | Owner | [ ] |
-| 5 | Canonical, og, sitemap, robots, llms, JSON-LD, share and course URLs | Code + Owner | [ ] code done 2026-11-27; waiting for the deploys and the redrawn share images |
+| 5 | Canonical, og, sitemap, robots, llms, JSON-LD, share and course URLs | Code + Owner | [ ] code done 2026-11-27; share images redrawn 2026-12-19; waiting for the deploys |
 | 6 | "We moved, sign in again" banner (or a handoff) | Code | [ ] decision pending |
 | 7 | `javascript.` redirect points straight at `js.levelupstudyhub.com` | Owner | [ ] |
 | 8 | Old-host CloudFront Function, as a 302 | Code (source) + Owner (publish) | [ ] |
@@ -98,7 +98,7 @@ Sixteen course sites (subdomain, course id): `spanish` (tech-spanish), `react`, 
 - **DNS: not known yet** whether the levelupstudyhub.com zone is in Route 53. If the script reports "No Route 53 record to copy", point the name at the CloudFront domain it prints wherever that zone lives.
 - **Backend:** nothing to change. `SITE_ORIGINS` and `ALLOWED_ORIGINS` already list all sixteen under both names.
 - **Links:** `NEW_NAME_SUBDOMAINS` in `auth.config.js` (identical in the seven apps) lists the sixteen. `onThisName()` sends a link to any of them, written with either name, to `https://<sub>.levelupstudyhub.com` (path, query and fragment kept) on any host, old name, new name, localhost or previews, because most of them have no old-name door. `SITE_SUBDOMAINS` (the both-name sites that follow the page) is unchanged. React for AWS is linked as live, so its twin had to exist before the hub or a course site was deployed with this rule: it does since 2026-12-13 (`E3RLGHI2LWIFFK`, `docs/launch-react.md` step 1).
-- **Search and share:** `meta.json` urls and `courseSites.js` use the new name for all sixteen. The share images drawn so far for spanish., react. and maps. print the old address and are redrawn at each launch.
+- **Search and share:** `meta.json` urls and `courseSites.js` use the new name for all sixteen. Every share image prints the new address since 2026-12-19, those of the courses not launched yet included.
 
 ## Already known
 
@@ -140,7 +140,7 @@ Answer every item under "What is missing" above. **Done when** there is a host â
 - Since 2026-12-12 the sixteen new course sites (Tech Spanish, React for AWS, Understanding GIS, Tech Basics, Data Analytics Basics, Working with AI, AI Security and the nine sector editions) are written with the new name too (`meta.json`, `courseSites.js`).
 - Left on the old name on purpose: link targets that are only `onThisName()` arguments (`HUB_URL`, footers, Markdown links in course text), `ROOT_DOMAINS`.
 - [ ] Owner: deploy every site (`./deploy.sh all`, or one by one). After it, `curl -s https://levelupstudyhub.com/ | grep canonical` and the same on the old name both show `https://levelupstudyhub.com/`.
-- [ ] Owner, share images: the nine pictures still print the old addresses at the bottom, and they are drawn with Mac fonts. On the Mac: `cd aws-study-homepage && node scripts/build-share-images.mjs` (needs Google Chrome; the script already has the new hosts), commit the PNGs, then bump `?v=6` to `?v=7` on every `og:image`/`twitter:image` tag (hub, `gis/`, four games, courses) and deploy again. Until then previews show the right link with the old address drawn on the picture. (`?v=6` is the pixel logo of 2026-11-30, patched into the nine pictures in place; the script draws it by itself from now on, with `lockupAt()` from `scripts/build-brand.mjs`.)
+- [x] Share images (2026-12-19): every picture was redrawn with Chromium in a cloud session (Inter standing in for the Mac's system font, DejaVu Sans Mono for Menlo, which is built from it) and prints the levelupstudyhub.com address; the tags are at `?v=7` (four games, courses) and `?v=8` (hub, `gis/`). They go online with the next deploy of each site. To redraw them later: `cd aws-study-homepage && node scripts/build-share-images.mjs` (on the Mac, or in a cloud session as the script's header says), commit the PNGs and bump `?v=` on every `og:image`/`twitter:image` tag. (`?v=6` was the pixel logo of 2026-11-30, patched into the nine pictures of then in place; the script draws it itself, with `lockupAt()` from `scripts/build-brand.mjs`.)
 
 ### 6. Banner or handoff (Code, after the decision)
 Banner on the new name only: "We moved to levelupstudyhub.com. Sign in again; your purchases and synced progress are kept." Remove it 30 days after step 9.

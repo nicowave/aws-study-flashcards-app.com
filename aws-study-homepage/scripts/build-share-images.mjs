@@ -1,6 +1,7 @@
 // Builds the link-preview images (1200x630) that LinkedIn, X, Slack and
 // group chats show when someone shares the hub, a game or a course site.
-// Needs Google Chrome installed (CHROME=/path/to/chrome elsewhere than on a Mac):
+// Needs Google Chrome installed (CHROME=/path/to/chrome elsewhere than on a Mac). In a cloud session, as root, point
+// CHROME at a two-line script that runs /opt/pw-browsers/chromium --no-sandbox "$@" (Chromium refuses root without it).
 //   node scripts/build-share-images.mjs         -> public/og-image.png + public/og/<site>.png
 //   node scripts/build-share-images.mjs --hub   -> public/og-image.png only
 //   node scripts/build-share-images.mjs --site=tech-spanish -> public/og/tech-spanish.png only
@@ -102,7 +103,7 @@ const hubPage = () => `<!doctype html><html><head><meta charset="utf-8"><style>
   <h1>Level up your tech skills to<br><span>work with AI</span> in any job.</h1>
   <div class="sub">Hands-on courses in data, everyday tech and AI, for people in any role.</div>
   <div class="chips">${TRACK_CHIPS.map(([c, col]) => `<span class="chip" style="color:${col};border-color:${col}">${c}</span>`).join('')}</div>
-  <div class="more">Data and everyday tech courses coming soon · coding courses and practice exams live</div>
+  <div class="more">Tech Basics, coding courses and practice exams live · data and AI courses coming soon</div>
   <div class="foot">levelupstudyhub.com &nbsp;·&nbsp; Start free</div>
 </body></html>`;
 

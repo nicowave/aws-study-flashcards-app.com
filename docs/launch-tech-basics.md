@@ -14,7 +14,7 @@ The generic IT course of the **Start here** track (`docs/courses-roadmap.md`, "S
 
 Until the go-live pull request (step 5) merges, every course footer shows the course as "coming soon", and the hub's card stays in `NEW_COURSES` (coming soon, no price, no link).
 
-**What is left is yours** (the levelupstudyhub.com twin, step 1, is done since 2026-12-15): the Stripe prices and the backend deploy (step 2), the share image (step 3), a first deploy (step 4), then the go-live pull request (step 5). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
+**What is left is yours** (the levelupstudyhub.com twin, step 1, is done since 2026-12-15): the Stripe prices and the backend deploy (step 2), the hub deploy that puts the share image online (step 3; the picture is drawn), a first deploy (step 4), then the go-live pull request (step 5). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
 
 **Launching several courses at once** (React, Data Analytics Basics, Understanding GIS, Tech Spanish, Tech Basics): make each one's levelupstudyhub.com twin first (step 1 of each runbook; all five are done and written as `<X>_NEW_DIST_ID`, React 2026-12-13, the other four 2026-12-15), deploy every course site (`./deploy.sh all`, step 4), then run step 2 once with no line held back. One setup run and one `cdk deploy` switch every course on.
 
@@ -89,13 +89,16 @@ Then run `cdk diff`, ask Claude to read it, and deploy. Each command runs from t
 
 ## 3. Share image
 
-On the Mac (the script draws the picture with Playwright), then deploy the hub so the picture is online:
+- [x] **Done 2026-12-19:** every share picture (the hub's and the fourteen in `og/`) was redrawn with Chromium in a cloud session and prints the levelupstudyhub.com address; the `og:image` tags moved to `?v=7` (games and courses) and `?v=8` (the hub's picture). `aws-study-homepage/public/og/tech-basics.png` prints `tech.levelupstudyhub.com`.
+- [ ] Deploy the hub so the picture is online (`./deploy.sh hub`, below).
+
+The commands, for a later redraw:
 
 ```bash
 (cd aws-study-homepage && node scripts/build-share-images.mjs --site=tech-basics)
 ```
 
-Commit `aws-study-homepage/public/og/tech-basics.png` (its entry prints `tech.levelupstudyhub.com`), then, from the repo root:
+After a redraw, commit `aws-study-homepage/public/og/tech-basics.png`, then, from the repo root:
 
 ```bash
 ./deploy.sh hub

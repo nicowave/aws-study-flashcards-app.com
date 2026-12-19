@@ -14,7 +14,7 @@ The first course of the Data Analytics track (`docs/courses-roadmap.md`, "Skills
 
 The hub shows the course as "coming soon" (`aws-study-homepage/src/data/catalog.js`, `NEW_COURSES`), with no price, date or link. Every course footer shows it as "coming soon" too.
 
-**What is left is yours** (the levelupstudyhub.com twin, step 1, is done since 2026-12-15): the share image (step 4), the Stripe prices and the backend deploy (steps 2 and 3), a first deploy (step 5), then the go-live pull request (step 6). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
+**What is left is yours** (the levelupstudyhub.com twin, step 1, is done since 2026-12-15): the hub deploy that puts the share image online (step 4; the picture is drawn), the Stripe prices and the backend deploy (steps 2 and 3), a first deploy (step 5), then the go-live pull request (step 6). Until the prices are in `aws-backend/.env` and the backend is redeployed, the unlock card says purchases open soon.
 
 Run every step from the repo root on your Mac, with the **default** AWS profile.
 
@@ -97,13 +97,13 @@ The deploy also carries the site's addresses to the API's CORS rules. Until it r
 
 ## 4. Share image
 
-The entry is in `aws-study-homepage/scripts/build-share-images.mjs` (it prints `analytics.levelupstudyhub.com`). Draw the picture on the Mac, so its font matches the other share images, then deploy the hub:
+The entry is in `aws-study-homepage/scripts/build-share-images.mjs` (it prints `analytics.levelupstudyhub.com`). **Done 2026-12-19:** every share picture (the hub's and the fourteen in `og/`) was redrawn with Chromium in a cloud session and prints the levelupstudyhub.com address; the `og:image` tags moved to `?v=7` (games and courses) and `?v=8` (the hub's picture). What is left: deploy the hub. The commands, for a later redraw:
 
 ```bash
 (cd aws-study-homepage && node scripts/build-share-images.mjs --site=data-analytics-basics)
 ```
 
-Commit `aws-study-homepage/public/og/data-analytics-basics.png`, then, from the repo root:
+After a redraw, commit `aws-study-homepage/public/og/data-analytics-basics.png`, then, from the repo root:
 
 ```bash
 ./deploy.sh hub
