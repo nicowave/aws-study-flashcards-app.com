@@ -145,13 +145,13 @@
       "title": "VS Code, pacote de idioma pt-BR: comandos do Git",
       "url": "https://raw.githubusercontent.com/microsoft/vscode-loc/main/i18n/vscode-language-pack-pt-BR/translations/extensions/vscode.git.i18n.json",
       "quote": "push → \"Enviar por Push\", pull → \"Efetuar Pull\", commit → \"Commit\", merge → \"Mesclar...\"",
-      "checked": "2026-12-16"
+      "checked": "2026-12-19"
     },
     "git-ptbr-po": {
-      "title": "Tradução oficial do Git para o português do Brasil (po/pt_BR.po)",
+      "title": "Tradução do Git para o português do Brasil (po/pt_BR.po)",
       "url": "https://raw.githubusercontent.com/git/git/master/po/pt_BR.po",
       "quote": "Termos técnicos do Git são mantidos em inglês quando são também o nome de um comando, opção ou conceito que o usuário digita ou lê na documentação.",
-      "checked": "2026-12-16"
+      "checked": "2026-12-19"
     },
     "git-ptpt-po": {
       "title": "Tradução do Git para o português de Portugal (po/pt_PT.po), só para comparação",
@@ -163,7 +163,7 @@
       "title": "Glossário do GitHub (Português do Brasil)",
       "url": "https://docs.github.com/pt/get-started/learning-about-github/github-glossary",
       "quote": "Enviar por push significa enviar as alterações confirmadas para um repositório remoto no GitHub.com.",
-      "checked": "2026-12-16"
+      "checked": "2026-12-19"
     },
     "ms-pipelines": {
       "title": "O que é o Azure Pipelines? (pt-br)",
@@ -230,6 +230,66 @@
       "url": "https://michaelis.uol.com.br/moderno-portugues/busca/portugues-brasileiro/debugar/",
       "quote": "V depurar , acepção 4.",
       "checked": "2026-12-16"
+    },
+    "git-submitting-patches": {
+      "title": "Git: SubmittingPatches (how to describe your changes)",
+      "url": "https://git-scm.com/docs/SubmittingPatches",
+      "quote": "Describe your changes in imperative mood, e.g. \"make xyzzy do frotz\"",
+      "checked": "2026-12-19"
+    },
+    "aws-lambda-aliases": {
+      "title": "Criar um alias para uma função do Lambda (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/lambda/latest/dg/configuration-aliases.html",
+      "quote": "Um alias do Lambda é um ponteiro para uma versão da função que pode ser atualizada.",
+      "checked": "2026-12-19"
+    },
+    "aws-codedeploy-rollback": {
+      "title": "Reimplante e reverta uma implantação com CodeDeploy (pt_br)",
+      "url": "https://docs.aws.amazon.com/pt_br/codedeploy/latest/userguide/deployments-rollback-and-redeploy.html",
+      "quote": "Implantações podem ser revertidas automaticamente ou manualmente.",
+      "checked": "2026-12-19"
+    },
+    "scrum-guide-ptbr": {
+      "title": "O Guia do Scrum 2020, tradução para o português do Brasil (PDF)",
+      "url": "https://scrumguides.org/docs/scrumguide/v2020/2020-Scrum-Guide-PortugueseBR-3.0.pdf",
+      "quote": "Criar um plano para a Sprint, o Sprint Backlog",
+      "checked": "2026-12-19"
+    },
+    "michaelis-bug": {
+      "title": "Michaelis, Dicionário Brasileiro: bug",
+      "url": "https://michaelis.uol.com.br/moderno-portugues/busca/portugues-brasileiro/bug/",
+      "quote": "Falha ou erro no código de um programa de computador que impede sua execução correta",
+      "checked": "2026-12-19"
+    },
+    "michaelis-puxar": {
+      "title": "Michaelis, Dicionário Brasileiro: puxar",
+      "url": "https://michaelis.uol.com.br/moderno-portugues/busca/portugues-brasileiro/puxar/",
+      "quote": "Atrair a si com força",
+      "checked": "2026-12-19"
+    },
+    "michaelis-gambiarra": {
+      "title": "Michaelis, Dicionário Brasileiro: gambiarra",
+      "url": "https://michaelis.uol.com.br/moderno-portugues/busca/portugues-brasileiro/gambiarra/",
+      "quote": "Serviço elétrico malfeito, especialmente com a finalidade de obter energia elétrica de maneira ilegal",
+      "checked": "2026-12-19"
+    },
+    "michaelis-requerimento": {
+      "title": "Michaelis, Dicionário Brasileiro: requerimento",
+      "url": "https://michaelis.uol.com.br/moderno-portugues/busca/portugues-brasileiro/requerimento/",
+      "quote": "Ação ou efeito de requerer mediante petição por escrito",
+      "checked": "2026-12-19"
+    },
+    "michaelis-realizar": {
+      "title": "Michaelis, Dicionário Brasileiro: realizar",
+      "url": "https://michaelis.uol.com.br/moderno-portugues/busca/portugues-brasileiro/realizar/",
+      "quote": "Pôr em ação ou em prática; efetivar, efetuar",
+      "checked": "2026-12-19"
+    },
+    "michaelis-requisito": {
+      "title": "Michaelis, Dicionário Brasileiro: requisito",
+      "url": "https://michaelis.uol.com.br/moderno-portugues/busca/portugues-brasileiro/requisito/",
+      "quote": "Condição ou exigência imprescindível a que se deve satisfazer para alcançar determinado fim",
+      "checked": "2026-12-19"
     }
   },
   "terms": [
@@ -285,7 +345,7 @@
         "pt": "Faça commit da alteração com uma mensagem clara."
       },
       "note": {
-        "text": "Não existe uma tradução única. A tradução oficial do Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
+        "text": "Não existe uma tradução única. A tradução do próprio Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
         "sources": [
           "git-ptbr-po",
           "vscode-git-ptbr",
@@ -349,7 +409,7 @@
         "pt": "Faça push da sua branch antes de sair."
       },
       "note": {
-        "text": "Não existe uma tradução única. A tradução oficial do Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
+        "text": "Não existe uma tradução única. A tradução do próprio Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
         "sources": [
           "git-ptbr-po",
           "vscode-git-ptbr",
@@ -381,7 +441,7 @@
         "pt": "Faça pull da main antes de começar."
       },
       "note": {
-        "text": "Não existe uma tradução única. A tradução oficial do Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
+        "text": "Não existe uma tradução única. A tradução do próprio Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
         "sources": [
           "git-ptbr-po",
           "vscode-git-ptbr",
@@ -437,7 +497,7 @@
         "pt": "Faça o merge da branch quando a CI estiver verde."
       },
       "note": {
-        "text": "Não existe uma tradução única. A tradução oficial do Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
+        "text": "Não existe uma tradução única. A tradução do próprio Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
         "sources": [
           "git-ptbr-po",
           "vscode-git-ptbr",
@@ -469,7 +529,7 @@
         "pt": "Abra um PR e peça uma revisão."
       },
       "note": {
-        "text": "Não existe uma tradução única. A tradução oficial do Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
+        "text": "Não existe uma tradução única. A tradução do próprio Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
         "sources": [
           "git-ptbr-po",
           "vscode-git-ptbr",
@@ -525,7 +585,7 @@
         "pt": "Faça um fork do projeto para propor uma correção."
       },
       "note": {
-        "text": "Não existe uma tradução única. A tradução oficial do Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
+        "text": "Não existe uma tradução única. A tradução do próprio Git para o português do Brasil mantém os termos em inglês: \"fazer commit\", \"fazer merge\", \"fazer push\", \"fazer pull\", \"o branch\". O VS Code mistura \"Enviar por Push\", \"Efetuar Pull\", \"Mesclar\" e \"Commit\". O glossário do GitHub mistura \"efetuar push\", \"bifurcação\", \"solicitação de pull\" e \"pull request\".",
         "sources": [
           "git-ptbr-po",
           "vscode-git-ptbr",
@@ -580,8 +640,14 @@
         "en": "There is a bug in the sign-in flow.",
         "pt": "Há uma falha no fluxo de login."
       },
-      "note": null,
-      "verify": true,
+      "note": {
+        "text": "O Michaelis registra \"bug\" como substantivo masculino da informática: falha ou erro no código de um programa. Num documento formal, \"erro\" ou \"falha\" dizem o mesmo.",
+        "sources": [
+          "michaelis-bug"
+        ],
+        "verify": null
+      },
+      "verify": false,
       "difficulty": "beginner"
     },
     {
@@ -706,8 +772,14 @@
         "en": "The next release ships on Tuesday.",
         "pt": "A próxima versão sai na terça."
       },
-      "note": null,
-      "verify": true,
+      "note": {
+        "text": "O glossário do GitHub em português traduz \"release\" como \"versão\".",
+        "sources": [
+          "github-glossary-pt"
+        ],
+        "verify": null
+      },
+      "verify": false,
       "difficulty": "beginner"
     },
     {
@@ -730,8 +802,14 @@
         "en": "Roll back the deploy if errors go up.",
         "pt": "Se os erros subirem, faça rollback do deploy."
       },
-      "note": null,
-      "verify": true,
+      "note": {
+        "text": "A página do CodeDeploy em português (traduzida automaticamente) chama o rollback de \"reversão\" e diz que as implantações \"podem ser revertidas automaticamente ou manualmente\". No time se diz \"fazer rollback\".",
+        "sources": [
+          "aws-codedeploy-rollback"
+        ],
+        "verify": null
+      },
+      "verify": false,
       "difficulty": "beginner"
     },
     {
@@ -754,8 +832,16 @@
         "en": "Revert the commit that broke the build.",
         "pt": "Reverta o commit que quebrou o build."
       },
-      "note": null,
-      "verify": true,
+      "note": {
+        "text": "A tradução do Git registra \"revert (fazer revert)\" e escreve \"reverter commits\". O glossário do GitHub diz \"reverter\", e o VS Code, \"Reverter Alteração\".",
+        "sources": [
+          "git-ptbr-po",
+          "github-glossary-pt",
+          "vscode-git-ptbr"
+        ],
+        "verify": null
+      },
+      "verify": false,
       "difficulty": "intermediate"
     },
     {
@@ -778,7 +864,13 @@
         "en": "Add it to the backlog for next sprint.",
         "pt": "Coloca no backlog para a próxima sprint."
       },
-      "note": null,
+      "note": {
+        "text": "A tradução brasileira do Guia do Scrum (2020) mantém \"Sprint\", \"Product Backlog\" e \"Sprint Backlog\" em inglês e trata a Sprint no feminino (\"a Sprint\").",
+        "sources": [
+          "scrum-guide-ptbr"
+        ],
+        "verify": "Confirmar se \"iteração\" e \"lista de pendências\" aparecem em documentos formais brasileiros."
+      },
       "verify": true,
       "difficulty": "beginner"
     },
@@ -802,7 +894,13 @@
         "en": "This sprint we focus on billing.",
         "pt": "Nesta sprint o foco é o faturamento."
       },
-      "note": null,
+      "note": {
+        "text": "A tradução brasileira do Guia do Scrum (2020) mantém \"Sprint\", \"Product Backlog\" e \"Sprint Backlog\" em inglês e trata a Sprint no feminino (\"a Sprint\").",
+        "sources": [
+          "scrum-guide-ptbr"
+        ],
+        "verify": "Confirmar se \"iteração\" e \"lista de pendências\" aparecem em documentos formais brasileiros."
+      },
       "verify": true,
       "difficulty": "beginner"
     },
@@ -850,8 +948,15 @@
         "en": "Latency under 100 ms is a hard requirement.",
         "pt": "Latência abaixo de 100 ms é um requisito obrigatório."
       },
-      "note": null,
-      "verify": true,
+      "note": {
+        "text": "O Michaelis define \"requisito\" como condição ou exigência imprescindível, e \"requerimento\" como um pedido por escrito a uma autoridade pública. Para \"requirement\", diga \"requisito\".",
+        "sources": [
+          "michaelis-requisito",
+          "michaelis-requerimento"
+        ],
+        "verify": null
+      },
+      "verify": false,
       "difficulty": "intermediate"
     },
     {
@@ -1019,9 +1124,11 @@
         "pt": "Use uma solução provisória até a AWS aumentar o limite."
       },
       "note": {
-        "text": "\"Gambiarra\" é muito comum no Brasil, mas soa depreciativo: nunca use com um cliente.",
-        "sources": [],
-        "verify": null
+        "text": "O Michaelis registra \"gambiarra\" como extensão elétrica com uma lâmpada na ponta e, na gíria, como serviço elétrico malfeito. Nos times, virou qualquer solução improvisada. Soa depreciativo: nunca use com um cliente.",
+        "sources": [
+          "michaelis-gambiarra"
+        ],
+        "verify": "Confirmar com um revisor nativo o uso de \"gambiarra\" para código."
       },
       "verify": true,
       "difficulty": "intermediate"

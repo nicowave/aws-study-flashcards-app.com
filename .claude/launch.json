@@ -164,6 +164,21 @@
         "--strictPort"
       ],
       "port": 5178
+    },
+    {
+      "name": "tech-portuguese-course",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:tech-portuguese",
+        "--prefix",
+        "aws-coding-courses",
+        "--",
+        "--port",
+        "5191",
+        "--strictPort"
+      ],
+      "port": 5191
     }
   ]
 }

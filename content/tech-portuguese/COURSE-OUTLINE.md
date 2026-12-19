@@ -6,7 +6,7 @@
 
 **Size:** Start here plus 8 modules, about 9 hours, like Tech Spanish. Start here and Module 1 are free. $11 a month or $69 a year, included in Pro.
 
-**Status:** Start here is written. Modules 1 to 8 follow, one per pull request, each with three passes: author, an independent test pass, a fact-check against the cited sources. A native Brazilian reviewer checks terms and tone before launch.
+**Status:** Start here and Module 1 are written. Modules 2 to 8 follow, one per pull request, each with three passes: author, an independent test pass, a fact-check against the cited sources. A native Brazilian reviewer checks terms and tone before launch.
 
 ## Module 0 · Comece aqui (free)
 

@@ -18,7 +18,7 @@ The second language course, after Tech Spanish ↔ Tech English (`docs/launch-te
 - the site's address in the backend's sign-in and checkout-return lists (`ALLOWED_ORIGINS`, `SITE_ORIGINS`) under both names, and the course id in the progress API (`CERT_IDS`);
 - `courseSites.js` with `live: false`, and a "coming soon" card in the hub's Languages track (`NEW_COURSES` in `aws-study-homepage/src/data/catalog.js`).
 
-**What the code doesn't have yet:** Modules 1 to 8, the site, the product (prices, product lists), the share image.
+**What the code doesn't have yet:** Modules 2 to 8 (Module 1, `01-git-everyday.js`, is in), the site, the product (prices, product lists), the share image.
 
 Run every step from the repo root on your Mac, with the **default** AWS profile.
 
@@ -103,6 +103,6 @@ The launch pull request moves the card from `NEW_COURSES` (`catalog.js`) to `OTH
 
 ## Not checked yet
 
-- 176 of 207 glossary terms have no published source: they are Brazilian usage written from experience, marked "to verify", and need the native reviewer (step 2).
+- 171 of 207 glossary terms have no published source: they are Brazilian usage written from experience, marked "to verify", and need the native reviewer (step 2).
 - The VOLP (Academia Brasileira de Letras) did not open without a browser, so no term cites it.
 - Start here was checked in the tests (jsdom) only, not yet clicked through in a browser.
