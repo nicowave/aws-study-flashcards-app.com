@@ -40,6 +40,14 @@ describe('rewrite checks', () => {
     expect(checkRewrite('biblioteca', step)).toMatchObject({ ok: false, tooShort: true });
     expect(checkRewrite('Implementamos la biblioteca nueva hoy.', step).ok).toBe(true);
   });
+
+  it('names the avoided word the learner wrote, not the first one in the list', () => {
+    const step = { mustUse: [{ any: ['fix'] }], avoid: [{ any: ['the', 'this', 'and'], why: 'Write it in Portuguese.' }, { any: ['fixa', 'fixei'], why: 'Write corrige.' }] };
+    expect(checkRewrite('Este PR fixa o bug and closes it', step).avoided).toEqual([
+      { term: 'and', why: 'Write it in Portuguese.' },
+      { term: 'fixa', why: 'Write corrige.' },
+    ]);
+  });
 });
 
 describe('register steps', () => {

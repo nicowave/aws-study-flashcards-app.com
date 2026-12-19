@@ -39,7 +39,9 @@ export const checkRewrite = (text, step) => {
   const words = countWords(text);
   const minWords = step.minWords ?? 5;
   const missing = (step.mustUse || []).filter((m) => !hasTerm(text, m.any)).map((m) => m.label || m.any[0].replace(/\*$/, '…'));
-  const avoided = (step.avoid || []).filter((a) => hasTerm(text, a.any)).map((a) => ({ term: a.any[0].replace(/\*$/, '…'), why: a.why }));
+  // Name the entry the learner actually wrote, not the list's first one ("fixa", not "the")
+  const avoided = (step.avoid || []).map((a) => ({ hit: a.any.find((t) => hasTerm(text, [t])), why: a.why }))
+    .filter((a) => a.hit).map((a) => ({ term: a.hit.replace(/\*/g, '…'), why: a.why }));
   const tooShort = words < minWords;
   return { ok: !tooShort && !missing.length && !avoided.length, words, tooShort, minWords, missing, avoided };
 };
